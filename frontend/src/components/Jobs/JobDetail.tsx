@@ -22,6 +22,7 @@ import { voteFromScore, voteLabel } from "@/lib/vote"
 import CommuteLine from "./CommuteLine"
 import DiscardDialog from "./DiscardDialog"
 import { discardedLine } from "./discarded"
+import InquiryButton from "./InquiryDialog"
 import JobAttachments from "./JobAttachments"
 import type { Posting } from "./JobRow"
 import KnownContacts from "./KnownContacts"
@@ -242,6 +243,7 @@ export default function JobDetail({
             ))}
         </ul>
       )}
+      <InquiryButton key={jobId} jobId={jobId} />
       {m && ((m.pros ?? []).length > 0 || (m.gaps ?? []).length > 0) && (
         <h3 className="text-sm font-semibold">Perché {vote}/10</h3>
       )}

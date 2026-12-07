@@ -21,11 +21,11 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
           save={save}
         />
       )}
-      <SettingsGroup section="sicurezza" group="Account" admin={admin}>
+      <SettingsGroup section="sicurezza" group="Account" admin={admin} box>
         <UserInformation />
       </SettingsGroup>
       {multiUser && ( // utente unico: niente password da cambiare (spec 2026-11-12)
-        <SettingsGroup section="sicurezza" group="Password" admin={admin}>
+        <SettingsGroup section="sicurezza" group="Password" admin={admin} box>
           <ChangePassword />
         </SettingsGroup>
       )}
@@ -57,6 +57,7 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
           section="sicurezza"
           group="Elimina account"
           admin={admin}
+          box
         >
           <DeleteAccount />
         </SettingsGroup>

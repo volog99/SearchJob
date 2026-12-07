@@ -52,6 +52,8 @@ export type DataTableFeatures = typeof dataTableFeatures
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
   data: TData[]
+  /** Identità della riga (di serie la posizione): serve se `below` ha uno stato. */
+  rowId?: (row: TData) => string
   /** Sotto questa larghezza della finestra la tabella diventa un elenco a due righe (G3, G4). */
   listBelow?: number
   /** Righe per pagina (di serie 10); un elenco da scorrere tutto (rubrica) ne passa di più. */
@@ -73,6 +75,7 @@ const EMPTY = "Nessuna riga."
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  rowId,
   listBelow = 768,
   pageSize,
   onRowClick,
@@ -86,6 +89,7 @@ export function DataTable<TData extends RowData>({
     features: dataTableFeatures,
     data,
     columns,
+    ...(rowId ? { getRowId: rowId } : {}),
   })
   const mobile = useWidthBelow(listBelow)
   const rows = table.getRowModel().rows

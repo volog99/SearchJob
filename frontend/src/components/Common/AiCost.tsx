@@ -23,16 +23,6 @@ export function useAiReady(role: string): boolean {
   return useEstimate(role, 1)?.available !== false
 }
 
-/** La stima letta al momento (per i testi delle conferme); null se l'AI non è collegata o la stima non arriva. */
-export async function costOf(role: string, calls = 1): Promise<string | null> {
-  try {
-    const r = await AiService.readEstimate({ query: { role, calls } })
-    return r.data.available ? r.data.text : null
-  } catch {
-    return null
-  }
-}
-
 /** Accanto a un pulsante AI: «(costo: circa 1 centesimo)». */
 export default function AiCost({
   aiRole,

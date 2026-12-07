@@ -93,10 +93,15 @@ def agency_names() -> tuple[str, ...]:
     return tuple(str(v.get("nome")) for v in data.values() if isinstance(v, dict) and v.get("nome"))
 
 
-def from_agency(job: JobPosting) -> bool:
+def agency_of(job: JobPosting) -> str | None:
+    """Nome dell'agenzia per il lavoro (agencies.yaml) che pubblica l'annuncio, se ce n'è una."""
     from searchjob.jobs.rules import _agency_hit
 
-    return any(_agency_hit(name, job) for name in agency_names())
+    return next((name for name in agency_names() if _agency_hit(name, job)), None)
+
+
+def from_agency(job: JobPosting) -> bool:
+    return agency_of(job) is not None
 
 
 def _hours(text: str | None) -> str | None:

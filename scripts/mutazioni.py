@@ -23,6 +23,26 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
+    Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
+          "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # lo stesso filtro sulle uscite del server MCP (il client è un'AI cloud)
+    Guard("I0", "searchjob/api/mcp_server/context.py", "value = drop_excluded(value)", "value = value",
+          "tests/privacy/test_cloud_excluded.py::test_mcp_outputs_drop_excluded_keys_and_mask_known_values"),
+    # I0 rifiniture: un luogo in minuscolo si maschera (salvo le parole comuni fuori da «a …», «presso …»)
+    Guard("I0", "searchjob/privacy/recognizers.py", "and m.group(0) in _COMMON_WORD_PLACES", "",
+          "tests/privacy/test_cloud_excluded.py::test_place_written_lowercase_is_masked"),
+    Guard("I0", "searchjob/privacy/recognizers.py",
+          "and not _PLACE_MARKER_RE.search(folded, max(0, m.start() - 20), m.start())", "and True",
+          "tests/privacy/test_cloud_excluded.py::test_lowercase_common_word_place_masked_after_a_place_marker"),
+    # I0 rifiniture: «Grazie!» salta il taglio solo in apertura e con un altro commiato più giù
+    Guard("I0", "searchjob/mail/replies.py", "or not _opening(text, s.start())", "",
+          "tests/mail/test_reply_body.py::test_thanks_sign_off_before_the_signature_still_cuts"),
+    Guard("I0", "searchjob/mail/replies.py", 'f.group(0).strip() != "--"', "f",
+          "tests/mail/test_reply_body.py::test_opening_thanks_without_another_sign_off_still_cuts"),
+    # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
+    Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
+          "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
     # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
     Guard("R10i", "searchjob/applications/auto_apply.py",
           "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
@@ -259,6 +279,89 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # Indagine N3: una prova in cui il nome della persona resta (nell'estratto o nel sito) non parte verso l'AI
+    Guard("978", "searchjob/inquiry/synthesis.py", "if excerpt is None or site is None:", "if False:",
+          "tests/inquiry/test_synthesis.py::test_excerpt_where_the_name_survives_does_not_leave"),
+    # Indagine N3: le rotte dell'indagine solo per il proprietario del profilo dell'annuncio
+    Guard("978", "searchjob/api/routes/inquiry.py", "    get_owned_profile(session, user, job.profile_id)",
+          "    pass", "tests/api/routes/test_inquiry.py::test_other_users_get_404"),
+    # Indagine N3: con la conferma del costo accesa il primo avvio non fa richieste né lavori
+    Guard("978", "searchjob/inquiry/service.py",
+          "if get_settings(session).confirm_ai_cost and not confirmed:", "if False:",
+          "tests/inquiry/test_service.py::test_cost_confirmation_waits_with_the_estimate_and_no_network"),
+    # Indagine N1: la persona solo con ddgs, il privato scartato nel raccoglitore, mai il nome alle API
+    Guard("indagine-n1", "searchjob/inquiry/collectors/person.py", "run_queries(ctx.search_person,",
+          "run_queries(ctx.search,",
+          "tests/inquiry/test_collectors_engines.py::test_person_uses_only_ddgs_with_a_professional_term"),
+    Guard("indagine-n1", "searchjob/inquiry/collectors/person.py", "return screen(subject, found), statuses",
+          "return found, statuses",
+          "tests/inquiry/test_collectors_engines.py::test_person_private_and_social_results_never_leave_the_collector"),
+    Guard("indagine-n1", "searchjob/inquiry/relevance.py", "or _private()[1].search(_without(text, names)):", ":",
+          "tests/inquiry/test_relevance.py::test_person_private_life_is_dropped"),
+    Guard("indagine-n1", "searchjob/inquiry/collectors/common.py",
+          'return subject.kind in ("azienda", "agenzia") and bool(query_name(subject.name))',
+          "return bool(query_name(subject.name))",
+          "tests/inquiry/test_collectors_apis.py::test_person_name_never_reaches_reddit_gdelt_or_hn"),
+    Guard("indagine-n1", "searchjob/inquiry/collectors/search.py",
+          'if subject.kind not in ("azienda", "agenzia") or not name:', "if not name:",
+          "tests/inquiry/test_collectors_engines.py::test_agency_has_eight_queries_and_the_person_none"),
+    # Indagine N2: blocco senza secondo tentativo, contesto vuoto, mai la persona né LinkedIn in pagina, robots con
+    # l'interruttore, nessuna azione sulla pagina mentre si aspetta il capo, un sito alla volta, quota di Places
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "self.ctx.blocked.add(url, why)", "None",
+          "tests/inquiry/test_collectors_pages.py::test_a_block_stops_the_site_and_the_other_sites_go_on"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py",
+          "            if url in self.ctx.blocked:\n                return Outcome(\"blocked\", url, "
+          "reason=self.ctx.blocked.reason(url))\n            if not ok:", "            if not ok:",
+          "tests/inquiry/test_collectors_pages.py::test_the_reader_checks_the_blocked_sites_inside_the_slot"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "            if not robots_allow(url, ctx):",
+          "            if False:",
+          "tests/inquiry/test_collectors_pages.py::test_robots_counts_for_every_page_not_only_the_first"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py",
+          "        if stopped is not None:\n            ctx.handoffs.append(",
+          "        if stopped is not None:\n            self._resume(subject, ctx, walk, link, stopped)\n"
+          "            ctx.handoffs.append(",
+          "tests/inquiry/test_handoff.py::test_the_automatic_collection_never_waits_for_the_boss"),
+    Guard("indagine-n2", "searchjob/inquiry/service.py", "handed = _hand_over(run, progress)", "handed = []",
+          "tests/inquiry/test_service.py::test_boss_handoffs_run_after_the_automatic_collection"),
+    Guard("indagine-n2", "searchjob/core/browser.py",
+          'return browser.new_page(service_workers="block", accept_downloads=False)',
+          'return browser.new_page(service_workers="block", accept_downloads=False, storage_state="stato.json")',
+          "tests/inquiry/test_collectors_pages.py::test_trustpilot_with_the_domain_reads_the_review_page"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not wants_company(subject):",
+          "if not query_name(subject.name):",
+          "tests/inquiry/test_collectors_pages.py::test_never_the_person_and_never_an_empty_name"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not direct_read_allowed(first):", "if False:",
+          "tests/inquiry/test_collectors_pages.py::test_linkedin_is_never_read_in_page"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not respects_robots():", "if True:",
+          "tests/inquiry/test_collectors_pages.py::test_robots_switch_on_skips_a_forbidding_site"),
+    Guard("indagine-n2", "searchjob/inquiry/handoff.py", "hit, _why = blocked(current, html, page=self._page)",
+          'self._page.evaluate("1")\n                hit, _why = blocked(current, html, page=self._page)',
+          "tests/inquiry/test_handoff.py::test_once_the_boss_solves_it_the_reading_goes_on_alone"),
+    Guard("indagine-n2", "searchjob/inquiry/handoff.py", "current = self._status()",
+          "current = None",
+          "tests/inquiry/test_handoff.py::test_a_plain_error_page_that_never_changes_is_never_unblocked"),
+    Guard("indagine-n2", "searchjob/inquiry/handoff.py", "if not ONE_AT_A_TIME.acquire(blocking=False):",
+          "if not ONE_AT_A_TIME.acquire(timeout=2):",
+          "tests/inquiry/test_handoff.py::test_another_open_window_means_busy_at_once"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", "if not wants_company(subject):", "if False:",
+          "tests/inquiry/test_collectors_official.py::test_agency_gets_the_albo_link_and_the_person_nothing"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", 'if not self._quota.take(key.get("_id")):',
+          "if False:", "tests/inquiry/test_collectors_official.py::test_places_quota_over_or_key_refused"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", "with self._lock, Session(db.engine) as session:",
+          "with Session(db.engine) as session:",
+          "tests/inquiry/test_collectors_official.py::test_places_quota_is_one_step_for_parallel_subjects"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/official.py", "if not wants_company(subject):", "if False:",
+          "tests/inquiry/test_collectors_official.py::test_agency_gets_the_albo_link_and_the_person_nothing"),
+    # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
+    Guard("I4a", "searchjob/applications/forms/recipe.py",
+          'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',
+          "return list(locators)",
+          "tests/applications/test_form_recipe.py::test_values_and_refs_of_the_profile_never_enter_the_recipe_json"),
+    Guard("I4a", "searchjob/applications/forms/recipe.py", "if _REF.search(v):", "if False:",
+          "tests/applications/test_form_recipe.py::test_snapshot_refs_are_never_saved"),
+    # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
+    Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
+          "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
     # «Impara un sito» PR3, correzione a mano: login su un altro dominio solo https e solo con l'indirizzo visto
     Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
           'if not same_site(body.login_url, source.config.get("url") or ""):', "if False:",
@@ -288,6 +391,66 @@ GUARDS = [
     Guard("R10a", "searchjob/api/routes/companies.py",
           "    return get_owned_profile(session, user, company.profile_id), company\n", "    return None, company\n",
           "tests/companies/test_overview.py::test_other_users_get_404_and_empty_note_clears"),
+    # «Rivedi» rilegge il sito per l'AI: il referente della pagina non arriva mai al cloud
+    Guard("R10a", "searchjob/jobs/recipe_learn.py", '"html": strip_people(reduced)', '"html": reduced',
+          "tests/jobs/test_site_learn.py::test_review_never_sends_third_party_people_to_the_cloud"),
+    # C0: l'invio da solo resta spento finché manca un pezzo, anche con «Da solo» acceso (spec dell'invio §6.3)
+    Guard("C0", "searchjob/applications/gate.py", "return not missing_pieces() and get_settings(session).auto_apply",
+          "return get_settings(session).auto_apply",
+          "tests/applications/test_invio_contratti.py::test_auto_send_stays_off_while_a_piece_is_missing"),
+    # C0: in «Da solo» vale solo una risposta con provenienza esatta e citata (spec dell'invio §4.5)
+    Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
+          "return bool(found.ref)",
+          "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
+    # T5: avvisi del sistema operativo, testo mai nello script e mai dati di altri utenti o riservati fuori dall'app
+    Guard("T5", "searchjob/notifications/system.py", "([exe, *_POWERSHELL_ARGS], {**env, **texts})",
+          "([exe, *_POWERSHELL_ARGS, title], {**env, **texts})",
+          "tests/notifications/test_system.py::test_malicious_title_never_enters_the_script"),
+    Guard("T5", "searchjob/notifications/system.py",
+          "return {k: v for k in ENV_ALLOWED if (v := os.environ.get(k)) is not None}", "return dict(os.environ)",
+          "tests/notifications/test_system.py::test_environment_is_an_allow_list"),
+    Guard("T5", "searchjob/notifications/system.py", '"--app-name=SearchJob", "--", title, body]',
+          '"--app-name=SearchJob", title, body]',
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", 'f" {out[: limit - 1]}" if out.startswith("-") else out', "out",
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", '_LOCAL_PATH = re.compile(r"/(?!/)[A-Za-z0-9/_.\\-?=&#]*")',
+          '_LOCAL_PATH = re.compile(r".*")', "tests/notifications/test_system.py::test_link_only_a_local_path"),
+    Guard("T5", "searchjob/notifications/service.py",
+          "return owner is not None and owner.email.lower() == settings.FIRST_SUPERUSER.lower()", "return True",
+          "tests/notifications/test_reminders.py::test_other_users_never_reach_the_pc"),
+    Guard("T5", "searchjob/notifications/service.py", "return title if kind in SAFE_TITLE else",
+          "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
+    Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
+          "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
+    # T1: recapiti e rete LinkedIn al client MCP solo con il sì dell'utente; nomi dei contatti sempre mascherati
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "if (con_recapiti or rete_linkedin) and not confirm:",
+          "if False:", "tests/mcp_server/test_mcp_tools.py::test_contact_details_only_after_the_user_says_yes"),
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "        text = _masker(c, flags)",
+          "        text = lambda v, f=flags: clean(v, f)  # noqa: E731",
+          "tests/mcp_server/test_mcp_tools.py::test_every_contact_name_is_masked_and_search_skips_details"),
+    # T1: la rete LinkedIn importata resta nascosta nella rubrica e nella ricerca veloce
+    Guard("T1", "searchjob/api/routes/contacts.py", "    if not rete_linkedin:\n", "    if False:\n",
+          "tests/contacts/test_linkedin_network.py::test_import_writes_hidden_network_and_list_shows_it_only_on_request"),
+    Guard("T1", "searchjob/quicksearch/service.py", "AND contact.origin != 'linkedin' ", "",
+          "tests/quicksearch/test_quicksearch.py::test_at_most_eight_per_kind_and_few_queries"),
+    # T1: il nome del contatto entra nei valori noti della chiamata all'AI (un `motivo` che lo cita esce mascherato)
+    Guard("T1", "searchjob/ai/runner.py", "known_values(session, profile_id) | (known_extra or {})",
+          "known_values(session, profile_id)",
+          "tests/contacts/test_linkedin_network.py::test_free_reason_citing_the_contact_goes_out_masked"),
+    # T1 (revisione): testo di terzi ripulito, contatti nati altrove non riempiti, URL breve tra i valori noti
+    Guard("T1-7", "searchjob/contacts/actions.py", "return sanitize_external(text)[0] if text else text", "return text",
+          "tests/contacts/test_linkedin_network.py::test_role_and_company_from_the_csv_are_sanitized"),
+    Guard("T1-8", "searchjob/contacts/linkedin_import.py", "_FIELDS if contact.origin == LINKEDIN else ()", "_FIELDS",
+          "tests/contacts/test_linkedin_import.py::test_remove_network_deletes_only_the_linkedin_contacts"),
+    Guard("T1-9", "searchjob/contacts/linkedin_import.py", "session.expire_on_commit = False", "pass",
+          "tests/contacts/test_linkedin_import.py::test_second_import_does_not_reload_contacts_one_by_one"),
+    Guard("T1-10", "searchjob/contacts/service.py", '"contatto_url_breve":', '"contatto_url_corto":',
+          "tests/contacts/test_linkedin_import.py::test_contact_known_has_the_url_without_scheme_and_www"),
+    # T1-3: «non contattare» vale anche per un contatto senza email né telefono
+    Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
+          '    if False:\n        return "Ha chiesto',
+          "tests/contacts/test_linkedin_network.py::test_do_not_contact_blocks_a_contact_without_email"),
 ]
 
 

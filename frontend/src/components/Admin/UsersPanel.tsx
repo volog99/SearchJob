@@ -19,6 +19,7 @@ import { scheduleDelete, usePendingDeletes } from "@/lib/pendingDelete"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import AddUser from "./AddUser"
+import { visibleUsers } from "./adminText"
 import EditUserRow from "./EditUserRow"
 
 export const usersQuery = {
@@ -37,7 +38,7 @@ export default function UsersPanel() {
   const pending = usePendingDeletes()
   const [open, setOpen] = useState<{ id: string; mode: "edit" | "delete" }>()
   const [adding, setAdding] = useState(false)
-  const rows = (users.data?.data ?? []).filter((u) => !pending.has(u.id))
+  const rows = visibleUsers(users.data?.data ?? [], pending)
   const toggle = (id: string, mode: "edit" | "delete") =>
     setOpen(open?.id === id && open.mode === mode ? undefined : { id, mode })
   const remove = (u: UserPublic) => {
@@ -173,6 +174,7 @@ export default function UsersPanel() {
         <DataTable
           columns={columns}
           data={rows}
+          rowId={(u) => u.id}
           below={below}
           pageSize={500} // tutti in vista: una rilettura non cambia pagina sotto la riga aperta
         />

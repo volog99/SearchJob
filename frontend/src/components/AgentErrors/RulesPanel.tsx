@@ -7,9 +7,16 @@ import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
+import { type RoleName, roleLabel } from "./roleLabel"
 
 /** Riquadro «Regole attive»: per ruolo quante regole, i token aggiunti a ogni chiamata, «Disattiva». */
-export default function RulesPanel({ admin }: { admin: boolean }) {
+export default function RulesPanel({
+  admin,
+  roles: names,
+}: {
+  admin: boolean
+  roles?: RoleName[]
+}) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const rules = useQuery({
@@ -36,7 +43,7 @@ export default function RulesPanel({ admin }: { admin: boolean }) {
         {roles.map((r) => (
           <div key={r.role} className="flex flex-col gap-1">
             <p className="font-medium">
-              {r.role}{" "}
+              {roleLabel(r.role, names)}{" "}
               <span className="font-normal text-muted-foreground">
                 · {r.count} {r.count === 1 ? "regola" : "regole"}
                 <Technical>
