@@ -95,6 +95,16 @@ def test_identity_and_health_documents_are_refused_without_any_call(db: Session,
     assert {d.id for d in contract.choosable(db, profile.id)}.isdisjoint({identity.id, mrz.id, health.id})
 
 
+def test_letter_mentioning_id_card_and_sick_leave_is_not_refused(db: Session, profile: Profile,  # noqa: F811
+                                                                 fake: FakeProvider) -> None:
+    """Falso positivo: la lettera chiede di portare il documento d'identità e parla del certificato di malattia."""
+    text = (f"{LETTER}\nIl primo giorno porti un documento d'identità valido e il codice fiscale. In caso di malattia "
+            "invii il certificato medico entro due giorni, come prevede il CCNL. Data di inizio: 01/02/2027.")
+    doc = _doc(db, profile, text, purpose=None, doc_type=None)
+    assert contract.refusal(doc) is None
+    assert contract.review(db, _offer(db, profile), doc.id).items
+
+
 def test_offer_letter_from_archive_is_accepted_a_cv_is_not(db: Session, profile: Profile,  # noqa: F811
                                                          fake: FakeProvider) -> None:
     app = _offer(db, profile)
@@ -122,9 +132,12 @@ def test_doubtful_scan_needs_consent_then_loses_personal_fields(db: Session, pro
 
 def test_not_ready_other_profile_and_empty_profile(db: Session, profile: Profile, fake: FakeProvider) -> None:  # noqa: F811
     app = _offer(db, profile)
-    for status in ("caricato", "da_confermare"):
-        with pytest.raises(contract.NotReady):
+    for status, message in (("caricato", "ancora leggendo"), ("da_confermare", "conferma"),
+                            ("errore", "copia più nitida"), ("da_verificare", "copia più nitida")):
+        with pytest.raises(contract.NotReady, match=message):
             contract.review(db, app, _doc(db, profile, status=status).id)
+    with pytest.raises(contract.NotReady, match="Tesseract"):
+        contract.review(db, app, _doc(db, profile, status="da_verificare", status_message="Installa Tesseract").id)
     with pytest.raises(contract.NotReady, match="testo"):
         contract.review(db, app, _doc(db, profile, "   ").id)
     other = Profile(owner_id=profile.owner_id, name=f"Altro {uuid.uuid4().hex[:12]}")
