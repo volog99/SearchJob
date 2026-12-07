@@ -564,3 +564,17 @@ def test_delete_user_removes_files_and_secrets(client: TestClient, db: Session,
         assert [n for n in names if vault.has_secret(n)] == []
     finally:
         vault.reset()
+
+
+def test_formato_date_per_utente(
+    client: TestClient, normal_user_token_headers: dict[str, str],
+    superuser_token_headers: dict[str, str]
+) -> None:
+    url = f"{settings.API_V1_STR}/users/me"
+    assert client.get(url, headers=normal_user_token_headers).json()["date_format"] == "numerico"  # di serie
+    r = client.patch(url, headers=normal_user_token_headers, json={"date_format": "iso"})
+    assert r.status_code == 200 and r.json()["date_format"] == "iso"
+    assert client.get(url, headers=superuser_token_headers).json()["date_format"] == "numerico"  # un altro utente: non cambia
+    assert client.patch(url, headers=normal_user_token_headers, json={"date_format": "strano"}).status_code == 422
+    assert client.patch(url, headers=normal_user_token_headers, json={"full_name": "Solo il nome"}).json()["date_format"] == "iso"
+    client.patch(url, headers=normal_user_token_headers, json={"date_format": "numerico"})  # ripristino
