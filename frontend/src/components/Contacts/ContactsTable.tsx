@@ -103,13 +103,17 @@ const compactColumns: ColumnDef<DataTableFeatures, ContactRow>[] = [
   {
     accessorKey: "company_name",
     header: "Azienda",
-    cell: (c) => <span className="truncate">{(c.getValue() as string) ?? "—"}</span>,
+    cell: (c) => (
+      <span className="truncate">{(c.getValue() as string) ?? "—"}</span>
+    ),
   },
   {
     accessorKey: "last_contact",
     header: "Ultimo contatto",
     cell: (c) => (
-      <span className="font-mono text-sm">{day(c.getValue() as string | null)}</span>
+      <span className="font-mono text-sm">
+        {day(c.getValue() as string | null)}
+      </span>
     ),
   },
   {

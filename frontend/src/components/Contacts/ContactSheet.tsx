@@ -98,132 +98,120 @@ export default function ContactSheet({
   })
   const blocked = detail.data?.blocked_reason
   const content = detail.data && c && (
-          <div className="flex flex-col gap-5 p-4">
-            <SheetHeader className="p-0">
-              {inline ? (
-                <h2 className="text-base leading-6 font-semibold">
-                  {detail.data.title}
-                </h2>
-              ) : (
-                <SheetTitle>{detail.data.title}</SheetTitle>
-              )}
-              <div className="flex gap-2">
-                {c.status === "do_not_contact" && (
-                  <Badge variant="destructive">Non contattare</Badge>
-                )}
-                {c.email_bounced && (
-                  <Badge variant="outline">Email rimbalzata</Badge>
-                )}
-                {c.expires_at && (
-                  <Badge variant="outline">
-                    Scade il {formatDate(c.expires_at)}
-                  </Badge>
-                )}
-              </div>
-            </SheetHeader>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                disabled={Boolean(blocked) || !c.email}
-                onClick={() => setWriting(true)}
-              >
-                Scrivi email
-              </Button>
-              {c.phone && (
-                <Button size="sm" variant="outline" asChild>
-                  <a href={`tel:${c.phone}`}>Chiama</a>
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setCalling(true)}
-              >
-                Segna chiamata
-              </Button>
-              {[c.email, c.phone].filter(Boolean).map((v) => (
-                <Button
-                  key={v}
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => navigator.clipboard?.writeText(v ?? "")}
-                >
-                  Copia {v}
-                </Button>
-              ))}
-              <Button
-                size="sm"
-                variant={
-                  c.status === "do_not_contact" ? "outline" : "destructive"
-                }
-                onClick={() =>
-                  patch.mutate({
-                    status:
-                      c.status === "do_not_contact"
-                        ? "normal"
-                        : "do_not_contact",
-                  })
-                }
-              >
-                {c.status === "do_not_contact" ? "Riattiva" : "Non contattare"}
-              </Button>
-            </div>
-            {blocked && <p className="text-sm text-destructive">{blocked}</p>}
-            <form
-              className="grid gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                patch.mutate(values as ContactPatch)
-              }}
-            >
-              {FIELDS.map(([k, label]) => (
-                <div key={k} className="grid gap-1">
-                  <Label htmlFor={`contatto-${k}`}>{label}</Label>
-                  <Input
-                    id={`contatto-${k}`}
-                    value={values[k] ?? ""}
-                    onChange={(e) =>
-                      setValues((v) => ({ ...v, [k]: e.target.value }))
-                    }
-                  />
-                </div>
-              ))}
-              <Button
-                type="submit"
-                size="sm"
-                variant="outline"
-                disabled={patch.isPending}
-              >
-                Salva modifiche
-              </Button>
-            </form>
-            <Relationship contact={c} lastContact={detail.data.events[0]?.at} />
-            <FromNotes kind="contact" targetId={c.id ?? ""} />
-            <ContactHistory detail={detail.data} />
-            <Reminders contactId={c.id ?? ""} items={detail.data.reminders} />
-            <Button
-              size="sm"
-              variant="ghost"
-              className="self-start text-destructive"
-              onClick={async () => {
-                if (await confirm("Eliminare il contatto con il suo storico?"))
-                  remove.mutate()
-              }}
-            >
-              Elimina contatto
-            </Button>
-            <WriteEmailDialog
-              contactId={c.id ?? ""}
-              bounced={c.email_bounced ?? false}
-              open={writing}
-              onOpenChange={setWriting}
-            />
-            <CallDialog
-              contactId={c.id ?? ""}
-              open={calling}
-              onOpenChange={setCalling}
+    <div className="flex flex-col gap-5 p-4">
+      <SheetHeader className="p-0">
+        {inline ? (
+          <h2 className="text-base leading-6 font-semibold">
+            {detail.data.title}
+          </h2>
+        ) : (
+          <SheetTitle>{detail.data.title}</SheetTitle>
+        )}
+        <div className="flex gap-2">
+          {c.status === "do_not_contact" && (
+            <Badge variant="destructive">Non contattare</Badge>
+          )}
+          {c.email_bounced && <Badge variant="outline">Email rimbalzata</Badge>}
+          {c.expires_at && (
+            <Badge variant="outline">Scade il {formatDate(c.expires_at)}</Badge>
+          )}
+        </div>
+      </SheetHeader>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={Boolean(blocked) || !c.email}
+          onClick={() => setWriting(true)}
+        >
+          Scrivi email
+        </Button>
+        {c.phone && (
+          <Button size="sm" variant="outline" asChild>
+            <a href={`tel:${c.phone}`}>Chiama</a>
+          </Button>
+        )}
+        <Button size="sm" variant="outline" onClick={() => setCalling(true)}>
+          Segna chiamata
+        </Button>
+        {[c.email, c.phone].filter(Boolean).map((v) => (
+          <Button
+            key={v}
+            size="sm"
+            variant="ghost"
+            onClick={() => navigator.clipboard?.writeText(v ?? "")}
+          >
+            Copia {v}
+          </Button>
+        ))}
+        <Button
+          size="sm"
+          variant={c.status === "do_not_contact" ? "outline" : "destructive"}
+          onClick={() =>
+            patch.mutate({
+              status:
+                c.status === "do_not_contact" ? "normal" : "do_not_contact",
+            })
+          }
+        >
+          {c.status === "do_not_contact" ? "Riattiva" : "Non contattare"}
+        </Button>
+      </div>
+      {blocked && <p className="text-sm text-destructive">{blocked}</p>}
+      <form
+        className="grid gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          patch.mutate(values as ContactPatch)
+        }}
+      >
+        {FIELDS.map(([k, label]) => (
+          <div key={k} className="grid gap-1">
+            <Label htmlFor={`contatto-${k}`}>{label}</Label>
+            <Input
+              id={`contatto-${k}`}
+              value={values[k] ?? ""}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, [k]: e.target.value }))
+              }
             />
           </div>
+        ))}
+        <Button
+          type="submit"
+          size="sm"
+          variant="outline"
+          disabled={patch.isPending}
+        >
+          Salva modifiche
+        </Button>
+      </form>
+      <Relationship contact={c} lastContact={detail.data.events[0]?.at} />
+      <FromNotes kind="contact" targetId={c.id ?? ""} />
+      <ContactHistory detail={detail.data} />
+      <Reminders contactId={c.id ?? ""} items={detail.data.reminders} />
+      <Button
+        size="sm"
+        variant="ghost"
+        className="self-start text-destructive"
+        onClick={async () => {
+          if (await confirm("Eliminare il contatto con il suo storico?"))
+            remove.mutate()
+        }}
+      >
+        Elimina contatto
+      </Button>
+      <WriteEmailDialog
+        contactId={c.id ?? ""}
+        bounced={c.email_bounced ?? false}
+        open={writing}
+        onOpenChange={setWriting}
+      />
+      <CallDialog
+        contactId={c.id ?? ""}
+        open={calling}
+        onOpenChange={setCalling}
+      />
+    </div>
   )
   if (inline)
     return (

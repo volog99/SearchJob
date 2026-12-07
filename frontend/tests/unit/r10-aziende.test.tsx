@@ -17,8 +17,9 @@ beforeAll(async () => {
     .default
   ChatHeader = (await import("../../src/components/Assistant/ChatHeader"))
     .default
-  ChangeRowView = (await import("../../src/components/Settings/RegistroSection"))
-    .ChangeRowView
+  ChangeRowView = (
+    await import("../../src/components/Settings/RegistroSection")
+  ).ChangeRowView
   isSplit = (await import("../../src/components/Contacts/contactRows")).isSplit
 })
 afterAll(unregisterDom)

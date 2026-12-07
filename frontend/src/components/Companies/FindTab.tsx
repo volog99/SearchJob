@@ -232,9 +232,7 @@ export default function FindTab({
                   <th className="p-1">Stato</th>
                 </tr>
               </thead>
-              <tbody className="max-md:block">
-                {shown.map(row)}
-              </tbody>
+              <tbody className="max-md:block">{shown.map(row)}</tbody>
             </table>
             {shown.length === 0 && (
               <p className="text-muted-foreground p-3 text-sm">

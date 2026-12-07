@@ -5,11 +5,11 @@ import { toast } from "sonner"
 
 import { AssistantService, DevmodeService } from "@/client"
 import { useQuickApply } from "@/components/Applications/useQuickApply"
+import ChatHeader from "@/components/Assistant/ChatHeader"
 import {
   type ChatSession,
   chatConversation,
 } from "@/components/Assistant/chatSession"
-import ChatHeader from "@/components/Assistant/ChatHeader"
 import DevChanges from "@/components/Assistant/DevChanges"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

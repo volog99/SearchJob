@@ -88,7 +88,12 @@ export function ChangeRowView({
       </TableCell>
       <TableCell className="text-right">
         {row.status === "annullabile" ? (
-          <Button size="sm" variant="outline" disabled={!admin} onClick={onUndo}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!admin}
+            onClick={onUndo}
+          >
             Annulla
           </Button>
         ) : (

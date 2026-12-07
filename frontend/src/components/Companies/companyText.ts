@@ -59,10 +59,7 @@ export function preparedSummary(
 }
 
 const plain = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 /** Filtro «per nome o comune» della pagina Aziende: senza accenti né maiuscole; vuoto = tutte. */
 export function matchesCompany(

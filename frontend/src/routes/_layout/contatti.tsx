@@ -15,8 +15,8 @@ import ContactsTable from "@/components/Contacts/ContactsTable"
 import { SPLIT_FROM } from "@/components/Contacts/contactRows"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
-import { useWidthBelow } from "@/hooks/useMobile"
 import { useDebounced } from "@/hooks/useDebounced"
+import { useWidthBelow } from "@/hooks/useMobile"
 import { K } from "@/lib/queryKeys"
 
 const KINDS: ContactFilter[] = [
