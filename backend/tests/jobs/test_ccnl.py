@@ -63,3 +63,13 @@ def test_part_time_not_compared_with_full_time_minimum(text: str) -> None:
     from searchjob.settings.models import AppSettings
 
     assert ccnl.ccnl_labels(text, 13000, AppSettings()) == []
+
+
+@pytest.mark.parametrize("hours", ["40 ore settimanali", "38h/settimana", "36 ore a settimana"])
+def test_full_time_hours_are_compared_with_the_minimum(hours: str) -> None:
+    """Falso positivo del part-time (T4): «40 ore settimanali» è un tempo pieno, non toglie il confronto."""
+    from searchjob.settings.models import AppSettings
+
+    text = f"CCNL Commercio Confcommercio 4° livello, {hours}"
+    assert [lbl["kind"] for lbl in ccnl.ccnl_labels(text, 13000, AppSettings())] == ["sotto_minimi"]
+    assert ccnl.minimum_status(text, 13000)[1] == "sotto"
