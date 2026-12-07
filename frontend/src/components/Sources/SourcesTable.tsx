@@ -86,6 +86,14 @@ export default function SourcesTable({
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
     meta: { errorToast: false },
   })
+  const counts = useQuery({
+    queryKey: [K.sources, profileId, "counts"],
+    queryFn: () =>
+      SourcesService.sourceCounts({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+    meta: { errorToast: false },
+  })
   const prefs = useQuery({
     queryKey: profileKey(profileId, "preferences"),
     queryFn: () =>
@@ -255,7 +263,10 @@ export default function SourcesTable({
           </td>
           <td className="px-3 py-1 font-mono text-[12px] whitespace-nowrap text-foreground-secondary tabular-nums">
             {s.last_run_at ? (
-              formatDate(s.last_run_at)
+              <>
+                {formatDate(s.last_run_at)}
+                {counts.data?.[s.id] ? ` · ${counts.data[s.id]}` : ""}
+              </>
             ) : (
               <span className="text-muted-foreground/60" title="Mai letta">
                 —
