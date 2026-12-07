@@ -1342,7 +1342,7 @@ comportarsi come le altre.
 - `backend/searchjob/connectors/` — 4 file, 172 righe: __init__.py (1), mcp_client.py (92), models.py (21), service.py (58)
 - `backend/searchjob/contacts/` — 10 file, 1090 righe: __init__.py (1), actions.py (104), backfill.py (46), cleanup.py (94), crm.py (76), ingest.py (141), linkedin_import.py (142), models.py (72), reminders.py (41), service.py (373)
 - `backend/searchjob/core/` — 28 file, 2282 righe: __init__.py (0), actor.py (42), audit.py (23), backup.py (210), browser.py (44), clock.py (33), config.py (94), db.py (69), dbcheck.py (89), errors.py (75), extcache.py (60), files.py (46), itdates.py (33), keyguard.py (136), keys.py (170), keys_models.py (60), logs.py (102), paths.py (10), redact.py (51), restart.py (27), security.py (44), slow_writes.py (34), startup.py (35), sysinfo.py (58), task_labels.py (15), tasks.py (411), throttle.py (33), vault.py (278)
-- `backend/searchjob/courses/` — 7 file, 587 righe: __init__.py (1), extract.py (78), models.py (49), score.py (76), search.py (182), suggest.py (122), summary.py (79)
+- `backend/searchjob/courses/` — 7 file, 631 righe: __init__.py (1), extract.py (100), models.py (49), score.py (76), search.py (203), suggest.py (124), summary.py (78)
 - `backend/searchjob/courses/data/` — 1 file, 10 righe: pesi.yaml (10)
 - `backend/searchjob/cv/` — 18 file, 1646 righe: __init__.py (6), ats.py (154), ats_pdf.py (114), docx.py (72), enrich.py (154), fidelity.py (156), keywords.py (116), models.py (32), privacy_clause.py (27), quality.py (120), refresh.py (100), render.py (195), service.py (55), settings.py (88), tailor.py (61), text.py (50), translate.py (107), versions.py (39)
 - `backend/searchjob/cv/data/` — 2 file, 73 righe: ats_rules.yaml (28), quality_rules.yaml (45)
@@ -1471,7 +1471,7 @@ comportarsi come le altre.
 - `scripts/` — 2 file, 482 righe: avvio_passi.py (227), setup_env.py (255)
 - `scripts/windows/` — 4 file, 501 righe: aggiorna.ps1 (179), avvia.ps1 (189), ferma.ps1 (10), passi.ps1 (123)
 
-Totale: 1377 file, 190562 righe.
+Totale: 1377 file, 190606 righe.
 
 ### Import tra i moduli del backend
 

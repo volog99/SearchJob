@@ -63,8 +63,10 @@ def suggest(session: Session, profile: Any, *, backend: courses.Backend | None =
     failed: list[str] = []
     for gap in missing:
         try:
-            courses.search(session, profile, gap, backend=backend, now=now, kind="proposta", max_age=max_age,
-                           missing=tuple(missing))
+            one = courses.search(session, profile, gap, backend=backend, now=now, kind="proposta", max_age=max_age,
+                                 missing=tuple(missing))
+            if courses.INCOMPLETE in (one.notice or ""):
+                failed.append(gap)
         except Exception:  # noqa: BLE001 - un errore su una competenza resta su quella
             logger.exception("Proposta di corsi non riuscita")
             session.rollback()
