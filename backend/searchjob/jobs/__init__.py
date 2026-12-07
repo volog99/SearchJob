@@ -12,21 +12,41 @@ from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from
 
 if TYPE_CHECKING:  # per i controlli di tipo; a runtime li carica `__getattr__` (import ritardato, errore 636)
     from searchjob.jobs.antibot import is_blocked, without_scripts
+    from searchjob.jobs.criteria import agency_of
+    from searchjob.jobs.dedup import is_aggregator
+    from searchjob.jobs.reviews import similar
     from searchjob.jobs.sources.jsonld import DomainRateLimiter
+    from searchjob.jobs.sources.reddit import search_reddit_name
+    from searchjob.jobs.staleness import AGE_KINDS, QUALITY_KINDS
     from searchjob.jobs.websearch import DdgsBackend, SearchBackend, WebResult
 
-# Rete e ricerca web per l'indagine online (`inquiry/`): nome → file del modulo, caricato al primo uso
+# Per l'indagine online (`inquiry/`): nome → file del modulo, caricato al primo uso. `find_vat` (T7, `jobs/vat.py`)
+# c'è solo dopo l'unione di T7: prima l'import dà `ImportError`, e chi lo usa lo protegge.
 _LAZY = {"DdgsBackend": "websearch", "SearchBackend": "websearch", "WebResult": "websearch",
-         "DomainRateLimiter": "sources.jsonld", "is_blocked": "antibot", "without_scripts": "antibot"}
+         "DomainRateLimiter": "sources.jsonld", "is_blocked": "antibot", "without_scripts": "antibot",
+         "agency_of": "criteria", "is_aggregator": "dedup", "similar": "reviews", "search_reddit_name": "sources.reddit",
+         "AGE_KINDS": "staleness", "QUALITY_KINDS": "staleness", "find_vat": "vat"}
 
 
 def __getattr__(name: str) -> Any:
     if where := _LAZY.get(name):
-        return getattr(importlib.import_module(f"searchjob.jobs.{where}"), name)
+        try:
+            module = importlib.import_module(f"searchjob.jobs.{where}")
+        except ModuleNotFoundError as exc:  # file non ancora unito (T7): `hasattr` dice di no, `from … import` → ImportError
+            if exc.name != f"searchjob.jobs.{where}":
+                raise
+            raise AttributeError(f"module 'searchjob.jobs' has no attribute {name!r}") from exc
+        return getattr(module, name)
     raise AttributeError(f"module 'searchjob.jobs' has no attribute {name!r}")
 
 
 __all__ = [
+    "AGE_KINDS",
+    "QUALITY_KINDS",
+    "agency_of",
+    "is_aggregator",
+    "search_reddit_name",
+    "similar",
     "DdgsBackend",
     "DomainRateLimiter",
     "SearchBackend",

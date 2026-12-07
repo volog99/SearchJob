@@ -1,12 +1,15 @@
 """Modelli dell'indagine: cancellazione a cascata, cache per profilo, chiave del soggetto (spec §4.5, §12)."""
 
+import re
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+import searchjob
 from searchjob.inquiry.models import Inquiry, InquiryEvidence, InquirySubject
 from searchjob.inquiry.types import Evidence, InquiryOut, Report, Subject
 from searchjob.jobs.models import Job
@@ -114,3 +117,15 @@ def test_empty_values_do_not_break_the_types() -> None:
         Evidence(category="notizie", site="x.it", excerpt="a" * 401)
     with pytest.raises(ValueError):
         Report.model_validate({"giudizio": [{"frase": "Senza fonti", "fonti": []}]})
+
+
+def test_migrations_have_a_single_head() -> None:
+    """La migrazione dell'indagine segue l'ultima di `main`: due teste fermano `alembic upgrade head`."""
+    versions = Path(searchjob.__file__).parent / "alembic" / "versions"
+    revs: set[str] = set()
+    downs: set[str] = set()
+    for path in versions.glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        revs |= set(re.findall(r"^revision\s*=\s*['\"]([^'\"]+)", text, re.M))
+        downs |= set(re.findall(r"^down_revision\s*=\s*['\"]([^'\"]+)", text, re.M))
+    assert len(revs) >= 90 and len(revs - downs) == 1, f"teste delle migrazioni: {sorted(revs - downs)}"

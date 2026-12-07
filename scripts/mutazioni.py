@@ -269,6 +269,22 @@ GUARDS = [
     Guard("errori-n3", "searchjob/inquiry/service.py",
           "if get_settings(session).confirm_ai_cost and not confirmed:", "if False:",
           "tests/inquiry/test_service.py::test_cost_confirmation_waits_with_the_estimate_and_no_network"),
+    # Indagine N1: la persona solo con ddgs, il privato scartato nel raccoglitore, mai il nome alle API
+    Guard("indagine-n1", "searchjob/inquiry/collectors/person.py", "run_queries(ctx.search_person,",
+          "run_queries(ctx.search,",
+          "tests/inquiry/test_collectors_engines.py::test_person_uses_only_ddgs_with_a_professional_term"),
+    Guard("indagine-n1", "searchjob/inquiry/collectors/person.py", "return screen(subject, found), statuses",
+          "return found, statuses",
+          "tests/inquiry/test_collectors_engines.py::test_person_private_and_social_results_never_leave_the_collector"),
+    Guard("indagine-n1", "searchjob/inquiry/relevance.py", "or _private()[1].search(_without(text, names)):", ":",
+          "tests/inquiry/test_relevance.py::test_person_private_life_is_dropped"),
+    Guard("indagine-n1", "searchjob/inquiry/collectors/common.py",
+          'return subject.kind in ("azienda", "agenzia") and bool(query_name(subject.name))',
+          "return bool(query_name(subject.name))",
+          "tests/inquiry/test_collectors_apis.py::test_person_name_never_reaches_reddit_gdelt_or_hn"),
+    Guard("indagine-n1", "searchjob/inquiry/collectors/search.py",
+          'if subject.kind not in ("azienda", "agenzia") or not name:', "if not name:",
+          "tests/inquiry/test_collectors_engines.py::test_agency_has_eight_queries_and_the_person_none"),
 ]
 
 
