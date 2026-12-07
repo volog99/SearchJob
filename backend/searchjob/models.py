@@ -100,6 +100,7 @@ from searchjob.ai.models import (  # noqa: E402,F401
     RoleSetting,
 )
 from searchjob.applications import auto_apply as _auto_apply  # noqa: E402,F401  (registra «autoapply.prepare»)
+from searchjob.applications.forms.models import FormLearning, FormRecipe  # noqa: E402,F401
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,
