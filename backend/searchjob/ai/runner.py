@@ -402,6 +402,9 @@ def _albo_forms(albi: Any) -> dict[str, str]:
         elif numero:  # «412» da solo è una cifra qualunque: solo scritto come numero d'iscrizione
             forms[f"albo_numero_{i}"] = f"n. {numero}"
             forms[f"albo_numero_unito_{i}"] = f"n.{numero}"
+            for j, mark in enumerate(("n°", "nº", "nr.", "numero")):  # le altre sigle di «numero» nei testi
+                forms[f"albo_numero_{j}_{i}"] = f"{mark} {numero}"
+                forms[f"albo_numero_unito_{j}_{i}"] = f"{mark}{numero}"
         if nome and provincia:
             forms[f"albo_provincia_{i}"] = f"{nome} di {provincia}"
             forms[f"albo_provincia_della_{i}"] = f"{nome} della provincia di {provincia}"

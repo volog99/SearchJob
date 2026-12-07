@@ -75,9 +75,11 @@ def test_short_albo_number_only_with_its_mark(env_t9: dict[str, Any]) -> None:
     db.add(env_t9["profile"])
     db.commit()
     known = runner.known_values(db, env_t9["profile"].id)
-    for text in ("Sono al n. 412.", "Sono al n.412."):
+    # senza «albo» o «iscritta» vicino (lì basta il riconoscitore): conta solo il valore noto
+    for text in ("Sono al n. 412.", "Sono al n.412.", "Sono al n° 412.", "Sono al n°412.", "Sono al nº 412.",
+                 "Sono il nr. 412.", "Sono il nr.412.", "Sono il numero 412.", "Sono il Numero 412."):
         assert "412" not in pseudonymize(text, PiiMap(), known), text
-    ordinary = "Graduatoria di 412 candidati, delibera 412/2026, n. 4120."
+    ordinary = "Graduatoria di 412 candidati, delibera 412/2026, n. 4120, numero 4120, n° 41."
     assert pseudonymize(ordinary, PiiMap(), known) == ordinary
 
 

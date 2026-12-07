@@ -61,6 +61,8 @@ GUARDS = [
     # Concorsi T9: numero d'albo nei valori noti (seconda difesa), bandi di altri profili, PDF oltre il tetto
     Guard("T9-1", "searchjob/ai/runner.py", 'forms[f"albo_numero_{i}"] = numero', "pass",
           "tests/privacy/test_concorsi_privacy.py::test_known_values_have_albo_number_and_name_with_province"),
+    Guard("T9-1", "searchjob/ai/runner.py", '("n°", "nº", "nr.", "numero")', "()",
+          "tests/privacy/test_concorsi_privacy.py::test_short_albo_number_only_with_its_mark"),
     Guard("T9", "searchjob/jobs/concorsi.py", "if job is None or job.profile_id != profile.id or",
           "if job is None or", "tests/jobs/test_concorsi_view.py::test_other_profile_job_not_found"),
     Guard("T9", "searchjob/api/routes/concorsi.py", "if len(data) > MAX_PDF:", "if False:",
