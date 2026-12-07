@@ -22,6 +22,8 @@ export type Item = {
   popup?: { name: string; features: string } // la pagina si apre in una finestra a sé
   count?: number // numero vero a destra della voce (0 o assente: niente tondino)
   countLabel?: string // cosa conta, per il lettore di schermo
+  attention?: number // domande che aspettano una risposta (tondino a parte, in giallo)
+  attentionLabel?: string
 }
 
 /** Apre la finestra col nome dato o riprende quella già aperta, senza ricaricarla, e la porta avanti. */
@@ -105,6 +107,16 @@ export function Main({
                     </span>
                   </RouterLink>
                 </SidebarMenuButton>
+              )}
+              {!!item.attention && !locked && (
+                <SidebarMenuBadge
+                  data-testid="domande-fonti"
+                  title={item.attentionLabel}
+                  className={`pointer-events-auto bg-warning-soft text-warning ${item.count ? "right-8" : ""}`}
+                >
+                  {item.attention}
+                  <span className="sr-only"> {item.attentionLabel}</span>
+                </SidebarMenuBadge>
               )}
               {!!item.count && !locked && (
                 <SidebarMenuBadge data-testid="contatore-menu">

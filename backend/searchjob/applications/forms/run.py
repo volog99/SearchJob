@@ -37,8 +37,9 @@ from searchjob.applications.forms.replay import (
     replay,
 )
 from searchjob.applications.gate import BeforeSubmit
-from searchjob.applications.letter import write_letter
+from searchjob.applications.letter import cited_of, write_letter
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.applications.snapshot import freeze
 from searchjob.applications.stops import Block, stop
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
@@ -146,7 +147,7 @@ def form_preview(session: Session, profile: Any, app: Application, job: Job) -> 
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     preview_mod.save(session, app, channel="form", recipient=url, subject=None, body="\n\n".join(letter),
-                     attachments=[Path(f).name for f in files.values()], kinds=list(files))
+                     attachments=[Path(f).name for f in files.values()], kinds=list(files), cited=cited_of(letter))
     return _set(session, app, preview_mod.KIND, None)
 
 
@@ -424,6 +425,8 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
             approved.update(free)
         return block
 
+    sent_cv: bytes | None = None
+
     def before_submit(filled: list[gate.Filled]) -> Block | None:
         """Subito prima del clic: il cancello sui campi compilati (§6.1); se dice sì si traccia l'invio, così dopo
         un crash non si ricompila (niente doppio invio)."""
@@ -470,6 +473,9 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                 browser.close()  # sempre chiuso, anche dopo un errore
         if result is not None and result.status == "pronta":
             _keep_approved(session, app, files)
+        sent = replayed.submitted if replayed is not None else result is not None and result.status == "inviata"
+        if sent and "cv" in files:
+            sent_cv = Path(files["cv"]).read_bytes()  # il CV com'è partito (R10a): salvato cifrato più sotto
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
@@ -478,16 +484,29 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)
     if replayed is not None and row is not None:
+        if replayed.submitted:
+            _freeze(app, job, sent_cv)  # annuncio e CV com'erano all'invio (R10a), prima del commit di «inviata»
         return _after_replay(session, app, row, replayed, log, [r.text for r in values.values()])
     assert result is not None
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))
+        _freeze(app, job, sent_cv)
         return _set(session, app, "inviata", None)
     if result.status == "pronta":
         return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
         return stop(session, app, result.code, result.reason or "Invio fermato prima del clic")
     return _set(session, app, "serve_intervento", result.reason)
+
+
+def _freeze(app: Application, job: Job, sent_cv: bytes | None) -> None:
+    """La copia del CV inviato non deve mai cambiare l'esito: il modulo è già partito. Con la cassaforte richiusa
+    durante il modulo resta l'annuncio, senza il CV."""
+    try:
+        freeze(app, job, sent_cv)
+    except (VaultLocked, OSError):
+        logger.warning("CV inviato non salvato: cassaforte chiusa o disco non scrivibile")
+        app.cv_snapshot = None
 
 
 def _my_turn(session: Session, app: Application, turn: str | None) -> bool:

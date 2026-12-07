@@ -256,11 +256,24 @@ comportarsi come le altre.
   Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
   stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
+- **Canale ed email incerta (tappa I3):** in «Da solo» `quick_apply` chiede il canale a `channel.choose_channel` prima di
+  spendere token: il canale dell'annuncio vince (modulo, email); il referente solo con il legame esplicito
+  `JobContact.person_email` (migrazione 0127; email subito dopo il nome o indirizzo che è il nome, `jobs/contacts.py`),
+  con il saluto «Gentile <nome>» scritto in locale; «a mano» (`channel.by_hand` → `stops.Block`) per interruttore
+  spento, annuncio senza canale e siti di `jobs.apply_by_hand` (sezione `a_mano` di `blocked_portals.yaml`: SSO e ATS
+  con account, più portali spenti, vietati o chiusi). `mailer.SmtpMailer` distingue il rifiuto del server (errore
+  SMTP: non è partita) dalla connessione persa dopo il DATA (`DeliveryUncertain`): `deliver_email` tiene il segno
+  `invio_in_corso` e ferma con `stop("esito_incerto")`; dopo il 250 un QUIT perso non conta. Al primo contatto
+  (storico della rubrica) l'email di «Da solo» porta la riga dell'informativa (`applications/privacy_note.py`, testo
+  «da confermare»).
 - **Selezionatore e `gate.final` (tappa I1b):** dopo le letture e i pezzi, `gate.pre` guarda la lettera
-  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con l'origine
-  (`cv.provenance`, nome dell'azienda tolto), frasi fatte e frasi dell'AI senza token (`selector.cliches`, da
-  ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`; voto < 7 o `blocca`).
-  Con `code="selezionatore"` `send_due` rifà la lettera una volta (`selector.rewrite` → `write_letter(fixes=…)`,
+  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con la voce citata
+  (I2: il Copywriter scrive `[[work[0]]]` dopo ogni frase con un fatto, `write_letter` toglie i segni e tiene le
+  frasi citate in `Letter.cited` → `Preview.cited`; `cv.provenance(sheet, cv.align(testo, cited), final_check.ad_words(job))`
+  cerca nomi, numeri, date, ruoli e competenze solo nella voce citata), frasi fatte e frasi dell'AI senza token
+  (`selector.cliches`, da ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`;
+  voto < 7 o `blocca`). Con un codice di `gate.REWRITE` (`selezionatore`, `fedelta`) `send_due` rifà la lettera una
+  volta (`selector.rewrite` → `write_letter(fixes=…)`,
   per il modulo anche il PDF con `forms/run.replace_letter`), poi richiama `pre`. Il modulo passa a
   `before_submit(filled)` i campi scritti con la provenienza (`FillPlan.origins` → `gate.Filled`); `run_form` chiama
   `gate.final(auto=…)` (`auto` dal task, `send.is_auto`) e segna `invio_in_corso` solo dopo il sì; un `Block` ferma
@@ -280,6 +293,12 @@ comportarsi come le altre.
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
   è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
   (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
+- **Aziende preferite (tappa I1c):** tabella `company_preferred` (migrazione 0128), `companies/preferred.py`
+  (`preferred`, `add`, `listed`, `remove`; nome riconosciuto come in `excluded`, che viene prima), API
+  `/profiles/{id}/companies/preferred`. In «Da solo» `gate.pre` chiede la conferma: l'anteprima resta, notifica
+  «pronta», fuori dal tetto del giorno; `gate.final(auto=True)` ricontrolla prima del clic sul modulo. Le spontanee
+  accodate da sole (modalità C) tornano bozze al momento dell'invio; `Outreach.confirmed` segna quelle approvate dal
+  capo. I solleciti partono solo dal suo clic. Il pezzo «preferite» lo registra I11.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
