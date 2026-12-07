@@ -374,6 +374,8 @@ la colonna dice in quale tappa diventa vero.
 
 ## 6. Scelte per il capo
 
+**Decise dal capo il 07/12/2026 alle 10:27, tutte come consigliate: 1b, 2b, 3b, 4a.**
+
 1. **Tetto di spesa per i corsi a pagamento.** (a) nessun tetto; **(b) tetto impostabile in Preferenze, vuoto =
    nessun tetto (consigliata)**: chi paga sceglie quanto, chi non lo imposta vede tutto con il prezzo; (c) solo
    corsi gratuiti di serie, quelli a pagamento con un interruttore.
@@ -393,3 +395,5 @@ la colonna dice in quale tappa diventa vero.
 - Server ntfy pubblico per gli avvisi: escluso dall'incarico (i testi uscirebbero dal PC).
 
 Idea approvata dal capo il 07/12/2026 (le 8 funzioni consigliate da Carlo)
+
+Spec approvata dal capo il 07/12/2026
