@@ -7,8 +7,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from searchjob.applications.forms.fields import FillPlan, FormField, checkbox_state
+from searchjob.applications.forms.fields import (
+    FillPlan,
+    FormField,
+    checkbox_state,
+    classify,
+)
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
+from searchjob.applications.gate import BeforeSubmit, Filled
+from searchjob.applications.stops import StopCode
 
 CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
                        r"thank you", re.I)
@@ -21,6 +28,7 @@ class FormResult:
     reason: str | None = None
     screenshots: list[bytes] = field(default_factory=list)
     filled: dict[str, str] = field(default_factory=dict)  # etichetta → valore scritto
+    code: StopCode | None = None  # codice della fermata quando la ferma `before_submit` (per «Andamento»)
 
 
 def _blocker(page: Any) -> str | None:
@@ -45,10 +53,18 @@ def _stop_reason(plan: FillPlan, snap: Snapshot, files: dict[str, str]) -> str |
     return None
 
 
+def _item(f: FormField, plan: FillPlan, value: str) -> Filled:
+    """Il campo scritto con la sua provenienza; senza provenienza nel piano vale come somiglianza senza prova."""
+    canonical, source, ref = plan.origins.get(f.ref, (classify(f), "somiglianza", ""))
+    return Filled(canonical=canonical, text=value, source=source, ref=ref, label=f.label)
+
+
 def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str], *,
-          until: float = float("inf")) -> bool:
+          until: float = float("inf"), items: dict[str, Filled] | None = None) -> bool:
     """Compila i campi; restituisce False se il tempo del modulo finisce a metà (ogni azione aspetta al massimo
-    il tempo rimasto, mai 30 secondi per campo oltre il limite)."""
+    il tempo rimasto, mai 30 secondi per campo oltre il limite). `items`: etichetta → campo scritto, con la
+    provenienza, per `before_submit`."""
+    items = {} if items is None else items
     by_ref: dict[str, FormField] = {f.ref: f for f in snap.fields}
 
     def left() -> float | None:
@@ -67,26 +83,34 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
             el.check(timeout=ms) if state else el.uncheck(timeout=ms)
         elif f.kind == "select":
             el.select_option(label=value, timeout=ms)
-        else:
+        elif not (f.prefilled and el.input_value(timeout=ms) == value):  # già giusto: non si riscrive a ogni giro
             el.fill(value, timeout=ms)
         filled[f.label] = value
+        items[f.label] = _item(f, plan, value)
     for ref, kind in plan.files.items():
         if kind in files:
             if (ms := left()) is None:
                 return False
             page.get_by_ref(ref).set_input_files(files[kind], timeout=ms)
             filled[by_ref[ref].label] = kind
+            items[by_ref[ref].label] = Filled(canonical=kind, text=kind, source="lettera" if kind == "lettera"
+                                              else "profilo", ref=kind, file=True, label=by_ref[ref].label)
     return True
 
 
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
               submit: bool, max_actions: int = 15, deadline_s: float = 300,
-              before_submit: Callable[[], None] | None = None,
+              before_submit: BeforeSubmit | None = None,
               after_click: Callable[[], None] | None = None) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
-    `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`)."""
+    `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
+    `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
+    un `Block` ferma senza cliccare (spec dell'invio §6.1)."""
+    if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
+        raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
     start, shots, filled = time.monotonic(), [], {}
+    items: dict[str, Filled] = {}
 
     def stop(reason: str) -> FormResult:
         shots.append(page.screenshot(full_page=True))
@@ -101,7 +125,7 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         plan = plan_builder(snap.fields)
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)
-        if not _fill(page, snap, plan, files, filled, until=start + deadline_s):
+        if not _fill(page, snap, plan, files, filled, until=start + deadline_s, items=items):
             return stop("Il modulo richiede troppo tempo: completalo tu")
         shots.append(page.screenshot(full_page=True))
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
@@ -115,8 +139,10 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
             return stop("Pulsante di invio non trovato o non univoco: completa tu la candidatura")
         if not submit:
             return FormResult("pronta", None, shots, filled)
-        if before_submit:
-            before_submit()  # traccia l'invio: dopo un crash non si ricompila (niente doppio invio)
+        if before_submit and (block := before_submit(list(items.values()))) is not None:
+            result = stop(block.reason)  # il cancello dice di no: nessun clic
+            result.code = block.code
+            return result
         before = set((page.locator("body").inner_text(timeout=5000) or "").splitlines())
         page.get_by_ref(submit_ref).click()
         page.wait_for_load_state()

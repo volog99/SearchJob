@@ -8,7 +8,7 @@ GROUPS = ["Profilo e CV", "Annunci", "Candidature", "Assistente"]
 def test_every_role_has_italian_label_and_group() -> None:
     ordered = roles.ordered_roles()
     names = [r.name for r in ordered]
-    assert len(names) == 20 and "revisore_linkedin" in names and "consigliere" in names and "lettore_foto" in names and "rafforza_cv" in names and "esploratore" in names and "correttore" in names and "indagatore" in names
+    assert len(names) == 21 and "selezionatore" in names and "revisore_linkedin" in names and "consigliere" in names and "lettore_foto" in names and "rafforza_cv" in names and "esploratore" in names and "correttore" in names and "indagatore" in names
     for spec in ordered:
         assert spec.label and spec.label != spec.name and "_" not in spec.label
         assert spec.group in GROUPS

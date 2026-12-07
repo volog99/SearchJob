@@ -10,6 +10,7 @@ from sqlmodel import col, select
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.companies import auto_find as _auto_find  # noqa: F401  (registra la ricerca automatica)
+from searchjob.companies.dedup import normalize_name
 from searchjob.companies.exclusions import block, excluded, save_companies
 from searchjob.companies.find import MissingInput, find_companies
 from searchjob.companies.finders.manual import parse as parse_manual
@@ -21,6 +22,7 @@ from searchjob.companies.models import (
     Outreach,
 )
 from searchjob.companies.outreach import approve, enqueue
+from searchjob.companies.overview import CompanyRow, find_or_create, overview, unblock
 from searchjob.companies.preferred import add as add_name
 from searchjob.companies.preferred import listed as list_names
 from searchjob.companies.preferred import remove as remove_name
@@ -218,6 +220,47 @@ def manual_outcome(outreach_id: uuid.UUID, body: ManualDoneIn, session: SessionD
 def find_contacts(company_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[CompanyContact]:
     _, company = _owned_company(session, user, company_id)
     return company_contacts(session, company)
+
+
+class EnsureIn(BaseModel):
+    name: str
+
+
+class NotesIn(BaseModel):
+    notes: str = ""
+
+
+@router.get("/profiles/{profile_id}/companies/overview", response_model=list[CompanyRow])
+def companies_overview(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[CompanyRow]:
+    """R10a: per azienda (nome normalizzato) annunci aperti, candidature, contatti, ultimo contatto, esclusione."""
+    return overview(session, get_owned_profile(session, user, profile_id).id)
+
+
+@router.post("/profiles/{profile_id}/companies/ensure", response_model=Company)
+def ensure_company(profile_id: uuid.UUID, body: EnsureIn, session: SessionDep, user: CurrentUser) -> Company:
+    """L'azienda con quel nome, creata se finora c'era solo come testo negli annunci (per note ed esclusione)."""
+    profile = get_owned_profile(session, user, profile_id)
+    if not body.name.strip() or not normalize_name(body.name):
+        raise HTTPException(422, "Scrivi il nome dell'azienda")
+    return find_or_create(session, profile.id, body.name)
+
+
+@router.put("/companies/{company_id}/notes", response_model=Company)
+def set_notes(company_id: uuid.UUID, body: NotesIn, session: SessionDep, user: CurrentUser) -> Company:
+    _, company = _owned_company(session, user, company_id)
+    company.notes = body.notes.strip()[:5000] or None
+    session.add(company)
+    session.commit()
+    session.refresh(company)
+    return company
+
+
+@router.delete("/companies/{company_id}/block", response_model=Message)
+def unblock_company(company_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    """«Riporta nelle ricerche»: toglie il blocco; già libera = niente da fare, non un errore."""
+    _, company = _owned_company(session, user, company_id)
+    unblock(session, company)
+    return Message(message="Azienda di nuovo tra quelle proposte")
 
 
 @router.post("/companies/{company_id}/block", response_model=Message)

@@ -29,7 +29,10 @@ if git fetch -q origin main 2>/dev/null && git fetch -q origin "refs/pull/$n/hea
    [ "$(git rev-parse FETCH_HEAD 2>/dev/null)" = "$sha" ]; then
   tipo=$("${py[@]}" -I "$cpr" tipo origin/main "$sha")
 fi
-esito() { gh pr view "$n" --json statusCheckRollup,isDraft 2>/dev/null | "${py[@]}" -I "$cpr" esito "$tipo"; }
+# Il JSON dei controlli si legge una volta per giro e serve sia a `esito` sia al ricontrollo degli E2E «aggiornamento
+# pulito»: se la lettura fallisce il file resta vuoto e `esito` dà «no», quindi non si unisce.
+roll=$(mktemp); trap 'rm -f "$roll"' EXIT
+esito() { gh pr view "$n" --json statusCheckRollup,isDraft > "$roll" 2>/dev/null || : > "$roll"; "${py[@]}" -I "$cpr" esito "$tipo" < "$roll"; }
 v=$(esito)
 if [ "${v%% *}" = rilancia ]; then
   rest=${v#rilancia }; run=${rest%% *}; rosso=${rest#* }
@@ -51,6 +54,14 @@ if [ "${v%% *}" = rilancia ]; then
   [ "${v%% *}" = rilancia ] && v="no «$rosso» ancora rosso dopo il rilancio"
 fi
 [ "${v%% *}" = unisci ] || { echo "unisci: PR #$n non verde (${v#no }): non unita"; exit 1; }
+# E2E «1 giro, aggiornamento pulito» (decisione del capo, 07/12/2026): il nome lo scrive il workflow, quindi qui si
+# rifà il calcolo con questo script: la head deve essere un'unione di git di main, senza conflitti né modifiche a
+# mano, di una head che ha già passato gli E2E «3 giri». Altrimenti non si unisce.
+if grep -q "aggiornamento pulito" "$roll"; then
+  git fetch -q origin main "refs/pull/$n/head" 2>/dev/null || true
+  [ "$("${py[@]}" -I "$cpr" giri origin/main "$sha")" = 1 ] ||
+    { echo "unisci: PR #$n con E2E «aggiornamento pulito» ma la head non è un'unione pulita di main dopo i 3 giri: non unita"; exit 1; }
+fi
 # Test instabili: i job rossi nei tentativi precedenti dei run dei controlli, ora verdi. Si leggono dai run e non da
 # questo giro, così vengono annotati anche se il rilancio è partito in un giro precedente dello script (o a mano).
 rossi=() nomis=()

@@ -97,7 +97,7 @@ def test_form_is_never_compiled(env, monkeypatch):  # type: ignore[no-untyped-de
     block = gate.final(db, app, [], auto=True)  # ricontrollo subito prima del clic
     assert block is not None and (block.code, block.reason) == ("azienda_preferita", gate.PREFERRED)
     manual = gate.final(db, app, [], auto=False)  # il capo che conferma non è fermato dalle preferite
-    assert manual is not None and manual.code != "azienda_preferita"
+    assert manual is None  # con I1b, senza campi da controllare, il clic del capo passa
 
 
 def test_added_after_preparation_does_not_leave(env, monkeypatch):  # type: ignore[no-untyped-def]

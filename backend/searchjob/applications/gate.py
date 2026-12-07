@@ -1,8 +1,8 @@
 """Cancello dell'invio in due tempi (spec 2026-12-07 §6.1) e interruttore dell'invio automatico (§6.3).
 
-Contratto (tappa C0): tipi e firme. `pre` fa i punti 1–5 (tappa I1a); i punti 6–7 (fedeltà con la provenienza e
-selezionatore) li aggiungono I1b e I2, prima del claim. `final` arriva in I1b e fino ad allora blocca.
-`auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
+Contratto (tappa C0): tipi e firme. `pre` fa i punti 1–5 (tappa I1a) e 6–7 (fedeltà con la provenienza e
+Selezionatore, tappa I1b) prima del claim; `final` (I1b) controlla i campi compilati subito prima del clic
+(`final_check`). `auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -12,8 +12,12 @@ from urllib.parse import urlsplit
 
 from sqlmodel import Session, select
 
-from searchjob import companies  # interfaccia pubblica: nome, escluse, preferite
-from searchjob.applications import claims
+from searchjob import (  # interfacce pubbliche: aziende; provenienza dei fatti
+    companies,
+    cv,
+)
+from searchjob.ai.runner import AllModelsFailed
+from searchjob.applications import claims, final_check, redact, selector
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
@@ -21,7 +25,7 @@ from searchjob.applications.stops import Block, StopCode
 from searchjob.companies.models import Company
 from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch, JobPosting
-from searchjob.profiles import AnswerSource
+from searchjob.profiles import AnswerSource, Sheet
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 
@@ -29,6 +33,9 @@ from searchjob.settings.service import get_settings
 REQUIRED_PIECES: frozenset[str] = frozenset({"gate_final", "provenance", "resolve_exact", "selector_on_filled",
                                              "outcome", "preferite", "accensione"})
 REGISTERED_PIECES: frozenset[str] = frozenset()
+# fermate di `pre` dopo cui la lettera si rifà una volta, con i motivi dopo il primo come istruzioni: il Selezionatore
+# (§4.7) e i fatti senza la voce della scheda (§6.5, decisione tecnica di Carlo del 07/12/2026)
+REWRITE: frozenset[StopCode] = frozenset({"selezionatore", "fedelta"})
 
 
 @dataclass(frozen=True)
@@ -60,6 +67,7 @@ class Filled:
     source: AnswerSource
     ref: str  # da dove viene (come `Resolved.ref`); vuoto = nessuna prova, in «Da solo» blocca
     file: bool = False
+    label: str = ""  # la domanda del campo nel modulo (al Selezionatore filtrata per tipo); vuota = non nota
 
 
 # `before_submit(filled) -> Block | None` (§4.4): perché non cliccare, `None` = si clicca. Il cambio di firma nel
@@ -176,10 +184,32 @@ def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: C
     return None
 
 
+def _material(session: Session, profile: Any, job: Job, shown: Preview) -> GateVerdict | None:
+    """Punti 6 e 7 (§6.1) sulla lettera dell'anteprima, senza la firma: fatti con la voce della scheda citata dal
+    Copywriter (§6.5), poi il filtro delle frasi fatte e per ultimo il Selezionatore, che costa token (§4.7). Il CV
+    ha già passato `check_fidelity` quando è stato fatto."""
+    # senza firma e senza saluto: né i contatti del capo né il nome del referente vanno all'AI (I3)
+    letter = selector.without_greeting(selector.split_signature(shown.body, redact.Known.of(profile))[0])
+    if not letter.strip():
+        return None
+    sheet = Sheet.model_validate(profile.sheet or {})
+    if invented := cv.unsupported(cv.provenance(sheet, cv.align(letter, shown.cited), final_check.ad_words(job))):
+        reason, *fixes = final_check.unfaithful("La lettera", invented)
+        return GateVerdict(ok=False, reasons=(reason, *fixes), code="fedelta")  # `send_due` la rifà una volta
+    judgement = selector.by_rules(letter)
+    if judgement is None:
+        try:
+            judgement = selector.judge(session, profile.id, selector.letter_payload(profile, job, letter))
+        except AllModelsFailed:
+            return _block("ai_non_disponibile", final_check.AI_DOWN)
+    return None if judgement.passes else GateVerdict(ok=False, reasons=judgement.reasons(), code="selezionatore")
+
+
 def pre(session: Session, profile: Any, app: Application, shown: Preview) -> GateVerdict:
-    """Controlli prima di `send_preview` (§6.1). Prima le letture (punti 1, 2, 3, 5; poi 6–7 dalle tappe I1b e I2),
-    poi la conferma per le aziende preferite (§6.6), infine il claim (punto 4), l'unica scrittura: una candidatura
-    fermata da un controllo non tiene mai occupata l'azienda."""
+    """Controlli prima di `send_preview` (§6.1). Prima le letture (punti 1, 2, 3, 5), poi la lettera (punti 6–7:
+    fedeltà e Selezionatore; con un codice di `REWRITE` `send_due` la rifà una volta), poi la conferma per le
+    aziende preferite (§6.6), infine il claim (punto 4), l'unica scrittura: una candidatura fermata da un
+    controllo non tiene mai occupata l'azienda."""
     job = session.get(Job, app.job_id)
     if job is None:
         return _block("annuncio_sparito", "L'annuncio non c'è più")
@@ -188,31 +218,31 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
         return verdict
     if company is None:  # già fermato da `_checks`; qui solo per i tipi
         return _block("altro", NO_COMPANY)
+    if missing_pieces():  # finché manca un pezzo mai un via libera, e il Selezionatore non spende token (§6.3)
+        return _block("altro", _NOT_READY)
+    if (verdict := _material(session, profile, job, shown)) is not None:
+        return verdict
     if companies.preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
         return GateVerdict(ok=True, reasons=(PREFERRED,), needs_confirmation=True, code="azienda_preferita")
-    if missing_pieces():  # i punti 6–7 non ci sono ancora: mai un via libera, nemmeno se chiamato per sbaglio
-        return _block("altro", _NOT_READY)
     reason = claims.take(session, profile_id=profile.id, app_id=app.id, company=company.name,
                          company_norm=company.name_norm, fingerprint=job.fingerprint, host=_host(shown),
                          wait_days=limits_for(session).company_wait_days)
     return _block("limite", reason) if reason else GateVerdict(ok=True)
 
 
-def _preferred_app(session: Session, app: Application) -> bool:
-    """L'azienda della candidatura è tra le preferite adesso (§6.6)."""
-    profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
-    company = _company(session, profile, job) if profile and job else None
-    return company is not None and companies.preferred(session, profile, company)
-
-
-def final(session: Session, app: Application, filled: list[Filled], *,  # noqa: ARG001 - firma del contratto C0
-          auto: bool) -> Block | None:
+def final(session: Session, app: Application, filled: list[Filled], *, auto: bool) -> Block | None:
     """Controllo subito prima del clic su «Invia» (§6.1): perché non cliccare, `None` = si clicca. Con
     `auto=True` (invio da solo) `source="somiglianza"` o un `ref` vuoto bloccano; un'azienda preferita dà
-    `Block("azienda_preferita", …)`: serve la conferma del capo. Le preferite ci sono già (I1c); per il resto non clicca mai: la logica è di I1b."""
-    if auto and _preferred_app(session, app):
+    `Block("azienda_preferita", …)`: serve la conferma del capo. I controlli sui campi: `final_check.check`."""
+    if auto and missing_pieces():
+        return Block(code="altro", reason=_NOT_READY)  # da solo non parte nulla finché manca un pezzo (§6.3)
+    profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
+    if profile is None or job is None:
+        return Block(code="annuncio_sparito", reason="Annuncio o profilo non più disponibili")
+    if auto and (company := _company(session, profile, job)) is not None \
+            and companies.preferred(session, profile, company):  # ricontrollo subito prima del clic (§6.6)
         return Block(code="azienda_preferita", reason=PREFERRED)
-    return Block(code="altro", reason=_NOT_READY)
+    return final_check.check(session, profile, job, filled, auto=auto)
 
 
 def missing_pieces() -> frozenset[str]:
