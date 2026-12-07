@@ -52,6 +52,7 @@ export const K = {
   startupStatus: "startup-status",
   updates: "updates",
   applications: "applications",
+  applicationPosting: "application-posting", // copia dell'annuncio salvata con la candidatura (F26)
   catalog: "catalog",
   chat: "chat",
   commute: "commute",
