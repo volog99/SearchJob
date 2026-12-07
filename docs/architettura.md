@@ -102,7 +102,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | dashboard | panoramica in sola lettura, senza token |
 | insights | analisi dei risultati delle candidature |
 | notes | appunti, solo locali, mai all'AI |
-| notifications | notifiche in app |
+| notifications | notifiche in app; avvisi del sistema operativo (`system.show`, testo solo in ambiente o argomenti) e del browser; promemoria di colloqui e scadenze (`reminders.py`, una volta l'ora) |
 | obligations | obblighi NASpI/ADI e registro delle ricerche; `public_services.py`: servizi pubblici e avvisi normativi da `data/servizi.yaml` (fonte e data), scelti con regione ed età facoltative |
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
