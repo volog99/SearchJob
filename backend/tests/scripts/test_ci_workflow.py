@@ -14,7 +14,7 @@ JOBS = FLOW["jobs"]
 def test_heavy_jobs_skip_only_for_documents_and_fail_safe() -> None:
     for name in ("codice", "test", "e2e"):
         job = JOBS[name]
-        assert job["needs"] == "tipo"
+        assert job["needs"] == ["tipo", "giri"]
         cond = job["if"].replace(" ", "")
         # !cancelled(): con «tipo» fallito l'uscita è vuota e i job partono; senza, verrebbero saltati
         assert cond == "${{!cancelled()&&needs.tipo.outputs.solo_documenti!='true'}}", cond
@@ -45,3 +45,19 @@ def test_no_path_filters_on_triggers() -> None:
     triggers = FLOW[True]  # «on» letto da YAML 1.1 come True
     assert not any("paths" in k for t in triggers.values() if isinstance(t, dict) for k in t)
     assert set(triggers) == {"pull_request", "push", "workflow_dispatch"}
+
+
+def test_giri_job_decides_rounds_and_systems_and_fails_safe() -> None:
+    """Bozza: 1 giro solo su Linux; pronta: 3 su entrambi; 1 giro solo se lo dice `controlli_pr.py giri` (calcolato,
+    mai un'etichetta). Con l'uscita vuota i job pesanti ricadono su 3 giri e due sistemi."""
+    job = JOBS["giri"]
+    run = next(s for s in job["steps"] if s.get("id") == "giri")["run"]
+    assert "scripts/controlli_pr.py giri origin/main" in run and "|| echo 3" in run
+    assert '["ubuntu-latest"]' in run and "BOZZA" in run
+    assert "ref" in job["steps"][0]["with"] and job["steps"][0]["with"]["fetch-depth"] == 0
+    for name in ("codice", "test", "e2e"):
+        os = JOBS[name]["strategy"]["matrix"]["os"].replace(" ", "")
+        assert "fromJSON(needs.giri.outputs.sistemi" in os and '["ubuntu-latest","windows-latest"]' in os
+    title = JOBS["e2e"]["name"]
+    assert "needs.giri.outputs.etichetta || '3 giri'" in title
+    assert "needs.giri.outputs.giri || 3" in next(s for s in JOBS["e2e"]["steps"] if s.get("name") == "E2E isolati")["run"]

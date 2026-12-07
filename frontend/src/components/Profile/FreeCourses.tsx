@@ -1,6 +1,6 @@
 // «Cerca corsi gratuiti» per una lacuna (spec Corsi gratuiti §2, §3): ricerca web solo al clic.
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { type CoursesOut, CoursesService } from "@/client"
 import { useAiCost } from "@/components/Common/AiCost"
@@ -46,9 +46,12 @@ function CourseSummary({ data }: { data: Record<string, unknown> }) {
 export default function FreeCourses({
   profileId,
   gap,
+  autoStart = false,
 }: {
   profileId: string
   gap: string
+  /** Il clic è già stato fatto da chi lo monta: si cerca subito. */
+  autoStart?: boolean
 }) {
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [out, setOut] = useState<CoursesOut | null>(null)
@@ -86,6 +89,13 @@ export default function FreeCourses({
     },
     onError: handleError.bind(showErrorToast),
   })
+  const started = useRef(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: una sola ricerca al montaggio
+  useEffect(() => {
+    if (!autoStart || started.current) return
+    started.current = true
+    find.mutate()
+  }, [])
   if (!out)
     return (
       <Button

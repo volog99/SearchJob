@@ -1,13 +1,19 @@
 // Una proposta di fonte: cosa è in chiaro, «Attiva»/«Impara» (con il costo), recensioni, «Scarta».
 
 import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { type Source, SourcesService } from "@/client"
-import { costOf } from "@/components/Common/AiCost"
-import { useConfirm } from "@/components/Common/ConfirmProvider"
 import Technical from "@/components/Common/Technical"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
+import LearnDialog from "./Learn/LearnDialog"
+import { rowSummary } from "./Learn/learnState"
+import {
+  learningBySource,
+  useProfileLearning,
+} from "./Learn/useProfileLearning"
 import ReviewsDialog from "./ReviewsDialog"
 import { ACTIVATE_LABEL, CLASS_LABEL, KIND_LABEL } from "./sourceLabels"
 
@@ -27,7 +33,11 @@ export default function ProposalRow({
   profileId: string
   onDone: () => void
 }) {
-  const confirm = useConfirm()
+  const [learnOpen, setLearnOpen] = useState(false)
+  const learn = learningBySource(useProfileLearning(profileId).data).get(
+    source.id ?? "",
+  )
+  const summary = learn ? rowSummary(learn) : null
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const cfg = (source.config ?? {}) as Record<string, unknown>
   const classe = typeof cfg.classe === "string" ? cfg.classe : ""
@@ -47,41 +57,6 @@ export default function ProposalRow({
           body: { items: [{ domain, kind: classe as Kind }], confirmed },
         })
       ).data
-      if (done?.status === "conferma_costo") {
-        const ok = await confirm({
-          title: "Imparare questo sito con l'AI?",
-          description: `Si fa una volta sola. Costo stimato: ${(await costOf("cacciatore")) ?? `circa ${done.estimate} token`}.`,
-          confirmLabel: "Impara",
-          destructive: false,
-        })
-        if (ok) return activate.mutateAsync(true)
-        return
-      }
-      if (done?.status === "non_leggibile")
-        throw new Error(
-          done.reason || "Il sito non si riesce a leggere in automatico",
-        )
-      if (done?.status === "proposta" && done.source_id) {
-        // sito imparato: prima si guarda l'anteprima, poi si decide se usarlo
-        const titles = (done.preview ?? [])
-          .map((p) => (p as { title?: string }).title)
-          .filter(Boolean)
-          .slice(0, 3)
-          .join(" · ")
-        const use = await confirm({
-          title: `Ho letto ${done.preview?.length ?? 0} annunci di prova: usare questo sito?`,
-          description:
-            titles || "Nessun titolo letto: controlla il sito prima di usarlo.",
-          confirmLabel: "Usa questo sito",
-          destructive: false,
-        })
-        if (!use) return // resta tra le proposte
-        await SourcesService.setSourceStatus({
-          path: { source_id: done.source_id },
-          body: { status: "attiva" },
-        })
-        showSuccessToast("Sito aggiunto alle fonti attive")
-      }
       if (done?.guide) showSuccessToast(done.guide)
     },
     onError: (e) => showErrorToast(errorText(e)),
@@ -92,6 +67,7 @@ export default function ProposalRow({
       SourcesService.deleteSource({ path: { source_id: source.id ?? "" } }),
     onSettled: onDone,
   })
+  const learnable = source.kind === "sito" && classe === "layout"
   const what = CLASS_LABEL[classe] ?? KIND_LABEL[source.kind] ?? "Sito trovato"
   return (
     <li className="flex flex-wrap items-center gap-3 border-t py-3 text-sm">
@@ -106,13 +82,20 @@ export default function ProposalRow({
         </span>
       </span>
       {domain && <ReviewsDialog domain={domain} />}
+      {summary && (
+        <Badge tone={summary.tone} data-testid="stato-riga-apprendimento">
+          {summary.label}
+        </Badge>
+      )}
       <Button
         size="sm"
         disabled={activate.isPending}
-        onClick={() => activate.mutate(false)}
-        aria-label={`${ACTIVATE_LABEL[classe] ?? "Attiva"} ${source.name || domain}`}
+        onClick={() =>
+          learnable ? setLearnOpen(true) : activate.mutate(false)
+        }
+        aria-label={`${summary?.button ?? ACTIVATE_LABEL[classe] ?? "Attiva"} ${source.name || domain}`}
       >
-        {ACTIVATE_LABEL[classe] ?? "Attiva"}
+        {summary?.button ?? ACTIVATE_LABEL[classe] ?? "Attiva"}
       </Button>
       <Button
         size="sm"
@@ -122,6 +105,22 @@ export default function ProposalRow({
       >
         Scarta
       </Button>
+      {learnOpen && (
+        <LearnDialog
+          open
+          target={{
+            id: source.id ?? "",
+            name: source.name || domain,
+            url: typeof cfg.url === "string" ? cfg.url : domain,
+          }}
+          onOpenChange={(o) => {
+            if (!o) {
+              setLearnOpen(false)
+              onDone()
+            }
+          }}
+        />
+      )}
     </li>
   )
 }

@@ -9,7 +9,14 @@ import uuid
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.applications import auto_apply, claims, gate, preview
+from searchjob.applications import (
+    auto_apply,
+    claims,
+    gate,
+    preview,
+    privacy_note,
+    selector,
+)
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core.db import engine
@@ -38,6 +45,8 @@ def _engine_on(monkeypatch):  # type: ignore[no-untyped-def]
     (pezzi mancanti: nulla si prepara né parte) lo provano i test qui sotto, che tolgono i pezzi."""
     monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
     monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: True)
+    # il Selezionatore (punto 7) dice sì; i casi in cui dice no sono qui sotto e in `test_gate_pre_material.py`
+    monkeypatch.setattr(selector, "judge", lambda session, profile_id, payload: selector.Judgement(8, (), False))
 
 
 def _job(db: Session, profile: Profile, score: int, raw: str = "Cercasi carrellista") -> Job:
@@ -182,13 +191,27 @@ def test_profilo_vuoto_non_rompe(env):  # type: ignore[no-untyped-def]
     assert len(mail.sent) <= 1
 
 
-def test_documento_d_identita_chiesto_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
-    """Saltato prima di preparare (spec dell'invio §6.1, revisione I1a): nessuna candidatura, nessun token."""
-    db, profile, mail = _ready(env)
+def _held_for_the_boss(db: Session, job_id: uuid.UUID, word: str) -> Application:
+    """Spec dell'invio §3: «no» → «Serve intervento» con il motivo e la notifica; nessuna preparazione AI e nessun
+    segno nel tetto del giorno."""
+    app = db.exec(select(Application).where(Application.job_id == job_id)).one()
+    assert app.status == "serve_intervento" and word in (app.reason or "") and app.sent_at is None
+    assert auto_apply.EVENT not in _kinds(db, app)
+    assert any(n.kind == "serve_intervento" and n.link == f"/candidature?app={app.id}"
+               for n in db.exec(select(Notification)))
+    return app
+
+
+def test_documento_d_identita_chiesto_non_invia_e_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env, auto_apply_daily_cap=1)
     job = _job(db, profile, 95, "Inviare copia del documento d'identità a hr@azienda.it")
+    asked: list[uuid.UUID] = []
+    real = auto_apply.quick_apply
+    monkeypatch.setattr(auto_apply, "quick_apply", lambda s, p, job_id, **kw: asked.append(job_id) or real(s, p, job_id, **kw))
     out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
-    assert job.id not in out and len(mail.sent) == 1  # parte solo l'altro annuncio, mai questo
-    assert db.exec(select(Application).where(Application.job_id == job.id)).first() is None
+    _held_for_the_boss(db, job.id, "identità")
+    assert job.id not in asked  # nessun token per prepararla
+    assert out[env["job"].id].status == "inviata" and len(mail.sent) == 1  # il tetto (1) resta all'altro annuncio
 
 
 def test_mai_documenti_d_identita_in_allegato(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -203,15 +226,20 @@ def test_mai_documenti_d_identita_in_allegato(env, monkeypatch):  # type: ignore
     assert any(n.kind == "serve_intervento" for n in db.exec(select(Notification)))
 
 
-def test_sospetto_di_truffa_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
+def test_sospetto_di_truffa_non_invia_e_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     match = db.get(JobMatch, env["job"].id)
     match.scam_flags = ["chiede soldi"]
     db.add(match)
     db.commit()
+    monkeypatch.setattr(auto_apply, "quick_apply", _no_ai)
     out = auto_apply.send_due(db, profile)
-    assert out == [] and mail.sent == []  # saltato prima di preparare: nessuna candidatura, il tetto resta intero
-    assert db.exec(select(Application).where(Application.job_id == env["job"].id)).first() is None
+    assert out == [] and mail.sent == []  # non trattata dal motore: il tetto resta intero
+    _held_for_the_boss(db, env["job"].id, "truffa")
+
+
+def _no_ai(*args, **kwargs):  # type: ignore[no-untyped-def]
+    raise AssertionError("un annuncio fermato prima di preparare non spende token")
 
 
 def test_skipped_before_preparing_without_mark_or_tokens(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -280,6 +308,29 @@ def test_errore_imprevisto_su_un_annuncio_non_ferma_gli_altri(env, monkeypatch):
     monkeypatch.setattr(auto_apply, "quick_apply", boom)
     out = auto_apply.send_due(db, profile)
     assert [a.job_id for a in out] == [env["job"].id]
+
+
+@pytest.mark.parametrize("where", ["before_prepare", "_hand_over"])
+def test_a_malformed_posting_before_preparing_does_not_stop_the_round(env, monkeypatch, where):  # type: ignore[no-untyped-def]
+    """Un annuncio rotto nei controlli prima di preparare resta su quell'annuncio: gli altri partono lo stesso."""
+    db, profile, mail = _ready(env)
+    bad = _job(db, profile, 99, "Inviare copia del documento d'identità")  # per arrivare anche a `_hand_over`
+    real_check, real_hand = gate.before_prepare, auto_apply._hand_over
+
+    def check(session, prof, job):  # type: ignore[no-untyped-def]
+        if where == "before_prepare" and job.id == bad.id:
+            raise ValueError("annuncio rotto")
+        return real_check(session, prof, job)
+
+    def hand(session, prof, job, verdict):  # type: ignore[no-untyped-def]
+        if job.id == bad.id:
+            raise ValueError("annuncio rotto")
+        return real_hand(session, prof, job, verdict)
+
+    monkeypatch.setattr(gate, "before_prepare", check)
+    monkeypatch.setattr(auto_apply, "_hand_over", hand)
+    out = auto_apply.send_due(db, profile)
+    assert [a.job_id for a in out] == [env["job"].id] and len(mail.sent) == 1
 
 
 def test_dopo_la_ricerca_si_accoda_solo_se_acceso(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -351,6 +402,30 @@ def test_a_send_that_did_not_start_frees_the_company(env, monkeypatch):  # type:
         claims.SendClaim.application_id == out[0].id))] == [False]
 
 
+@pytest.mark.parametrize("status", ["in_compilazione", "preparazione"])
+def test_a_form_still_being_filled_keeps_the_company(env, monkeypatch, status):  # type: ignore[no-untyped-def]
+    """Il modulo torna «in_compilazione» prima di `invio_in_corso`: il claim resta, o un secondo annuncio della
+    stessa azienda partirebbe mentre il primo è ancora nel browser."""
+    db, profile, mail = _ready(env, auto_apply_daily_cap=5)
+
+    def filling(s, p, a, pid, **kw):  # type: ignore[no-untyped-def]
+        a.status = status
+        s.add(a)
+        s.commit()
+        return a
+
+    monkeypatch.setattr(auto_apply, "send_preview", filling)
+    twin = _job(db, profile, 70)  # sotto il voto di «Da solo»: arriva solo se l'azienda si libera
+    twin.data = {**twin.data, "company": "Azienda S.r.l."}
+    db.add(twin)
+    db.commit()
+    first = auto_apply.send_due(db, profile)[0]
+    db.expire_all()
+    assert [c.active for c in db.exec(select(claims.SendClaim).where(
+        claims.SendClaim.application_id == first.id))] == [True]
+    assert gate.before_prepare(db, profile, twin) is not None  # la stessa azienda resta occupata
+
+
 def test_preferred_company_waits_in_confirm(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     monkeypatch.setattr(gate.companies, "preferred", lambda session, prof, company: True)
@@ -410,3 +485,81 @@ def test_first_poll_runs_even_right_after_boot(env, monkeypatch):  # type: ignor
     assert auto_apply._last_poll == float("-inf")
     auto_apply.poll_send_due()
     assert queued
+
+
+# --- Selezionatore in «Da solo» (spec dell'invio §4.7): al primo no la lettera si rifà una volta ---
+
+def _rewrite(monkeypatch, calls, result=("Gentili responsabili,", "lettera rifatta e mirata.")):  # type: ignore[no-untyped-def]
+    from searchjob.applications import letter as letter_mod
+
+    def write_letter(session, prof, posting, variante=None, *, fixes=None):  # type: ignore[no-untyped-def]
+        calls.append(fixes)
+        if isinstance(result, Exception):
+            raise result
+        return list(result)
+
+    monkeypatch.setattr(letter_mod, "write_letter", write_letter)
+
+
+def test_selezionatore_dice_no_una_volta_la_lettera_si_rifa_e_parte(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    verdicts = iter([selector.Judgement(5, ("Lettera generica",), False), selector.Judgement(8, (), False)])
+    monkeypatch.setattr(selector, "judge", lambda session, profile_id, payload: next(verdicts))
+    calls: list = []
+    _rewrite(monkeypatch, calls)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == ["inviata"] and len(mail.sent) == 1
+    assert calls == [["Lettera generica"]]  # le debolezze come istruzione, una volta sola
+    body = mail.sent[0]["body"]
+    # parte la lettera nuova, con la firma e, al primo contatto, la riga dell'informativa (I3)
+    assert "lettera rifatta e mirata." in body and body.endswith(f"marco@mail.it\n\n{privacy_note.LINE}")
+
+
+def test_fatti_senza_voce_la_lettera_si_rifa_una_volta_e_parte(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """Spec dell'invio §6.5: una frase con un fatto senza la voce della scheda si fa riscrivere una volta."""
+    from searchjob.applications import quick_apply as qa
+
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(qa, "write_letter", lambda *a, **k: ["Gentili responsabili,", "ho lavorato in Fincantieri."])
+    calls: list = []
+    _rewrite(monkeypatch, calls)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == ["inviata"] and len(calls) == 1 and "«Fincantieri»" in calls[0][0]
+    assert "Fincantieri" not in mail.sent[0]["body"] and "lettera rifatta e mirata." in mail.sent[0]["body"]
+
+
+def test_fatti_senza_voce_dopo_il_rifacimento_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    from searchjob.applications import quick_apply as qa
+
+    db, profile, mail = _ready(env)
+    invented = ("Gentili responsabili,", "ho lavorato in Fincantieri.")
+    monkeypatch.setattr(qa, "write_letter", lambda *a, **k: list(invented))
+    calls: list = []
+    _rewrite(monkeypatch, calls, result=invented)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and len(calls) == 1
+    assert "profilo non sostiene" in (out[0].reason or "") and "Error" not in (out[0].reason or "")
+
+
+def test_selezionatore_dice_no_due_volte_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(selector, "judge",
+                        lambda session, profile_id, payload: selector.Judgement(5, ("Lettera generica",), False))
+    calls: list = []
+    _rewrite(monkeypatch, calls)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and len(calls) == 1
+    assert "Selezionatore" in (out[0].reason or "") and "Lettera generica" in (out[0].reason or "")
+    taken = db.exec(select(claims.SendClaim).where(claims.SendClaim.application_id == out[0].id)).all()
+    assert taken == []  # nessun claim: il Selezionatore viene prima
+
+
+def test_lettera_che_non_si_puo_rifare_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(selector, "judge",
+                        lambda session, profile_id, payload: selector.Judgement(5, ("Lettera generica",), False))
+    calls: list = []
+    _rewrite(monkeypatch, calls, result=FidelityError([]))
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and len(calls) == 1
+    assert "Lettera generica" in (out[0].reason or "")

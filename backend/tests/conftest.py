@@ -13,6 +13,7 @@ os.environ["START_WORKER"] = "false"
 os.environ["ROUTING_ENABLED"] = "false"  # nessuna richiesta OSRM vera nei test (i test del tragitto la riaccendono)
 os.environ["SOURCES_ONLINE"] = "false"  # le fonti accese di serie (EURES, Jobicy…) leggono da un client senza rete
 os.environ["SERVER_LOG"] = "false"  # nessun file in data/logs durante i test
+os.environ["SYSTEM_NOTICES"] = "false"  # nessun avviso vero sul PC (notifications/system.py), anche da notify()
 # valori finti: i test girano anche senza .env (clone nuovo, worktree)
 os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-per-i-test-0123456789")
 os.environ.setdefault("FIRST_SUPERUSER", "admin@example.com")
@@ -42,6 +43,18 @@ def no_lost_json_changes() -> Generator[None]:
     yield
     found, jsonguard.lost[:] = sorted(set(jsonguard.lost)), []
     assert not found, f"modifiche dentro colonne JSON che il commit non salva (errore 10): {found}"
+
+
+@pytest.fixture(autouse=True)
+def no_real_system_notice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """T5: nessun processo vero per gli avvisi del sistema (PowerShell, osascript, notify-send), anche se un test
+    riaccende `SYSTEM_NOTICES`: chi prova `system.show` sostituisce `_launch` con un esecutore finto."""
+    from searchjob.notifications import system
+
+    def _fail(argv: list[str], env: dict[str, str]) -> None:
+        pytest.fail(f"avviso di sistema vero nei test: {argv[:1]}")
+
+    monkeypatch.setattr(system, "_launch", _fail)
 
 
 @pytest.fixture(scope="session", autouse=True)

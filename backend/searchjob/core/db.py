@@ -3,6 +3,7 @@ from sqlmodel import Session, create_engine, select
 
 from searchjob import crud
 from searchjob.core.config import settings
+from searchjob.core.slow_writes import watch_writes
 from searchjob.models import User, UserCreate
 
 _is_sqlite = settings.DATABASE_URL.startswith("sqlite")
@@ -28,6 +29,8 @@ if _is_sqlite:
         cursor.execute("PRAGMA cache_size=-20000")
         cursor.execute("PRAGMA temp_store=MEMORY")
         cursor.close()
+
+    watch_writes(engine, 3)
 
 
 def optimize_db() -> None:

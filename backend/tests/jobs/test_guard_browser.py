@@ -196,7 +196,7 @@ def _fill(site: str, path: str) -> tuple[Any, str]:
             page = new_page(browser)
             try:
                 result = form_run.open_and_fill(page, f"{site}{path}", lambda fields: FillPlan(), files={},
-                                                submit=True)
+                                                submit=True, before_submit=lambda filled: None)
             except webpolicy.ForbiddenRedirect as exc:
                 return exc, page.url
             return result, page.url

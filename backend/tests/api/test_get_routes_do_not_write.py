@@ -109,7 +109,9 @@ def _seed(db: Session, profile_id: uuid.UUID) -> dict[str, str]:
     db.commit()
     db.add(SiteLearning(source_id=source.id, profile_id=profile_id))  # «Impara un sito»: lo stato si legge senza scrivere
     db.commit()
-    application = Application(profile_id=profile_id, job_id=job.id, status="offerta", interview_at=datetime.now(UTC))
+    sent_cv = save_file(f"prova-get/{tag}/cv-inviato.pdf", make_pdf(["CV inviato di prova"]), encrypted=False)
+    application = Application(profile_id=profile_id, job_id=job.id, status="offerta", interview_at=datetime.now(UTC),
+                              cv_snapshot=sent_cv)  # R10a: «Apri il CV inviato» legge senza scrivere
     contact = Contact(profile_id=profile_id, name="Persona Finta", email=f"{tag}@example.com")
     db.add_all([application, contact])
     db.commit()

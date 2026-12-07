@@ -1,0 +1,6 @@
+# Errori I1b: selezionatore e gate.final
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| I1b-1 | Agganciando `provenance` a `gate.pre` la lettera finta dei test («sono un carrellista con patente B.», vera per il profilo) si bloccava come fatto inventato: il ruolo stava in `work[0]` e la patente in `patenti[0]`, e la regola «tutti gli appigli di lavoro e studio nella stessa voce» voleva una voce sola. Ogni lettera con ruolo e patente nella stessa frase avrebbe fermato «Da solo» | Medio | Invio I1b | La patente è un fatto a sé, come una competenza: si cerca solo in `patenti`. Un riconoscitore di fatti si prova anche sulle frasi vere che uniscono due voci diverse della scheda. Controllo: `backend/tests/cv/test_provenance_patente.py` |
+| I1b-2 | Il saluto d'apertura dell'email al referente (I3) porta il nome di una terza persona («Gentile Laura Verdini,»): sarebbe arrivato al Selezionatore e, non essendo nella scheda, avrebbe bloccato la provenienza. Segnalato dalla regia durante la tappa | Medio | Invio I1b | Prima della verifica dei fatti e dell'AI la lettera perde firma e saluto (`selector.split_signature`, `without_greeting`), con il test del falso positivo («Gentilmente vi chiedo…» resta). Controllo: `backend/tests/applications/test_gate_pre_material.py` |
