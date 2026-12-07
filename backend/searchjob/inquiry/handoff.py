@@ -18,7 +18,7 @@ from contextlib import ExitStack
 from types import SimpleNamespace
 from typing import Any
 
-from searchjob.inquiry.collectors.pages import EMPTY_CONTEXT, PAGE_TIMEOUT_MS, Outcome
+from searchjob.inquiry.collectors.pages import PAGE_TIMEOUT_MS, Outcome
 from searchjob.inquiry.policy import HANDOFF_POLL_SECONDS, HANDOFF_SECONDS, blocked
 from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus
 
@@ -48,7 +48,7 @@ def _address(url: str) -> str:
 def open_window(ctx: CollectContext) -> tuple[Any, Callable[[], None]]:
     """Chromium visibile con lo stesso Playwright del Chromium nascosto del lavoro (Playwright sincrono non ne
     regge due nello stesso thread). Ritorna la pagina e la funzione che chiude tutto."""
-    from searchjob.core.browser import in_use_scope, launch_chromium
+    from searchjob.core.browser import in_use_scope, launch_chromium, new_page
 
     driver = SimpleNamespace(chromium=ctx.browser().browser_type)
     stack = ExitStack()
@@ -56,9 +56,7 @@ def open_window(ctx: CollectContext) -> tuple[Any, Callable[[], None]]:
     try:
         browser = launch_chromium(driver, headed=True)
         stack.callback(_quiet, browser.close)
-        context = browser.new_context(**EMPTY_CONTEXT)
-        stack.callback(_quiet, context.close)
-        page = context.new_page()
+        page = new_page(browser)  # contesto nuovo e vuoto
         stack.callback(_quiet, page.close)
     except BaseException:
         stack.close()
