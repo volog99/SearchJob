@@ -14,7 +14,7 @@ from searchjob.jobs.models import Job
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["affinity"])
-tasks.register("affinita.scarica", model.download, lane="background")
+tasks.register("affinita.scarica", model.download, lane="downloads")
 tasks.register_periodic(model.release_idle)
 
 

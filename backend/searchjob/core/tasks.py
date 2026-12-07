@@ -21,8 +21,9 @@ log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 # Corsie: un thread ciascuna. Ciò che l'utente aspetta a schermo non attende i lavori lunghi di sfondo,
-# e la scoperta delle fonti (lunga, mensile) non blocca la ricerca annunci.
-LANES = ("interactive", "background", "discovery")
+# la scoperta delle fonti (lunga, mensile) non blocca la ricerca annunci e gli scaricamenti grandi (dati ESCO,
+# modello locale: decine di minuti) non fermano ricerca, CV e controlli.
+LANES = ("interactive", "background", "discovery", "downloads")
 DEFAULT_LANE = "background"
 QUEUED_TOO_LONG = timedelta(hours=6)
 ORPHAN_AFTER = timedelta(minutes=10)

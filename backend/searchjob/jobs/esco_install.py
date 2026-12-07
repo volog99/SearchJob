@@ -1,21 +1,21 @@
 """Dati ESCO scaricati dall'app (tappa T3b, spec funzioni utili §2.2 e §2.3): il primo scaricamento parte solo al
-clic, in background, con l'avanzamento e la ripresa da dove si era fermato; poi un controllo leggero ogni 90 giorni
-(due richieste) e un nuovo scaricamento solo se l'API è cambiata (l'API non dice date di modifica né versioni).
+clic, nella corsia degli scaricamenti (non ferma ricerca e CV), con l'avanzamento, i minuti stimati e la ripresa.
 
-Le pagine lette restano in `data/esco/.scaricamento/` finché i tre CSV non sono pronti e verificati (le voci contate
-= quelle che l'API dichiara): solo allora sostituiscono quelli di prima, che tornano al loro posto se una
-sostituzione fallisce. Un solo scaricamento alla volta. Dati pubblici, uguali per tutti: nessun dato dell'utente
-esce e nulla si cancella con il profilo."""
+Versione fissa: `v1.2.0` o la più recente che risponde (oggi v1.2.1: 3039 mestieri, 13939 competenze), salvata nello
+stato. Ogni 90 giorni si prova la versione successiva (formato verificato) e solo se c'è si riscarica. Le pagine
+restano in `data/esco/.scaricamento/`; alla ripresa prima e ultima pagina si riconfrontano. I tre CSV sostituiscono
+quelli di prima solo se i conti tornano, tutti insieme. Dopo un errore temporaneo (rete, sito occupato) si riprende
+da soli dopo 10 minuti o più. Dati pubblici, uguali per tutti: nessun dato dell'utente esce."""
 
 import contextlib
 import csv
-import hashlib
 import json
 import math
 import shutil
 import threading
 import time
 import uuid
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -29,18 +29,28 @@ from searchjob.jobs import esco, esco_fetch
 from searchjob.jobs.esco_fetch import EscoDownloadError
 
 KIND = "esco.scarica"
+LANE = "downloads"
 KINDS = ("occupation", "skill")
+BASE_VERSION = "v1.2.0"
 STAGING = ".scaricamento"
-STATE = "scaricamento.json"  # in `data/esco/`: quando si è scaricato e l'impronta dell'API
+STATE = "scaricamento.json"  # in `data/esco/`: versione e date
+ERROR = "errore.json"  # in `.scaricamento/`: l'ultimo errore temporaneo, per la ripresa automatica
 OCCUPATIONS, SKILLS = "occupations_it.csv", "skills_it.csv"
+PARALLEL = 3  # pagine dei mestieri chieste insieme (le più lente); un 429 riporta a una alla volta
+SECONDS = {"occupation": 10.0, "skill": 3.6}  # stima per pagina, con il parallelo e la pausa (misure del 07/12/2026)
 CHECK_EVERY = timedelta(days=90)
 RETRY_CHECK = timedelta(days=1)  # un controllo non riuscito non si ripete a ogni minuto
+RESUME_AFTER = timedelta(minutes=10)  # ripresa automatica dopo un errore temporaneo, raddoppia fino a 6 ore
+RESUME_MAX = timedelta(hours=6)
 REPLACE_TRIES = 10  # su Windows un file aperto da un lettore non si sostituisce: si riprova per qualche secondo
+NAMES = {"occupation": "mestieri", "skill": "competenze"}
 
 MISSING = "Dati ESCO non ancora scaricati."
+UNREADABLE = "I file ESCO sul PC non si leggono: scaricali di nuovo."
 CHANGED = ("I dati ESCO sono cambiati mentre li scaricavo: riprova e ricomincio da capo. "
            "I dati di prima restano.")
 SWAP_FAILED = "Non sono riuscito a sostituire i file ESCO: restano quelli di prima. Riprova."
+AUTO_RESUME = "Riprovo da solo più tardi, oppure premi «Riprova»."
 
 _start_lock = threading.Lock()  # due clic insieme: un solo task in coda
 _run_lock = threading.Lock()  # un solo scaricamento alla volta in questo processo
@@ -48,17 +58,28 @@ _run_lock = threading.Lock()  # un solo scaricamento alla volta in questo proces
 
 class EscoStatus(BaseModel):
     state: Literal["missing", "downloading", "ready", "error"]
-    progress: int = 0  # percentuale, solo mentre scarica
+    progress: int = 0  # percentuale pesata sul tempo, solo mentre scarica
     message: str = ""
-    updating: bool = False  # c'è un controllo o un aggiornamento in corso, i dati di prima restano in uso
+    detail: str = ""  # «mestieri, pagina 7 di 31 · circa 12 minuti»
+    updating: bool = False  # controllo o aggiornamento in corso, i dati di prima restano in uso
 
 
 def _dir() -> Path:
     return esco.ESCO_DIR  # letto a ogni chiamata: i test lo cambiano
 
 
+def _readable(path: Path) -> bool:
+    try:
+        with path.open(encoding="utf-8", newline="") as f:
+            header = next(csv.reader(f), [])
+    except (OSError, UnicodeDecodeError, csv.Error):
+        return False
+    return {"conceptUri", "preferredLabel"} <= set(header)
+
+
 def installed() -> bool:
-    return (_dir() / OCCUPATIONS).exists() and (_dir() / SKILLS).exists()
+    """I due file che servono ci sono e si leggono (con file rovinati si può riscaricare dall'app)."""
+    return _readable(_dir() / OCCUPATIONS) and _readable(_dir() / SKILLS)
 
 
 def _last_task() -> tasks.Task | None:
@@ -72,16 +93,21 @@ def _aware(value: datetime) -> datetime:
 
 
 def status() -> EscoStatus:
+    """Sola lettura: nessun file cambia."""
     last = _last_task()
     busy = last is not None and last.status in ("queued", "running")
     if installed():
         return EscoStatus(state="ready", updating=busy)
     if busy and last is not None:
-        return EscoStatus(state="downloading", progress=last.progress,
+        return EscoStatus(state="downloading", progress=last.progress, detail=last.detail or "",
                           message=f"Dati ESCO in scaricamento ({last.progress}%).")
     if last is not None and last.status == "error":
-        return EscoStatus(state="error", message=last.error or esco_fetch.BUSY)
-    return EscoStatus(state="missing", message=MISSING)
+        message = last.error or esco_fetch.BUSY
+        if _read_json(_dir() / STAGING / ERROR):
+            message = f"{message} {AUTO_RESUME}"
+        return EscoStatus(state="error", message=message)
+    exists = (_dir() / OCCUPATIONS).exists() or (_dir() / SKILLS).exists()
+    return EscoStatus(state="missing", message=UNREADABLE if exists else MISSING)
 
 
 def _submit(payload: dict[str, Any]) -> None:
@@ -93,56 +119,100 @@ def _submit(payload: dict[str, Any]) -> None:
 
 def start() -> EscoStatus:
     """Clic su «Scarica» o «Riprova»: mette in coda lo scaricamento se non ce n'è già uno."""
+    _restore_backups()
     if not installed():
         _submit({})
     return status()
 
 
+def _resume_delay(error: dict[str, Any]) -> timedelta:
+    failures = min(10, max(1, int(error.get("failures") or 1)))  # oltre 6 ore non cresce
+    delay: timedelta = min(RESUME_MAX, RESUME_AFTER * (2 ** (failures - 1)))
+    return max(delay, timedelta(seconds=float(error.get("retry_in") or 0)))
+
+
 def poll_esco_update() -> None:
-    """Ogni 90 giorni, solo dopo un primo scaricamento fatto dall'app: due richieste per sapere se l'API è cambiata."""
-    state = _read_json(_dir() / STATE)
-    if not state or not installed():
+    """Ogni minuto, senza rete: ripresa automatica dopo un errore temporaneo; ogni 90 giorni, solo dopo un primo
+    scaricamento dall'app, il controllo della versione successiva."""
+    _restore_backups()
+    now, last = datetime.now(UTC), _last_task()
+    error = _read_json(_dir() / STAGING / ERROR)
+    if isinstance(error, dict) and last is not None and last.status == "error":
+        if now - _aware(last.updated_at) >= _resume_delay(error):
+            _submit({"check": True} if error.get("check") else {})
         return
-    now = datetime.now(UTC)
+    state = _read_json(_dir() / STATE)
+    if not isinstance(state, dict) or not installed():
+        return
     try:
         checked = _aware(datetime.fromisoformat(str(state.get("checked_at"))))
     except ValueError:
         checked = datetime.min.replace(tzinfo=UTC)
     if now - checked < CHECK_EVERY:
         return
-    last = _last_task()
     if last is not None and now - _aware(last.updated_at) < RETRY_CHECK:
         return
     _submit({"check": True})
 
 
 def run(payload: dict[str, Any]) -> dict[str, Any]:
-    """Task «esco.scarica»: controllo leggero (`check`) o scaricamento completo con ripresa."""
+    """Task «esco.scarica»: controllo della versione successiva (`check`) o scaricamento con ripresa."""
     if not _run_lock.acquire(blocking=False):
         raise EscoDownloadError("Lo scaricamento dei dati ESCO è già in corso.")
     try:
+        _restore_backups()
         with esco_fetch.client() as http:
-            if payload.get("check"):
-                state = _read_json(_dir() / STATE) or {}
-                if installed() and _remote_fingerprint(http) == state.get("fingerprint"):
-                    _write_json(_dir() / STATE, {**state, "checked_at": datetime.now(UTC).isoformat()})
-                    return {"changed": False}
-            return _download(http)
+            return _run(http, bool(payload.get("check")))
+    except EscoDownloadError as exc:
+        _note_error(exc, bool(payload.get("check")))
+        raise
     finally:
         _run_lock.release()
 
 
-def _fingerprint(firsts: dict[str, Any]) -> str:
-    return hashlib.sha256(json.dumps(firsts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+def _run(http: httpx.Client, check: bool) -> dict[str, Any]:
+    state = _read_json(_dir() / STATE)
+    state = state if isinstance(state, dict) else {}
+    meta = _read_json(_dir() / STAGING / "meta.json")
+    if check and installed():
+        current = str(state.get("version") or BASE_VERSION)
+        newer = _newest(http, current)
+        if newer == current:
+            _write_json(_dir() / STATE, {**state, "checked_at": datetime.now(UTC).isoformat()})
+            _clear(_dir() / STAGING)
+            return {"changed": False, "version": current}
+        return _download(http, newer)
+    if isinstance(meta, dict) and meta.get("version"):  # ripresa: stessa versione di prima
+        return _download(http, str(meta["version"]))
+    tasks.report(1, "Cerco la versione più recente dei dati ESCO")
+    return _download(http, _newest(http, BASE_VERSION))
 
 
-def _remote_fingerprint(http: httpx.Client) -> str:
-    firsts: dict[str, Any] = {}
-    for kind in KINDS:
-        data = esco_fetch.get_page(http, kind, 0, full=False)
-        firsts[kind] = [data["total"], esco_fetch.first_labels(data)]
-        esco_fetch._sleep(esco_fetch.PAUSE)
-    return _fingerprint(firsts)
+def _newest(http: httpx.Client, start: str) -> str:
+    """Da `start`, la versione successiva che risponde con il formato atteso, finché ce n'è una."""
+    current = start
+    while True:
+        for candidate in esco_fetch.next_versions(current):
+            found = esco_fetch.version_exists(http, candidate)
+            esco_fetch._sleep(esco_fetch.PAUSE)
+            if found:
+                current = candidate
+                break
+        else:
+            return current
+
+
+def _note_error(exc: EscoDownloadError, check: bool) -> None:
+    staging = _dir() / STAGING
+    if not exc.temporary:  # serve un clic su «Riprova»
+        with contextlib.suppress(OSError):
+            (staging / ERROR).unlink(missing_ok=True)
+        return
+    old = _read_json(staging / ERROR)
+    failures = int(old.get("failures") or 0) + 1 if isinstance(old, dict) else 1
+    with contextlib.suppress(OSError):
+        _write_json(staging / ERROR, {"failures": failures, "retry_in": exc.retry_in, "check": check,
+                                      "at": datetime.now(UTC).isoformat()})
 
 
 def _read_json(path: Path) -> Any:
@@ -170,42 +240,97 @@ def _page_file(staging: Path, kind: str, page: int) -> Path:
     return staging / f"{kind}-{page:04d}.json"
 
 
-def _download(http: httpx.Client) -> dict[str, Any]:
+class _Progress:
+    """Percentuale pesata sul tempo (una pagina di mestieri vale circa 6 di competenze) e minuti stimati, corretti
+    con il tempo vero delle pagine scaricate in questo giro."""
+
+    def __init__(self, pages: dict[str, int], done: dict[str, set[int]]) -> None:
+        self.pages, self.done = pages, done
+        self.total = sum(SECONDS[k] * pages[k] for k in KINDS)
+        self.started, self.expected = time.monotonic(), 0.0
+
+    def left(self) -> float:
+        return sum(SECONDS[k] * (self.pages[k] - len(self.done[k])) for k in KINDS)
+
+    def add(self, kind: str, page: int, *, fetched: bool) -> None:
+        self.done[kind].add(page)
+        self.expected += SECONDS[kind] if fetched else 0.0
+        factor = (time.monotonic() - self.started) / self.expected if self.expected >= 30 else 1.0
+        minutes = self.left() * factor / 60
+        when = "meno di un minuto" if minutes < 1 else f"circa {math.ceil(minutes)} minuti"
+        percent = 2 + int(93 * (self.total - self.left()) / max(self.total, 1))
+        tasks.report(percent, f"{NAMES[kind].capitalize()}, pagina {len(self.done[kind])} di {self.pages[kind]}"
+                              f" · {when}")
+
+
+def _download(http: httpx.Client, version: str) -> dict[str, Any]:
     staging = _dir() / STAGING
-    staging.mkdir(parents=True, exist_ok=True)
-    tasks.report(1, "Leggo quante voci ha ESCO")
-    totals: dict[str, int] = {}
-    firsts: dict[str, Any] = {}
-    first_pages: dict[str, list[dict[str, Any]]] = {}
-    for kind in KINDS:  # la prima pagina si rilegge sempre: dice se i conti sono cambiati dall'ultima volta
-        data = esco_fetch.get_page(http, kind, 0)
-        totals[kind], firsts[kind] = data["total"], [data["total"], esco_fetch.first_labels(data)]
-        first_pages[kind] = _parse(kind, data)
-        esco_fetch._sleep(esco_fetch.PAUSE)
     meta = _read_json(staging / "meta.json")
-    if not isinstance(meta, dict) or meta.get("firsts") != firsts:  # API cambiata: le pagine vecchie non valgono
+    if not isinstance(meta, dict) or meta.get("version") != version:
         _clear(staging)
-        staging.mkdir(parents=True, exist_ok=True)
-        _write_json(staging / "meta.json", {"firsts": firsts})
-    for kind in KINDS:
-        _write_json(_page_file(staging, kind, 0), first_pages[kind])
+        meta = {"version": version, "totals": {}}
+    staging.mkdir(parents=True, exist_ok=True)
+    _write_json(staging / "meta.json", meta)
+    totals: dict[str, int] = {}
+    for kind in KINDS:  # prima pagina: quante voci; alla ripresa deve coincidere con quella salvata
+        data = esco_fetch.get_page(http, kind, 0, version=version)
+        esco_fetch._sleep(esco_fetch.PAUSE)
+        totals[kind], first = data["total"], _parse(kind, data)
+        saved = _read_json(_page_file(staging, kind, 0))
+        if meta["totals"].get(kind) not in (None, totals[kind]) or (saved is not None and saved != first):
+            _clear(staging)
+            raise EscoDownloadError(CHANGED)
+        _write_json(_page_file(staging, kind, 0), first)
+    meta["totals"] = totals
+    _write_json(staging / "meta.json", meta)
     pages = {kind: max(1, math.ceil(totals[kind] / esco_fetch.PAGE)) for kind in KINDS}
-    todo = [(kind, page) for kind in KINDS for page in range(pages[kind])]
-    for done, (kind, page) in enumerate(todo, start=1):
-        target = _page_file(staging, kind, page)
-        if not isinstance(_read_json(target), list):  # già scaricata in un giro precedente: si salta
-            _write_json(target, _parse(kind, esco_fetch.get_page(http, kind, page)))
+    for kind in KINDS:  # ultima pagina già scaricata in un giro precedente: si riconfronta
+        last = pages[kind] - 1
+        saved = _read_json(_page_file(staging, kind, last)) if last else None
+        if isinstance(saved, list):
+            fresh = _parse(kind, esco_fetch.get_page(http, kind, last, version=version))
             esco_fetch._sleep(esco_fetch.PAUSE)
-        name = "mestieri" if kind == "occupation" else "competenze"
-        tasks.report(2 + int(93 * done / len(todo)),
-                     f"Scarico i dati ESCO: {name}, pagina {page + 1} di {pages[kind]}")
+            if fresh != saved:
+                _clear(staging)
+                raise EscoDownloadError(CHANGED)
+    done = {k: {p for p in range(pages[k]) if isinstance(_read_json(_page_file(staging, k, p)), list)}
+            for k in KINDS}
+    progress = _Progress(pages, {k: set() for k in KINDS})
+    for kind in KINDS:
+        for page in sorted(done[kind]):
+            progress.add(kind, page, fetched=False)
+    tasks.report(2, "Scarico i dati ESCO")
+    _fetch_pages(http, version, "occupation", sorted(set(range(pages["occupation"])) - done["occupation"]),
+                 progress, PARALLEL)
+    _fetch_pages(http, version, "skill", sorted(set(range(pages["skill"])) - done["skill"]), progress, 1)
     tasks.report(96, "Controllo e salvo i dati ESCO")
     counts = _build_and_swap(staging, pages, totals)
-    _write_json(_dir() / STATE, {"fingerprint": _fingerprint(firsts), "totals": totals,
-                                 "downloaded_at": datetime.now(UTC).isoformat(),
-                                 "checked_at": datetime.now(UTC).isoformat()})
+    now = datetime.now(UTC).isoformat()
+    _write_json(_dir() / STATE, {"version": version, "totals": totals, "downloaded_at": now, "checked_at": now})
     _clear(staging)
-    return counts
+    return {**counts, "version": version}
+
+
+def _fetch_pages(http: httpx.Client, version: str, kind: str, todo: list[int], progress: _Progress,
+                 parallel: int) -> None:
+    """Pagine mancanti, `parallel` alla volta con un freno comune (429, `Retry-After`). L'avanzamento si scrive
+    dal thread del task: i thread di lavoro non conoscono il task corrente."""
+    staging = _dir() / STAGING
+    pace = esco_fetch.Pace(parallel)
+
+    def one(page: int) -> int:
+        data = esco_fetch.get_page(http, kind, page, version=version, pace=pace)
+        _write_json(_page_file(staging, kind, page), _parse(kind, data))
+        esco_fetch._sleep(esco_fetch.PAUSE)
+        return page
+
+    pool = ThreadPoolExecutor(max_workers=max(1, parallel), thread_name_prefix="esco")
+    try:
+        futures: list[Future[int]] = [pool.submit(one, page) for page in todo]
+        for future in as_completed(futures):
+            progress.add(kind, future.result(), fetched=True)
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)  # al primo errore le pagine non partite si annullano
 
 
 def _collect(staging: Path, kind: str, pages: int) -> dict[str, dict[str, Any]]:
@@ -278,18 +403,33 @@ def _replace(source: Path, target: Path) -> None:
             time.sleep(0.2)
 
 
+def _backup(name: str) -> Path:
+    return _dir() / f".{name}.prima"
+
+
+def _restore_backups() -> None:
+    """Dopo un arresto a metà sostituzione: un file che manca torna dalla copia di prima; le copie inutili vanno via."""
+    for name in (OCCUPATIONS, SKILLS, esco.RELATIONS):
+        backup, target = _backup(name), _dir() / name
+        if not backup.exists():
+            continue
+        with contextlib.suppress(OSError):
+            if target.exists():
+                backup.unlink()
+            else:
+                _replace(backup, target)
+
+
 def _swap(built: dict[str, Path]) -> None:
     """Tutto o niente: i file di prima vanno da parte e tornano al loro posto se una sostituzione fallisce."""
-    folder = _dir()
     saved: dict[Path, Path] = {}
     placed: list[Path] = []
     try:
         for name, new in built.items():
-            target = folder / name
+            target = _dir() / name
             if target.exists():
-                backup = folder / f".{name}.prima"
-                _replace(target, backup)
-                saved[target] = backup
+                _replace(target, _backup(name))
+                saved[target] = _backup(name)
             _replace(new, target)
             placed.append(target)
     except OSError as exc:
@@ -309,5 +449,5 @@ def _clear(staging: Path) -> None:
 
 
 task_labels.LABELS[KIND] = "Scaricamento dei dati ESCO"
-tasks.register(KIND, run, lane="background")
+tasks.register(KIND, run, lane=LANE)
 tasks.register_periodic(poll_esco_update)

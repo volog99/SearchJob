@@ -6,19 +6,25 @@ quante voci ci sono (2942 mestieri e 13485 competenze, l'ultima pagina conferma 
 Con `full=true` ogni voce porta le etichette alternative (`alternativeLabel.it`), il gruppo ISCO
 (`_links.broaderIscoGroup[].code`; i mestieri figli non l'hanno e si usa la prima parte di `code`), il tipo di
 competenza (`_links.hasSkillType`) e le competenze essenziali e facoltative del mestiere (`_links.hasEssentialSkill`,
-`hasOptionalSkill`). L'API non dice né la data di modifica né la versione dei dati.
+`hasOptionalSkill`). L'API non dice né la data di modifica né la versione dei dati: si fissa `selectedVersion`
+(v1.2.0 e v1.2.1 rispondono con 3039 mestieri e 13939 competenze, la predefinita con 2942; una versione che non c'è
+dà 500 «Invalid ESCO version»).
 
-Ritmo educato: una richiesta alla volta con una pausa, riprova con attesa crescente sugli errori temporanei e rispetto
-di `Retry-After`; tetto di tempo per pagina e di dimensione per risposta. Le richieste sono uguali per tutti: nessun
+Ritmo educato: pausa tra le richieste, al massimo `parallel` insieme con un freno comune (`Pace`: un 429 o un
+`Retry-After` ferma tutte e riporta a una alla volta), riprova con attesa crescente sugli errori temporanei; tetto di
+tempo per pagina e di dimensione per risposta. Le richieste sono uguali per tutti: nessun
 dato dell'utente esce dal PC.
 
 Licenza: ESCO è della Commissione europea, riuso gratuito con citazione della fonte (decisione 2011/833/UE, vedi
 `scripts/esco_download.py`). I file ricostruiti hanno le stesse colonne usate da `jobs/esco.py`."""
 
+import contextlib
 import json
 import math
+import re
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -37,9 +43,9 @@ TIMEOUT = httpx.Timeout(120.0, connect=15.0)  # una pagina di mestieri può chie
 RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
 HEADERS = {"Accept": "application/json", "User-Agent": "SearchJob (strumento personale)"}
 
-NO_NETWORK = ("Non riesco a raggiungere il sito ESCO della Commissione europea: controlla la connessione e riprova. "
+NO_NETWORK = ("Non riesco a raggiungere il sito ESCO della Commissione europea: controlla la connessione. "
               "Riprendo da dove mi ero fermato.")
-BUSY = "Il sito ESCO non risponde o è occupato: riprova più tardi. Riprendo da dove mi ero fermato."
+BUSY = "Il sito ESCO non risponde o è occupato. Riprendo da dove mi ero fermato."
 BAD_FORMAT = "Il sito ESCO ha risposto in un formato che non conosco: i dati ESCO restano quelli di prima."
 
 _transport: httpx.BaseTransport | None = None  # sostituito nei test
@@ -48,7 +54,19 @@ _clock: Callable[[], float] = time.monotonic
 
 
 class EscoDownloadError(Exception):
-    """Errore dello scaricamento con il messaggio per l'utente, in italiano."""
+    """Errore dello scaricamento con il messaggio per l'utente, in italiano. `temporary`: rete o sito occupato, si
+    riprende da soli più tardi (`retry_in` secondi, se il sito l'ha chiesto); `missing_version`: versione che non c'è."""
+
+    def __init__(self, message: str, *, temporary: bool = False, retry_in: float | None = None,
+                 missing_version: bool = False) -> None:
+        super().__init__(message)
+        self.temporary, self.retry_in, self.missing_version = temporary, retry_in, missing_version
+
+
+class _Status(Exception):  # noqa: N818 - uso interno: risposta HTTP di errore già letta (poco)
+    def __init__(self, code: int, retry: str | None, text: str) -> None:
+        super().__init__(code)
+        self.code, self.retry_after, self.text = code, retry, text
 
 
 def client() -> httpx.Client:
@@ -74,7 +92,14 @@ def retry_after(value: str | None, *, now: datetime | None = None) -> float | No
 def _get_json(http: httpx.Client, params: dict[str, Any]) -> Any:
     body = bytearray()
     with http.stream("GET", API_URL, params=params) as response:
-        response.raise_for_status()
+        if response.status_code >= 400:
+            head = bytearray()
+            for chunk in response.iter_bytes():
+                head += chunk
+                if len(head) > 65_536:
+                    break
+            raise _Status(response.status_code, response.headers.get("Retry-After"),
+                          head.decode("utf-8", "replace"))
         if response.is_redirect:
             raise EscoDownloadError(BAD_FORMAT)
         for chunk in response.iter_bytes():
@@ -84,28 +109,86 @@ def _get_json(http: httpx.Client, params: dict[str, Any]) -> Any:
     return json.loads(body)
 
 
-def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True) -> dict[str, Any]:
+class Pace:
+    """Freno comune alle richieste in parallelo: un 429 o un `Retry-After` ferma tutte le richieste per quel tempo
+    e da lì si va una richiesta alla volta."""
+
+    def __init__(self, parallel: int = 1) -> None:
+        self.limit, self.active, self.until = max(1, parallel), 0, 0.0
+        self._cond = threading.Condition()
+
+    def hold(self, seconds: float) -> None:
+        with self._cond:
+            self.until, self.limit = max(self.until, _clock() + seconds), 1
+
+    @contextlib.contextmanager
+    def slot(self) -> Iterator[None]:
+        with self._cond:
+            while self.active >= self.limit:
+                self._cond.wait(timeout=1.0)
+            self.active += 1
+            wait = self.until - _clock()
+        try:
+            if wait > 0:
+                _sleep(wait)
+            yield
+        finally:
+            with self._cond:
+                self.active -= 1
+                self._cond.notify_all()
+
+
+def next_versions(version: str) -> list[str]:
+    """Le versioni che possono seguire `version` (v1.2.1 → v1.2.2, v1.3.0, v2.0.0), nell'ordine da provare."""
+    match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", version)
+    if not match:
+        return []
+    major, minor, patch = (int(n) for n in match.groups())
+    return [f"v{major}.{minor}.{patch + 1}", f"v{major}.{minor + 1}.0", f"v{major + 1}.0.0"]
+
+
+def version_exists(http: httpx.Client, version: str, *, pace: Pace | None = None) -> bool:
+    """Una sola richiesta: la versione esiste se la prima pagina dei mestieri ha il formato atteso. L'API risponde
+    500 «Invalid ESCO version» a una versione che non c'è (verificato il 07/12/2026)."""
+    try:
+        data = get_page(http, "occupation", 0, full=True, version=version, limit=1, pace=pace, retry_5xx=False)
+    except EscoDownloadError as exc:
+        if exc.missing_version:
+            return False
+        raise
+    return bool(data["total"]) and bool(occupations(data))
+
+
+def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True, version: str | None = None,
+             limit: int | None = None, pace: Pace | None = None, retry_5xx: bool = True) -> dict[str, Any]:
     """Una pagina della ricerca ESCO (`kind`: occupation o skill), con riprova e attesa crescente."""
-    params = {"type": kind, "language": "it", "limit": PAGE, "offset": page, "full": str(full).lower()}
+    params: dict[str, Any] = {"type": kind, "language": "it", "limit": limit or PAGE, "offset": page,
+                              "full": str(full).lower()}
+    if version:
+        params["selectedVersion"] = version
+    pace = pace or Pace()
     deadline = _clock() + PAGE_DEADLINE
     for attempt in range(1, MAX_TRIES + 1):
-        wait = min(MAX_WAIT, 2.0**attempt)
+        wait, braked = min(MAX_WAIT, 2.0**attempt), False
         try:
-            data = _get_json(http, params)
-        except httpx.HTTPStatusError as exc:
-            code = exc.response.status_code
-            if code not in RETRY_STATUS:
-                raise EscoDownloadError(f"Il sito ESCO ha rifiutato la richiesta (codice {code}): riprova più tardi."
-                                        ) from exc
-            asked = retry_after(exc.response.headers.get("Retry-After"))
+            with pace.slot():
+                data = _get_json(http, params)
+        except _Status as exc:
+            if exc.code in (400, 404, 500) and "invalid esco version" in exc.text.lower():
+                raise EscoDownloadError(BAD_FORMAT, missing_version=True) from exc
+            if exc.code not in RETRY_STATUS or (exc.code >= 500 and not retry_5xx):
+                raise EscoDownloadError(f"Il sito ESCO ha rifiutato la richiesta (codice {exc.code}): "
+                                        "riprova più tardi.", temporary=exc.code >= 500) from exc
+            asked = retry_after(exc.retry_after)
             if asked is not None and asked > MAX_WAIT:
                 minutes = math.ceil(asked / 60)
-                raise EscoDownloadError(f"Il sito ESCO chiede di aspettare {minutes} minuti: riprova più tardi. "
-                                        "Riprendo da dove mi ero fermato.") from exc
+                raise EscoDownloadError(f"Il sito ESCO chiede di aspettare {minutes} minuti. Riprendo da dove mi "
+                                        "ero fermato.", temporary=True, retry_in=asked) from exc
             wait, message, tries = max(wait, asked or 0.0), BUSY, MAX_TRIES
+            braked = exc.code == 429 or asked is not None
         except httpx.ConnectError as exc:  # anche il nome che non si risolve: rete assente
             if attempt >= OFFLINE_TRIES:
-                raise EscoDownloadError(NO_NETWORK) from exc
+                raise EscoDownloadError(NO_NETWORK, temporary=True) from exc
             message, tries = NO_NETWORK, OFFLINE_TRIES
         except httpx.TransportError:  # tempo scaduto, connessione chiusa a metà
             message, tries = BUSY, MAX_TRIES
@@ -116,9 +199,12 @@ def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True) -> 
                 raise EscoDownloadError(BAD_FORMAT)
             return data
         if attempt >= tries or _clock() + wait > deadline:
-            raise EscoDownloadError(message)
-        _sleep(wait)
-    raise EscoDownloadError(BUSY)
+            raise EscoDownloadError(message, temporary=True)
+        if braked:
+            pace.hold(wait)  # freno per tutte le richieste: l'attesa la fa `slot()` prima della prossima
+        else:
+            _sleep(wait)
+    raise EscoDownloadError(BUSY, temporary=True)
 
 
 def _results(data: dict[str, Any]) -> list[dict[str, Any]]:
