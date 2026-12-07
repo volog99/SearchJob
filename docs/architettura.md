@@ -233,7 +233,7 @@ comportarsi come le altre.
   `auto_send_enabled`), canale `applications/channel.py`, esito `forms/outcome.py`, riesecuzione `forms/replay.py`
   (ricetta tipizzata con il Protocol `RecipeLike`), widget `forms/widgets.py`, schema del mappatore
   `forms/mapping.py`, `resolve` in `profiles/answers.py`, `provenance` in `cv/fidelity.py`, aziende preferite in
-  `companies/preferred.py`. Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
+  `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
   «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
   contratto in `tests/applications/test_invio_contratti.py`.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
