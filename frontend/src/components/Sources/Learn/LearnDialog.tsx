@@ -22,7 +22,13 @@ import LearnPreview from "./LearnPreview"
 import LearnQuestion from "./LearnQuestion"
 import LearnRecipe from "./LearnRecipe"
 import LearnStart from "./LearnStart"
-import { badgeOf, isFinal, type RecipeView, sessionText } from "./learnState"
+import {
+  accessLine,
+  badgeOf,
+  isFinal,
+  questionKind,
+  type RecipeView,
+} from "./learnState"
 import { useSiteLearning } from "./useSiteLearning"
 
 export type LearnTarget = { id: string; name: string; url: string }
@@ -128,7 +134,7 @@ export default function LearnDialog({
               </Button>
             </div>
           )}
-          {error && (
+          {error && !(fixing && questionKind(error) === "domain") && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
@@ -202,7 +208,7 @@ export default function LearnDialog({
           {s?.status === "finita" && !showStart && (
             <p className="text-sm" data-testid="fonte-attivata">
               Fonte attivata. Istruzioni pronte: da ora le letture sono senza
-              AI. {recipe?.login?.url && `Accesso: ${sessionText(s)}.`}
+              AI. {recipe?.login?.url && `${accessLine(s)}.`}
             </p>
           )}
 

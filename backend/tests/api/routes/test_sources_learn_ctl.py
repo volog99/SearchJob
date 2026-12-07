@@ -117,6 +117,7 @@ def test_correct_edits_selectors_only_and_never_the_domain(client: TestClient,
     recipe = sl.for_source(db, src.id).draft["recipe"]  # type: ignore[union-attr]
     assert recipe["list_item"] == "div.card" and recipe["fields"]["title"]["css"] == "h2 a"
     assert recipe["start_url"] == RECIPE["start_url"] and recipe["fields"]["url"]["attr"] == "href"
+    assert r.json()["recipe"]["list_item"] == "div.card"  # le istruzioni si rivedono dalla stessa risposta
     assert client.post(url, json={"start_url": "https://altro.example/x"}, headers=h).status_code == 422
     assert client.post(url, json={"list_item": "div > <script>"}, headers=h).status_code == 422
     assert client.post(url, json={}, headers=h).status_code == 422  # niente da correggere

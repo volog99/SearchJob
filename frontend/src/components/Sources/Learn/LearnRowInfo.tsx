@@ -10,7 +10,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import ForgetSession from "./ForgetSession"
-import { rowSummary, sessionText } from "./learnState"
+import { accessLine, rowSummary } from "./learnState"
 
 export default function LearnRowInfo({
   learn,
@@ -70,7 +70,7 @@ export default function LearnRowInfo({
             learn.session_saved ? "text-muted-foreground" : "text-warning"
           }
         >
-          Accesso: {sessionText(learn)}
+          {accessLine(learn)}
         </span>
       )}
       {learn.captchas > 0 && (

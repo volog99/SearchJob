@@ -73,6 +73,7 @@ class LearnOut(BaseModel):
     last_n: int
     preview: list[dict[str, Any]]
     reason: str
+    recipe: dict[str, Any] | None  # le istruzioni imparate (selettori, indirizzi): per rivederle e correggerle
 
 
 def _out(row: sl.SiteLearning, session: Session, after: int = 0) -> LearnOut:
@@ -85,7 +86,8 @@ def _out(row: sl.SiteLearning, session: Session, after: int = 0) -> LearnOut:
                     session_expires=site_session.expires_at(row.source_id),
                     captchas_30d=sl.captchas_last_30_days(session, row.source_id), events=events,
                     last_n=row.events[-1]["n"] if row.events else 0,
-                    preview=(row.draft or {}).get("preview", []), reason=(row.draft or {}).get("reason", ""))
+                    preview=(row.draft or {}).get("preview", []), reason=(row.draft or {}).get("reason", ""),
+                    recipe=(row.draft or {}).get("recipe"))
 
 
 @router.post("/sources/{source_id}/learn", response_model=LearnOut)

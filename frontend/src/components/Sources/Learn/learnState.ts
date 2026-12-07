@@ -223,3 +223,10 @@ export function recipeLines(
     })
   return out
 }
+
+/** La riga «Accesso: …» di una fonte con accesso: la sessione salvata, o «Accesso da rifare». */
+export function accessLine(
+  s: Pick<LearnOut, "session_saved" | "session_expires">,
+): string {
+  return s.session_saved ? `Accesso: ${sessionText(s)}` : sessionText(s)
+}
