@@ -318,3 +318,34 @@ def test_ai_classification_runs_without_open_writes(env: dict[str, Any], monkeyp
     monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: inbox)
     replies.process_replies(db, profile)
     assert free == [True]
+
+
+def test_outside_application_confirmed_by_mail_once(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """F24: «Inviata (segnata da te)» si chiude quando la posta trova una risposta dell'azienda; una volta sola."""
+    from searchjob.applications import outside
+
+    db, profile = env["db"], env["profile"]
+    _account(db, profile)
+    app = outside.record(db, profile, title="Cuoco", company="Trattoria Finta", channel="passaparola",
+                         day=clock.today_rome() - timedelta(days=2))
+    inbox = [_msg("Conferma ricezione candidatura Trattoria Finta", "Abbiamo ricevuto la sua candidatura.",
+                  "Trattoria <no-reply@trattoriafinta.it>", "o1"),
+             _msg("Re: Cuoco Trattoria Finta", "Grazie, la richiamiamo.", "Trattoria <sala@trattoriafinta.it>", "o2")]
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: inbox)
+    replies.process_replies(db, profile)
+    db.expire_all()
+    kinds = [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)).all()]
+    assert kinds.count("conferma_da_posta") == 1
+    assert db.get(Application, app.id).status == "inviata"  # type: ignore[union-attr]  # lo stato non cambia
+
+
+def test_sent_by_app_never_gets_mail_confirmation_event(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: l'evento serve solo alle candidature segnate a mano, non a quelle inviate da SearchJob."""
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Conferma ricezione candidatura", "Abbiamo ricevuto la sua candidatura.")])
+    replies.process_replies(db, profile)
+    kinds = [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id)).all()]
+    assert "conferma_da_posta" not in kinds
