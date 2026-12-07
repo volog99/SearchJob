@@ -71,7 +71,7 @@ def occupations_for_isco(isco: str | None) -> list[Occupation]:
 
 
 # parole che da sole non dicono il mestiere: valgono solo dentro un nome intero
-_GENERIC = {"addett", "operai", "operator", "tecnic", "responsabil", "assistent", "agent", "specialist", "espert",
+_GENERIC = {"addett", "oper", "operator", "tecnic", "responsabil", "assistent", "agent", "specialist", "espert",
             "direttor", "impiegat", "collaborator"}
 _SMALL = {"di", "da", "del", "della", "dei", "degli", "delle", "in", "ed", "al", "alla", "per", "con"}
 
