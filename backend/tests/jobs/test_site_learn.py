@@ -117,15 +117,21 @@ def quiet(monkeypatch: pytest.MonkeyPatch, db: Session) -> Iterator[None]:
 
 
 @pytest.fixture
-def profile(db: Session) -> Profile:
+def profile(db: Session) -> Iterator[Profile]:
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
     owner = db.exec(select(User)).first()
     assert owner is not None
     p = Profile(owner_id=owner.id, name=f"Sito {uuid.uuid4().hex[:12]}")
-    db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    conn = ProviderConnection(kind="api", provider="anthropic", label="cloud")
+    db.add_all([p, conn])
     db.commit()
+    conn_id = conn.id
     update_limits(db, {"confirm_cost": False})
-    return p
+    yield p
+    db.rollback()  # impostazioni e provider condivisi: tornano come prima per i test che seguono
+    db.exec(delete(AppSettings))  # type: ignore[call-overload]
+    db.exec(delete(ProviderConnection).where(ProviderConnection.id == conn_id))  # type: ignore[call-overload,arg-type]
+    db.commit()
 
 
 @pytest.fixture
