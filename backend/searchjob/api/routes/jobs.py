@@ -38,6 +38,7 @@ from searchjob.jobs.photo import (
     photo_text,
 )
 from searchjob.jobs.score import home_score
+from searchjob.jobs.vat import ALBO_URL, agency_name, find_vat
 from searchjob.profiles.models import get_owned_profile
 from searchjob.useractions.service import record as record_action
 
@@ -146,7 +147,26 @@ def _commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: Session, user: C
     return commute_for(session, profile, JobPosting.model_validate(job.data or {}), read_only=read_only)
 
 
-@router.get("/profiles/{profile_id}/jobs/export", response_class=Response,
+class CompanyCheckOut(BaseModel):
+    vat: str | None = None  # partita IVA scritta nell'annuncio, con la cifra di controllo giusta
+    agency: str | None = None  # nome da cercare nell'Albo («» se non scritto); None = non è un'agenzia
+    albo_url: str = ALBO_URL
+
+
+@router.get("/profiles/{profile_id}/jobs/{job_id}/company", response_model=CompanyCheckOut)
+def job_company(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CompanyCheckOut:
+    """Cosa si può controllare dell'azienda: solo regole locali, nessuna chiamata di rete."""
+    profile = get_owned_profile(session, user, profile_id)
+    job = session.get(Job, job_id)
+    if job is None or job.profile_id != profile.id:
+        raise HTTPException(404, "Annuncio non trovato")
+    posting = JobPosting.model_validate(job.data or {})
+    # il testo intero (`raw_text`) serve: la partita IVA sta spesso in fondo, oltre la descrizione salvata
+    text = f"{posting.title or ''} {posting.description or ''} {job.raw_text or ''}"
+    return CompanyCheckOut(vat=find_vat(text), agency=agency_name(posting))
+
+
+@router.get("/profiles/{profile_id}/jobs/export",response_class=Response,
             responses={200: {"content": {"text/csv": {}, XLSX: {}}}})
 def export_jobs_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
                      fmt: Literal["xlsx", "csv"] = "xlsx") -> Response:

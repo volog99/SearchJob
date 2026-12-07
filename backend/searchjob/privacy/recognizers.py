@@ -95,7 +95,7 @@ def _iban_spans(text: str) -> list[Span]:
     return spans
 
 
-def _piva_valid(digits: str) -> bool:
+def piva_valid(digits: str) -> bool:
     """Cifra di controllo della partita IVA (11 cifre, algoritmo di Luhn)."""
     total = sum(int(c) if i % 2 == 0 else (2 * int(c) - 9 if int(c) > 4 else 2 * int(c))
                 for i, c in enumerate(digits[:10]))
@@ -109,7 +109,7 @@ def _not_a_phone(text: str, m: re.Match[str]) -> bool:
         return True
     # i cellulari (3xx) non hanno 11 cifre, salvo 39 + uno di 9 (393…); un fisso di 11 cifre attaccate passa il
     # controllo 1 volta su 10
-    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and _piva_valid(raw):
+    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and piva_valid(raw):
         return True
     return bool(_THOUSANDS_RE.fullmatch(raw)) and bool(
         _CURRENCY_AFTER_RE.match(text, m.end()) or _CURRENCY_BEFORE_RE.search(text, 0, m.start()))

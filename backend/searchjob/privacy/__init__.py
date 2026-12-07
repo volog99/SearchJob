@@ -16,7 +16,9 @@ from searchjob.privacy.destination import (
 )
 from searchjob.privacy.identity_fields import strip_identity
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
+from searchjob.privacy.recognizers import piva_valid
 from searchjob.privacy.sanitize import sanitize_external, strip_hidden
 
 __all__ = ["IDENTITY", "IMAGES", "Consent", "Data", "PiiMap", "Route", "Verdict", "consent_tokens", "give_consents",
-           "pseudonymize", "route", "sanitize_external", "strip_hidden", "strip_identity", "strip_mrz", "take_consents"]
+           "piva_valid", "pseudonymize", "route", "sanitize_external", "strip_hidden", "strip_identity", "strip_mrz",
+           "take_consents"]

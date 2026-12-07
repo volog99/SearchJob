@@ -55,6 +55,7 @@ export const K = {
   catalog: "catalog",
   chat: "chat",
   commute: "commute",
+  jobCompany: "job-company",
   companies: "companies",
   completeness: "completeness",
   connectors: "connectors",
