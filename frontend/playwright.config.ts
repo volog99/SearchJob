@@ -14,7 +14,7 @@ const baseURL =
 // di serie da Chromium 139): se la porta è già occupata, connect() fallisce subito con WSAENOBUFS, cioè
 // `net::ERR_NO_BUFFER_SPACE`, e Chromium non riprova. Con ~60 file per pagina e centinaia di pagine per giro succede
 // 1-2 volte a giro: un `page.goto` che cade, oppure un modulo mai caricato e la pagina rimasta vuota fino ai 30 s
-// (errore 828). La si spegne solo su Windows. Chromium onora un solo `--disable-features`, l'ultimo: l'elenco di
+// (voce W-1 di docs/ottimizzazione/errori-ridisegno.md). La si spegne solo su Windows. Chromium onora un solo `--disable-features`, l'ultimo: l'elenco di
 // Playwright (chromiumSwitches.ts, 1.64) va ripetuto qui, altrimenti la nostra riga lo sostituirebbe.
 const PLAYWRIGHT_DISABLED_FEATURES = [
   'AvoidUnnecessaryBeforeUnloadCheckSync', 'DestroyProfileOnBrowserClose', 'DialMediaRouteProvider',
