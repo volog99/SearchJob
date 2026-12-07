@@ -35,6 +35,10 @@ def course_of(session: Session, profile: Any, course_id: uuid.UUID) -> CourseRes
     return course
 
 
+_FREE_COST = re.compile(r"gratuit|finanziat", re.I)
+_NOT_FREE = re.compile(r"\bnon\s+(?:\S+\s+){0,2}?(?:gratuit|finanziat)", re.I)
+
+
 def _fill(course: CourseResult, out: dict) -> None:
     """Le cifre che la ricerca non aveva si leggono, con le stesse regole, nel riassunto."""
     cost = str(out.get("costo") or "")
@@ -42,7 +46,8 @@ def _fill(course: CourseResult, out: dict) -> None:
     for name, value in found.model_dump().items():
         if value is not None and getattr(course, name) is None:
             setattr(course, name, value)
-    if re.search(r"gratuit|finanziat", cost, re.I):
+    # con una cifra da pagare («gratuito solo per…, altrimenti 300 €») non si segna gratuito
+    if _FREE_COST.search(cost) and not _NOT_FREE.search(cost) and course.price_eur is None:
         course.free = True
 
 

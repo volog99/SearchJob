@@ -57,6 +57,12 @@ export function linksByGap(links: SearchLink[]): [string, SearchLink[]][] {
 /** Tetto di spesa scritto dall'utente: vuoto = nessun tetto, un valore non valido non si salva. */
 export function parseBudget(text: string): number | null | undefined {
   if (!text.trim()) return null
-  const value = Number(text.replace(",", "."))
+  // il punto seguito da tre cifre separa le migliaia («1.500» = millecinquecento)
+  const value = Number(
+    text
+      .trim()
+      .replace(/\.(?=\d{3}(\D|$))/g, "")
+      .replace(",", "."),
+  )
   return Number.isFinite(value) && value >= 0 ? value : undefined
 }

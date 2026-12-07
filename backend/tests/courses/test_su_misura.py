@@ -149,6 +149,16 @@ def test_summary_fills_missing_figures(db: Session, monkeypatch: pytest.MonkeyPa
     assert (row.hours, row.price_eur, row.mode) == (10, 350, "online")
 
 
+@pytest.mark.parametrize(("cost", "free"), [
+    ("gratuito", True), ("finanziato GOL", True), ("non gratuito", False), ("il corso non è gratuito", False),
+    ("non è finanziato", False), ("gratuito solo per i disoccupati, altrimenti 300 €", False),
+])
+def test_summary_marks_free_only_without_negation_or_price(cost: str, free: bool) -> None:
+    row = CourseResult(profile_id=uuid.uuid4(), gap="x", title="t", url="https://ente.it/x")
+    summary._fill(row, {"costo": cost})
+    assert row.free is free
+
+
 def test_search_links_filters_and_order(db: Session) -> None:
     out = search.search(db, _profile(db), "Excel", backend=_Backend(), now=NOW)
     # nessun risultato Coursera/edX/Federica; 40 ore, online e certificato battono il solo gratuito
@@ -223,6 +233,14 @@ def test_suggest_and_saved_say_how_many_are_hidden(db: Session, monkeypatch: pyt
     again = suggest.saved(db, profile, now=NOW)
     for view in (out, again):  # lo stesso corso trovato per due competenze si conta una volta
         assert view.hidden == 1 and view.notice == "Nascosti per le tue preferenze: 1"
+
+
+def test_suggest_with_everything_hidden_does_not_say_nothing_found(db: Session,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(skills, "demand_view", lambda *a: _demand("Excel"))
+    backend = _Backend([_r("https://altro.it/excel", "Corso Excel", "Prezzo 900 €")])
+    out = suggest.suggest(db, _profile(db, {"courses_budget_eur": 10}), backend=backend, now=NOW)
+    assert out.items == [] and out.notice == "Nascosti per le tue preferenze: 1"
 
 
 def test_suggest_one_failing_search_does_not_stop_the_others(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:

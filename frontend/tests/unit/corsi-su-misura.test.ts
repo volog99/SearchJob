@@ -46,6 +46,9 @@ describe("corsi su misura", () => {
   test("tetto vuoto = nessun tetto, testo non valido non si salva", () => {
     expect(parseBudget("  ")).toBeNull()
     expect(parseBudget("150,5")).toBe(150.5)
+    expect(parseBudget("1.500")).toBe(1500)
+    expect(parseBudget("12.000,50")).toBe(12000.5)
+    expect(parseBudget("150.5")).toBe(150.5)
     expect(parseBudget("-1")).toBeUndefined()
     expect(parseBudget("tanto")).toBeUndefined()
   })

@@ -244,6 +244,13 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # T8: i cataloghi di corsi `solo_link` non si leggono mai
+    Guard("T8", "searchjob/jobs/limits.py", "return delicate + links +", "return delicate +",
+          "tests/courses/test_su_misura.py::test_coursera_edx_never_read_even_with_lists_off"),
+    # T8: le proposte settimanali partono solo con l'interruttore acceso
+    Guard("T8", "searchjob/courses/suggest.py",
+          "not in done and Preferences.model_validate(p.preferences or {}).courses_weekly]", "not in done]",
+          "tests/courses/test_su_misura.py::test_weekly_is_off_by_default_and_once_a_week"),
 ]
 
 
