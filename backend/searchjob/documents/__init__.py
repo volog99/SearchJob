@@ -77,6 +77,20 @@ def sensitivity(doc: Any) -> tuple[str, str | None] | None:
     return check(doc)
 
 
+def identity_type(doc: Any) -> str | None:
+    """Il tipo se è un documento d'identità (parole, MRZ o categoria scelta), altrimenti None."""
+    from searchjob.documents.consent import identity_type as check
+
+    return check(doc)
+
+
+def classify_text(text: str) -> Any:
+    """Tipo e categoria riconosciuti dal testo sul PC, o None."""
+    from searchjob.documents.classify import classify
+
+    return classify(text)
+
+
 def ask_consent(doc: Any, kind: str, provider: str) -> None:
     """Il documento si ferma in «da confermare» con la domanda salvata (la rotta risponde senza rifare l'OCR)."""
     from searchjob.documents.consent import ask
@@ -84,5 +98,6 @@ def ask_consent(doc: Any, kind: str, provider: str) -> None:
     ask(doc, kind, provider)
 
 
-__all__ = ["CONSENT_PENDING", "CONSENT_PHASE", "IDENTITY_LABEL", "ScanReader", "ask_consent", "cloud_reading_possible",
-           "document_text", "is_edc", "is_large_image", "private_reader", "scan_reader", "sensitivity"]
+__all__ = ["CONSENT_PENDING", "CONSENT_PHASE", "IDENTITY_LABEL", "ScanReader", "ask_consent", "classify_text",
+           "cloud_reading_possible", "document_text", "identity_type", "is_edc", "is_large_image", "private_reader",
+           "scan_reader", "sensitivity"]

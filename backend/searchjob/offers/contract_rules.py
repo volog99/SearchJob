@@ -17,7 +17,7 @@ from typing import Any, Literal
 import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel
 
-from searchjob.jobs.ccnl import minimum_status
+from searchjob.jobs import minimum_status
 
 RULES = Path(__file__).parent / "data" / "contratto_regole.yaml"
 Status = Literal["ok", "attenzione", "manca", "non_verificabile"]

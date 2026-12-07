@@ -16,10 +16,14 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application
-from searchjob.documents import consent
-from searchjob.documents.classify import classify
+from searchjob.documents import (
+    CONSENT_PENDING,
+    classify_text,
+    identity_type,
+    sensitivity,
+)
 from searchjob.documents.models import RESERVED, Document
-from searchjob.jobs.clean import clean_text
+from searchjob.jobs import clean_text
 from searchjob.offers.contract_rules import ClauseCheck, evaluate, rules
 from searchjob.offers.models import ContractReading
 from searchjob.privacy import Consent, Data
@@ -51,16 +55,16 @@ class ContractReview(BaseModel):
 
 def _kind(doc: Document) -> str | None:
     """Il tipo del documento: quello salvato o, se manca, quello riconosciuto sul PC dal testo."""
-    found = classify(doc.text) if doc.text else None
+    found = classify_text(doc.text) if doc.text else None
     return doc.doc_type or (found.doc_type if found else None)
 
 
 def refusal(doc: Document) -> str | None:
     """Perché questo documento non si legge come contratto, o None se si può leggere. Identità (anche dalla MRZ o
     dalla categoria scelta) e sanità prima di tutto: non si allegano e non partono mai da qui."""
-    if consent.identity_type(doc):
+    if identity_type(doc):
         return "È un documento d'identità: non lo leggo come contratto e non lo mando a nessuna AI"
-    found = classify(doc.text) if doc.text else None
+    found = classify_text(doc.text) if doc.text else None
     if doc.category in RESERVED or (found and found.category in RESERVED):
         return "È un documento sanitario: non lo leggo come contratto e non lo mando a nessuna AI"
     if doc.purpose == PURPOSE or _CONTRACT_TYPE.search(_kind(doc) or ""):
@@ -102,7 +106,7 @@ def review(session: Session, app: Application, document_id: uuid.UUID, *,
     doc = _owned_doc(session, app, document_id)
     if why := refusal(doc):
         raise ContractRefused(why)
-    if doc.status == consent.PENDING:
+    if doc.status == CONSENT_PENDING:
         raise NotReady("Il documento aspetta la tua conferma nell'archivio prima di essere letto")
     if doc.status == "caricato":
         raise NotReady(doc.status_message or "Sto ancora leggendo il documento: riprova tra poco")
@@ -113,7 +117,7 @@ def review(session: Session, app: Application, document_id: uuid.UUID, *,
         raise NotReady("Nel documento non c'è testo leggibile: caricane una copia più nitida")
     # nel dubbio (OCR incerto, tipo non riconosciuto) vale come identità: al cloud solo con conferma, e il runner
     # toglie i valori dei campi personali (`strip_identity`, solo qui: toglierebbe anche la sede di lavoro)
-    data = Data.IDENTITY_TEXT if consent.sensitivity(doc) else Data.PERSONAL_TEXT
+    data = Data.IDENTITY_TEXT if sensitivity(doc) else Data.PERSONAL_TEXT
     used: dict[str, Any] = {}
     # testo scritto dall'azienda: via testo nascosto, caratteri invisibili e recapiti di terzi (`clean_text`); la
     # citazione si controlla poi sul testo intero del documento

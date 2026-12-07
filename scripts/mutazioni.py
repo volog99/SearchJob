@@ -33,7 +33,7 @@ GUARDS = [
     Guard("T4", "searchjob/offers/contract.py", "if why := refusal(doc):", "if why := None:",
           "tests/offers/test_contract.py::test_identity_and_health_documents_are_refused_without_any_call"),
     Guard("T4", "searchjob/offers/contract.py",
-          "data = Data.IDENTITY_TEXT if consent.sensitivity(doc) else Data.PERSONAL_TEXT", "data = Data.PERSONAL_TEXT",
+          "data = Data.IDENTITY_TEXT if sensitivity(doc) else Data.PERSONAL_TEXT", "data = Data.PERSONAL_TEXT",
           "tests/offers/test_contract.py::test_doubtful_scan_needs_consent_then_loses_personal_fields"),
     Guard("T4", "searchjob/offers/contract.py", "if doc is None or doc.profile_id != app.profile_id:",
           "if doc is None:", "tests/offers/test_contract.py::test_not_ready_other_profile_and_empty_profile"),
