@@ -16,7 +16,7 @@ Usata da `docs/superpowers/specs/2026-12-07-funzioni-prima-del-collaudo.md` §2.
 | Tassi, tempi, esiti | `insights/metrics.py` | nostro | riuso | quasi tutta la richiesta «per gruppo» e i tempi | aggiungere mediana (oggi solo media); `reply_days` solo da eventi `risposta_*` | l'imbuto API conta tutte le inviate, i gruppi solo quelle concluse: dichiararlo |
 | Consigli con soglie | `insights/proposals.py` (`MIN_N=15`, `_sources`, `_threshold`), `stats.py::prob_better` (>=0,9), impostazioni `exp_min_n`, `exp_cap` | nostro | riuso | motore dei consigli, con applica/annulla | nuove regole come funzioni accanto a quelle | pochi dati: «dati insufficienti» |
 | Costo AI | `ai/models.py::AiCall` (`cost_eur`, `role`, `profile_id`, `auto`) | nostro | riuso | nessun tracciamento nuovo | somma per periodo e ruolo; costo per candidatura inviata | chiamate senza `profile_id`; abbonamenti con costo 0 (non verificato) |
-| Fermate | evento `serve_intervento` con motivo (`applications/quick_apply.py::_stop`) | nostro | riuso | conteggio e motivi | raggruppare per motivo (testo libero) | invio email fallito passa anche da `on_fail`/`invio_non_riuscito`; per le «automatiche» non ho trovato un campo su `Application`: serve un evento o campo |
+| Fermate | evento `serve_intervento` con motivo (`applications/quick_apply.py::_stop`) | nostro | riuso | conteggio e motivi | raggruppare per motivo (testo libero) | invio email fallito passa anche da `on_fail`/`invio_non_riuscito`; per le «automatiche» non c'è un campo su `Application` (c'è solo l'impostazione `AppSettings.auto_apply`, `settings/models.py:26`): la distinzione viene dal contratto C0 della spec dell'invio (`sent_by`, `stop_code`) |
 | Velocità e calibrazione: mediana e p75 per passaggio, «oltre la finestra tipica», banda sotto/dentro/sopra | https://github.com/santifer/career-ops `funnel-velocity.mjs`; non è in `third_party/` (c'è solo `modes/followup.md`) | MIT (LICENSE della copia locale) | copia adattata in Python (pochi calcoli) | definizioni e soglie: nessun confronto sotto n=20, mediane con almeno 3 misure, gli in attesa esclusi | su `ApplicationEvent` | letto tramite riassunto di WebFetch, non riga per riga |
 | Regole di consiglio per canale/fonte | stesso repo, `analyze-patterns.mjs` | MIT | idea + soglie | canale: almeno 8 invii e 10 punti sotto gli altri; famiglia di ruolo: n>=20, tasso doppio; intervallo di Wilson al 95% | regole in `proposals.py` | letti i primi 100k caratteri su 107k |
 | Sankey, mediana per fase, A/B con intervalli | https://github.com/ashtonmths/JAT | Apache-2.0 (file LICENSE) | solo idea | elenco di viste utili | nessuno | percorsi del codice e libreria grafica non verificati; Sankey sconsigliato (le barre bastano) |
@@ -45,7 +45,7 @@ Regole proposte (nostre, da approvare): confronto con i benchmark solo da n>=20;
 - Nessun benchmark italiano affidabile su risposta o tempi (una sola ricerca).
 - Cifre Huntr lette tramite riassunto di WebFetch: ricontrollare sulla pagina prima di metterle nell'interfaccia.
 - Teal (403); eventuali statistiche di Simplify oltre al diagramma.
-- Come distinguere una candidatura automatica da una manuale nei dati (visto solo `profile.apply_mode`).
+- Come distinguere una candidatura automatica da una manuale nei dati: oggi solo `profile.apply_mode` e `AppSettings.auto_apply` (`settings/models.py:26`), impostazioni e non dati della candidatura; risolto dal contratto C0 (`Application.sent_by`).
 - Niente codice eseguito né test.
 
 ## Consiglio

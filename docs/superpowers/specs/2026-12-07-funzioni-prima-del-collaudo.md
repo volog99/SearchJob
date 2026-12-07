@@ -293,55 +293,85 @@ Ricerca di riuso: `docs/riuso/2026-12-07-ricerca-andamento.md`. Si estende `/sta
   risposta o dopo `WAIT_DAYS=30` (r.21, 68). `proposals.py` (`MIN_N=15`, fonti da spegnere, soglia del voto, con
   Applica/Annulla), `stats.decide` (`prob_better`≥0,9). Imbuto in `api/routes/insights.py` (`InsightFunnel`:
   inviate → offerte, senza trovati e analizzati). `AiCall.cost_eur`, `role`, `profile_id`, `auto`, `created_at`
-  (`ai/models.py:67-84`). `OfferDetails.ral` (`offers/models.py:14`). Commento settimanale `insights/weekly.py:41`
+  (`ai/models.py:64-84`). `OfferDetails.ral` (`offers/models.py:15`). Commento settimanale `insights/weekly.py:41`
   (`run_role("assistente", skills=["risultati"])`, oggi l'AI sceglie le osservazioni). Grafici `Dashboard/Funnel.tsx`,
   `Trend.tsx` (la scheda del cruscotto si chiama già «Andamento»: diventa «Attività»).
-- **Manca, e oggi non esiste nei dati:** (1) **chi ha inviato**: `Application` non ha un campo (r.34-49 di
+- **Manca, e oggi non esiste nei dati:** (1) **chi ha inviato**: `Application` non ha un campo (r.27-50 di
   `applications/models.py`), `auto_apply` è solo un'impostazione (`settings/models.py:26`) e l'evento `preparata_da_solo` è della
-  PR #212; (2) **motivo della fermata come codice**: `_stop` (`quick_apply.py:68`) e `forms/run._set` scrivono testo
-  libero in `app.reason`; (3) **minuti del capo**: non misurati da nessuna parte; (4) trovati e analizzati
+  PR #212; (2) **motivo della fermata come codice**: `_stop` (`quick_apply.py:68`) e le chiamate
+  `forms/run._set(..., "serve_intervento", ...)` (r.60) scrivono testo libero in `app.reason`; (3) **minuti del capo**: non misurati da nessuna parte; (4) trovati e analizzati
   nell'imbuto, mediana e p75 dei tempi, costo per settimana, confronto fra periodi.
-- **Campi nuovi (migrazione di T10a):** `Application.sent_by` (`capo` | `da_solo`, di serie `capo`);
-  `Application.stop_code` con l'elenco tipizzato `STOP_CODES` in `applications/stops.py` (`captcha`, `accesso`,
-  `domanda_senza_risposta`, `azienda_preferita`, `selezionatore`, `esito_incerto`, `truffa`, `fedelta`, `altro`) e
-  `stop(session, app, code, reason)` che sostituisce `_stop` e `_set` (i motivi di oggi mappati, test per ognuno);
-  `Application.capo_seconds: int = 0`.
-- **Minuti del capo, come si misurano:** in pagina, un contatore di tempo **attivo** (pagina visibile e un input negli
-  ultimi 60 s) sul dettaglio, sull'anteprima e sul modulo della candidatura; all'uscita `POST
-  /applications/{id}/active-time` somma i secondi (massimo 2 ore per visita). **Non si può misurare** il lavoro fuori
-  dall'app (sito dell'azienda in un'altra scheda, telefonate): l'interfaccia scrive «minuti nell'app, stima per
-  difetto» (scelta 5).
+- **I dati vengono dal contratto C0 «Contratti» della spec dell'invio** (`2026-12-07-invio-automatico-avanzato.md`
+  §11; decisione di Carlo e del capo del 07/12/2026: l'invio **non** aspetta T10a; la regia «invio» conferma i nomi).
+  C0 fissa: `Application.sent_by` (`SentBy` = `capo` | `da_solo`; vuoto nelle candidature di prima = «non noto»,
+  mostrato a parte, nessun valore di serie); `Application.stop_code` con l'elenco tipizzato `STOP_CODES` in
+  `applications/stops.py`; `Application.capo_seconds: int = 0`; `stop(session, app, code, reason)`, che rifiuta un
+  codice sconosciuto e sostituisce `_stop` di `quick_apply.py` e le chiamate `forms/run._set(..., "serve_intervento",
+  ...)` (`_set` resta per gli altri stati: `in_compilazione` r.97, `inviata` r.270, `pronta` r.272); la variante A/B
+  di ogni invio sta già in `insights.models.ApplicationVariant` (`insights/models.py:19-25`), nessun campo nuovo. Le
+  colonne e la migrazione aspettano l'unione di **#217** (tocca `applications/models.py`); se C0 (PR #232) si unisce
+  prima, le porta una PR piccola dei contratti, insieme al passaggio dei chiamanti a `stop`. **T10a li legge e
+  basta**: nessuna migrazione in T10a.
+- **`STOP_CODES`** (elenco di C0): `captcha`, `accesso`, `domanda_senza_risposta`, `azienda_preferita`,
+  `selezionatore`, `esito_incerto`, `truffa`, `fedelta`, `limite`, `senza_canale`, `portale_bloccato`, `cassaforte`,
+  `ai_non_disponibile`, `annuncio_sparito`, `documento_identita`, `errore`, `altro`. I motivi scritti oggi da `main`:
+  `quick_apply.py` r.148 (`MAYBE_SENT`) e `forms/run.py` r.229 (interrotto durante l'invio) → `esito_incerto`; r.199
+  → `truffa`; r.201 (`_limit_reason`: punteggio sotto soglia r.181, limite giornaliero r.188) → `limite`; r.209
+  (annuncio senza email), r.213 e r.238 (account o password dell'email) → `senza_canale`; r.215 → `documento_identita`;
+  r.217 e `forms/run.py` r.227 → `annuncio_sparito`; r.232, `forms/run.py` r.114 e r.234 → `cassaforte`; r.234,
+  `forms/run.py` r.116 e r.236 → `fedelta`; r.236, `forms/run.py` r.118 e r.238 → `ai_non_disponibile`;
+  `forms/run.py` r.96 e r.110 (`_blocked`) → `portale_bloccato`; r.174, r.229 (`CV_GONE`), `forms/run.py` r.273 e
+  r.286 → `errore`. Test (nella PR dei contratti): ogni chiamata di oggi ha un codice diverso da `altro`.
+- **Minuti del capo, come si misurano** (scelta 5a): in pagina, un contatore di tempo **attivo** (pagina visibile e un
+  input negli ultimi 60 s) sul dettaglio, sull'anteprima e sul modulo della candidatura; all'uscita `POST
+  /applications/{id}/active-time` somma i secondi in `capo_seconds`: 404 se la candidatura non è del profilo attivo;
+  al massimo 2 ore per richiesta e 8 ore al giorno per candidatura (oltre, si taglia). **Non si può misurare** il
+  lavoro fuori dall'app (sito dell'azienda in un'altra scheda, telefonate): l'interfaccia scrive «minuti nell'app,
+  stima per difetto».
 - **Contratto:** `insights/report.py` → `report(session, profile, start, end) -> Report` (tipizzato, solo numeri):
-  `funnel` trovati (`Job.created_at`) → analizzati (con `JobMatch`) → candidati (`sent_at`) → risposte → colloqui →
+  `funnel` trovati (`Job.created_at` nel periodo) → analizzati (gli stessi annunci, con `Job.created_at` nel periodo,
+  che hanno un `JobMatch`: `JobMatch` non ha una data di creazione, `jobs/models.py:133-152`) → candidati (`sent_at`) → risposte → colloqui →
   offerte, con la conversione sul passo precedente e la nota «per periodo, non per coorte»; `groups` = `group_rates`
   più `mediana` e `p75` dei giorni (almeno 3 misure, idea di career-ops `funnel-velocity`, MIT); `auto` =
-  partite da sole, fermate per `stop_code`; `capo_minutes` medi per candidatura; `ai_cost` in euro per settimana e
+  partite da sole (`sent_by`), fermate per `stop_code`, «non noto» a parte; `capo_minutes` medi per candidatura; `ai_cost` in euro per settimana e
   per ruolo, più costo per inviata (le chiamate senza `profile_id` a parte); `pay` = `OfferDetails.ral` rispetto a
   Eurostat (`offers/reference_pay.py` di T2, con anno e gruppo ISCO); `skills` = prime 5 competenze richieste che
   mancano (`skill_demand` di T3) con i corsi di T8; `concorsi` = compatibili di T9 con la scadenza più vicina.
   `insights/compare.py` → `compare(session, profile, end)`: attività sugli ultimi 14 giorni contro i 14 prima;
   risposte e colloqui sulle coorti inviate 14–28 e 28–42 giorni fa, contati entro 14 giorni dall'invio (le risposte
   recenti sono ancora in attesa). Periodico (`core/tasks.register_periodic`): ogni 14 giorni `notify(kind="andamento")`,
-  che con T5 diventa anche avviso di sistema, spegnibile per tipo.
-- **Consigli a regole fisse** (`insights/advice.py`, soglie in `insights/data/soglie.yaml`): un gruppo si confronta
-  solo con almeno 15 invii conclusi per lato (`MIN_N`); varianti solo con `stats.decide` e `exp_min_n` (oggi 15,
-  `settings/models.py:71`; lo spec dell'invio §7 chiede 30 per variante: I9 porta il valore di serie a 30, T10 legge
-  l'impostazione); canale peggiore se ≥10 punti sotto gli altri; tempo «oltre la finestra tipica» oltre il p75;
+  che con T5 diventa anche avviso di sistema, spegnibile per tipo; come `send_weekly_summaries`
+  (`applications/summary.py:70-74`), si salta il profilo che ha già una `Notification` `kind="andamento"` negli
+  ultimi 13 giorni.
+- **Consigli a regole fisse** (`insights/advice.py`, soglie in `insights/data/soglie.yaml`, **unica fonte**: anche
+  `proposals.py` legge `MIN_N` dal YAML al posto di `MIN_N = 15` di r.22; test che le due coincidano): un gruppo si
+  confronta solo con almeno 15 invii conclusi per lato (`MIN_N`); varianti solo con
+  `stats.decide(..., min_n=settings.exp_min_n, cap=settings.exp_cap)` come `insights/experiments.py:139`
+  (`stats.decide` ha `min_n=15` e `cap=40` di serie, `insights/stats.py:26`). **`exp_min_n` = 30** (decisione del
+  07/12/2026): oggi vale 15 (`settings/models.py:71`) e la riga già salvata in `app_settings` (riga unica, `id=1`) non
+  cambia con il valore di serie, quindi **I9** della spec dell'invio porta il valore di serie a 30 con una migrazione
+  che lo cambia da 15 a 30 solo se è ancora 15, e valuta `exp_cap` a 60 (oggi 40, `settings/models.py:73`: con 30
+  restano 10 invii di finestra); T10 legge l'impostazione, senza un numero suo; canale peggiore se ≥10 punti sotto gli altri; tempo «oltre la finestra tipica» oltre il p75;
   benchmark Huntr (T3 2026, non Italia) solo come nota con fonte da 20 invii in su. Sotto soglia: «dati
   insufficienti (n su 15)». L'AI **scrive solo il testo** dei consigli già decisi: `run_role("assistente",
   skills=["andamento"])` riceve i consigli e i numeri aggregati, mai dati del profilo; `weekly_comment` passa allo
   stesso schema. AI spenta o in errore = testo a modello, senza AI.
-- **Dati e privacy:** tutto in locale; verso il cloud solo aggregati tramite `run_role` (quindi `pseudonymize`).
-  Il tempo attivo resta nel database locale.
+- **Dati e privacy:** tutto in locale. Verso l'AI parte solo una **lista consentita** di campi del `Report` (`funnel`,
+  `groups`, `consigli`), costruita per nome in `insights/advice.py`; `pay`, `skills`, `concorsi`, `capo_minutes`
+  non partono mai. `pseudonymize` non basta (non maschera la RAL né un elenco di competenze): conta la lista. Il
+  tempo attivo resta nel database locale. Righe in §5bis.
 - **Interfaccia** (scheda «Andamento» in `/statistiche`, da aggiungere al mockup dello spec principale prima di
   T10b): in alto confronto 14 giorni (frecce e differenze); imbuto a barre con le percentuali; tabelle per fonte,
   canale, voto, variante con mediana; riquadro «Da solo» (partite, fermate per motivo, minuti tuoi per candidatura);
   costo AI per settimana; «Stipendio offerto e riferimento»; «Competenze che mancano» con i corsi; «Concorsi
-  compatibili»; consigli con Applica/Annulla (scelta 6). Ogni riquadro senza dati dice perché, mai vuoto.
+  compatibili»; consigli in testo con Applica/Annulla per quelli che cambiano un'impostazione (scelta 6b). Ogni
+  riquadro senza dati dice perché, mai vuoto.
 - **Test:** profilo vuoto e zero dati (ogni riquadro «dati insufficienti», nessun errore, nessuna chiamata AI);
-  orologio finto per i 14 giorni e la notifica unica; soglie al limite (14 e 15 invii); mediana con 2 e 3 misure;
-  `stop` mappa ogni motivo di oggi; `sent_by` e `stop_code` vuoti nelle candidature vecchie; provider finto che non
-  riceve campi del profilo; tempo attivo oltre 2 ore tagliato.
+  orologio finto per i 14 giorni e la notifica unica (seconda esecuzione entro 13 giorni: nessuna notifica); soglie al
+  limite (14 e 15 invii; 29 e 30 invii per variante); `MIN_N` di `proposals.py` uguale a quello del YAML; mediana con
+  2 e 3 misure; candidature di prima con `sent_by` vuoto contate come «non noto»; provider finto che non riceve RAL,
+  nomi di competenze, titoli di concorsi né campi del profilo (anche da `weekly_comment`); `active-time`: 404 su una
+  candidatura di un altro profilo, taglio a 2 ore per richiesta e a 8 ore al giorno.
 
 ## 3. Rischi
 
@@ -396,10 +426,10 @@ stimato + 30 minuti per giro del critico previsto. File generati del client (`fr
 | T7 | #8 VIES e Albo | `jobs/vat.py` (nuovo), `jobs/data/agencies.yaml`, `api/routes/jobs.py`, `Jobs/JobDetail.tsx`, `jobs/scam.py`, `privacy/recognizers.py` (`_piva_valid` pubblica) | 4 + 0,5 = 4,5 |
 | T8 | N Corsi su misura | `courses/search.py`, `courses/models.py`, `courses/score.py`, `courses/suggest.py` (nuovi), `courses/data/pesi.yaml` (nuovo), migrazione, `jobs/data/blocked_portals.yaml` (Coursera, edX), `courses/summary.py`, `profiles/preferences.py`, `api/routes/courses.py`, componenti dei corsi in `Profile/` | 8 + 1 = 9 |
 | T9 | N Concorsi | `jobs/concorsi.py` (nuovo), `jobs/requirements_check.py`, `jobs/data/requirements_rules.yaml`, `profiles/sheet.py`, `api/routes/concorsi.py` (nuovo), `api/main.py`, `jobs/age_limit.py` (riuso), `ai/runner.py` (`known_values` per l'albo, estende I0; il filtro unico è di I0), editor della scheda per cittadinanza e albi (`Profile/`), caricamento del PDF del bando, scheda «Concorsi» nel mockup, `routes/_layout/annunci.tsx`, `Jobs/Concorsi.tsx` (nuovo) | 9 + 1 = 10 |
-| T10a | A Andamento: dati e conti | `applications/stops.py` (nuovo, `stop` al posto di `_stop` e `forms/run._set`), `applications/models.py` (`sent_by`, `stop_code`, `capo_seconds`), migrazione, `insights/report.py` (nuovo), `insights/metrics.py` (mediana, p75), `api/routes/insights.py`, `api/routes/applications.py` (`active-time`), contatore del tempo attivo nel frontend | 7 + 0,5 = 7,5 |
-| T10b | A Andamento: confronto, consigli, scheda | `insights/compare.py`, `insights/advice.py`, `insights/data/soglie.yaml` (nuovi), `insights/weekly.py`, `roles/assistente/skills/andamento.md` (nuovo), `Insights/Andamento.tsx` (nuovo), `Insights/InsightsView.tsx`, `Dashboard/Trend.tsx` (titolo «Attività»), scheda nel mockup | 7 + 0,5 = 7,5 |
+| T10a | A Andamento: dati e conti (legge i campi di C0, nessuna migrazione) | `insights/report.py` (nuovo), `insights/metrics.py` (mediana, p75), `api/routes/insights.py`, `api/routes/applications.py` (`active-time` con 404 e limiti), contatore del tempo attivo nel frontend | 5,5 + 0,5 = 6 |
+| T10b | A Andamento: confronto, consigli, scheda | `insights/compare.py`, `insights/advice.py` (lista consentita del payload AI), `insights/data/soglie.yaml` (nuovi), `insights/proposals.py` (`MIN_N` dal YAML), `insights/weekly.py`, `roles/assistente/skills/andamento.md` (nuovo), `Insights/Andamento.tsx` (nuovo), `Insights/InsightsView.tsx`, `Dashboard/Trend.tsx` (titolo «Attività»), scheda nel mockup | 7,5 + 0,5 = 8 |
 | | Giri del critico sulla specifica (1 e 2) | questo documento | 1 |
-| | **Totale** | | **80,5 ore** (65,5 + 15 di T10; più I0, che sta nella spec dell'invio) |
+| | **Totale** | | **79,5 ore** (65,5 + 14 di T10; più I0 e C0, che stanno nella spec dell'invio) |
 
 **Ore:** 53 nella bozza; dopo il giro 1 del critico 63,5 (più lavoro per T1, T4, T5, T6, T7, T8, T9, più 0,5 per il giro sulla specifica); dopo il giro 2 sono 65 (T1 +1 per la migrazione di `Contact.origin`, il filtro MCP e i test; +0,5 per il giro 2; il filtro unico in `run_role` è lavoro di I0, ora scritto in #214 con le sue 6 ore, non di queste tappe; giro 3: T1 +0,5 per la correzione di `contatti`, totale 65,5).
 
@@ -412,10 +442,11 @@ stimato + 30 minuti per giro del critico previsto. File generati del client (`fr
 - **T1 e T4 non vanno nella stessa ondata** (due `0115_…` in conflitto): prima T1, poi T4, poi T8 e T6, una alla volta.
 - **T7** aspetta **T2** (`core/extcache.py`); **T8** aspetta **T3** (`skill_demand`) e la migrazione di T4.
 - Si possono fare subito e in parallelo, su file disgiunti: **T2, T3, T5**; poi T1 (dopo #207, #209, #206 e I0) e T7 (dopo T2).
-- **T10a** ha una migrazione (in fila dopo T1) e aspetta **#212** (`auto_apply.py`, `quick_apply.py`); **I1a, I1b,
-  I1c, I7, I8** della spec dell'invio scrivono `sent_by` e `stop_code` con `stops.stop`, quindi aspettano T10a (scritto
-  anche lì, §11). **T10b** aspetta T10a, T2, T3, T5, T8, T9; prima Carlo aggiunge la scheda al mockup.
-- Ordine proposto: I0 (spec dell'invio) prima · ondata 1 T2, T3, T5 · ondata 2 T1, T7, T9 · ondata 3 T10a, T4 · ondata 4 T8, T6 · poi T10b (migrazioni in fila: T1, T10a, T4, T8, T6).
+- **T10a aspetta C0** (spec dell'invio, §11: `sent_by`, `stop_code`, `capo_seconds`, `stops.stop`; le colonne dopo
+  #217) e T1; non ha migrazione. **Nessuna tappa I aspetta T10a**: I1a, I1b, I1c, I7, I8 scrivono i campi di C0
+  (scritto anche lì, §11). **T10b** aspetta T10a, T2, T3, T5, T8, T9 (si sviluppa prima sulle loro interfacce);
+  prima Carlo aggiunge la scheda al mockup.
+- Ordine proposto: I0 (spec dell'invio) prima · ondata 1 T2, T3, T5 · ondata 2 T1, T7, T9 · ondata 3 T10a (dopo le colonne di C0), T4 · ondata 4 T8, T6 · poi T10b (migrazioni in fila: T1, T4, T8, T6).
 
 ## 5bis. Privacy: dato -> percorsi nel codice -> controllo
 
@@ -438,6 +469,10 @@ la colonna dice in quale tappa diventa vero.
 | Pagine dei corsi | `courses/summary.py:41` (`never_read`) e :46 (`safe_get`), `courses/search.py:81` | Oggi `never_read` ferma solo i portali in `blocked_portals.yaml`; Coursera ed edX non ci sono: **T8** |
 | Testi delle notifiche di sistema | `notifications/system.py` | **Non esiste in `main`** (la cartella ha `models.py` e `service.py`, nessun `powershell`/`osascript`/`notify-send` nel codice): nessun difetto oggi; regola e test del titolo malevolo in **T5** |
 | Feed ICS | `applications/ics.py`, nuovo `calendar_feed.py` | Su `localhost`, token per profilo, solo titolo, azienda, luogo, link (**T6**) |
+| Aggregati di «Andamento» (RAL offerta `OfferDetails.ral`, competenze che mancano, concorsi compatibili, minuti del capo dentro il `Report`) | `insights/report.py` → `insights/advice.py` (nuovi) → `run_role("assistente", skills=["andamento"])`; al cloud `ai/runner.py:533` maschera, ma `pseudonymize` non tocca numeri né elenchi di competenze | **T10b:** lista consentita dei campi del payload per nome (`funnel`, `groups`, `consigli`); `pay`, `skills`, `concorsi`, `capo_minutes` esclusi per nome. Test: provider finto che non riceve RAL, nomi di competenze, titoli di concorsi |
+| Commento settimanale | `insights/weekly.py:20-31` (`_payload`: `gruppi` da `group_rates`, esperimenti) → `run_role` r.41 | Oggi solo aggregati. **T10b:** stesso filtro a lista consentita di `advice.py`, stesso test |
+| Chiave `fonte` delle spontanee | `insights/metrics.py:111`: «spontanea · `Company.found_by[0]`» | `found_by` contiene solo il nome del cercatore (`manual`, `osm`, `places`, `web`: `companies/finders/manual.py:22`, `osm.py:47`, `places.py:66`, `websearch.py:29`; unione in `companies/dedup.py:39` e `exclusions.py:47`), mai il nome dell'azienda: oggi vero. **T10b:** nel payload AI passa solo se è uno di questi quattro, altrimenti «spontanea»; test |
+| Tempo attivo del capo | `POST /applications/{id}/active-time` → `Application.capo_seconds` | Solo database locale, nessun ruolo AI; 404 su candidature di altri profili (**T10a**) |
 
 ## 6. Scelte per il capo
 
@@ -455,7 +490,7 @@ la colonna dice in quale tappa diventa vero.
 4. **Feed ICS e nuovo Outlook.** (a) **feed per Outlook classico e Thunderbird, con l'avviso per il nuovo Outlook e
    Google (consigliata)**; (b) fermarsi a «Scarica tutto in .ics», senza feed.
 
-**Da decidere (T10, aggiunte il 07/12/2026):**
+**T10, decise dal capo il 07/12/2026: 5a, 6b.**
 
 5. **Minuti del capo per candidatura.** **(a) contatore del tempo attivo nell'app, scritto come stima per difetto
    (consigliata)**: zero fatica, numero onesto sui suoi limiti; (b) contatore più «Aggiungi minuti» a mano per il
@@ -472,4 +507,6 @@ la colonna dice in quale tappa diventa vero.
 
 Idea approvata dal capo il 07/12/2026 (le 8 funzioni consigliate da Carlo)
 
-Spec approvata dal capo il 07/12/2026 (§2.9 «Andamento», T10a e T10b, aggiunta dopo: da approvare con le scelte 5 e 6)
+Spec approvata dal capo il 07/12/2026
+
+Tappa T10 approvata dal capo il 07/12/2026 (scelte 5a, 6b)

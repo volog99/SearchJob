@@ -437,8 +437,11 @@ ma **l'invio aspetta la conferma del capo, anche in «Da solo»**.
   Il tetto resta **tra 1 e 5** al giorno. Ogni spostamento va nel registro con il motivo.
 - **A/B:** `insights/experiments.py` c'è già. Si aggiungono le varianti del CV (una o due colonne) e la variante della
   lettera anche nel ramo modulo. Nessuna conclusione prima di 30 invii per variante, e l'interfaccia lo dice. Oggi
-  `exp_min_n` vale 15 (`settings/models.py:71`): I9 porta il valore di serie a 30; «Andamento» (T10 della spec
-  `2026-12-07-funzioni-prima-del-collaudo.md` §2.9) legge l'impostazione, senza un numero suo.
+  `exp_min_n` vale 15 (`settings/models.py:71`): I9 porta il valore di serie a 30 (decisione del 07/12/2026) e,
+  perché la riga già salvata in `app_settings` (riga unica, `id=1`) non cambia da sola, una migrazione lo porta da 15
+  a 30 solo se è ancora 15; valuta anche `exp_cap` a 60 (oggi 40, r.73: con 30 restano 10 invii di finestra). Test con
+  29 e 30 invii per variante. «Andamento» (T10 della spec `2026-12-07-funzioni-prima-del-collaudo.md` §2.9) legge
+  l'impostazione, senza un numero suo.
 - **Sollecito unico:** solo dove c'è un'email del canale, dopo 7 giorni lavorativi senza risposta. È breve, con un
   fatto nuovo e senza allegati. Passa da `excluded`, dall'assenza di risposte e da `mail/signals.py:26`
   `asks_not_to_contact`. Mai un secondo.
@@ -527,6 +530,7 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 | # | Tappa | Contenuto | Dipende da | Ore |
 |---|---|---|---|---|
 | I0 | Privacy: pseudonimizzazione completa | `known_values` (`ai/runner.py:358-383`) esteso a `basics.birthDate` (ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`), URL di LinkedIn e dei profili, città, CAP, indirizzo e telefono; test che fallisce se uno di questi valori del profilo finto arriva al provider finto; modelli nuovi per codice fiscale (anche con cifra errata) e matricola con etichetta, con test; correzione di `mail/replies.py` (§6.4: `sanitize_external`, `strip_contacts`, `strip_people` sul corpo, taglio della firma, test della firma). **Filtro unico** `CLOUD_EXCLUDED_BASICS` (elenco tipizzato: cittadinanza, albi, data di nascita, indirizzo e simili) in `run_role`, prima di `_mask`, a qualunque profondità del payload; in `known_values` anche numero e nome dell'albo e la provincia (la cittadinanza no, resta nel filtro); test parametrizzato su tutti i ruoli (copywriter, coach_colloquio, revisore, estrattore, assistente) con un provider finto che non deve ricevere nessuno di quei campi, sui percorsi `applications/letter.py:22`, `profile_letter.py:101`, `interview.py:46`, `stories.py:50`, `followup.py:66`, `assistant/interview_sim.py:76`, `assistant/chat.py:50`, `assistant/tools.py:54-58`, `checks/rules.py:118`, `companies/letter.py:95`, `cv/refresh.py:33`, `jobs/manual.py:242`, `jobs/score.py:104`, `contacts/actions.py:36`, `contacts/crm.py:75`, con la data di nascita in 4 formati. Parte **dopo l'unione della PR #206** (tocca `mail` e `privacy`) | #206 | 6 |
+| C0 | Contratti | tipi, firme senza logica e test di contratto (piano `2026-12-07-invio-automatico.md`, PR #232), più i dati di «Andamento»: `stops.py` (`STOP_CODES`, `stop`), `SentBy`; dopo #217 una PR piccola con `sent_by`, `stop_code`, `capo_seconds` (migrazione), il passaggio dei chiamanti a `stop` e il test «nessun motivo di oggi in `altro`» | — (colonne: #217) | 2,5 + 1,5 = 4 |
 | I1a | Cancello pre e limiti | `gate.pre` 1–5, claim atomico, limiti di serie, ore permesse, ramo anteprima in «Da solo», messaggio «Invio automatico non ancora disponibile» con il suo test, test identità, `auto_send_enabled()` con `REQUIRED_PIECES` (spento) chiamato in testa a `_send_due`, test: `auto_apply=True` con un pezzo mancante → nessun `send_preview` | #212, I0 | 7 (−1) |
 | I1b | Selezionatore e gate.final | ruolo con eval, filtro delle frasi fatte, `before_submit(filled)` (cambio di firma solo qui), `gate.final` con confronto locale e segnaposto tipizzati, filtro locale per tipo sul testo libero, `source="somiglianza"`, test privacy, pezzi `gate_final` e `selector_on_filled` | I0, I1a | 8 (−1) |
 | I1c | Aziende preferite | §6.6: elenco (migrazione), `preferred`, «serve conferma» in `gate`, API, test «mai senza conferma»; i tasti in I10 | I1a | 3 |
@@ -538,20 +542,27 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 | I6 | Widget | `widgets.py`: select, combobox, date, file, iframe, popup, trappole; pagine finte | I4b | 5 (−3) |
 | I7 | Banca delle risposte | `resolve` con provenienza esatta (`find_answer` mai in modalità automatica), alias confermati, risposte aperte con fedeltà, pezzo `resolve_exact` | I2 | 5 |
 | I8 | Esito e CAPTCHA | `outcome.py` a 3 segnali, campo `outcome` (migrazione), periodico dei 30 minuti, `_blocker` esteso, pezzo `outcome`; **non** accende l'interruttore (la privacy di `mail/replies.py` è in I0) | I4b | 5 (−1) |
-| I9 | Apprendimento ed esportazione | conteggi, soglia 7–9, A/B del CV, sollecito unico col cancello, esportazione delle candidature | I3, I8 | 6 |
+| I9 | Apprendimento ed esportazione | conteggi, soglia 7–9, A/B del CV, `exp_min_n` 30 con migrazione 15→30 se invariato e test 29/30 (§7), sollecito unico col cancello, esportazione delle candidature | I3, I8 | 6 |
 | I10 | Interfaccia | Impostazioni, «Esito» e «incerto», «Moduli imparati», testo dell'informativa | I1a–I9 | 5 |
 | I11 | Accensione | solo accensione: registra tutti i pezzi, compreso `accensione` (`auto_send_enabled()` esiste da I1a), interruttore in Impostazioni, test end-to-end con provider finti | I1b, I2, I4b, I5, I6, I7, I8 | 1 |
 
-Totale stimato: **83 ore** (erano 76: I0 +6, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
+Totale stimato: **87 ore** (83 più le 4 di C0, prima scritte solo nel piano; erano 76: I0 +6, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
 - La copia ne risparmia circa 11.
 - Il critico ne ha aggiunte: la provenienza vera, il claim, l'esito incerto e lo sdoppiamento di I1.
 
-**Dipendenza da T10a** (spec `2026-12-07-funzioni-prima-del-collaudo.md` §2.9, «Andamento»): T10a crea
-`Application.sent_by` (`capo` | `da_solo`) e `Application.stop_code` con `applications/stops.py` (`STOP_CODES`,
-`stop(session, app, code, reason)` al posto di `_stop` e `forms/run._set`). Quindi **I1a** (`send_due` segna
-`sent_by="da_solo"`), **I1b** (`selezionatore`), **I1c** (`azienda_preferita`), **I7** (`domanda_senza_risposta`) e **I8** (`captcha`,
-`accesso`, `esito_incerto`) aspettano T10a e fermano con `stop`, senza testo libero nuovo. Il filtro «Inviate da
-solo» di I10 usa `sent_by`.
+**C0: contratto dei dati per «Andamento»** (decisione di Carlo e del capo del 07/12/2026; la regia «invio» conferma
+questi nomi): `Application.sent_by` (`SentBy` = `capo` | `da_solo`; vuoto nelle candidature di prima = «non noto»),
+`Application.stop_code` con l'elenco tipizzato `STOP_CODES` di `applications/stops.py` e `stop(session, app, code,
+reason)`, `Application.capo_seconds: int = 0`; la variante A/B di ogni invio è già in
+`insights.models.ApplicationVariant`. L'elenco e la mappa dei motivi di oggi (ogni chiamata di `_stop` e di
+`forms/run._set(..., "serve_intervento", ...)` con un codice diverso da `altro`; `_set` resta per gli altri stati)
+sono in §2.9 della spec `2026-12-07-funzioni-prima-del-collaudo.md`. Le colonne e la migrazione aspettano l'unione
+di **#217** (tocca `applications/models.py`); se C0 (PR #232) chiude prima, le porta una PR piccola dei contratti,
+con il passaggio dei chiamanti a `stop`. **I1a** (`send_due` segna `sent_by="da_solo"`, l'invio confermato
+`capo`), **I1b** (`selezionatore`), **I1c** (`azienda_preferita`), **I7** (`domanda_senza_risposta`) e **I8**
+(`captcha`, `accesso`, `esito_incerto`) scrivono i campi di C0 e fermano con `stop`, senza testo libero nuovo. Il
+filtro «Inviate da solo» di I10 usa `sent_by`. **T10a della spec del collaudo legge questi campi: nessuna tappa I
+aspetta T10a.**
 
 I0 va per prima, dopo l'unione di #206. In parallelo, su file disgiunti:
 - I1a con I4a;
