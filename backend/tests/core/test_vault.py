@@ -51,3 +51,18 @@ def test_secret_not_stored_in_clear() -> None:
     with Session(engine) as s:
         rows = s.exec(__import__("sqlmodel").text("SELECT blob FROM secret")).all()  # type: ignore[call-overload]
     assert all(b"valore-molto-riconoscibile" not in r[0] for r in rows)
+
+
+def test_unlocked_at_segna_quando_si_apre_e_si_azzera_chiudendo() -> None:
+    v = _fresh_vault()
+    assert v.unlocked_at is None
+    v.setup("pw")
+    opened = v.unlocked_at
+    assert opened is not None and opened.tzinfo is not None
+    v.lock()
+    assert v.unlocked_at is None
+    assert v.unlock("sbagliata") is False and v.unlocked_at is None
+    assert v.unlock("pw") is True and v.unlocked_at is not None
+    again = v.unlocked_at
+    v.unlock("pw")
+    assert v.unlocked_at == again  # già aperta: l'ora di apertura non si sposta

@@ -457,3 +457,15 @@ def test_return_command_gives_back_the_old_format_and_refuses_with_a_closed_vaul
     monkeypatch.setattr(keyguard, "load_key", lambda *a, **k: None)
     assert main(["ritorno-chiavi"]) == 1
     assert "cassaforte" in capsys.readouterr().err.lower()
+
+
+def test_status_da_l_ora_di_apertura(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    vault.reset()
+    h = superuser_token_headers
+    url = f"{settings.API_V1_STR}/vault/status"
+    assert client.get(url, headers=h).json()["unlocked_at"] is None
+    vault.setup("password-test")
+    assert client.get(url, headers=h).json()["unlocked_at"] is not None
+    vault.lock()
+    assert client.get(url, headers=h).json()["unlocked_at"] is None
+    vault.reset()
