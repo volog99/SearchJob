@@ -7,8 +7,9 @@ import pytest
 from pydantic import ValidationError
 from sqlmodel import Session, select
 
-from searchjob.applications.forms import learning, recipe
+from searchjob.applications.forms import learning, locators, recipe
 from searchjob.applications.forms.drift import Element
+from searchjob.applications.forms.fields import FormField
 from searchjob.applications.forms.recipe import (
     FieldRule,
     FormRecipe,
@@ -96,6 +97,9 @@ def test_two_confirmed_runs_make_it_trusted_and_a_failure_sends_it_back(db: Sess
     failed = recipe.mark_relearn(db, r.id)
     assert (failed.status, failed.ok_runs) == ("da_reimparare", 0)
     assert [s.commits_on_advance for s in recipe.steps_of(failed)] == [True]  # torna prudente a ogni deriva
+    # una ricetta da reimparare non torna fidata da sola: serve la versione nuova, che riparte da «nuova»
+    assert recipe.record_confirmed(db, r.id).status == "da_reimparare"
+    assert recipe.record_confirmed(db, r.id).status == "da_reimparare"
 
 
 def test_missing_recipe_raises_a_lookup_error(db: Session) -> None:
@@ -148,3 +152,42 @@ def test_recipes_and_learning_go_away_with_the_user_and_the_profile(db: Session,
     db.commit()
     db.expunge_all()
     assert db.exec(select(FormRecipe).where(FormRecipe.id == recipe_id)).first() is None
+
+
+class _Scope:
+    """Pagina finta: registra come si cerca l'elemento e risponde ai localizzatori di riserva come `locators.js`."""
+
+    def __init__(self, fallback: list[dict[str, str]]) -> None:
+        self.calls: list[tuple[str, tuple[object, ...], dict[str, object]]] = []
+        self.fallback = fallback
+
+    def __getattr__(self, name: str) -> object:
+        def call(*args: object, **kw: object) -> object:
+            self.calls.append((name, args, kw))
+            return self
+        return call
+
+    def evaluate(self, js: str) -> list[dict[str, str]]:
+        assert js.lstrip().startswith("(el) =>")  # i commenti del file non arrivano a Playwright
+        return self.fallback
+
+
+def test_find_uses_role_label_text_and_css_without_xpath() -> None:
+    scope = _Scope([])
+    for loc in (Locator(by="role", value="textbox", name="Email *"), Locator(by="label", value="Email *"),
+                Locator(by="text", value="Avanti"), Locator(by="css", value='input[name="email"]')):
+        locators.find(scope, loc)
+    assert scope.calls == [("get_by_role", ("textbox",), {"name": "Email *", "exact": True}),
+                           ("get_by_label", ("Email *",), {"exact": True}),
+                           ("get_by_text", ("Avanti",), {"exact": True}),
+                           ("locator", ('input[name="email"]',), {})]
+
+
+def test_locators_for_puts_the_role_first_and_drops_values_and_bad_items() -> None:
+    page = _Scope([{"by": "label", "value": "Email *"}, {"by": "css", "value": "[ref=e3]"}, {"by": "label"},
+                   {"by": "text", "value": "Lucia Verdi"}, {"by": "label", "value": "Email *"}])
+    field = FormField(ref="e3", role="textbox", label="Email *", required=True, kind="email")
+    assert locators.locators_for(page, field, ["Lucia Verdi"]) == [
+        Locator(by="role", value="textbox", name="Email *"), Locator(by="label", value="Email *")]
+    unnamed = FormField(ref="e4", role="textbox", label="  ")
+    assert locators.locators_for(_Scope([]), unnamed) == []  # nessun nome, nessun localizzatore: nessun errore
