@@ -6,12 +6,13 @@ stanno solo nella cassaforte (`site_session`)."""
 
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, select
 
+from searchjob.core.audit import Audit
 from searchjob.core.redact import scrub
 
 MAX_EVENTS = 200
@@ -72,6 +73,22 @@ def update(session: Session, learning_id: uuid.UUID, *, event: str | None = None
 
 def for_source(session: Session, source_id: uuid.UUID) -> SiteLearning | None:
     return session.exec(select(SiteLearning).where(SiteLearning.source_id == source_id)).first()
+
+
+CAPTCHA_EVENT = "captcha_sito"  # voce del registro (`core.audit`): `to` è la fonte
+CAPTCHA_DAYS = 30
+
+
+def captchas_last_30_days(session: Session, source_id: uuid.UUID) -> int:
+    """CAPTCHA incontrati su questa fonte negli ultimi 30 giorni, dal registro. Registro illeggibile o vuoto = 0."""
+    since = _now() - timedelta(days=CAPTCHA_DAYS)
+    try:
+        found = session.exec(select(Audit).where(Audit.what == CAPTCHA_EVENT, Audit.to == str(source_id),
+                                                 Audit.at >= since)).all()
+    except Exception:  # noqa: BLE001 - un dato accessorio non ferma lo stato dell'apprendimento
+        session.rollback()
+        return 0
+    return len(found)
 
 
 def needs_attention(row: SiteLearning) -> bool:
