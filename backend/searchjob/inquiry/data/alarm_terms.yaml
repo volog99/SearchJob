@@ -1,0 +1,17 @@
+# Radici per la verifica locale delle frasi dell'indagine (spec 2026-12-07-indagine-online.md §6.3).
+# Testo normalizzato: minuscole, senza accenti. Una radice è l'inizio di una parola («truff» = truffa, truffatori);
+# più parole = una frase, parola per parola in fila («fatto causa»). Una frase che usa una radice di un tipo è tenuta
+# solo se un estratto citato contiene una radice dello stesso tipo SENZA una negazione nelle `finestra` parole prima
+# («non è una truffa», «nessun ritardo» non confermano). L'allarme di un tipo vuole almeno una radice del suo tipo.
+# «causa» da sola non c'è: «a causa del traffico» non è un'accusa (falso positivo).
+negazioni: [non, nessun, nessuna, nessuno, mai, senza, niente, nulla, zero, nemmeno, neanche, neppure]
+finestra: 4
+tipi:
+  truffa: [truff, raggir, frode, frodi, imbrogl, estorsion, scam, "chiedono soldi", "chiesto soldi", "pagare per lavorare"]
+  cause: ["fatto causa", "fanno causa", "fare causa", "causa di lavoro", "cause di lavoro", "causa legale", "cause legali",
+          vertenz, tribunal, denunc, sentenz, querel, ispettorato]
+  stipendi_in_ritardo: [ritard, arretrat, "non pagat", "mai pagat", "senza stipendi", "mancati pagament", insolut]
+  licenziamenti: [licenzi, esuber, "cassa integrazione", "taglio del personale", "tagli al personale"]
+  annuncio_fantasma: [fantasm, "annuncio fint", "annunci fint", "non esist", inesistent]
+  crisi: [crisi, fallim, concordat, liquidazion, insolven]
+  altro: []

@@ -134,10 +134,16 @@ class Report(BaseModel):
     tolte: int = 0
 
 
-class Estimate(BaseModel):
+class InquiryEstimate(BaseModel):
+    """Nome unico nello schema dell'API: `Estimate` c'è già (`ai/estimate.py`) e il client generato li confonderebbe
+    (regola 53)."""
+
     searches: int
     pages: int
     tokens: int
+
+
+Estimate = InquiryEstimate
 
 
 class SubjectOut(Subject):
