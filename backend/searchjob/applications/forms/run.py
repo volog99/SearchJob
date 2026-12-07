@@ -19,7 +19,7 @@ from searchjob.applications import preview as preview_mod
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
 from searchjob.applications.gate import BeforeSubmit
-from searchjob.applications.letter import write_letter
+from searchjob.applications.letter import cited_of, write_letter
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.stops import Block, stop
 from searchjob.catalog.portals import portal_for_host
@@ -127,7 +127,7 @@ def form_preview(session: Session, profile: Any, app: Application, job: Job) -> 
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     preview_mod.save(session, app, channel="form", recipient=url, subject=None, body="\n\n".join(letter),
-                     attachments=[Path(f).name for f in files.values()], kinds=list(files))
+                     attachments=[Path(f).name for f in files.values()], kinds=list(files), cited=cited_of(letter))
     return _set(session, app, preview_mod.KIND, None)
 
 

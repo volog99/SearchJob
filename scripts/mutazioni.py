@@ -289,15 +289,25 @@ GUARDS = [
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
           "return bool(found.ref)",
           "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
-    # I2: una frase con un appiglio è un fatto anche se comincia con una cortesia (spec dell'invio §6.5)
-    Guard("I2", "searchjob/cv/fidelity.py", "if not (hooks or wrong or years):", "if not (wrong or years):",
-          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
-    # I2: gli appigli di lavoro e di studio stanno tutti nella stessa voce della scheda
-    Guard("I2", "searchjob/cv/fidelity.py", "common = set.intersection(*mains)", "common = set.union(*mains)",
-          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
-    # I2: ruoli e numeri non si citano dalle sole competenze
-    Guard("I2", "searchjob/cv/fidelity.py", "return None  # un ruolo, un datore", "pass  # un ruolo, un datore",
-          "tests/cv/test_provenance_facts.py::test_a_role_or_number_is_not_cited_from_skills_alone"),
+    # I2 (decisione tecnica di Carlo del 07/12/2026): ogni fatto sta nella voce citata dal Copywriter (spec §6.5)
+    Guard("I2", "searchjob/cv/fidelity.py", "if parts is None or not _backed(key, parts))", "if parts is None)",
+          "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2: una frase cita al massimo una voce di lavoro o di studio
+    Guard("I2", "searchjob/cv/fidelity.py", "sum(p.startswith(_MAIN) for p in parts) > 1",
+          "sum(p.startswith(_MAIN) for p in parts) > 9",
+          "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2: un requisito dell'annuncio in una frase che cita una voce deve stare in quella voce
+    Guard("I2", "searchjob/cv/fidelity.py", "elif cited and len(low) >= 6", "elif False and len(low) >= 6",
+          "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2: ruoli e competenze del profilo sono fatti anche in minuscolo
+    Guard("I2", "searchjob/cv/fidelity.py", "and (cited or not set(p.split()) <= ad.title)", "and False",
+          "tests/cv/test_provenance.py"),
+    # I2: la lettera si verifica in `gate.pre`, e i fatti senza voce la fanno rifare una volta
+    Guard("I2", "searchjob/applications/gate.py",
+          "if invented := cv.unsupported(cv.provenance(sheet, cv.align(letter, shown.cited), final_check.ad_words(job))):",
+          "if invented := []:", "tests/applications/test_gate_pre_material.py"),
+    Guard("I2", "searchjob/applications/auto_apply.py", "if verdict.code in gate.REWRITE:",
+          'if verdict.code == "selezionatore":', "tests/applications/test_auto_apply.py"),
     # I1b: in `gate.final` all'AI vanno solo i segnaposti dei campi del profilo e il testo filtrato per tipo (§6.1)
     Guard("I1b", "searchjob/applications/final_check.py", "tokens.append(token)", "tokens.append(f.text)",
           "tests/applications/test_gate_final.py"),

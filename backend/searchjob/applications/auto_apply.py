@@ -148,7 +148,7 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
                 continue  # fermata da quick_apply, che ha già scritto il motivo e avvisato
             with automatic():  # il Selezionatore spende token: contano nel tetto della spesa automatica
                 verdict = gate.pre(session, profile, app, shown)  # mai un documento d'identità senza la tua mano
-                if verdict.code == "selezionatore":  # §4.7: la lettera si rifà una volta, con le debolezze
+                if verdict.code in gate.REWRITE:  # §4.7, §6.5: la lettera si rifà una volta, con le debolezze
                     again = selector.rewrite(session, profile, app, shown, verdict.reasons[1:])
                     if again is not None:
                         shown, verdict = again, gate.pre(session, profile, app, again)

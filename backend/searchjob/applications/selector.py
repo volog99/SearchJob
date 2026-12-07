@@ -126,8 +126,9 @@ def letter_payload(profile: Any, job: Job, letter: str) -> dict[str, Any]:
 def rewrite(session: Session, profile: Any, app: Application, shown: Preview,
             weaknesses: tuple[str, ...]) -> Preview | None:
     """Rifà la lettera una volta con le debolezze come istruzione (§4.7) e salva un'anteprima nuova, con la stessa
-    firma; per il modulo anche il PDF della lettera. `None` se non si può rifare: decide il capo."""
-    from searchjob.applications.letter import write_letter
+    firma; per il modulo anche il PDF della lettera. `None` se non si può rifare: decide il capo. Vale anche per i
+    fatti senza la voce della scheda (§6.5): `weaknesses` sono allora le frasi da correggere."""
+    from searchjob.applications.letter import cited_of, write_letter
 
     job = session.get(Job, app.job_id)
     if job is None:
@@ -144,4 +145,5 @@ def rewrite(session: Session, profile: Any, app: Application, shown: Preview,
         session.rollback()
         return None
     signature = split_signature(shown.body, Known.of(profile))[1]
-    return preview_mod.edit(session, app, shown.subject, "\n\n".join(paragraphs) + signature)
+    return preview_mod.edit(session, app, shown.subject, "\n\n".join(paragraphs) + signature,
+                            cited=cited_of(paragraphs))

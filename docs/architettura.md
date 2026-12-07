@@ -257,10 +257,13 @@ comportarsi come le altre.
   stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
 - **Selezionatore e `gate.final` (tappa I1b):** dopo le letture e i pezzi, `gate.pre` guarda la lettera
-  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con l'origine
-  (`cv.provenance`, nome dell'azienda tolto), frasi fatte e frasi dell'AI senza token (`selector.cliches`, da
-  ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`; voto < 7 o `blocca`).
-  Con `code="selezionatore"` `send_due` rifà la lettera una volta (`selector.rewrite` → `write_letter(fixes=…)`,
+  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con la voce citata
+  (I2: il Copywriter scrive `[[work[0]]]` dopo ogni frase con un fatto, `write_letter` toglie i segni e tiene le
+  frasi citate in `Letter.cited` → `Preview.cited`; `cv.provenance(sheet, cv.align(testo, cited), final_check.ad_words(job))`
+  cerca nomi, numeri, date, ruoli e competenze solo nella voce citata), frasi fatte e frasi dell'AI senza token
+  (`selector.cliches`, da ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`;
+  voto < 7 o `blocca`). Con un codice di `gate.REWRITE` (`selezionatore`, `fedelta`) `send_due` rifà la lettera una
+  volta (`selector.rewrite` → `write_letter(fixes=…)`,
   per il modulo anche il PDF con `forms/run.replace_letter`), poi richiama `pre`. Il modulo passa a
   `before_submit(filled)` i campi scritti con la provenienza (`FillPlan.origins` → `gate.Filled`); `run_form` chiama
   `gate.final(auto=…)` (`auto` dal task, `send.is_auto`) e segna `invio_in_corso` solo dopo il sì; un `Block` ferma

@@ -483,6 +483,32 @@ def test_selezionatore_dice_no_una_volta_la_lettera_si_rifa_e_parte(env, monkeyp
     assert "lettera rifatta e mirata." in body and body.endswith("marco@mail.it")  # parte la lettera nuova, con la firma
 
 
+def test_fatti_senza_voce_la_lettera_si_rifa_una_volta_e_parte(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """Spec dell'invio §6.5: una frase con un fatto senza la voce della scheda si fa riscrivere una volta."""
+    from searchjob.applications import quick_apply as qa
+
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(qa, "write_letter", lambda *a, **k: ["Gentili responsabili,", "ho lavorato in Fincantieri."])
+    calls: list = []
+    _rewrite(monkeypatch, calls)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == ["inviata"] and len(calls) == 1 and "«Fincantieri»" in calls[0][0]
+    assert "Fincantieri" not in mail.sent[0]["body"] and "lettera rifatta e mirata." in mail.sent[0]["body"]
+
+
+def test_fatti_senza_voce_dopo_il_rifacimento_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    from searchjob.applications import quick_apply as qa
+
+    db, profile, mail = _ready(env)
+    invented = ("Gentili responsabili,", "ho lavorato in Fincantieri.")
+    monkeypatch.setattr(qa, "write_letter", lambda *a, **k: list(invented))
+    calls: list = []
+    _rewrite(monkeypatch, calls, result=invented)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and len(calls) == 1
+    assert "profilo non sostiene" in (out[0].reason or "") and "Error" not in (out[0].reason or "")
+
+
 def test_selezionatore_dice_no_due_volte_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     monkeypatch.setattr(selector, "judge",

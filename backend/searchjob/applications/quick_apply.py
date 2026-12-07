@@ -20,7 +20,7 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.accounts import pick_account
-from searchjob.applications.letter import write_letter
+from searchjob.applications.letter import cited_of, write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.outside import PREFIX as outside_prefix
@@ -260,7 +260,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         preview_mod.save(session, app, channel="email", recipient=posting.apply_email, subject=subject, body=body,
                          attachments=[attachment_name(d, i) for i, d in enumerate(docs)],
                          cv_document_id=prepared.cv_document_id, identity_document_ids=[d.id for d in docs[1:]],
-                         kinds=["cv", *("identita" for _ in docs[1:])])
+                         kinds=["cv", *("identita" for _ in docs[1:])], cited=cited_of(letter))
         app.status, app.reason, app.channel, app.updated_at = preview_mod.KIND, None, "email", datetime.now(UTC)
         _event(session, app, preview_mod.KIND)
         session.add(app)

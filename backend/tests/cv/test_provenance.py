@@ -1,17 +1,113 @@
-"""Contratto della fedeltà con la provenienza (spec 2026-12-07 §6.5): un fatto senza origine blocca."""
+"""Fedeltà con la provenienza (spec 2026-12-07 §6.5, decisione tecnica di Carlo del 07/12/2026).
+
+Il ruolo che scrive cita per ogni frase la voce della scheda (`Cited.ref`); qui si verificano nomi, numeri, date,
+ruoli e competenze solo nella voce citata. Una frase senza riferimento è libera se non contiene fatti."""
+
+import pytest
 
 from searchjob.cv import fidelity
+from searchjob.cv.fidelity import AdWords, Cited
 from searchjob.profiles import Sheet
 
+MASTER = Sheet.model_validate({
+    "basics": {"name": "Mario Bianchi", "location": {"city": "Lecco"}},
+    "work": [{"name": "Ditta Finta Srl", "position": "Magazziniere", "startDate": "01/2018", "endDate": "01/2024",
+              "highlights": ["Carico e scarico merci", "Coordinati 4 colleghi"]},
+             {"name": "Bar Inventato", "position": "Cameriere", "startDate": "01/2016", "endDate": "01/2017"}],
+    "education": [{"institution": "Istituto Immaginario", "studyType": "Diploma", "area": "elettrotecnica"}],
+    "skills": [{"name": "Carrello elevatore"}],
+    "languages": [{"language": "Inglese", "fluency": "B1"}],
+    "patenti": [{"categorie": ["B"]}],
+})
+AD = AdWords(names=("Logistica Esempio Srl", "Indeed"), title="Magazziniere",
+             asks="Cercasi magazziniere con esperienza nell'uso del carrello elevatore, patente B, saldatura a filo e "
+                  "disponibilità su turni. Gradita conoscenza del gestionale SAP.")
 
-def test_a_fact_without_origin_blocks() -> None:
-    found = fidelity.provenance(Sheet(), "Ho guidato il carrello elevatore per 5 anni alla Ditta Finta.")
-    assert found and fidelity.unsupported(found)  # profilo vuoto: niente da citare, quindi blocca
+# Lettera tipica e vera per MASTER, con i riferimenti come li dà il Copywriter: passa intera (falso positivo).
+LETTER = [
+    Cited("Egregio Dott. Rossi,"),
+    Cited("con la presente desidero propormi per la posizione di magazziniere pubblicata da Logistica Esempio Srl."),
+    Cited("Ho letto con interesse il vostro annuncio su Indeed."),
+    Cited("Dal 2018 al 2024 ho lavorato come magazziniere presso Ditta Finta Srl, dove mi occupavo di carico e scarico "
+          "merci e ho coordinato una squadra di 4 colleghi.", "work[0]"),
+    Cited("In sei anni presso Ditta Finta ho imparato a lavorare con precisione anche sotto pressione.", "work[0]"),
+    Cited("So usare il carrello elevatore e ho la patente B.", "skills[0]+patenti[0]"),
+    Cited("Ho un diploma in elettrotecnica all'Istituto Immaginario e parlo inglese.", "education[0]+languages[0]"),
+    Cited("Prima ho fatto il cameriere al Bar Inventato.", "work[1]"),
+    Cited("Sono una persona precisa, affidabile e abituata a lavorare in squadra."),
+    Cited("Abito a Lecco.", "basics.location"),
+    Cited("Sono disponibile da subito, anche su turni."),
+    Cited("Resto a disposizione per un colloquio e Le allego il mio CV."),
+    Cited("Ringraziando per l'attenzione, porgo cordiali saluti."),
+]
 
 
-def test_empty_text_has_nothing_to_check() -> None:
-    assert fidelity.provenance(Sheet(), "") == []
-    assert fidelity.provenance(Sheet(), "   ") == []
+def test_a_true_letter_with_its_references_passes_whole() -> None:
+    found = fidelity.provenance(MASTER, LETTER, AD)
+    assert fidelity.unsupported(found) == [], [p.sentence for p in fidelity.unsupported(found)]
+    assert [p.kind for p in found].count("fatto") == 6
+    assert found[3].ref == "work[0]" and found[0].kind == "libera"
+
+
+@pytest.mark.parametrize(("text", "ref"), [
+    ("Ho lavorato dieci anni come magazziniere presso Ditta Finta Srl.", "work[0]"),  # numero (in lettere) assente
+    ("Dal 2015 ho lavorato presso Ditta Finta Srl.", "work[0]"),  # data assente
+    ("Ho lavorato come magazziniere presso Fincantieri.", "work[0]"),  # datore inventato
+    ("Ho lavorato come cameriere presso Ditta Finta Srl.", "work[0]"),  # ruolo di un'altra voce
+    ("Presso Ditta Finta Srl mi occupavo di saldatura a filo.", "work[0]"),  # competenza copiata dall'annuncio
+    ("Presso Ditta Finta Srl usavo il gestionale SAP.", "work[0]"),  # strumento inventato
+    ("So usare il carrello elevatore e ho la patente C.", "skills[0]+patenti[0]"),  # categoria che manca
+    ("Ho coordinato 4 colleghi.", "work[1]"),  # numero di un'altra voce
+    ("Ho lavorato come magazziniere presso Ditta Finta Srl.", "work[5]"),  # voce che non esiste
+    ("Ho lavorato come magazziniere presso Ditta Finta Srl.", "work[0]+work[1]"),  # due voci di lavoro insieme
+    ("Ho lavorato come magazziniere presso Ditta Finta Srl.", "qualcosa"),  # riferimento non valido
+])
+def test_a_fact_missing_from_the_cited_entry_blocks(text: str, ref: str) -> None:
+    [p] = fidelity.provenance(MASTER, [Cited(text, ref)], AD)
+    assert (p.kind, p.ref) == ("fatto", None) and p.missing
+
+
+@pytest.mark.parametrize("text", [
+    "Ho dieci anni di esperienza nel settore.",  # numero
+    "Ho lavorato presso Fincantieri.",  # nome
+    "Ho lavorato come cameriere.",  # ruolo del profilo
+    "So usare il carrello elevatore.",  # competenza del profilo
+    "Ho la patente B.",  # categoria
+    "Uso SAP ogni giorno.",  # sigla
+])
+def test_a_fact_without_reference_is_a_fact_without_origin(text: str) -> None:
+    [p] = fidelity.provenance(MASTER, [Cited(text)], AD)
+    assert (p.kind, p.ref) == ("fatto", None)
+
+
+@pytest.mark.parametrize("text", [
+    "Gentile Dott.ssa Laura Verdini,", "Spett.le Logistica Esempio Srl,",
+    "Mi candido per la posizione di magazziniere.",  # il titolo dell'annuncio non è un fatto sul capo
+    "La ringrazio per l'attenzione e resto a disposizione per un colloquio.",
+    "Allego il mio CV.", "Cordiali saluti.",
+])
+def test_courtesy_and_the_ad_are_free(text: str) -> None:
+    [p] = fidelity.provenance(MASTER, [Cited(text)], AD)
+    assert p.kind == "libera", p.missing
+
+
+def test_the_ad_title_is_not_free_inside_a_cited_fact() -> None:
+    """«Mi candido come magazziniere» è libera; in una frase che cita una voce il ruolo deve stare in quella voce."""
+    [p] = fidelity.provenance(MASTER, [Cited("Al Bar Inventato ho lavorato come magazziniere.", "work[1]")], AD)
+    assert p.ref is None and "magazziniere" in p.missing
+
+
+def test_empty_profile_lets_a_generic_letter_pass_and_blocks_facts() -> None:
+    generic = [Cited("Gentili responsabili,"), Cited("mi candido per la posizione di magazziniere."),
+               Cited("Resto a disposizione per un colloquio.")]
+    assert fidelity.unsupported(fidelity.provenance(Sheet(), generic, AD)) == []
+    found = fidelity.provenance(Sheet(), [Cited("Ho lavorato presso Ditta Finta Srl.", "work[0]")])
+    assert fidelity.unsupported(found) == found
+
+
+def test_empty_input_has_nothing_to_check() -> None:
+    assert fidelity.provenance(Sheet(), []) == []
+    assert fidelity.provenance(Sheet(), [Cited("   ")]) == []
 
 
 def test_only_facts_without_ref_block() -> None:
@@ -19,3 +115,18 @@ def test_only_facts_without_ref_block() -> None:
              fidelity.Provenance(sentence="Magazziniere alla Ditta Finta.", ref="work[0]", kind="fatto"),
              fidelity.Provenance(sentence="Patente C.", ref=None, kind="fatto")]
     assert fidelity.unsupported(items) == [items[2]]
+
+
+def test_align_keeps_the_references_of_unchanged_sentences() -> None:
+    cited = [Cited("Gentili responsabili,"), Cited("Ho lavorato presso Ditta Finta Srl.", "work[0]"),
+             Cited("Grazie.")]
+    text = "Ho lavorato presso   Ditta Finta Srl. Ho anche lavorato in Fincantieri.\n\nGrazie."
+    assert fidelity.align(text, cited) == [Cited("Ho lavorato presso Ditta Finta Srl.", "work[0]"),
+                                           Cited("Ho anche lavorato in Fincantieri."), Cited("Grazie.")]
+    assert fidelity.align("Uno. Due.", []) == [Cited("Uno."), Cited("Due.")]
+
+
+def test_entries_carry_their_ids_for_the_ai() -> None:
+    data = fidelity.with_ids(MASTER)
+    assert data["work"][1]["id"] == "work[1]" and data["patenti"][0]["id"] == "patenti[0]"
+    assert fidelity.with_ids(Sheet())["work"] == []

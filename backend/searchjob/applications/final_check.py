@@ -13,9 +13,9 @@ from sqlmodel import Session
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import redact, selector
 from searchjob.applications.stops import Block
-from searchjob.cv import provenance, unsupported
+from searchjob.cv import AdWords, Cited, Provenance, provenance, sentences, unsupported
 from searchjob.jobs import posting_for_ai
-from searchjob.jobs.models import Job
+from searchjob.jobs.models import Job, JobPosting
 from searchjob.profiles import Sheet, written_by_user
 
 if TYPE_CHECKING:
@@ -37,6 +37,26 @@ def _few(items: list[str], limit: int = 3) -> str:
     """I primi motivi e «e altri N» (messaggi limitati)."""
     head = "; ".join(items[:limit])
     return head + (f"; e altri {len(items) - limit}" if len(items) > limit else "")
+
+
+def ad_words(job: Job) -> AdWords:
+    """Le parole dell'annuncio per la verifica dei fatti (§6.5): azienda e fonte non sono fatti sul capo; titolo e
+    città sono liberi solo nelle frasi senza riferimento («mi candido come…»)."""
+    posting = JobPosting.model_validate(job.data or {})
+    asks = " ".join(x for x in (job.raw_text, posting.description) if x)
+    return AdWords(names=tuple(x for x in (posting.company, job.source) if x),
+                   title=" ".join(x for x in (posting.title, posting.location) if x), asks=asks)
+
+
+def unfaithful(what: str, invented: list[Provenance]) -> list[str]:
+    """Fatti senza la voce della scheda (§6.5): il motivo per il capo, poi le frasi da correggere, che `send_due`
+    passa una volta al Copywriter."""
+    more = f" e altre {len(invented) - 3}" if len(invented) > 3 else ""
+    reason = (f"{what} contiene fatti che il profilo non sostiene: "
+              + ", ".join(f"«{p.sentence[:80]}»" for p in invented[:3]) + more)
+    return [reason, *(f"Nella frase «{p.sentence[:120]}» " + ", ".join(f"«{m}»" for m in p.missing[:4])
+                      + " non risulta dalla voce del profilo citata: cita la voce giusta o togli il fatto"
+                      for p in invented[:5])]
 
 
 def _by_the_boss(session: Session, profile: Any, item: Filled) -> bool:
@@ -61,13 +81,13 @@ def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, aut
                                     "prima di inviare")
         tokens.append(token)
     free = [f for f in fields if f.source != "profilo"]  # banca, alias, lettera; somiglianza solo nel clic manuale
-    sheet = Sheet.model_validate(profile.sheet or {})
+    sheet, words = Sheet.model_validate(profile.sheet or {}), ad_words(job)
     for f in (f for f in free if not _by_the_boss(session, profile, f)):
         if leaks := selector.leaks(f.text):
             return Block("selezionatore", f"Risposta «{_label(f)}» da rivedere: " + _few(leaks))
-        if invented := unsupported(provenance(sheet, f.text)):
-            return Block("fedelta", "Una risposta contiene fatti che il profilo non ha: " +
-                         _few([f"«{p.sentence[:80]}»" for p in invented]))
+        # senza le voci citate (arrivano con le risposte aperte del Copywriter, I7) ogni fatto è senza origine
+        if invented := unsupported(provenance(sheet, [Cited(s) for s in sentences(f.text)], words)):
+            return Block("fedelta", unfaithful(f"La risposta «{_label(f)}»", invented)[0])
     if not free:
         return None  # solo campi del profilo, già confrontati: niente da far leggere all'AI
     payload = {"compito": "risposte", "annuncio": posting_for_ai(job.data or {}),

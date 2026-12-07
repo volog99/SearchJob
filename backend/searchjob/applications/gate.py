@@ -4,7 +4,6 @@ Contratto (tappa C0): tipi e firme. `pre` fa i punti 1–5 (tappa I1a) e 6–7 (
 Selezionatore, tappa I1b) prima del claim; `final` (I1b) controlla i campi compilati subito prima del clic
 (`final_check`). `auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -34,6 +33,9 @@ from searchjob.settings.service import get_settings
 REQUIRED_PIECES: frozenset[str] = frozenset({"gate_final", "provenance", "resolve_exact", "selector_on_filled",
                                              "outcome", "preferite", "accensione"})
 REGISTERED_PIECES: frozenset[str] = frozenset()
+# fermate di `pre` dopo cui la lettera si rifà una volta, con i motivi dopo il primo come istruzioni: il Selezionatore
+# (§4.7) e i fatti senza la voce della scheda (§6.5, decisione tecnica di Carlo del 07/12/2026)
+REWRITE: frozenset[StopCode] = frozenset({"selezionatore", "fedelta"})
 
 
 @dataclass(frozen=True)
@@ -183,20 +185,17 @@ def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: C
 
 
 def _material(session: Session, profile: Any, job: Job, shown: Preview) -> GateVerdict | None:
-    """Punti 6 e 7 (§6.1) sulla lettera dell'anteprima, senza la firma: fatti con la loro origine nel profilo
-    (§6.5), poi il filtro delle frasi fatte e per ultimo il Selezionatore, che costa token (§4.7). Il CV ha già
-    passato `check_fidelity` quando è stato fatto."""
+    """Punti 6 e 7 (§6.1) sulla lettera dell'anteprima, senza la firma: fatti con la voce della scheda citata dal
+    Copywriter (§6.5), poi il filtro delle frasi fatte e per ultimo il Selezionatore, che costa token (§4.7). Il CV
+    ha già passato `check_fidelity` quando è stato fatto."""
     # senza firma e senza saluto: né i contatti del capo né il nome del referente vanno all'AI (I3)
     letter = selector.without_greeting(selector.split_signature(shown.body, redact.Known.of(profile))[0])
     if not letter.strip():
         return None
-    company = (JobPosting.model_validate(job.data or {}).company or "").strip()
-    facts = re.sub(rf"(?<!\w){re.escape(company)}(?!\w)", "la vostra azienda", letter, flags=re.I) if company \
-        else letter  # il nome dell'azienda dell'annuncio non è un fatto sul capo
-    if invented := cv.unsupported(cv.provenance(Sheet.model_validate(profile.sheet or {}), facts)):
-        shown_facts = [f"«{p.sentence[:80]}»" for p in invented[:3]]
-        more = f" e altre {len(invented) - 3}" if len(invented) > 3 else ""
-        return _block("fedelta", "La lettera contiene fatti che il profilo non ha: " + ", ".join(shown_facts) + more)
+    sheet = Sheet.model_validate(profile.sheet or {})
+    if invented := cv.unsupported(cv.provenance(sheet, cv.align(letter, shown.cited), final_check.ad_words(job))):
+        reason, *fixes = final_check.unfaithful("La lettera", invented)
+        return GateVerdict(ok=False, reasons=(reason, *fixes), code="fedelta")  # `send_due` la rifà una volta
     judgement = selector.by_rules(letter)
     if judgement is None:
         try:
@@ -208,7 +207,7 @@ def _material(session: Session, profile: Any, job: Job, shown: Preview) -> GateV
 
 def pre(session: Session, profile: Any, app: Application, shown: Preview) -> GateVerdict:
     """Controlli prima di `send_preview` (§6.1). Prima le letture (punti 1, 2, 3, 5), poi la lettera (punti 6–7:
-    fedeltà e Selezionatore; con `code="selezionatore"` `send_due` la rifà una volta), poi la conferma per le
+    fedeltà e Selezionatore; con un codice di `REWRITE` `send_due` la rifà una volta), poi la conferma per le
     aziende preferite (§6.6), infine il claim (punto 4), l'unica scrittura: una candidatura fermata da un
     controllo non tiene mai occupata l'azienda."""
     job = session.get(Job, app.job_id)
