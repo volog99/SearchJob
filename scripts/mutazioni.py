@@ -267,6 +267,15 @@ GUARDS = [
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
           "return bool(found.ref)",
           "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
+    # I2: una frase con un appiglio è un fatto anche se comincia con una cortesia (spec dell'invio §6.5)
+    Guard("I2", "searchjob/cv/fidelity.py", "if not (hooks or wrong or years):", "if not (wrong or years):",
+          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
+    # I2: gli appigli di lavoro e di studio stanno tutti nella stessa voce della scheda
+    Guard("I2", "searchjob/cv/fidelity.py", "common = set.intersection(*mains)", "common = set.union(*mains)",
+          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
+    # I2: ruoli e numeri non si citano dalle sole competenze
+    Guard("I2", "searchjob/cv/fidelity.py", "return None  # un ruolo, un datore", "pass  # un ruolo, un datore",
+          "tests/cv/test_provenance_facts.py::test_a_role_or_number_is_not_cited_from_skills_alone"),
 ]
 
 

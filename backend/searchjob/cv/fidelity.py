@@ -12,6 +12,7 @@ from typing import Literal
 from rapidfuzz import fuzz, utils
 
 from searchjob.core import clock
+from searchjob.cv import claims
 from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 
@@ -62,8 +63,7 @@ def experience_years(master: Sheet, today: date | None = None) -> float:
     return months / 12
 
 
-_CAT = r"(?:[A-E]{1,2}[0-9]?|CQC)"
-_PATENTE_RE = re.compile(rf"\bpatent[ei]\s+({_CAT}(?:\s*(?:,|/|\be\b)\s*{_CAT})*)\b", re.I)
+_PATENTE_RE = claims.PATENTE_RE
 _YEARS_RE = re.compile(r"\b(\d{1,2})\s+anni\s+di\s+esperienza|\besperienza\s+(?:di|da)\s+(\d{1,2})\s+anni", re.I)
 _CERT_RE = re.compile(
     r"\b(certificazion[ei]|attestat[oi]|patentino|corso|laurea|diploma|master|dottorato)\s+(?:di\s+|in\s+|per\s+|del\s+|della\s+|sulla\s+)?"
@@ -150,39 +150,14 @@ def check_fidelity(master: Sheet, candidate: Sheet | str) -> list[Violation]:
     return _check_sheet(master, candidate)
 
 
-# Insieme dei fatti del profilo: adattato da applypilot/scoring/validator.py (_build_skills_set), AGPL-3.0.
-# Regola chiusa: libera è solo la cortesia o la motivazione riconosciuta; ogni altra frase è un fatto, e ha origine
-# solo se tutte le sue parole di contenuto e tutti i suoi numeri stanno nella scheda.
-_SENTENCE_RE = re.compile(r"\n+|(?<=[.!?;])\s+(?=[A-ZÀ-Ý])")
-_FREE_RE = re.compile(
-    r"^(gentil|egregi|spett|buongiorno|buonasera|salve|grazie|(vi |la )?ringrazi|cordial|distinti saluti|saluti|"
-    r"in attesa|resto |rimango |allego |in allegato|spero |mi piacerebbe|vorrei |desidero |mi candido|mi propongo|"
-    r"(con la presente )?(invio|presento) la mia candidatura|il vostro annuncio|la vostra (azienda|offerta|proposta)|"
-    r"(sono|sarei) (molto |davvero |fortemente )?(interessat|motivat|disponibil|liet|felic|entusiast))")
-# Segni di un'affermazione su di sé: tolgono la libertà anche a una frase che comincia con cortesia o motivazione.
-_CLAIM_RE = re.compile(
-    r"\d|\b(ho|so|conosco|parlo|uso|utilizzo|lavoro|lavorato|lavoravo|occupo|occupato|gestito|gestisco|essendo|"
-    r"in quanto|in qualita di|da (anni|sempre|tempo)|"
-    r"sono(?! (molto |davvero |fortemente )?(interessat|motivat|disponibil|liet|felic|entusiast))|"
-    r"(mio|mia|miei|mie)(?! (candidatura|curriculum|cv|disponibilita|attenzione|interesse))|"
-    r"esperienz\w*|espert\w*|competen\w*|conoscenz\w*|capac\w*|in grado|patent\w*|laure\w*|diplom\w*|"
-    r"attestat\w*|certificat\w*|qualific\w*|abilitat\w*|specializzat\w*)\b")
-# Parole che non affermano nulla da sole (articoli, preposizioni, verbi di servizio, nomi generici).
-_PLAIN_WORDS = frozenset("""
-a ad al allo alla ai agli alle all anche anni anno come con conosco conoscenza competenza competenze da dal dallo
-dalla dai dagli dalle dall dei degli del dell della delle dello di ed esperienza gli ho il in la le lo maturato mi
-mia mie miei mio nel nella nelle nello nei negli nell occupato occupata occupo ottenuto conseguito per possiedo
-presso poi ruolo se si so sono stato stata su sul sulla svolto un una uno usare uso utilizzo utilizzare lavorato
-lavoro lavoravo mansione mansioni posizione azienda ditta possesso buona ottima srl spa snc sas
-""".split())
-
-
-def _stem(word: str) -> str:
-    return word[:-1] if len(word) > 3 and word[-1] in "aeio" else word
-
-
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", _plain(text))
+# Voci della scheda come insieme di fatti: adattato da applypilot/scoring/validator.py (_build_skills_set), AGPL-3.0,
+# idea riscritta (b). Una frase è un fatto solo se ha appigli (`claims.hooks`); gli appigli di lavoro e di studio
+# devono stare tutti nella stessa voce, competenze, lingue e strumenti si possono aggiungere da `skills`/`languages`.
+_MAIN_LISTS = ("work", "education", "certificates", "attestati", "patenti")
+_ADDABLE_LISTS = ("skills", "languages")
+_ADDABLE_KINDS = frozenset({"competenza", "lingua", "nome"})
+_NAME_FIELDS = {"work": ("name", "location"), "education": ("institution",), "skills": ("name", "keywords"),
+                "languages": ("language",), "certificates": ("name", "issuer"), "attestati": ("nome", "ente")}
 
 
 def _values(value: object) -> list[str]:
@@ -193,51 +168,101 @@ def _values(value: object) -> list[str]:
     return [value] if isinstance(value, str) else []
 
 
-def _profile_facts(master: Sheet) -> dict[str, set[str]]:
-    """Per ogni punto della scheda le parole che sostiene, nell'ordine in cui si cita."""
+def _facts(texts: list[str]) -> set[str]:
+    out: set[str] = set()
+    for word in re.findall(r"[a-z]+|\d+", claims.fold(" ".join(texts))):
+        out.add(f"n:{int(word)}" if word.isdigit() else claims.stem(word))
+        if (study := claims.study_word(word)) is not None:
+            out.add(claims.stem(study))
+    return out
+
+
+def _years(start: str | None, end: str | None) -> set[str]:
+    """Durata di una voce in anni interi: «6 anni presso Ditta Finta» si cita dalle date della voce."""
+    today = clock.today_rome()
+    a = parse_it_date(start)
+    b = parse_it_date(end) if end else PartialDate(year=today.year, month=today.month)
+    if not (a and a.year and b and b.year):
+        return set()
+    years = max(0, months_between(a, b)) / 12
+    return {f"n:{math.floor(years)}", f"n:{math.ceil(years)}"}
+
+
+def _entries(master: Sheet) -> dict[str, set[str]]:
+    """Per ogni voce della scheda le radici delle parole e i numeri che sostiene, nell'ordine in cui si cita."""
     data = master.model_dump(mode="json")
-    lists = ("work", "education", "skills", "languages", "certificates", "patenti", "attestati")
-    entries = {f"{key}[{i}]": item for key in lists for i, item in enumerate(data[key])}
-    entries |= {f"basics.{k}": data["basics"][k] for k in ("name", "label", "summary", "location")}
-    entries["disponibilita"] = data["disponibilita"]
-    facts = {ref: {_stem(w) for s in _values(v) for w in _words(s)} for ref, v in entries.items()}
-    for i, p in enumerate(master.patenti):
-        facts[f"patenti[{i}]"] |= {_stem("patente")} | ({"cqc"} if p.cqc else set())
-    return facts
+    out: dict[str, set[str]] = {}
+    for key in (*_MAIN_LISTS, *_ADDABLE_LISTS):
+        for i, item in enumerate(data[key]):
+            words = _facts(_values(item))
+            if key in ("work", "education"):
+                words |= _years(item.get("startDate"), item.get("endDate"))
+            if key in ("certificates", "attestati"):
+                words |= {claims.stem(w) for w in claims.STUDY_WORDS - {"laurea", "diploma", "master", "dottorato"}}
+            if key == "patenti":
+                words |= {"patent"} | {f"cat:{c.upper()}" for c in item["categorie"]} | (
+                    {"cat:CQC", "cqc"} if item["cqc"] else set())
+            out[f"{key}[{i}]"] = words
+    for k in ("name", "label", "summary", "location"):
+        out[f"basics.{k}"] = _facts(_values(data["basics"][k]))
+    out["disponibilita"] = _facts(_values(data["disponibilita"]))
+    return out
 
 
-def _origin(master: Sheet, facts: dict[str, set[str]], sentence: str) -> str | None:
-    if _check_text(master, sentence):
-        return None
-    # Chi nomina un datore o una scuola può citare solo quella voce: niente ruoli presi da un altro lavoro.
-    name = f" {normalize_name(_plain(sentence))} "
-    places = [(f"work[{i}]", w.name) for i, w in enumerate(master.work)]
-    places += [(f"education[{i}]", e.institution) for i, e in enumerate(master.education)]
-    named = {ref for ref, place in places if place and f" {normalize_name(_plain(place))} " in name}
-    if named:
-        facts = {ref: words for ref, words in facts.items()
-                 if ref in named or not ref.startswith(("work[", "education["))}
-    plain = _plain(sentence)
-    years = _YEARS_RE.search(plain)  # «6 anni di esperienza»: già confrontati con le date da `_check_text`
-    if years:
-        plain = plain[:years.start()] + " " + plain[years.end():]
-    claimed = {_stem(w) for w in _words(plain) if (len(w) > 1 or w.isdigit()) and w not in _PLAIN_WORDS}
-    if not claimed:
-        return "work" if years and master.work else None
-    if claimed - set().union(*facts.values()):
-        return None
-    # La voce nominata, altrimenti quella che sostiene più parole (a parità, la prima).
-    return max(facts, key=lambda ref: (ref in named, len(facts[ref] & claimed)))
+def _known_names(master: Sheet) -> frozenset[str]:
+    data = master.model_dump(mode="json")
+    texts = [data["basics"]["name"] or "", data["basics"]["location"]["city"] or ""]
+    texts += [s for key, fields in _NAME_FIELDS.items() for item in data[key] for f in fields for s in _values(item[f])]
+    return frozenset(w for w in _facts(texts) if not w.startswith("n:"))
+
+
+def _has(words: set[str], value: str) -> bool:
+    if value in words or ":" in value:
+        return value in words
+    return len(value) >= 5 and any(len(w) >= 5 and ":" not in w and (w.startswith(value) or value.startswith(w))
+                                   for w in words)
+
+
+def _origin(entries: dict[str, set[str]], hooks: list[claims.Hook]) -> str | None:
+    """La voce che sostiene tutti gli appigli di lavoro e di studio; `None` se manca o se servono due voci."""
+    addable = [ref for ref in entries if ref.startswith(_ADDABLE_LISTS)]
+    mains: list[set[str]] = []
+    extra: list[str] = []
+    for hook in hooks:
+        support = {ref for ref, words in entries.items() if _has(words, hook.value)}
+        if not support:
+            return None
+        added = [ref for ref in addable if ref in support] if hook.kind in _ADDABLE_KINDS else []
+        if added:
+            extra.append(added[0])
+        elif not (main := support - set(addable)):
+            return None  # un ruolo, un datore o un numero non si citano dalle sole competenze
+        else:
+            mains.append(main)
+    if not mains:
+        return extra[0] if extra else None
+    common = set.intersection(*mains)
+    return next((ref for ref in entries if ref in common), None)
 
 
 def provenance(master: Sheet, text: str) -> list[Provenance]:
-    """Frase per frase: `libera`, oppure `fatto` con il punto della scheda che la sostiene (`ref=None`: blocca)."""
-    facts = _profile_facts(master)
+    """Frase per frase: `libera`, oppure `fatto` con la voce della scheda che la sostiene (`ref=None`: blocca)."""
+    entries, known = _entries(master), _known_names(master)
     out: list[Provenance] = []
-    for sentence in filter(None, (s.strip() for s in _SENTENCE_RE.split(text))):
-        plain = _plain(sentence)
-        if _FREE_RE.search(plain) and not _CLAIM_RE.search(plain):
+    for sentence in claims.sentences(text):
+        if claims.is_date_line(sentence):
             out.append(Provenance(sentence, None, "libera"))
-        else:
-            out.append(Provenance(sentence, _origin(master, facts, sentence), "fatto"))
+            continue
+        digits = claims.to_digits(sentence)
+        hooks = claims.hooks(digits, known)
+        years = _YEARS_RE.search(digits)  # «6 anni di esperienza»: si confronta con le date da `_check_text`
+        if years:
+            hooks = [h for h in hooks if h.value != f"n:{int(years.group(1) or years.group(2))}"]
+        # patente e anni restano a `_check_text`; i titoli li coprono gli appigli («nel corso del tempo» non è un corso)
+        wrong = [v for v in _check_text(master, digits) if v.kind != "certificazione"]
+        if not (hooks or wrong or years):
+            out.append(Provenance(sentence, None, "libera"))
+            continue
+        ref = None if wrong else _origin(entries, hooks) if hooks else "work" if master.work else None
+        out.append(Provenance(sentence, ref, "fatto"))
     return out
