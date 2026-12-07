@@ -115,7 +115,10 @@ export default function ContractReview({ appId }: { appId: string }) {
                   <select
                     id="documento-contratto"
                     value={chosenId}
-                    onChange={(e) => setPicked(e.target.value)}
+                    onChange={(e) => {
+                      setPicked(e.target.value)
+                      setAsk(null) // la conferma valeva per l'altro documento
+                    }}
                     className="border-input bg-background h-8 max-w-72 rounded-md border px-2 text-sm"
                   >
                     {list.map((d) => (
