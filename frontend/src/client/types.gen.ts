@@ -1564,6 +1564,16 @@ export type Body_collaudo_collaudo_screenshot = {
 };
 
 /**
+ * Body_concorsi-upload_bando
+ */
+export type Body_concorsi_upload_bando = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_cv-upload_photo
  */
 export type Body_cv_upload_photo = {
@@ -2688,6 +2698,86 @@ export type Comparison = {
     best: {
         [key: string]: string;
     };
+};
+
+/**
+ * ConcorsoRequisito
+ */
+export type ConcorsoRequisito = {
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Valore
+     */
+    valore: string;
+    /**
+     * Stato
+     */
+    stato: 'ok' | 'missing' | 'unknown';
+    /**
+     * Fonte
+     */
+    fonte: 'pagina' | 'pdf' | 'ai';
+};
+
+/**
+ * ConcorsoRow
+ */
+export type ConcorsoRow = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Ente
+     */
+    ente: string | null;
+    /**
+     * Titolo
+     */
+    titolo: string | null;
+    /**
+     * Scadenza
+     */
+    scadenza: string | null;
+    /**
+     * Url
+     */
+    url: string | null;
+    /**
+     * Fonte
+     */
+    fonte: string;
+    /**
+     * Requisiti
+     */
+    requisiti: Array<ConcorsoRequisito>;
+    /**
+     * Esito
+     */
+    esito: 'ok' | 'missing' | 'unknown';
+    /**
+     * Seguito
+     */
+    seguito: boolean;
+    /**
+     * Valutato
+     */
+    valutato: boolean;
+    /**
+     * Pdf
+     */
+    pdf: boolean;
+    /**
+     * Ai Letto
+     */
+    ai_letto: boolean;
+    /**
+     * Ai Possibile
+     */
+    ai_possibile: boolean;
 };
 
 /**
@@ -21091,6 +21181,115 @@ export type useractionsUndoSavedJobResponses = {
 };
 
 export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
+
+export type concorsiListConcorsiData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Scadenza
+         */
+        scadenza?: 'aperte' | '7' | '30' | 'tutte';
+        /**
+         * Esito
+         */
+        esito?: 'ok' | 'missing' | 'unknown' | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/concorsi';
+};
+
+export type concorsiListConcorsiErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type concorsiListConcorsiError = concorsiListConcorsiErrors[keyof concorsiListConcorsiErrors];
+
+export type concorsiListConcorsiResponses = {
+    /**
+     * Response Concorsi-List Concorsi
+     *
+     * Successful Response
+     */
+    200: Array<ConcorsoRow>;
+};
+
+export type concorsiListConcorsiResponse = concorsiListConcorsiResponses[keyof concorsiListConcorsiResponses];
+
+export type concorsiUploadBandoData = {
+    body: Body_concorsi_upload_bando;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/concorsi/{job_id}/bando';
+};
+
+export type concorsiUploadBandoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type concorsiUploadBandoError = concorsiUploadBandoErrors[keyof concorsiUploadBandoErrors];
+
+export type concorsiUploadBandoResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConcorsoRow;
+};
+
+export type concorsiUploadBandoResponse = concorsiUploadBandoResponses[keyof concorsiUploadBandoResponses];
+
+export type concorsiReadRequirementsWithAiData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/concorsi/{job_id}/requisiti-ai';
+};
+
+export type concorsiReadRequirementsWithAiErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type concorsiReadRequirementsWithAiError = concorsiReadRequirementsWithAiErrors[keyof concorsiReadRequirementsWithAiErrors];
+
+export type concorsiReadRequirementsWithAiResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConcorsoRow;
+};
+
+export type concorsiReadRequirementsWithAiResponse = concorsiReadRequirementsWithAiResponses[keyof concorsiReadRequirementsWithAiResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
