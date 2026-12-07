@@ -19,3 +19,7 @@ export function forgetContact(queryClient: QueryClient, contactId: string) {
   queryClient.removeQueries({ queryKey: key, exact: true })
   queryClient.invalidateQueries({ queryKey: [K.contacts] })
 }
+
+/** Rubrica a due colonne (elenco e scheda affiancati) da 1360 px: sotto, la scheda resta un pannello laterale. */
+export const SPLIT_FROM = 1360
+export const isSplit = (width: number) => width >= SPLIT_FROM

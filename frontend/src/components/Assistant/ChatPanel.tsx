@@ -9,6 +9,7 @@ import {
   type ChatSession,
   chatConversation,
 } from "@/components/Assistant/chatSession"
+import ChatHeader from "@/components/Assistant/ChatHeader"
 import DevChanges from "@/components/Assistant/DevChanges"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -142,25 +143,16 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
 
   return (
     <div className="flex h-full flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Assistente</h2>
-        {devMode.data?.enabled && (
-          <Button variant="ghost" size="sm" onClick={() => setDev(!dev)}>
-            {dev ? "Torna alla chat" : "Modifica l'app"}
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setConversation(null)
-            setSteps([])
-            setError(null)
-          }}
-        >
-          Nuova conversazione
-        </Button>
-      </div>
+      <ChatHeader
+        canEditApp={Boolean(devMode.data?.enabled)}
+        dev={dev}
+        onDev={() => setDev(!dev)}
+        onNew={() => {
+          setConversation(null)
+          setSteps([])
+          setError(null)
+        }}
+      />
       {dev ? (
         <div className="flex-1 overflow-y-auto">
           <DevChanges />

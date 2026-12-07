@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 
 import type { AgendaOut } from "@/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { dayLabel, timeLabel } from "@/lib/agenda"
+import { countdownLabel, dayLabel, timeLabel } from "@/lib/agenda"
 
 function To({
   link,
@@ -59,6 +59,14 @@ export default function Agenda({
                 <span className="text-muted-foreground">
                   {dayLabel(next.when, now)}
                 </span>
+                {countdownLabel(next, now) && (
+                  <span className="text-muted-foreground">
+                    {" · "}
+                    <b className="text-foreground">
+                      {countdownLabel(next, now)}
+                    </b>
+                  </span>
+                )}
                 <span className="block font-medium">{next.title}</span>
               </To>
               {next.place && (

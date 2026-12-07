@@ -1,5 +1,6 @@
 // Impostazioni › Registro delle modifiche (F51): ogni voce cambiata, con Annulla; esporta e importa le impostazioni.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -7,7 +8,6 @@ import { SettingsChangesService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import FilePicker from "@/components/Common/FilePicker"
 import QueryState from "@/components/Common/QueryState"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -46,40 +46,54 @@ const STATUS_TEXT = {
   bloccata: "Bloccata",
 } as const
 
-function Row({ row, admin }: { row: ChangeRow; admin: boolean }) {
-  const queryClient = useQueryClient()
-  const levels = useQuery({ queryKey: LEVELS_KEY, queryFn: fetchLevels })
-  const section =
-    SECTIONS.find((s) => s.id === row.section)?.title ?? row.section
+/** Una riga del registro (prototipo): ora in mono, sezione come link, prima in grigio e dopo in evidenza. */
+export function ChangeRowView({
+  row,
+  admin,
+  label,
+  before,
+  after,
+  onUndo,
+}: {
+  row: ChangeRow
+  admin: boolean
+  label: string
+  before: string
+  after: string
+  onUndo: () => void
+}) {
+  const section = SECTIONS.find((s) => s.id === row.section)
   return (
     <TableRow data-status={row.status}>
-      <TableCell className="text-muted-foreground whitespace-nowrap">
+      <TableCell className="text-muted-foreground font-mono text-sm whitespace-nowrap">
         {formatDateTime(row.at)}
       </TableCell>
       <TableCell>
-        <div className="font-medium">
-          {labelOfKey(row.key, row.sub, levels.data)}
-        </div>
-        <div className="text-muted-foreground text-xs">{section}</div>
+        <div className="truncate font-medium">{label}</div>
+        <Link
+          to="/settings/$section"
+          params={{ section: row.section }}
+          className="text-muted-foreground text-xs hover:underline"
+        >
+          {section?.title ?? row.section}
+        </Link>
       </TableCell>
-      <TableCell className="tabular-nums">
-        {formatValue(row.key, row.sub, row.before)} →{" "}
-        {formatValue(row.key, row.sub, row.after)}
+      <TableCell className="text-sm tabular-nums">
+        <span className="text-muted-foreground">{before}</span>
+        {" → "}
+        <span className="font-medium">{after}</span>
       </TableCell>
-      <TableCell>{row.who || "SearchJob"}</TableCell>
+      <TableCell className="text-muted-foreground text-sm">
+        {row.who || "SearchJob"}
+      </TableCell>
       <TableCell className="text-right">
         {row.status === "annullabile" ? (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!admin}
-            onClick={() => undoChange(row.id, queryClient)}
-          >
+          <Button size="sm" variant="outline" disabled={!admin} onClick={onUndo}>
             Annulla
           </Button>
         ) : (
-          <Badge
-            variant="secondary"
+          <span
+            className="text-muted-foreground text-sm"
             title={
               row.status === "bloccata"
                 ? "Il valore è cambiato di nuovo dopo questa modifica: annulla prima quella più recente."
@@ -87,10 +101,25 @@ function Row({ row, admin }: { row: ChangeRow; admin: boolean }) {
             }
           >
             {STATUS_TEXT[row.status]}
-          </Badge>
+          </span>
         )}
       </TableCell>
     </TableRow>
+  )
+}
+
+function Row({ row, admin }: { row: ChangeRow; admin: boolean }) {
+  const queryClient = useQueryClient()
+  const levels = useQuery({ queryKey: LEVELS_KEY, queryFn: fetchLevels })
+  return (
+    <ChangeRowView
+      row={row}
+      admin={admin}
+      label={labelOfKey(row.key, row.sub, levels.data)}
+      before={formatValue(row.key, row.sub, row.before)}
+      after={formatValue(row.key, row.sub, row.after)}
+      onUndo={() => undoChange(row.id, queryClient)}
+    />
   )
 }
 
@@ -102,26 +131,34 @@ function Log({ admin }: { admin: boolean }) {
   })
   const rows = q.data ?? []
   return (
-    <Card title="Registro" data-group="Registro">
+    <Card
+      title="Modifiche"
+      data-group="Registro"
+      action={
+        <div className="flex items-center gap-3">
+          <span className="text-muted-foreground text-sm">
+            ultimi 30 giorni
+          </span>
+          <label htmlFor="registro-sezione" className="sr-only">
+            Sezione
+          </label>
+          <select
+            id="registro-sezione"
+            className="bg-background h-8 w-52 rounded-md border px-2 text-sm"
+            value={section}
+            onChange={(e) => setSection(e.target.value)}
+          >
+            <option value="">Tutte le sezioni</option>
+            {SECTIONS.filter((s) => s.id !== "registro").map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      }
+    >
       <span id="campo-registro" />
-      <div className="flex flex-wrap items-center gap-3 px-5">
-        <label htmlFor="registro-sezione" className="text-sm font-medium">
-          Sezione
-        </label>
-        <select
-          id="registro-sezione"
-          className="bg-background h-9 rounded-md border px-2 text-sm"
-          value={section}
-          onChange={(e) => setSection(e.target.value)}
-        >
-          <option value="">Tutte le sezioni</option>
-          {SECTIONS.filter((s) => s.id !== "registro").map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.title}
-            </option>
-          ))}
-        </select>
-      </div>
       <QueryState
         what="il registro"
         loading={q.isLoading}
@@ -153,7 +190,9 @@ function Log({ admin }: { admin: boolean }) {
               <TableHead>Voce</TableHead>
               <TableHead>Prima → dopo</TableHead>
               <TableHead>Chi</TableHead>
-              <TableHead className="text-right">Azioni</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only">Azioni</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

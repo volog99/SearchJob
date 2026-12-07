@@ -79,14 +79,59 @@ const columns: ColumnDef<DataTableFeatures, ContactRow>[] = [
   },
 ]
 
-/** Tabella della rubrica: un clic apre la scheda del contatto. */
+/** A due colonne l'elenco è stretto (prototipo): nome con ruolo, azienda, ultimo contatto, prossimo passo. */
+const compactColumns: ColumnDef<DataTableFeatures, ContactRow>[] = [
+  {
+    id: "nome",
+    header: "Nome",
+    cell: ({ row: { original: r } }) => (
+      <div className="min-w-0">
+        <div className="truncate font-medium">
+          {r.title}
+          {r.status === "do_not_contact" && (
+            <Badge variant="destructive" className="ml-2">
+              Non contattare
+            </Badge>
+          )}
+        </div>
+        {r.role && (
+          <div className="text-muted-foreground truncate text-xs">{r.role}</div>
+        )}
+      </div>
+    ),
+  },
+  {
+    accessorKey: "company_name",
+    header: "Azienda",
+    cell: (c) => <span className="truncate">{(c.getValue() as string) ?? "—"}</span>,
+  },
+  {
+    accessorKey: "last_contact",
+    header: "Ultimo contatto",
+    cell: (c) => (
+      <span className="font-mono text-sm">{day(c.getValue() as string | null)}</span>
+    ),
+  },
+  {
+    id: "prossimo",
+    header: "Prossimo passo",
+    accessorFn: (r) => deadlineText(r),
+    cell: (c) => <span className="text-sm">{c.getValue() as string}</span>,
+  },
+]
+
+/** Tabella della rubrica: un clic apre la scheda del contatto. Con `compact` sta accanto alla scheda (due colonne). */
 export default function ContactsTable({
   rows,
   onOpen,
   query,
+  compact,
+  selectedId,
 }: {
   rows: ContactRow[]
   onOpen: (id: string) => void
+  compact?: boolean
+  selectedId?: string
   /** Ricerca in corso: con zero righe si dice che la ricerca non ha trovato nulla (G32). */
   query?: string
 }) {
@@ -109,9 +154,10 @@ export default function ContactsTable({
   // sotto 1280 px un elenco a due righe: la tabella a 7 colonne non entra (G3, G4); un solo componente (G22)
   return (
     <DataTable
-      columns={columns}
+      columns={compact ? compactColumns : columns}
       data={rows}
-      listBelow={1280}
+      listBelow={compact ? 768 : 1280}
+      isSelected={selectedId ? (r) => r.id === selectedId : undefined}
       pageSize={500} // la rubrica si scorre tutta, come prima: un contatto nuovo non finisce a pagina 2
       onRowClick={(r) => onOpen(r.id)}
     />

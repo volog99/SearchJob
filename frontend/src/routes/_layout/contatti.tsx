@@ -12,8 +12,10 @@ import ContactFilters, {
 } from "@/components/Contacts/ContactFilters"
 import ContactSheet from "@/components/Contacts/ContactSheet"
 import ContactsTable from "@/components/Contacts/ContactsTable"
+import { SPLIT_FROM } from "@/components/Contacts/contactRows"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { useWidthBelow } from "@/hooks/useMobile"
 import { useDebounced } from "@/hooks/useDebounced"
 import { K } from "@/lib/queryKeys"
 
@@ -43,6 +45,7 @@ function Contatti() {
   const { filter, c, nuovo } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
+  const split = !useWidthBelow(SPLIT_FROM) // due colonne: elenco e scheda affiancati (prototipo)
   const id = active?.id ?? ""
   const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const rows = useQuery({
@@ -55,6 +58,8 @@ function Contatti() {
     enabled: Boolean(id),
     placeholderData: keepPreviousData, // i risultati di prima restano a schermo
   })
+  // a due colonne la scheda è sempre aperta: senza scelta, la prima dell'elenco
+  const shown = split ? (c ?? rows.data?.[0]?.id) : c
   if (isLoading) return <PageLoading />
   if (!active)
     return (
@@ -95,16 +100,35 @@ function Contatti() {
         error={rows.error}
         onRetry={() => rows.refetch()}
       >
-        <ContactsTable
-          rows={rows.data ?? []}
-          query={query}
-          onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
-        />
+        <div
+          className={
+            split ? "grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-4" : ""
+          }
+        >
+          <ContactsTable
+            rows={rows.data ?? []}
+            query={query}
+            compact={split}
+            selectedId={shown}
+            onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
+          />
+          {split && (rows.data ?? []).length > 0 && (
+            <ContactSheet
+              inline
+              contactId={shown}
+              onClose={() =>
+                navigate({ search: (s) => ({ ...s, c: undefined }) })
+              }
+            />
+          )}
+        </div>
       </QueryState>
-      <ContactSheet
-        contactId={c}
-        onClose={() => navigate({ search: (s) => ({ ...s, c: undefined }) })}
-      />
+      {!split && (
+        <ContactSheet
+          contactId={c}
+          onClose={() => navigate({ search: (s) => ({ ...s, c: undefined }) })}
+        />
+      )}
     </div>
   )
 }

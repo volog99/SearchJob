@@ -57,3 +57,28 @@ export function preparedSummary(
     tab: ready || fix ? "invio" : "mano",
   }
 }
+
+const plain = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+
+/** Filtro «per nome o comune» della pagina Aziende: senza accenti né maiuscole; vuoto = tutte. */
+export function matchesCompany(
+  row: {
+    company: {
+      name?: string | null
+      municipality?: string | null
+      domain?: string | null
+    }
+  },
+  query: string,
+): boolean {
+  const q = plain(query.trim())
+  if (!q) return true
+  const { name, municipality, domain } = row.company
+  return plain(`${name ?? ""} ${municipality ?? ""} ${domain ?? ""}`).includes(
+    q,
+  )
+}

@@ -40,9 +40,12 @@ const FIELDS: [keyof ContactPatch, string][] = [
 export default function ContactSheet({
   contactId,
   onClose,
+  inline,
 }: {
   contactId?: string
   onClose: () => void
+  /** Due colonne: la scheda sta accanto all'elenco invece che in un pannello laterale. */
+  inline?: boolean
 }) {
   const confirm = useConfirm()
   const returnFocus = useFocusReturn(Boolean(contactId))
@@ -94,36 +97,16 @@ export default function ContactSheet({
     onError: handleError.bind(showErrorToast),
   })
   const blocked = detail.data?.blocked_reason
-  return (
-    <Sheet
-      open={Boolean(contactId)}
-      onOpenChange={async (o) => {
-        if (o) return
-        // modifiche non salvate: Esc o il clic fuori non le buttano via in silenzio (G10)
-        const dirty =
-          c &&
-          FIELDS.some(([k]) => (values[k] ?? "") !== ((c[k] as string) ?? ""))
-        if (
-          dirty &&
-          !(await confirm({
-            title: "Uscire con modifiche non salvate?",
-            description: "Le modifiche ai campi del contatto andranno perse.",
-            confirmLabel: "Esci senza salvare",
-          }))
-        )
-          return
-        onClose()
-      }}
-    >
-      <SheetContent
-        onCloseAutoFocus={returnFocus}
-        className="w-full overflow-y-auto sm:max-w-lg"
-        aria-describedby={undefined}
-      >
-        {detail.data && c && (
+  const content = detail.data && c && (
           <div className="flex flex-col gap-5 p-4">
             <SheetHeader className="p-0">
-              <SheetTitle>{detail.data.title}</SheetTitle>
+              {inline ? (
+                <h2 className="text-base leading-6 font-semibold">
+                  {detail.data.title}
+                </h2>
+              ) : (
+                <SheetTitle>{detail.data.title}</SheetTitle>
+              )}
               <div className="flex gap-2">
                 {c.status === "do_not_contact" && (
                   <Badge variant="destructive">Non contattare</Badge>
@@ -241,7 +224,47 @@ export default function ContactSheet({
               onOpenChange={setCalling}
             />
           </div>
+  )
+  if (inline)
+    return (
+      <aside
+        aria-label="Contatto selezionato"
+        className="bg-card sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border"
+      >
+        {content || (
+          <p className="text-muted-foreground p-6 text-sm">
+            Scegli un contatto dall'elenco per vederne la scheda.
+          </p>
         )}
+      </aside>
+    )
+  return (
+    <Sheet
+      open={Boolean(contactId)}
+      onOpenChange={async (o) => {
+        if (o) return
+        // modifiche non salvate: Esc o il clic fuori non le buttano via in silenzio (G10)
+        const dirty =
+          c &&
+          FIELDS.some(([k]) => (values[k] ?? "") !== ((c[k] as string) ?? ""))
+        if (
+          dirty &&
+          !(await confirm({
+            title: "Uscire con modifiche non salvate?",
+            description: "Le modifiche ai campi del contatto andranno perse.",
+            confirmLabel: "Esci senza salvare",
+          }))
+        )
+          return
+        onClose()
+      }}
+    >
+      <SheetContent
+        onCloseAutoFocus={returnFocus}
+        className="w-full overflow-y-auto sm:max-w-lg"
+        aria-describedby={undefined}
+      >
+        {content}
       </SheetContent>
     </Sheet>
   )

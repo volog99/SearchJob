@@ -34,6 +34,22 @@ export function timeLabel(item: Pick<AgendaItem, "when" | "all_day">): string {
   })
 }
 
+/** «tra 5 h 48 min» per un impegno di oggi con un'ora: niente per scadenze, giorni dopo o ora passata. */
+export function countdownLabel(
+  item: Pick<AgendaItem, "when" | "all_day">,
+  now: Date = new Date(),
+): string | null {
+  if (item.all_day) return null
+  const d = serverDate(item.when)
+  if (romeDay(d) !== romeDay(now)) return null
+  const minutes = Math.round((d.getTime() - now.getTime()) / 60_000)
+  if (minutes <= 0) return null
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `tra ${m} min`
+  return m === 0 ? `tra ${h} h` : `tra ${h} h ${m} min`
+}
+
 export function euro(value: number): string {
   const digits = Number.isInteger(value) ? 0 : 2
   return `${value.toLocaleString("it-IT", { minimumFractionDigits: digits, maximumFractionDigits: 2 })} €`
