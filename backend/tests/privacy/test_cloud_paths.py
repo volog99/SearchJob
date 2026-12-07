@@ -53,7 +53,7 @@ def env(monkeypatch: pytest.MonkeyPatch, db: Session) -> dict[str, Any]:
         db.exec(delete(table))  # type: ignore[call-overload]
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"I0 percorsi {uuid.uuid4().hex[:8]}", sheet=SHEET)  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"I0 percorsi {uuid.uuid4().hex[:12]}", sheet=SHEET)  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
     job = Job(profile_id=profile.id, data=POSTING, raw_text="Magazziniere a turni.")
