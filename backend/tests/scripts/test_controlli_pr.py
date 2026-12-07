@@ -259,3 +259,135 @@ def test_missing_full_round_is_refused_and_names_the_part() -> None:
     assert "bozza" in cpr.verdict(rollup, docs=False, draft=True)
     red_full = _code(**{e2e[1]: "FAILURE"}) + [_short(e2e[1])]  # 3 giri rosso: il «1 giro» verde non lo sostituisce
     assert not cpr.verdict(red_full, docs=False).startswith("unisci")
+
+
+# --- E2E 1 giro dopo un aggiornamento pulito di main (decisione del capo, 07/12/2026) ---------------------------------
+
+FAST = "1 giro, aggiornamento pulito"
+DOCS_OK = DOCS[:2] + [dict(c, conclusion="SKIPPED") for c in DOCS[2:]]
+
+
+def _fast_rollup(red: bool = False) -> list[dict]:
+    out = [_check("Tipo di modifica"), _check("Documenti")]
+    for n in HEAVY:
+        last = n == HEAVY[-1]
+        out.append(_check(n.replace("3 giri", FAST), "FAILURE" if red and last else "SUCCESS", run=11 + last)
+                   if n.startswith("E2E ") else _check(n))
+    return out
+
+
+def test_fast_e2e_after_clean_update_is_a_valid_gate() -> None:
+    assert cpr.verdict(_fast_rollup(), docs=False) == "unisci 14/14"
+    assert not cpr.verdict(_fast_rollup(red=True), docs=False).startswith("unisci")
+
+
+def test_plain_one_round_is_still_not_a_gate_even_with_a_similar_name() -> None:
+    odd = [_check(n.replace("3 giri", "1 giro, pulito")) for n in HEAVY]  # solo il testo esatto vale
+    assert cpr.verdict(odd, docs=False).startswith("no ")
+
+
+def test_draft_never_merges_even_if_checks_look_full() -> None:
+    assert cpr.verdict(_code(), docs=False, draft=True).startswith("no ")
+    assert cpr.verdict(DOCS_OK, docs=True, draft=True).startswith("no ")
+
+
+def _merge_repo(tmp_path: Path, hand_edit: bool = False, conflict: bool = False) -> tuple[Path, str, str]:
+    """main avanza, il ramo `pr` ha un suo commit e poi unisce main: (repo, merge, commit del ramo prima dell'unione)."""
+    app, _ = make_repos(tmp_path)
+    git(app, "checkout", "-q", "-b", "pr")
+    (app / "mio.txt").write_text("mio\n", encoding="utf-8")
+    if conflict:
+        (app / "LEGGIMI.txt").write_text("versione PR\n", encoding="utf-8")
+    _commit(app, "Lavoro della PR")
+    before = git(app, "rev-parse", "HEAD")
+    git(app, "checkout", "-q", "main")
+    (app / "altro.txt").write_text("altro\n", encoding="utf-8")
+    if conflict:
+        (app / "LEGGIMI.txt").write_text("versione main\n", encoding="utf-8")
+    _commit(app, "Novita su main")
+    git(app, "update-ref", "refs/remotes/origin/main", "main")
+    git(app, "checkout", "-q", "pr")
+    subprocess.run(["git", "-C", str(app), "merge", "-q", "--no-ff", "--no-commit", "main"], capture_output=True)
+    if conflict:
+        (app / "LEGGIMI.txt").write_text("risolto a mano\n", encoding="utf-8")
+    if hand_edit:
+        (app / "mio.txt").write_text("cambiato nell'unione\n", encoding="utf-8")
+    git(app, "add", "-A")
+    git(app, "commit", "-q", "-m", "Unione di main")
+    return app, git(app, "rev-parse", "HEAD"), before
+
+
+def _status(table: dict[str, str | None]):
+    return lambda sha: table.get(sha)
+
+
+def test_clean_merge_of_main_after_green_full_run_gives_one_round(tmp_path: Path) -> None:
+    app, merge, before = _merge_repo(tmp_path)
+    assert cpr.update_parent(merge, "origin/main", cwd=app) == before
+    assert cpr.laps(merge, "origin/main", _status({before: "ok"}), cwd=app) == "1"
+
+
+@pytest.mark.parametrize("state", [None, "ko"])
+def test_no_previous_green_run_gives_three_rounds(tmp_path: Path, state: str | None) -> None:
+    app, merge, before = _merge_repo(tmp_path)
+    assert cpr.laps(merge, "origin/main", _status({before: state}), cwd=app) == "3"
+
+
+def test_hand_edit_in_the_merge_gives_three_rounds(tmp_path: Path) -> None:
+    app, merge, before = _merge_repo(tmp_path, hand_edit=True)
+    assert cpr.update_parent(merge, "origin/main", cwd=app) is None
+    assert cpr.laps(merge, "origin/main", _status({before: "ok"}), cwd=app) == "3"
+
+
+def test_conflict_resolved_by_hand_gives_three_rounds(tmp_path: Path) -> None:
+    app, merge, before = _merge_repo(tmp_path, conflict=True)
+    assert cpr.laps(merge, "origin/main", _status({before: "ok"}), cwd=app) == "3"
+
+
+def test_new_content_commit_after_the_update_gives_three_rounds(tmp_path: Path) -> None:
+    app, merge, before = _merge_repo(tmp_path)
+    (app / "nuovo.txt").write_text("nuovo\n", encoding="utf-8")
+    _commit(app, "Contenuto nuovo")
+    head = git(app, "rev-parse", "HEAD")
+    assert cpr.laps(head, "origin/main", _status({before: "ok", merge: "ok"}), cwd=app) == "3"
+
+
+def test_two_updates_in_a_row_chain_back_to_the_green_run(tmp_path: Path) -> None:
+    app, merge, before = _merge_repo(tmp_path)
+    git(app, "checkout", "-q", "main")
+    (app / "ancora.txt").write_text("ancora\n", encoding="utf-8")
+    _commit(app, "Altra novita su main")
+    git(app, "update-ref", "refs/remotes/origin/main", "main")
+    git(app, "checkout", "-q", "pr")
+    git(app, "merge", "-q", "--no-ff", "-m", "Seconda unione", "main")
+    head = git(app, "rev-parse", "HEAD")
+    assert cpr.laps(head, "origin/main", _status({before: "ok"}), cwd=app) == "1"  # il primo merge non ha esito
+    assert cpr.laps(head, "origin/main", _status({}), cwd=app) == "3"
+
+
+def test_merging_a_non_main_branch_gives_three_rounds(tmp_path: Path) -> None:
+    app, merge, before = _merge_repo(tmp_path)
+    git(app, "checkout", "-q", "-b", "altro", before)
+    (app / "x.txt").write_text("x\n", encoding="utf-8")
+    _commit(app, "Ramo estraneo")
+    git(app, "checkout", "-q", "pr")
+    git(app, "merge", "-q", "--no-ff", "-m", "Unione di altro", "altro")
+    head = git(app, "rev-parse", "HEAD")
+    assert cpr.laps(head, "origin/main", _status({merge: "ok", "altro": "ok"}), cwd=app) == "3"
+
+
+@pytest.mark.parametrize("head", ["", "nonesiste", "--help"])
+def test_laps_fails_safe_to_three(tmp_path: Path, head: str) -> None:
+    app, _, _ = _merge_repo(tmp_path)
+    assert cpr.laps(head, "origin/main", _status({}), cwd=app) == "3"
+
+
+def test_run_status_from_check_runs() -> None:
+    e2e = [n for n in HEAVY if n.startswith("E2E ")]
+    ok = [{"name": n, "conclusion": "success"} for n in e2e]
+    assert cpr.e2e_status(ok) == "ok"
+    assert cpr.e2e_status([{"name": e2e[0].replace("3 giri", FAST), "conclusion": "success"}, *ok[1:]]) == "ok"
+    assert cpr.e2e_status(ok[:5]) is None  # una parte manca: non è un «3 giri» completo
+    assert cpr.e2e_status([*ok[:5], {"name": e2e[5], "conclusion": "failure"}]) == "ko"
+    assert cpr.e2e_status([{"name": n.replace("3 giri", "1 giro"), "conclusion": "success"} for n in e2e]) is None
+    assert cpr.e2e_status([]) is None

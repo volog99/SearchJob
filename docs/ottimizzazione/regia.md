@@ -45,3 +45,8 @@ Dagli errori 913–916 di `errori-progettazione.md`.
 2. Ogni tappa ha la sua stima, più 30 minuti per ogni giro del critico previsto; una tappa nuova si stima e si comunica PRIMA di partire.
 3. Una dipendenza tra spec si scrive in tutte e due nello stesso incarico, e il critico verifica entrambe.
 4. Un brief non contraddice mai la spec e cita la sezione da cui prende ogni vincolo.
+5. Il critico parte insieme al revisore e alla CI, non dopo: si lanciano nello stesso momento e i giri di correzione si fanno su tutti e tre i risultati.
+6. Lo sviluppo si anticipa su file disgiunti (tappe che non si toccano partono subito, in parallelo); le unioni restano nell'ordine del piano.
+7. Una PR in bozza fa solo Linux e 1 giro di E2E; Windows e i 3 giri partono quando la PR è pronta. Dopo un aggiornamento pulito di `main` (unione di git senza conflitti né modifiche a mano) di una head che ha già passato i 3 giri, gli E2E sono 1 giro: lo calcola `scripts/controlli_pr.py giri`, non un'etichetta, e `unisci-tappa.sh` lo rifà prima di unire.
+
+Fonti delle regole 5 e 6: decisioni di Carlo del 07/12/2026, per la richiesta di velocità del capo. Fonte della 7: decisione del capo del 07/12/2026.

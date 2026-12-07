@@ -6,6 +6,9 @@
   esito <documenti|codice>  legge da stdin `gh pr view <n> --json statusCheckRollup` e stampa una riga:
                             «unisci <come>», «rilancia <run> <controllo>» o «no <motivo>».
   runs                      legge da stdin lo stesso JSON e stampa i run dei controlli, uno per riga.
+  giri <main> <head>        «1» se `head` è l'aggiornamento pulito di `main` di una head che ha già passato gli E2E
+                            «3 giri» (unione senza conflitti e senza modifiche a mano), altrimenti «3». Chiede a
+                            `gh api` gli esiti dei commit. Esce sempre con 0.
   nomi                      legge da stdin `gh run view <run> --log-failed`: i test falliti (pytest e Playwright).
   annota <file> <data> <controllo>  legge i nomi da stdin, aggiorna la tabella dei test instabili nel file e stampa
                             i test che c'erano già (seconda volta: da mettere nella stabilità).
@@ -15,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 # Documenti: docs/**, .claude/** e i .md fuori dalle cartelle dell'app (roles/ sono prompt, backend/ e frontend/
@@ -25,6 +29,7 @@ HEAVY = ("Backend, ", "E2E ")  # job pesanti, saltati nelle PR di soli documenti
 EXPECTED = 14  # minimo di controlli pesanti: 2 di codice, 6 di test del backend e 6 di E2E «3 giri» (2 SO x 3 parti)
 FULL = "3 giri"  # gli E2E dicono nel nome quanti giri fanno: in bozza «1 giro», e una bozza non si unisce
 SHORT = "1 giro"
+FAST = "1 giro, aggiornamento pulito"  # E2E di un aggiornamento pulito di main: vale come gate (lo calcola `giri`)
 ALWAYS = ("Tipo di modifica", "Documenti")
 
 
@@ -59,7 +64,11 @@ def _norm(c: dict) -> tuple[str, str, str]:
 
 
 def _base(name: str) -> str:
-    return name.replace(FULL, "#").replace(SHORT, "#")
+    return name.replace(FAST, "#").replace(FULL, "#").replace(SHORT, "#")
+
+
+def _is_full(name: str) -> bool:
+    return FULL in name or FAST in name
 
 
 def _dedupe(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
@@ -82,16 +91,18 @@ def _dedupe(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
 def _drop_short(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
     """Toglie gli E2E «1 giro» (corsa in bozza, stessa head) se la stessa parte e lo stesso SO hanno il «3 giri»
     verde: valgono solo i «3 giri»."""
-    full_ok = {_base(c[0]) for c in checks if c[0].startswith("E2E ") and FULL in c[0] and c[1] == "ok"}
-    return [c for c in checks if not (c[0].startswith("E2E ") and FULL not in c[0] and _base(c[0]) in full_ok)]
+    full_ok = {_base(c[0]) for c in checks if c[0].startswith("E2E ") and _is_full(c[0]) and c[1] == "ok"}
+    return [c for c in checks if not (c[0].startswith("E2E ") and not _is_full(c[0]) and _base(c[0]) in full_ok)]
 
 
 def _mergeable(checks: list[tuple[str, str, str]], docs: bool, draft: bool = False) -> tuple[bool, str]:
+    if draft:
+        return False, "PR in bozza: si unisce solo quando è pronta"
     heavy = [c for c in checks if c[0].startswith(HEAVY)]
     other = [c for c in checks if not c[0].startswith(HEAVY)]
     green = {c[0] for c in heavy if c[1] == "ok"}
     e2e = [c for c in heavy if c[0].startswith("E2E ")]
-    missing = sorted({_base(c[0]) for c in e2e} - {_base(c[0]) for c in e2e if FULL in c[0] and c[1] == "ok"})
+    missing = sorted({_base(c[0]) for c in e2e} - {_base(c[0]) for c in e2e if _is_full(c[0]) and c[1] == "ok"})
     if all(c[1] == "ok" for c in checks) and len(heavy) == len(green) >= EXPECTED and not missing:
         return True, f"{len(green)}/{len(heavy)}"
     skipped = any(c[1] == "skip" for c in heavy)
@@ -195,6 +206,83 @@ def annotate(text: str, names: list[str], date: str, check: str) -> tuple[str, l
     return "\n".join(lines) + "\n", again
 
 
+def _git(args: list[str], cwd: Path | None) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _rc(args: list[str], cwd: Path | None) -> int | None:
+    r = _git(args, cwd)
+    return None if r is None else r.returncode
+
+
+def update_parent(commit: str, main_ref: str, cwd: Path | None = None) -> str | None:
+    """Il genitore dal lato della PR se `commit` è un'unione di `main` fatta da git senza conflitti e senza nulla di
+    scritto a mano: due genitori, uno dentro `main_ref` e l'altro no, e l'albero dell'unione uguale a quello che git
+    ricalcola (`merge-tree`). Altrimenti None."""
+    if not re.fullmatch(r"[0-9a-f]{7,64}", commit):
+        return None
+    ps = _git(["rev-list", "--parents", "-n", "1", commit], cwd)
+    parts = ps.stdout.split() if ps and ps.returncode == 0 else []
+    if len(parts) != 3:
+        return None
+    for mine, main in ((parts[1], parts[2]), (parts[2], parts[1])):
+        if _rc(["merge-base", "--is-ancestor", main, main_ref], cwd) != 0:
+            continue
+        if _rc(["merge-base", "--is-ancestor", mine, main_ref], cwd) != 1:
+            continue
+        tree = _git(["merge-tree", "--write-tree", mine, main], cwd)
+        have = _git(["rev-parse", f"{parts[0]}^{{tree}}"], cwd)
+        if tree and have and tree.returncode == 0 and have.returncode == 0 and \
+                tree.stdout.split()[:1] == have.stdout.split()[:1]:
+            return mine
+    return None
+
+
+def e2e_status(check_runs: list[dict]) -> str | None:
+    """Esito degli E2E di un commit: «ok» se tutte le 6 parti (2 SO x 3) hanno un «3 giri» o un aggiornamento pulito
+    verde, «ko» se una è rossa, None se manca qualcosa o non c'è un giro completo."""
+    full: dict[str, str] = {}
+    for c in check_runs:
+        name = c.get("name") or ""
+        if name.startswith("E2E ") and _is_full(name):
+            full[_base(name)] = _norm({"name": name, "status": "COMPLETED",
+                                       "conclusion": (c.get("conclusion") or "").upper()})[1]
+    if "ko" in full.values():
+        return "ko"
+    return "ok" if sum(v == "ok" for v in full.values()) >= 6 else None
+
+
+def laps(head: str, main_ref: str, status: Callable[[str], str | None], cwd: Path | None = None,
+         depth: int = 10) -> str:
+    """«1» solo se `head` risale, per aggiornamenti puliti di main, a un commit con gli E2E completi verdi (`status`
+    dà «ok», «ko» o None per un commit senza esito: allora si guarda più indietro). Qualunque dubbio: «3»."""
+    cur = head
+    for _ in range(depth):
+        parent = update_parent(cur, main_ref, cwd)
+        if parent is None:
+            return "3"
+        state = status(parent)
+        if state == "ok":
+            return "1"
+        if state == "ko":
+            return "3"
+        cur = parent
+    return "3"
+
+
+def _gh_status(sha: str) -> str | None:
+    try:
+        out = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100",
+                              "--jq", "[.check_runs[] | {name, conclusion}]"],
+                             capture_output=True, text=True, check=True, timeout=60).stdout
+        return e2e_status(json.loads(out or "[]"))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
 def _out(text: str) -> None:
     sys.stdout.write(text + "\n")
 
@@ -214,6 +302,9 @@ def main(argv: list[str]) -> int:
         except (ValueError, AttributeError):
             rollup, draft = [], False
         _out(verdict(rollup, docs=argv[1] == "documenti", draft=draft) if cmd == "esito" else "\n".join(runs(rollup)))
+        return 0
+    if cmd == "giri":
+        _out(laps(argv[2], argv[1], _gh_status) if len(argv) == 3 else "3")
         return 0
     if cmd == "nomi":
         _out("\n".join(failed_names(sys.stdin.read())))
