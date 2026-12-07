@@ -56,7 +56,7 @@ def _stop_reason(plan: FillPlan, snap: Snapshot, files: dict[str, str]) -> str |
 def _item(f: FormField, plan: FillPlan, value: str) -> Filled:
     """Il campo scritto con la sua provenienza; senza provenienza nel piano vale come somiglianza senza prova."""
     canonical, source, ref = plan.origins.get(f.ref, (classify(f), "somiglianza", ""))
-    return Filled(canonical=canonical, text=value, source=source, ref=ref)
+    return Filled(canonical=canonical, text=value, source=source, ref=ref, label=f.label)
 
 
 def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str], *,
@@ -94,7 +94,7 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
             page.get_by_ref(ref).set_input_files(files[kind], timeout=ms)
             filled[by_ref[ref].label] = kind
             items[by_ref[ref].label] = Filled(canonical=kind, text=kind, source="lettera" if kind == "lettera"
-                                              else "profilo", ref=kind, file=True)
+                                              else "profilo", ref=kind, file=True, label=by_ref[ref].label)
     return True
 
 
@@ -106,6 +106,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
     `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
     `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
     un `Block` ferma senza cliccare (spec dell'invio §6.1)."""
+    if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
+        raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
     start, shots, filled = time.monotonic(), [], {}
     items: dict[str, Filled] = {}

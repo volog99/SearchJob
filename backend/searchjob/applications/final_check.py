@@ -16,7 +16,7 @@ from searchjob.applications.stops import Block
 from searchjob.cv import provenance, unsupported
 from searchjob.jobs import posting_for_ai
 from searchjob.jobs.models import Job
-from searchjob.profiles import Sheet
+from searchjob.profiles import Sheet, written_by_user
 
 if TYPE_CHECKING:
     from searchjob.applications.gate import Filled
@@ -39,6 +39,12 @@ def _few(items: list[str], limit: int = 3) -> str:
     return head + (f"; e altri {len(items) - limit}" if len(items) > limit else "")
 
 
+def _by_the_boss(session: Session, profile: Any, item: Filled) -> bool:
+    """Risposta della banca scritta dal capo: è sua, non si verifica come un testo dell'AI. Tutto il resto (lettera,
+    risposte nate dalla scheda, alias, origine non nota) passa la provenienza dei fatti e il filtro dell'AI."""
+    return item.source in ("banca", "somiglianza") and written_by_user(session, profile.id, item.ref)
+
+
 def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, auto: bool) -> Block | None:
     """Perché non cliccare (`None` = si clicca). `auto`: «Da solo»; il clic del capo accetta la somiglianza come
     testo libero (§6.1)."""
@@ -56,7 +62,7 @@ def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, aut
         tokens.append(token)
     free = [f for f in fields if f.source != "profilo"]  # banca, alias, lettera; somiglianza solo nel clic manuale
     sheet = Sheet.model_validate(profile.sheet or {})
-    for f in (f for f in free if f.source == "lettera"):
+    for f in (f for f in free if not _by_the_boss(session, profile, f)):
         if leaks := selector.leaks(f.text):
             return Block("selezionatore", f"Risposta «{_label(f)}» da rivedere: " + _few(leaks))
         if invented := unsupported(provenance(sheet, f.text)):
@@ -65,7 +71,8 @@ def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, aut
     if not free:
         return None  # solo campi del profilo, già confrontati: niente da far leggere all'AI
     payload = {"compito": "risposte", "annuncio": posting_for_ai(job.data or {}),
-               "risposte": [{"campo": _label(f), "testo": redact.redact(f.text, known)} for f in free],
+               "risposte": [{"campo": redact.redact(f.label, known) if f.label else _label(f),
+                             "testo": redact.redact(f.text, known)} for f in free],
                "dati_del_profilo": tokens}
     try:
         verdict = selector.judge(session, profile.id, payload)

@@ -91,10 +91,19 @@ def test_before_submit_receives_every_filled_field_with_its_source(tmp_path: Any
     result = agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=True,
                              before_submit=before_submit)
     assert result.status == "inviata" and page.clicks == ["b1"]
-    assert seen == [[Filled("telefono", "333 123 4567", "profilo", "profilo.telefono"),
-                     Filled("aperta", "Mi piace il lavoro di squadra.", "banca", "risposta-1"),
-                     Filled("sconosciuta", "Boh", "somiglianza", ""),
-                     Filled("cv", "cv", "profilo", "cv", file=True)]]
+    assert seen == [[Filled("telefono", "333 123 4567", "profilo", "profilo.telefono", label="Telefono"),
+                     Filled("aperta", "Mi piace il lavoro di squadra.", "banca", "risposta-1",
+                            label="Perché vuoi lavorare con noi?"),
+                     Filled("sconosciuta", "Boh", "somiglianza", "", label="Risposta inventata"),
+                     Filled("cv", "cv", "profilo", "cv", file=True, label="Curriculum")]]
+
+
+def test_submit_without_before_submit_is_refused_before_touching_the_page(tmp_path: Any) -> None:
+    """Un invio senza il cancello prima del clic non si può nemmeno chiedere (revisione #253)."""
+    page = _Page()
+    with pytest.raises(ValueError):
+        agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=True)
+    assert page.clicks == [] and page.written == {}
 
 
 def test_a_block_means_no_click_and_the_code_is_kept(tmp_path: Any) -> None:
@@ -129,7 +138,7 @@ def test_plan_fill_says_where_each_value_comes_from(db: Any) -> None:
     db.add(p)
     db.commit()
     exact = upsert_answer(db, p.id, "Disponibilità a lavorare su turni", "Sì, anche di notte")
-    upsert_answer(db, p.id, "Perché vuoi lavorare con noi?", "Mi piace il lavoro di squadra.")
+    similar = upsert_answer(db, p.id, "Perché vuoi lavorare con noi?", "Mi piace il lavoro di squadra.")
     fields = [FormField(ref="t", role="textbox", label="Telefono"),
               FormField(ref="d", role="textbox", label="Disponibilità a lavorare su turni"),
               FormField(ref="a", role="textbox", label="Perché vuoi lavorare proprio con noi?", kind="textarea"),
@@ -137,7 +146,7 @@ def test_plan_fill_says_where_each_value_comes_from(db: Any) -> None:
     plan = plan_fill(db, p, fields)
     assert plan.origins == {"t": ("telefono", "profilo", "profilo.telefono"),
                             "d": ("disponibilita", "banca", str(exact.id)),
-                            "a": ("aperta", "somiglianza", ""),
+                            "a": ("aperta", "somiglianza", str(similar.id)),  # da dove viene; mai buona da sola
                             "c": ("privacy_consenso", "profilo", "consenso")}
 
 

@@ -310,6 +310,14 @@ GUARDS = [
     # I1b: senza il sì del cancello il modulo non clicca «Invia»
     Guard("I1b", "searchjob/applications/forms/agent.py", "before_submit(list(items.values()))) is not None:",
           "before_submit(list(items.values()))) is not None and False:", "tests/applications/test_before_submit.py"),
+    # I1b (revisione #253): «Da solo» arriva fino al lavoro del modulo; nessun invio senza il cancello; le risposte
+    # non scritte dal capo passano fedeltà e filtro dell'AI
+    Guard("I1b", "searchjob/applications/send.py", "auto=is_auto(user_email))", "auto=False)",
+          "tests/applications/test_form_final_gate.py"),
+    Guard("I1b", "searchjob/applications/forms/agent.py", "    if submit and before_submit is None:",
+          "    if False:", "tests/applications/test_before_submit.py"),
+    Guard("I1b", "searchjob/applications/final_check.py", "for f in (f for f in free if not _by_the_boss(",
+          "for f in (f for f in free if False and not _by_the_boss(", "tests/applications/test_gate_final.py"),
     # I1b: il Selezionatore ferma la lettera in `gate.pre`; firma e saluto con un nome non vanno all'AI
     Guard("I1b", "searchjob/applications/gate.py", "return None if judgement.passes else",
           "return None if True else", "tests/applications/test_gate_pre_material.py"),
