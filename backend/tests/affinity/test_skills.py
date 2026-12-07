@@ -54,7 +54,7 @@ def _profile(db: Session, sheet: dict[str, Any] | None = None) -> Profile:
     from searchjob.models import User
 
     user = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    profile = Profile(owner_id=user.id, name=f"finto-{uuid.uuid4().hex[:6]}", sheet=sheet or {})
+    profile = Profile(owner_id=user.id, name=f"finto-{uuid.uuid4().hex[:12]}", sheet=sheet or {})
     db.add(profile)
     db.commit()
     db.refresh(profile)
