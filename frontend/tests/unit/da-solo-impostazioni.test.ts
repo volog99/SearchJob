@@ -11,7 +11,7 @@ describe("Da solo nelle impostazioni", () => {
     const f = field("auto_apply")
     expect(f?.label).toBe("Invia senza chiedere")
     expect(f?.help).toContain("INVIA da solo")
-    expect(f?.help).toContain("documenti d'identità")
+    expect(f?.help).toContain("documento di riconoscimento")
     expect(f?.recommended).toBe(false)
   })
   test("voto minimo e tetto sono obbligatori, con valori di serie prudenti", () => {

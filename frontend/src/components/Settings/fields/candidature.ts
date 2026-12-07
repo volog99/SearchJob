@@ -25,7 +25,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "candidature",
     "Da solo",
     "Invia senza chiedere",
-    "Spento di serie. Acceso, dopo ogni ricerca SearchJob prepara e INVIA da solo le candidature sopra il voto minimo, fino al massimo del giorno, senza il tuo «Conferma» e senza finestra per annullare. Non allega mai i documenti d'identità; se la verifica di fedeltà non passa, manca un dato o c'è un sospetto di truffa, non invia e la lascia in «Conferma» con il motivo. Ogni invio è nel registro e in una notifica.",
+    "Spento di serie. Acceso, dopo ogni ricerca SearchJob prepara e INVIA da solo le candidature sopra il voto minimo, fino al massimo del giorno, senza il tuo «Conferma» e senza finestra per annullare. Non allega mai un documento di riconoscimento; se la verifica di fedeltà non passa, manca un dato o c'è un sospetto di truffa, non invia e la lascia in «Conferma» con il motivo. Ogni invio è nel registro e in una notifica.",
     false,
   ),
   n(
