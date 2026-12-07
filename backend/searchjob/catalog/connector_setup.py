@@ -242,7 +242,7 @@ def _save_source(session: Session, user: Any, item_id: str, spec: ConnectorSpec,
         source.config = {**source.config, EXCEPTION: {"accepted_at": datetime.now(UTC).isoformat(),
                                                       "text_version": EXCEPTION_VERSION}}
     if spec.termini:
-        audit.record(session, user.email, "termini_accettati",
+        audit.record(session, user.full_name or "Amministratore", "termini_accettati",
                      detail={"connettore": item_id, "profilo": str(profile.id), "avviso": spec.termini.avviso})
     session.commit()
     session.refresh(source)

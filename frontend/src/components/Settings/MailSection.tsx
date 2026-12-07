@@ -94,6 +94,18 @@ export default function MailSection() {
     onSuccess: (r, addr) => setChecks({ ...checks, [addr]: r }),
     onError: handleError.bind(showErrorToast),
   })
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const unlink = useMutation({
+    mutationFn: (addr: string) =>
+      ApplicationsService.deleteMail({ path: { address: addr } }),
+    onSuccess: (_, addr) => {
+      showSuccessToast(`Posta scollegata: ${addr}`)
+      setConfirming(null)
+      setChecks(({ [addr]: _gone, ...rest }) => rest)
+    },
+    onError: handleError.bind(showErrorToast),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.mail] }),
+  })
   const gmail = isGmail(address, preset?.id)
   // chiuse di serie; si aprono da sole solo per un indirizzo di un servizio che il catalogo non conosce
   const unknownServer =
@@ -189,7 +201,42 @@ export default function MailSection() {
                 >
                   Invia prova
                 </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirming(a.address)}
+                  disabled={unlink.isPending}
+                >
+                  Scollega
+                </Button>
               </span>
+              {confirming === a.address && (
+                <div
+                  role="alert"
+                  className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+                >
+                  <span>
+                    <b>Scollegare {a.address}?</b> Cancello l'account e la
+                    password salvata: candidature e solleciti non partono più da
+                    SearchJob e le risposte non arrivano qui. Per rimetterla
+                    serve la password per le app.
+                  </span>
+                  <span className="flex gap-2">
+                    <Button
+                      variant="destructive"
+                      onClick={() => unlink.mutate(a.address)}
+                      disabled={unlink.isPending}
+                    >
+                      Sì, scollega
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setConfirming(null)}
+                    >
+                      Annulla
+                    </Button>
+                  </span>
+                </div>
+              )}
               {checks[a.address] && (
                 <p
                   data-testid="esito-email"

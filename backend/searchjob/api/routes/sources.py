@@ -9,13 +9,14 @@ from sqlmodel import Session, select
 
 from searchjob.api.deps import CurrentUser, SessionDep, get_current_user
 from searchjob.core import audit, tasks
-from searchjob.jobs import discovery, find_sources, rawdata
+from searchjob.jobs import discovery, find_sources, rawdata, site_session
 from searchjob.jobs.models import (
     EXCEPTION,
     EXCEPTION_KINDS,
     EXCEPTION_VERSION,
     OFF_FROM,
     ROBOTS,
+    STREAK,
     Source,
 )
 from searchjob.jobs.sources import (
@@ -92,17 +93,21 @@ class SourceOut(BaseModel):
     discards: DiscardsOut | None = None
     exception: ExceptionOut | None = None
     robots: RobotsOut | None = None
+    error_streak: int = 0  # errori di fila (sola lettura: il contatore interno resta fuori da `config`)
+    auto_off: bool = False  # spenta da sola dopo gli errori di fila: la riga lo dice
 
     @field_validator("config")
     @classmethod
     def _hide_internal(cls, config: dict[str, Any]) -> dict[str, Any]:
-        return {k: v for k, v in config.items() if k not in (OFF_FROM, EXCEPTION, ROBOTS, discards.KEY)}
+        return {k: v for k, v in config.items() if k not in (OFF_FROM, STREAK, EXCEPTION, ROBOTS, discards.KEY)}
 
 
 def _out(source: Source, key_missing: str | None = None) -> SourceOut:
     accepted, counted = source.config.get(EXCEPTION), discards.summary(source.config)
-    robots = source.config.get(ROBOTS)
+    robots, off = source.config.get(ROBOTS), source.config.get(OFF_FROM)
     return SourceOut(**source.model_dump(), key_missing=key_missing,
+                     error_streak=int(source.config.get(STREAK, 0) or 0),
+                     auto_off=source.status == "disattiva" and isinstance(off, dict) and bool(off.get("auto")),
                      discards=DiscardsOut(**counted) if counted else None,
                      exception=ExceptionOut(**accepted) if isinstance(accepted, dict) else None,
                      robots=RobotsOut(**robots) if isinstance(robots, dict) else None)
@@ -137,7 +142,7 @@ NEEDS_FIX = {"errore", "da_aggiornare", "da_configurare", "in_attesa_chiave"}  #
 def _switch(source: Source, status: str) -> None:
     if status == "disattiva" and source.status == "disattiva":
         return  # già spenta: lo stato salvato prima dello spegnimento non si perde
-    config = {k: v for k, v in source.config.items() if k != OFF_FROM}
+    config = {k: v for k, v in source.config.items() if k != OFF_FROM and not (status == "attiva" and k == STREAK)}
     before = source.config.get(OFF_FROM)
     if status == "disattiva" and source.status in NEEDS_FIX:
         config[OFF_FROM] = {"status": source.status, "last_error": source.last_error}
@@ -186,6 +191,7 @@ def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     session.delete(_owned_source(session, user, source_id))
     session.commit()
     rawdata.delete(source_id)  # dati grezzi delle pagine rese (spec js-formati §6)
+    site_session.forget(source_id)  # accesso di «Impara un sito»
     return Message(message="Fonte eliminata")
 
 

@@ -37,7 +37,8 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | «Chi conosco qui» | nessun dato di rete |
 | 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate: pagine funzionanti con lo stile precedente |
 | 24 Contatti a due colonne | non ridisegnata |
-| R9c «Riprova adesso» per una fonte in errore | `run_search` gira per profilo, non per fonte: serve un parametro `source_id` e un lavoro in coda con il suo stato (backend nuovo) |
+| R9c «Riprova adesso» / «Riprovo da solo alle HH:MM» / «Riprova dopo» (minuti) per una fonte in errore | `run_search` gira per profilo, non per fonte: non c'è una rotta che legga una sola fonte (verificato con grep, 06-07/12/2026). Serve un parametro `source_id`, un lavoro in coda con attesa ed esito, l'orario del prossimo tentativo e il campo «Riprova dopo» (minuti) per fonte. Niente pulsanti finti nel frattempo: la riga mostra «N errori di fila» e «Spenta dopo N errori di fila» |
+| R9c2-1 privacy: `quick_apply` salva `user.email` nell'audit «candidatura_email» | stesso difetto di R9b-11 (l'email resta nel database): salvare il nome o «Amministratore», con test; da chiudere in R10 (registro: R9c2-1) |
 | R9c «Frequenza» per fonte | il backend ha una sola frequenza globale; un campo per fonte tocca `Source.config`, lo scheduler e le impostazioni di R9b |
 | R9c «Limite richieste» per fonte | nessun limite per fonte nel backend: campo nuovo, lettura nel giro di ricerca e controlli, con test |
 | R9c immagini «dopo» a 1366×768 (`docs/prove/ridisegno/R9c/`) | immagini R9c da rifare: servono backend e Vite insieme con un profilo finto di fonti rotte (due server, oltre il limite di uno); il critico ha giudicato dal codice |
@@ -47,6 +48,7 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | R9b Cassaforte «Aperta dalle…» e «Reimposta le chiavi» | il backend non salva l'ora dello sblocco (`/vault/status` dà solo sì/no): serve un dato nuovo |
 | R9b immagini «dopo» del terzo giro (`docs/prove/ridisegno/R9b/`) | servono backend e Vite insieme (due server), troppa memoria sul PC; il formato date è per browser e non per utente |
 | 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
+| R9d `domains.py` SHARED_HOSTING parziale (revisione di sicurezza) | mancano per esempio `*.wordpress.com` e `*.pythonanywhere.com`: da completare l'elenco degli host condivisi || R9d `_http` in `sources_learn.py` e userinfo (revisione di sicurezza) | non rifiuta lo userinfo (`https://ditta.it@evil.com`): da rifiutare con test |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
 tre colonne con il migliore evidenziato, «Prossimo passo» su una riga e Canale intero, «Chi chiama» con nome, email e

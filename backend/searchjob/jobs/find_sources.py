@@ -14,7 +14,7 @@ import httpx
 from sqlmodel import Session, select
 
 from searchjob import monitor
-from searchjob.jobs import websearch
+from searchjob.jobs import site_session, websearch
 from searchjob.jobs.classify import Classification, classify_site
 from searchjob.jobs.limits import api_catalog, blocked_portals, limits
 from searchjob.jobs.models import (
@@ -239,6 +239,7 @@ def _drop_extra_proposals(session: Session, profile_id: uuid.UUID, keep: set[str
                                                     Source.kind == "sito")).all():
         if source.config.get("domain") not in keep:
             session.delete(source)
+            site_session.forget(source.id)
     session.commit()
 
 

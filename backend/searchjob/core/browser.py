@@ -31,9 +31,11 @@ def in_use() -> int:
     return _in_use
 
 
-def launch_chromium(playwright: Any) -> Any:
+def launch_chromium(playwright: Any, *, headed: bool = False) -> Any:
+    """`headed`: finestra visibile (l'utente accede da sé in «Impara un sito»)."""
     exe = os.environ.get("PW_CHROMIUM") or (str(BUNDLED) if BUNDLED.exists() else None)
-    return playwright.chromium.launch(executable_path=exe) if exe else playwright.chromium.launch()
+    opts: dict[str, Any] = {"headless": False} if headed else {}
+    return playwright.chromium.launch(executable_path=exe, **opts) if exe else playwright.chromium.launch(**opts)
 
 
 def new_page(browser: Any) -> Any:
