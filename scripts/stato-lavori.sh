@@ -18,7 +18,7 @@ if prs=$(gh pr list --state open --limit 50 --json number,title,createdAt,status
     | "\(.number)\t\(.title)\t\($c|map(select(.=="ok"))|length)\t\($c|map(select(.=="ko"))|length)\t\($c|map(select(.=="att"))|length)\t\((now - (.createdAt|fromdateiso8601)) / 86400 | floor)"' 2>/dev/null); then
   n=$(printf '%s' "$prs" | grep -c . || true)
   echo "PR aperte: $n"
-  shown=$n; [ "$n" -gt 5 ] && shown=4
+  shown=$n; [ "$n" -gt 5 ] && shown=3
   i=0
   while IFS=$'\t' read -r num title ok ko att days; do
     [ -n "$num" ] || continue
@@ -30,6 +30,16 @@ if prs=$(gh pr list --state open --limit 50 --json number,title,createdAt,status
   [ "$n" -gt "$shown" ] && echo "  … altre $((n-shown))"
 else
   echo "PR aperte: ? (gh non risponde)"
+fi
+
+# Coda della CI: un'ora di coda non vista ha fermato 17 run (errore 917). Ogni stato dà «quanti» e «minuti del più vecchio».
+coda() { gh run list --status "$1" --limit 100 --json createdAt --jq '[.[] | (now - (.createdAt|fromdateiso8601)) / 60 | floor] | "\(length) \(max // 0)"' 2>/dev/null; }
+if inco=$(coda queued) && inc=$(coda in_progress); then
+  read -r nq mq <<< "$inco"; read -r np _ <<< "$inc"
+  if [ "${nq:-0}" -eq 0 ] && [ "${np:-0}" -eq 0 ]; then echo "Coda CI: vuota"
+  else echo "Coda CI: ${nq:-0} in coda, ${np:-0} in corso; il più vecchio in coda attende ${mq:-0} min"; fi
+else
+  echo "Coda CI: ? (gh non risponde)"
 fi
 
 wts=$(git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2 | sed 's#.*/##' | tr '\n' ' ')

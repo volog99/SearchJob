@@ -17,6 +17,14 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
 ## Lavoro
 - TDD: test rosso, codice minimo, test verde. Nessuna dipendenza nuova (si copia e si adatta, con
   `# Adattato da <progetto>/<percorso>` e licenza annotata).
+- Modello: di base sonnet; opus solo se la regia lo sceglie (privacy, sicurezza, contratti tra moduli, o dopo un
+  fallimento su sonnet). Non cambiare modello a metà tappa.
+- Esecutore corto: verso 150k di contesto o circa 150 turni, fai commit e push, scrivi la nota di passaggio (fatto,
+  mancante, prossimo passo, file) in `pr-<tappa>.md` o nella descrizione della PR, riportala nel rapporto e chiuditi:
+  la regia lancia un esecutore nuovo che riparte da lì.
+- Push solo a fine giro di lavoro (test locale del file toccato verde, lint pulito), mai a ogni commit: ogni push
+  annulla la CI in corso.
+- Log e artefatti CI: mai Read sopra i 30 KB; `scripts/rossi-ci.sh <pr|run>` stampa solo i test rossi (al massimo 40 righe).
 - In locale solo i file di test toccati e `ruff` / `biome` sui file toccati. Niente suite, `check.sh` o E2E in
   locale: li esegue la CI. `timeout` sui comandi lunghi, mai `sleep`.
 - Prima di un test con Chromium vero: Ollama spento (`tasklist | findstr -i ollama` vuoto). Se è acceso, fermati e
@@ -46,10 +54,11 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Il file `pr-<tappa>.md` non si committa.
 
 ## Dopo la PR
-- Aspetta la CI in background (`scripts/attendi-ci.sh <n>` con `timeout`), senza polling a mano. Un rosso tuo:
-  correggi, commit, push. Un rosso non tuo (flaky, `main` rotto): dillo, non nasconderlo.
+- Non aspetti la CI: la aspetta la regia (regola unica, `docs/ottimizzazione/regia.md`). Chiudi con la PR aperta e la
+  prima CI avviata. Se la regia ti rimanda un rosso tuo (elenco di `scripts/rossi-ci.sh`): correggi, commit, un solo
+  push a fine giro. Un rosso non tuo (flaky, `main` rotto): dillo, non nasconderlo.
 - NON unire la PR: lo fa la regia (`scripts/unisci-tappa.sh`).
 
 ## Rapporto finale (max 8 righe)
-PR e head (sha corta), CI (verdi su 8, da `scripts/pr-stato.sh <n>`), test eseguiti con il numero uscito dal
+PR e head (sha corta), CI avviata (l'esito lo legge la regia con `scripts/pr-stato.sh <n>`), test eseguiti con il numero uscito dal
 comando, deviazioni dallo spec, cosa resta. «Verde» solo con il numero uscito dal comando.
