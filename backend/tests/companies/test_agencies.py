@@ -92,3 +92,18 @@ def test_overdue_recall_shows_in_the_todo_list_and_a_future_one_does_not(
     todo = [t for t in dashboard(db, profile, days=30, pertinent_only=False, now=datetime.now(UTC)).todo
             if t.kind == "agenzia"]
     assert len(todo) == 1 and "Agenzia In Ritardo" in todo[0].text and todo[0].link == f"/aziende?c={late['company_id']}"
+
+
+def test_referent_of_another_profile_is_refused(client: Any, superuser_token_headers: dict[str, str],
+                                                db: Session) -> None:
+    h = superuser_token_headers
+    mine, other = _profile(client, h), _profile(client, h)
+    stranger = Contact(profile_id=other, name="Altro Profilo", email="x@altro.example")
+    db.add(stranger)
+    db.commit()
+    refused = client.post(f"{API}/profiles/{mine}/agencies", headers=h,
+                          json={"name": "Agenzia Mia", "referent_contact_id": str(stranger.id)})
+    assert refused.status_code == 422
+    ag = client.post(f"{API}/profiles/{mine}/agencies", headers=h, json={"name": "Agenzia Mia"}).json()
+    again = client.patch(f"{API}/agencies/{ag['id']}", headers=h, json={"referent_contact_id": str(stranger.id)})
+    assert again.status_code == 422
