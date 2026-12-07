@@ -26,6 +26,10 @@ _LAZY = {"DdgsBackend": "websearch", "SearchBackend": "websearch", "WebResult": 
          "DomainRateLimiter": "sources.jsonld", "is_blocked": "antibot", "without_scripts": "antibot",
          "agency_of": "criteria", "is_aggregator": "dedup", "similar": "reviews", "search_reddit_name": "sources.reddit",
          "AGE_KINDS": "staleness", "QUALITY_KINDS": "staleness", "find_vat": "vat"}
+# Pagine dirette dell'indagine (tappa N2): filtro di rete del browser, interruttore e lettura di robots.txt, VIES
+# (`check_vat` di T7, se c'è: stesso trattamento di `find_vat`)
+_LAZY.update({"guard_requests": "webpolicy", "respects_robots": "manual", "robots_for": "manual",
+              "check_vat": "vat"})
 
 
 def __getattr__(name: str) -> Any:

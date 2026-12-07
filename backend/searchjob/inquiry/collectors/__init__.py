@@ -9,11 +9,19 @@ usa solo `ctx.search_person`. Le righe di N1 (motori, persona, Reddit, GDELT, HN
 sue dopo l'unione di N1. I segnali locali dell'annuncio non sono qui: sono dell'annuncio, non del soggetto
 (`local.local_evidence`)."""
 
+from searchjob.inquiry.collectors.glassdoor import GlassdoorCollector
 from searchjob.inquiry.collectors.hn import HnCollector
+from searchjob.inquiry.collectors.indeed import IndeedCollector
 from searchjob.inquiry.collectors.news import NewsCollector
+from searchjob.inquiry.collectors.official import OfficialCollector
 from searchjob.inquiry.collectors.person import PersonCollector
+from searchjob.inquiry.collectors.places import PlacesCollector
 from searchjob.inquiry.collectors.reddit import RedditCollector
 from searchjob.inquiry.collectors.search import SearchCollector
+from searchjob.inquiry.collectors.trustpilot import TrustpilotCollector
 from searchjob.inquiry.types import Collector
 
-COLLECTORS: list[Collector] = [SearchCollector(), PersonCollector(), RedditCollector(), NewsCollector(), HnCollector()]
+COLLECTORS: list[Collector] = [SearchCollector(), PersonCollector(), RedditCollector(), NewsCollector(), HnCollector(),
+                               # N2: pagine dirette col browser (scelta 2B), Places, dati ufficiali
+                               TrustpilotCollector(), GlassdoorCollector(), IndeedCollector(), PlacesCollector(),
+                               OfficialCollector()]

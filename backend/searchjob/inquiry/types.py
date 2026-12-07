@@ -7,7 +7,7 @@ import re
 import time
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal, Protocol
 
@@ -75,11 +75,24 @@ class SourceStatus(BaseModel):
 
 
 @dataclass
+class PendingHandoff:
+    """Un sito bloccato da passare al capo **dopo** la raccolta automatica (§4.3, scelta 3B): così l'attesa del capo
+    non ferma un raccoglitore né consuma la scadenza delle altre fonti. `resume` apre la finestra visibile e
+    continua la lettura; ritorna le prove nuove e lo stato finale, che sostituisce il `bloccata` di prima."""
+
+    subject_key: str
+    site: str
+    resume: Callable[[], tuple[list[Evidence], SourceStatus]]
+
+
+@dataclass
 class CollectContext:
     """Ciò che un raccoglitore riceve (§4.5). `search` = `websearch.get_backend()` per azienda e agenzia;
     `search_person` è **sempre** `DdgsBackend()`: i raccoglitori della persona usano solo lui (mai Tavily o Brave).
     `on_status` dice al servizio lo stato di una fonte mentre il lavoro gira: il passaggio al capo (§4.3) lo chiama
-    con `attesa_capo` quando apre il browser visibile e con lo stato finale quando ha finito."""
+    con `attesa_capo` quando apre il browser visibile e con lo stato finale quando ha finito.
+    `handoffs`: i passaggi al capo rinviati, che il servizio esegue dopo la raccolta (`handoff.run_pending`);
+    `robots`: robots.txt letti in questa indagine, uno per sito (solo con l'interruttore acceso)."""
 
     search: SearchBackend
     search_person: DdgsBackend
@@ -91,6 +104,8 @@ class CollectContext:
     report: Callable[[str], None]
     on_status: Callable[[SourceStatus], None] = lambda _status: None
     clock: Callable[[], float] = time.monotonic
+    handoffs: list[PendingHandoff] = field(default_factory=list)
+    robots: dict[str, Any] = field(default_factory=dict)
 
     def expired(self) -> bool:
         return self.clock() >= self.deadline

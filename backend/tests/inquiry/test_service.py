@@ -17,7 +17,13 @@ from searchjob.core.db import engine
 from searchjob.core.tasks import Task
 from searchjob.inquiry import collectors, relevance, service, subjects, synthesis
 from searchjob.inquiry.models import InquiryEvidence, InquirySubject
-from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus, Subject
+from searchjob.inquiry.types import (
+    CollectContext,
+    Evidence,
+    PendingHandoff,
+    SourceStatus,
+    Subject,
+)
 from searchjob.jobs import DdgsBackend
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
@@ -281,6 +287,64 @@ def test_waiting_for_the_boss_is_visible_while_running(db: Session, world: dict[
         db.add(task)
         db.commit()
     assert seen[0].status == "in_corso" and [x.status for x in seen[0].sources] == ["attesa_capo"]
+
+
+def test_boss_handoffs_run_after_the_automatic_collection(db: Session, world: dict[str, Any],
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """Scelta 3B (N2): un sito bloccato non ferma un raccoglitore; il passaggio al capo parte dopo la raccolta e il
+    suo stato sostituisce il `bloccata`, con le prove nuove."""
+    order: list[str] = []
+    site = FakeCollector("trustpilot")
+
+    def after_the_boss() -> tuple[list[Evidence], SourceStatus]:
+        order.append("capo")
+        return ([Evidence(category="clienti", site="trustpilot.example", excerpt="Letta dopo il controllo del capo.")],
+                SourceStatus(site="trustpilot", status="letta"))
+
+    def hook(subject: Subject, ctx: CollectContext) -> None:
+        order.append("raccolta")
+        ctx.handoffs.append(PendingHandoff(subject.key(), "trustpilot", after_the_boss))
+
+    site.hook = hook
+    monkeypatch.setattr(collectors, "COLLECTORS", [world["collector"], site])
+    job = _job(db, world["profile"])
+    service.start(db, job.id)
+    _drop_tasks(db)
+    _run(db, job)
+    out = service.latest(db, job.id)
+    assert order == ["raccolta", "capo"]
+    assert out is not None and [s.status for s in out.sources if s.site == "trustpilot"] == ["letta"]
+    assert any("controllo del capo" in e.excerpt for e in out.evidence)
+
+
+def test_queued_collectors_are_cancelled_before_waiting_for_the_boss(db: Session, world: dict[str, Any],
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    release, started = threading.Event(), threading.Event()
+    seen: list[bool] = []
+
+    def after_the_boss() -> tuple[list[Evidence], SourceStatus]:
+        release.set()  # il raccoglitore lento si libera: quello in coda non deve partire
+        seen.append(started.wait(1))
+        return [], SourceStatus(site="trustpilot", status="letta")
+
+    def slow(subject: Subject, ctx: CollectContext) -> None:
+        ctx.handoffs.append(PendingHandoff(subject.key(), "trustpilot", after_the_boss))
+        release.wait(10)
+
+    hung, queued = FakeCollector("lento"), FakeCollector("in_coda")
+    hung.hook = slow
+    queued.hook = lambda subject, ctx: started.set()
+    monkeypatch.setattr(collectors, "COLLECTORS", [hung, queued])
+    monkeypatch.setattr(service, "PARALLEL", 1)
+    monkeypatch.setattr(service, "WAIT_SECONDS", 0.5)
+    job = _job(db, world["profile"])
+    service.start(db, job.id)
+    _drop_tasks(db)
+    try:
+        _run(db, job)
+    finally:
+        release.set()
+    assert seen == [False]
 
 
 def test_ai_failure_keeps_the_evidence(db: Session, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
