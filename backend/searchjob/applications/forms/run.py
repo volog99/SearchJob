@@ -411,11 +411,23 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     except AllModelsFailed as exc:
         return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
 
+    approved: set[gate.Filled] = set()  # risposte libere già passate dal cancello in questa corsa
+
+    def gated(filled: list[gate.Filled]) -> Block | None:
+        """Il cancello sui campi scritti fin lì. A ogni passo i controlli sui campi del profilo; il Selezionatore (AI)
+        rilegge tutte le risposte libere solo se ce n'è una nuova, altrimenti non le riceve (già approvate così)."""
+        free = {f for f in filled if not f.file and f.source != "profilo"}
+        asked = filled if free - approved else [f for f in filled if f not in free]
+        with automatic() if auto else nullcontext():  # in «Da solo» la spesa AI conta nel tetto automatico
+            block = gate.final(session, app, asked, auto=auto)
+        if block is None:
+            approved.update(free)
+        return block
+
     def before_submit(filled: list[gate.Filled]) -> Block | None:
         """Subito prima del clic: il cancello sui campi compilati (§6.1); se dice sì si traccia l'invio, così dopo
         un crash non si ricompila (niente doppio invio)."""
-        with automatic() if auto else nullcontext():  # in «Da solo» la spesa AI conta nel tetto automatico
-            block = gate.final(session, app, filled, auto=auto)
+        block = gated(filled)
         if block is None:
             _event(session, app, "invio_in_corso")
             session.commit()
@@ -424,8 +436,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     def before_advance(filled: list[gate.Filled]) -> Block | None:
         """Prima di un «Avanti» che può registrare la candidatura: il cancello sui campi scritti fin lì, senza il
         segno `invio_in_corso` (nessun clic su «Invia»)."""
-        with automatic() if auto else nullcontext():
-            return gate.final(session, app, filled, auto=auto)
+        return gated(filled)
 
     def on_advance(index: int, commits: bool) -> None:
         """Prima del clic su un «Avanti» che può registrare la candidatura: da qui mai un'altra corsa (§4.4)."""
@@ -480,12 +491,15 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
 
 
 def _my_turn(session: Session, app: Application, turn: str | None) -> bool:
-    """Dopo un rinvio per il ritmo vale solo il task con il gettone dell'ultimo rinvio (mai due corse insieme)."""
+    """Dopo un rinvio per il ritmo vale solo il task con il gettone dell'ultimo rinvio (mai due corse insieme); un
+    task con un gettone vale solo se quel rinvio è l'ultimo del giro in corso (mai su una candidatura riaperta)."""
     events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
                           .order_by(col(ApplicationEvent.created_at))).all()
     opened = [e.created_at for e in events if e.kind == "in_compilazione"]
     deferred = [e for e in events if e.kind == "rimandata" and (not opened or e.created_at >= opened[-1])]
-    return not deferred or turn == str(deferred[-1].id)
+    if turn is None:
+        return not deferred
+    return bool(deferred) and turn == str(deferred[-1].id)
 
 
 def run_form_task(payload: dict) -> dict:

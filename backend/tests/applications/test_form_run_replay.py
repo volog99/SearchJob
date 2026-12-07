@@ -450,6 +450,40 @@ def test_a_deferred_form_runs_only_from_its_own_task(env: dict[str, Any]) -> Non
     assert form_run.run_form_task(payload) == {"status": "inviata"} and fake.replays == 1
 
 
+def test_a_task_with_a_turn_that_is_not_the_last_one_never_runs(env: dict[str, Any]) -> None:
+    """Un task rimandato vale solo se il suo gettone è quello dell'ultimo rinvio: mai su una candidatura riaperta."""
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+    app = _app(env)  # nessun rinvio: un gettone qualsiasi è di un giro vecchio
+    stale = {"application_id": str(app.id), "submit": True, "url": None, "auto": True, "turn": str(uuid.uuid4())}
+    assert form_run.run_form_task(stale) == {"saltata": True}
+    db.add(ApplicationEvent(application_id=app.id, kind="rimandata", detail="Riprovo tra 5 minuti"))
+    db.commit()
+    assert form_run.run_form_task(stale) == {"saltata": True}  # gettone di un altro rinvio
+    assert fake.launched == 0 and fake.replays == 0
+
+
+def test_the_selector_reads_only_when_a_free_answer_is_new(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """A ogni passo i controlli sui campi; l'AI del Selezionatore solo se c'è una risposta libera nuova."""
+    db, fake = env["db"], env["fake"]
+    seen: list[list[str]] = []
+    monkeypatch.setattr(gate, "final", lambda session, app, filled, auto: seen.append([f.text for f in filled]))
+    name = gate.Filled("nome", "Lucia", "profilo", "profilo.nome", label="Nome")
+    why = gate.Filled("aperta", "Mi piace la logistica.", "banca", "risposta-1", label="Perché noi?")
+    other = gate.Filled("aperta", "Ho la patente B.", "banca", "risposta-2", label="Patente?")
+
+    def steps(**hooks: Any) -> ReplayResult:
+        assert hooks["before_advance"]([name, why]) is None
+        assert hooks["before_advance"]([name, why]) is None  # niente di nuovo: solo i campi del profilo
+        assert hooks["before_submit"]([name, why, other]) is None  # una risposta nuova: il Selezionatore rilegge tutto
+        return ReplayResult(True, 3, None, None, outcome.Evidence(page=True, request=False, email=None))
+
+    fake.replay_does = steps
+    form_run.run_form(db, _app(env), True, auto=True)
+    assert seen == [["Lucia", "Mi piace la logistica."], ["Lucia"],
+                    ["Lucia", "Mi piace la logistica.", "Ho la patente B."]]
+
+
 def test_a_recipe_update_error_after_the_send_keeps_it_sent(env: dict[str, Any],
                                                             monkeypatch: pytest.MonkeyPatch) -> None:
     db, fake = env["db"], env["fake"]
