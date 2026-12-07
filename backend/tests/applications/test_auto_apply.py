@@ -28,7 +28,7 @@ def _restore_settings(db: Session):  # type: ignore[no-untyped-def]
 
 def _job(db: Session, profile: Profile, score: int, raw: str = "Cercasi carrellista") -> Job:
     job = Job(profile_id=profile.id, status="pronto", raw_text=raw,
-              data={"title": f"Ruolo {uuid.uuid4().hex[:4]}", "company": "Azienda", "apply_channel": "email",
+              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": "Azienda", "apply_channel": "email",
                     "apply_email": "hr@azienda.it"})
     db.add(job)
     db.flush()
@@ -48,7 +48,7 @@ def test_spento_di_serie_non_prepara_nulla(env):  # type: ignore[no-untyped-def]
     db, profile, mail = env["db"], env["profile"], env["mail"]
     _account(db, profile.owner_id)
     assert auto_apply.prepare_due(db, profile) == []
-    assert db.exec(select(Application)).all() == [] and mail.sent == []
+    assert db.exec(select(Application).where(Application.profile_id == profile.id)).all() == [] and mail.sent == []
 
 
 def test_acceso_prepara_anteprime_e_non_invia(env):  # type: ignore[no-untyped-def]

@@ -18,8 +18,8 @@ from searchjob.applications import auto_cap_reached
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import quick_apply
 from searchjob.core import clock, tasks
+from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, is_listing
-from searchjob.jobs.vote import min_score_for_vote
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
