@@ -1,0 +1,28 @@
+name: lettore_contratto
+label: Lettore del contratto
+group: Candidature
+order: 105
+description: Legge il contratto o la lettera d'offerta che scegli e ne estrae le voci con la frase del testo
+# non tocca la scheda personale: produce solo le voci per il confronto con le regole (senza AI)
+requirements: {category: estrazione}
+max_tokens: 4096
+output_schema:
+  type: object
+  required: [clausole]
+  properties:
+    clausole:
+      type: array
+      maxItems: 20
+      items:
+        type: object
+        required: [nome, trovata]
+        properties:
+          nome:
+            type: string
+            enum: [ccnl, livello, ral, mensilita, durata, prova, preavviso, orario, sede, trasferte, ferie,
+                   non_concorrenza, non_concorrenza_compenso, non_concorrenza_luogo, patto_stabilita, welfare]
+          trovata: {type: boolean}
+          valore: {type: [string, "null"], maxLength: 300}
+          numero: {type: [number, "null"]}
+          unita: {enum: [giorni, settimane, mesi, anni, ore, euro, null]}
+          citazione: {type: [string, "null"], maxLength: 600}
