@@ -10,7 +10,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from searchjob.applications.models import Application
+from searchjob.applications.models import Application, InterviewPrep
 from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch
 
@@ -29,6 +29,7 @@ class AgendaItem(BaseModel):
     job_id: uuid.UUID | None = None
     interview_minutes: int | None = None  # durata nota del colloquio
     end: datetime | None = None  # fine del colloquio, solo se la durata è nota
+    prep_ready: bool = False  # la scheda «Prepara il colloquio» esiste già (solo i colloqui)
 
 
 class AgendaOut(BaseModel):
@@ -62,7 +63,8 @@ def agenda(session: Session, profile: Any, now: datetime | None = None) -> Agend
         items.append(AgendaItem(kind="colloquio", when=when, all_day=False, title=_name((job.data if job else None) or {}),
                                 link=f"/candidature?app={app.id}", place=app.interview_location,
                                 application_id=app.id, job_id=app.job_id, interview_minutes=app.interview_minutes,
-                                end=when + timedelta(minutes=app.interview_minutes) if app.interview_minutes else None))
+                                end=when + timedelta(minutes=app.interview_minutes) if app.interview_minutes else None,
+                                prep_ready=session.get(InterviewPrep, app.id) is not None))
     saved = select(JobMatch.job_id).where(JobMatch.profile_id == profile.id, JobMatch.status == "salvato")
     today = clock.today_rome(now)
     for job in session.exec(select(Job).where(Job.profile_id == profile.id, col(Job.id).in_(saved.scalar_subquery()))).all():

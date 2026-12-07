@@ -56,6 +56,14 @@ export default function ApplicationDetail({
   const [time, setTime] = useState(initial.slice(11, 16))
   const when = day && time ? `${day}T${time}` : ""
   const [where, setWhere] = useState(app.interview_location ?? "")
+  // durata facoltativa: vuota = non nota (l'agenda mostra solo l'ora d'inizio); il server accetta 5-600
+  const [minutes, setMinutes] = useState(
+    app.interview_minutes ? String(app.interview_minutes) : "",
+  )
+  const minutesValue = minutes.trim() ? Number(minutes) : null
+  const minutesOk =
+    minutesValue === null ||
+    (Number.isInteger(minutesValue) && minutesValue >= 5 && minutesValue <= 600)
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [K.applications, profileId] })
   const status = useMutation({
@@ -88,6 +96,7 @@ export default function ApplicationDetail({
         body: {
           interview_at: romeInputToIso(when) ?? new Date(when).toISOString(),
           location: where || null,
+          minutes: minutesValue,
         },
       }),
     onSuccess: () => showSuccessToast("Colloquio salvato"),
@@ -169,10 +178,24 @@ export default function ApplicationDetail({
                 onChange={(e) => setWhere(e.target.value)}
               />
             </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`id-${app.id}`}>Durata (minuti)</label>
+              <Input
+                id={`id-${app.id}`}
+                type="number"
+                min={5}
+                max={600}
+                className="w-28"
+                placeholder="facoltativa"
+                aria-invalid={!minutesOk}
+                value={minutes}
+                onChange={(e) => setMinutes(e.target.value)}
+              />
+            </div>
             <Button
               variant="outline"
               onClick={() => interview.mutate()}
-              disabled={!when || interview.isPending}
+              disabled={!when || !minutesOk || interview.isPending}
             >
               Salva colloquio
             </Button>

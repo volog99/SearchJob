@@ -273,3 +273,32 @@ test("senza CV salvato (candidatura più vecchia) il pulsante non c'è", async (
     page.getByRole("button", { name: "Apri il CV inviato" }),
   ).toHaveCount(0)
 })
+
+test("durata del colloquio: si salva con il colloquio, vuota = non nota, fuori da 5-600 blocca il pulsante", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a11", status: "inviata" })
+  let body: Record<string, unknown> | null = null
+  await page.route("**/api/v1/applications/a11/interview", (route) => {
+    body = route.request().postDataJSON()
+    return route.fulfill({
+      json: { ...BASE, id: "a11", status: "colloquio", interview_minutes: 45 },
+    })
+  })
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  const gestione = page.getByTestId("gestione-candidatura")
+  await gestione.locator("summary").click()
+  await gestione.getByLabel("Data del colloquio").fill("2099-12-10")
+  await gestione.getByLabel("Ora", { exact: true }).fill("10:00")
+  const save = gestione.getByRole("button", { name: "Salva colloquio" })
+  await gestione.getByLabel("Durata (minuti)").fill("2")
+  await expect(save).toBeDisabled()
+  await gestione.getByLabel("Durata (minuti)").fill("45")
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect.poll(() => body?.minutes).toBe(45)
+  await gestione.getByLabel("Durata (minuti)").fill("")
+  await save.click()
+  await expect.poll(() => body?.minutes).toBeNull()
+})

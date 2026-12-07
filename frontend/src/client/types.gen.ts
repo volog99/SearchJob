@@ -373,6 +373,10 @@ export type AgendaItem = {
      * End
      */
     end?: string | null;
+    /**
+     * Prep Ready
+     */
+    prep_ready?: boolean;
 };
 
 /**
