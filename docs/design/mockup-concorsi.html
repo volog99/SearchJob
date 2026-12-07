@@ -46,6 +46,11 @@
   .b-ok { background: var(--ok-s); color: var(--ok); }
   .b-er { background: var(--er-s); color: var(--er); }
   .b-nn { background: var(--s4); color: var(--tx2); }
+  .b-wa { background: var(--wa-s); color: var(--wa); }
+  .b-ai { background: var(--info-s); color: var(--info); }
+  .meta .when.soon { color: var(--wa); font-weight: 500; }
+  .meta .when.urgent { color: var(--er); font-weight: 500; }
+  .later { border-style: dashed; color: var(--tx3); }
   .detail { font-size: 13px; color: var(--tx2); }
   .reqs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
   .req { background: var(--s3); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; color: var(--tx2); }
@@ -91,7 +96,7 @@
       </select>
       <select aria-label="Esito">
         <option>Tutti gli esiti</option><option>Puoi partecipare</option>
-        <option>Manca un requisito</option><option>Non verificabile</option>
+        <option>Manca un requisito</option><option>Da verificare (PDF o AI)</option>
       </select>
       <span class="note">Età, cittadinanza e albi si confrontano solo sul PC.</span>
     </div>
@@ -102,7 +107,7 @@
         <div class="head">
           <div>
             <div class="title">Concorso per 3 istruttori tecnici, categoria C</div>
-            <div class="meta">Comune di Borgo Finto · <span class="when">scade il 12/12/2026</span> · inPA</div>
+            <div class="meta">Comune di Borgo Finto · <span class="when soon">scade tra 5 giorni</span> · inPA</div>
           </div>
           <span class="badge b-ok">Puoi partecipare</span>
         </div>
@@ -114,6 +119,7 @@
         </ul>
         <div class="actions">
           <button class="soft">Non seguire più</button>
+          <button class="later" title="Arriva con T6 (feed ICS): non in questa tappa">Aggiungi al calendario</button>
           <button>Carica un altro PDF</button>
           <a class="btn ghost" href="#">Apri il bando</a>
         </div>
@@ -124,13 +130,13 @@
         <div class="head">
           <div>
             <div class="title">Selezione per 1 ingegnere ambientale a tempo determinato</div>
-            <div class="meta">Provincia di Valdinera · <span class="when">scade il 18/12/2026</span> · Gazzetta Ufficiale</div>
+            <div class="meta">Provincia di Valdinera · <span class="when urgent">scade tra 2 giorni</span> · Gazzetta Ufficiale</div>
           </div>
           <span class="badge b-er">Manca un requisito</span>
         </div>
-        <p class="detail" style="margin:0">Manca: Iscrizione: Ordine degli Ingegneri</p>
+        <p class="detail" style="margin:0">Manca l'iscrizione all'Ordine degli Ingegneri</p>
         <ul class="reqs">
-          <li class="req er"><span class="m">✗</span>Iscrizione: Ordine degli Ingegneri</li>
+          <li class="req er"><span class="m">✗</span>Iscrizione all'Ordine degli Ingegneri</li>
           <li class="req ok"><span class="m">✓</span>Titolo di studio: laurea magistrale</li>
           <li class="req nn"><span class="m">?</span>Età massima 35 anni</li>
         </ul>
@@ -145,10 +151,10 @@
       <li class="card">
         <div class="head">
           <div>
-            <div class="title">Bando inPA 7f3a9c21</div>
+            <div class="title" title="Identificativo: 7f3a9c21">Bando senza titolo · inPA</div>
             <div class="meta">Azienda sanitaria finta · <span class="when">scadenza non indicata</span> · inPA</div>
           </div>
-          <span class="badge b-nn">Non verificabile</span>
+          <span class="badge b-wa">Serve il PDF</span>
         </div>
         <p class="detail" style="margin:0">Requisiti non trovati nella pagina: carica il PDF del bando</p>
         <div class="actions">
@@ -156,7 +162,7 @@
           <button>Carica il PDF del bando</button>
           <a class="btn ghost" href="#">Apri il bando</a>
         </div>
-        <p class="hint" id="h3">Si può seguire dopo la valutazione dell'annuncio, alla prossima ricerca.</p>
+        <p class="hint" id="h3">Potrai seguirlo dopo la prossima ricerca, quando sarà valutato.</p>
       </li>
 
       <!-- 4. Testo c'è ma le regole non trovano requisiti: AI al clic; errore sulla sua riga -->
@@ -166,9 +172,9 @@
             <div class="title">Mobilità esterna per 2 collaboratori amministrativi</div>
             <div class="meta">Università Finta · <span class="when">scade il 09/01/2027</span> · Gazzetta Ufficiale</div>
           </div>
-          <span class="badge b-nn">Non verificabile</span>
+          <span class="badge b-ai">Da leggere con l'AI</span>
         </div>
-        <p class="detail" style="margin:0">Requisiti non trovati nella pagina: carica il PDF del bando</p>
+        <p class="detail" style="margin:0">Testo letto, nessun requisito riconosciuto: leggili con l'AI o carica il PDF</p>
         <div class="actions">
           <button class="primary">Segui</button>
           <button>Carica il PDF del bando</button>
@@ -184,7 +190,7 @@
         <p class="cap">Conferma prima dell'AI</p>
         <div class="title" style="margin-bottom:6px">Leggere i requisiti con l'AI?</div>
         <p class="detail">All'AI va solo il testo del bando, senza dati del tuo profilo; il confronto resta sul PC.
-          Costa pochi token, una volta sola per bando.</p>
+          Una volta sola per bando. Costo stimato: circa 1 centesimo.</p>
         <div class="actions" style="justify-content:flex-end">
           <button>Annulla</button><button class="primary">Leggi con l'AI</button>
         </div>
