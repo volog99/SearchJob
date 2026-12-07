@@ -78,6 +78,10 @@ test("Preferenze: ufficio, fuso, paesi e livello si salvano e si rileggono", asy
   await page.reload()
   await page.getByLabel("Giorni in ufficio al massimo").waitFor()
   await expect(page.getByLabel("Giorni in ufficio al massimo")).toHaveValue("2")
+  await expect(page.getByLabel("Da remoto")).toBeChecked()
+  await expect(page.getByLabel("Differenza di fuso massima (ore)")).toHaveValue(
+    "3",
+  )
   await expect(page.getByLabel("Livello", { exact: true })).toHaveValue(
     "senior",
   )
