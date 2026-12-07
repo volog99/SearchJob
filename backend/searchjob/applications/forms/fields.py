@@ -53,6 +53,7 @@ class FormField:
     required: bool = False
     options: list[str] = field(default_factory=list)
     kind: str = "text"  # text | email | tel | select | radio | checkbox | file | textarea
+    prefilled: bool = False  # già scritto (dall'ATS, dal CV caricato, da un giro prima) o file già caricato
 
 
 @dataclass
@@ -136,7 +137,8 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             plan.sensitive.append(f.label)
             continue
         if kind in ("cv", "lettera") and f.kind == "file":
-            plan.files[f.ref] = kind
+            if not f.prefilled:  # un file già caricato non si ricarica a ogni giro
+                plan.files[f.ref] = kind
             continue
         if kind == "privacy_consenso":
             if f.required and f.kind in ("radio", "select"):  # consenso a scelta: l'opzione «sì», mai indovinata
@@ -159,6 +161,9 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
         if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
             answer = find_answer(session, profile.id, f.label)
             value = answer.answer if answer and answer.answer else None
+        if value is None and f.prefilled:
+            continue  # scritto dall'ATS o preso dal CV e nessun valore nostro: resta com'è, senza domande
+        if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
             if value is None and kind in ("aperta", "lettera"):
                 plan.open.append(f)
                 continue

@@ -13,7 +13,12 @@ _LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\
 _INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase(), form: !!el.form,
   required: !!(el.required || el.getAttribute('aria-required') === 'true'
                || [...el.querySelectorAll('input')].some(i => i.required)),
-  hidden: !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)})"""
+  hidden: !(el.offsetWidth || el.offsetHeight || el.getClientRects().length),
+  filled: ['input', 'textarea'].includes(el.tagName.toLowerCase())
+          && !['checkbox', 'radio', 'file', 'submit', 'button', 'hidden'].includes((el.type || '').toLowerCase())
+          && !!el.value,
+  files: el.files ? el.files.length : 0})"""
+# `filled` e `files` dicono solo SE un campo è già scritto o caricato (`FormField.prefilled`), mai il valore
 NEXT = re.compile(r"^(avanti|continua|prosegui|next|continue|successivo)\b", re.I)
 SUBMIT = re.compile(r"(invia|candidati|candidatura|submit|apply|conferma|send)", re.I)
 NOT_SUBMIT = re.compile(r"linkedin|indeed|google|facebook|annulla|cancel|elimina|ritira|withdraw|newsletter|"
@@ -76,7 +81,8 @@ def read_fields(page: Any) -> Snapshot:
             continue
         if role == "button":
             if info["tag"] == "input" and info["type"] == "file":
-                snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind="file"))
+                snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind="file",
+                                             prefilled=bool(info.get("files"))))
             else:
                 snap.buttons[name] = ref
                 if info["type"] == "submit" and info["form"]:
@@ -85,9 +91,10 @@ def read_fields(page: Any) -> Snapshot:
         if role == "combobox":
             options = [c["name"] for c in children if c["role"] == "option"]
             snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"],
-                                         options=options, kind="select"))
+                                         options=options, kind="select", prefilled=bool(info.get("filled"))))
             continue
         kind = "checkbox" if role == "checkbox" else (
             "textarea" if info["tag"] == "textarea" else info["type"] if info["type"] in ("email", "tel") else "text")
-        snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind=kind))
+        snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind=kind,
+                                     prefilled=bool(info.get("filled"))))
     return snap
