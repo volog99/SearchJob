@@ -103,8 +103,10 @@ def review(session: Session, app: Application, document_id: uuid.UUID, *,
         raise ContractRefused(why)
     if doc.status == consent.PENDING:
         raise NotReady("Il documento aspetta la tua conferma nell'archivio prima di essere letto")
-    if doc.status not in READY:
-        raise NotReady("Sto ancora leggendo il documento: riprova tra poco")
+    if doc.status == "caricato":
+        raise NotReady(doc.status_message or "Sto ancora leggendo il documento: riprova tra poco")
+    if doc.status not in READY:  # errore o testo da verificare: il motivo salvato dalla lettura
+        raise NotReady(doc.status_message or "Il documento non si legge: caricane una copia più nitida")
     text = (doc.text or "").strip()
     if not text:
         raise NotReady("Nel documento non c'è testo leggibile: caricane una copia più nitida")
