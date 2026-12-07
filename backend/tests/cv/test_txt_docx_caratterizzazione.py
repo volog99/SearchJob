@@ -61,6 +61,7 @@ def test_docx_hidden_sections_and_privacy() -> None:
     texts = [t for t, _ in paras]
     assert "ESPERIENZA PROFESSIONALE" not in texts and "PROFILO" not in texts and "PROGETTI" not in texts
     assert "COMPETENZE" in texts and "PATENTI, ATTESTATI E CERTIFICAZIONI" not in texts
+    assert texts[-1] == build_context(SHEET, CONTACTS, privacy=True)["privacy"]  # la clausola chiude il documento
 
 
 def test_docx_empty() -> None:

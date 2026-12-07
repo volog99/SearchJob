@@ -70,6 +70,7 @@ test("CV: leggibilità ATS con un clic", async ({ page }) => {
 })
 
 test("CV: genera, duplica ed elimina una versione", async ({ page }) => {
+  test.slow() // attese da 30 s e da 20 s nel test: il tetto di 30 s le taglierebbe (triplica il tetto)
   await newProfile(page, `Versioni ${Date.now()}`)
   await page.goto("/cv")
   await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")
@@ -92,7 +93,9 @@ test("CV: genera, duplica ed elimina una versione", async ({ page }) => {
     .getByTestId("conferma")
     .getByRole("button", { name: "Elimina" })
     .click()
-  await expect(rows).toHaveCount(1)
+  // «Elimina» resta spento finché il server risponde: con il backend occupato a fare PDF in Chromium su Windows
+  // la risposta supera i 5 secondi di prova predefiniti (schermata del giro 2, parte 3/3 della PR E2E Windows)
+  await expect(rows).toHaveCount(1, { timeout: 20_000 })
   await expect(rows.first()).toContainText("CV ATS essenziale v2")
 })
 
