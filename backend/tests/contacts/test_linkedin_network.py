@@ -1,0 +1,186 @@
+"""Rete LinkedIn nella rubrica (spec funzioni §2.1, scelta 2b): anteprima, import, vista nascosta, «Chi conosco qui»,
+blocchi e privacy delle bozze verso l'AI. Solo dati finti; provider finto."""
+
+import io
+import json
+import uuid
+import zipfile
+from typing import Any
+
+import pytest
+from sqlmodel import Session, select
+
+from searchjob.ai import runner
+from searchjob.ai.models import ProviderConnection
+from searchjob.contacts.models import Contact
+from searchjob.contacts.service import ContactIn, LinkIn, merge, upsert_contact
+from searchjob.core.config import settings
+from searchjob.jobs.models import Job
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from tests.fakes.fake_provider import FakeProvider
+
+API = settings.API_V1_STR
+DRAFT = {"paragraphs": ["ho visto che la vostra azienda cerca un magazziniere.", "Grazie e cordiali saluti."]}
+CSV = ('Notes:\n"Some email addresses are missing."\n\n'
+       "First Name,Last Name,URL,Email Address,Company,Position,Connected On\n"
+       "Giulia,Verdi,https://www.linkedin.com/in/giulia-verdi-finta,,Ditta Finta Srl,Magazziniera,05 Dec 2026\n"
+       "Paolo,Neri,https://www.linkedin.com/in/paolo-neri-finto,paolo@finto.it,Altra Finta,Autista,1 Jan 2020\n"
+       ",,,,,,\n")
+
+
+@pytest.fixture()
+def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
+        monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"Rete {uuid.uuid4().hex[:12]}", sheet={"basics": {"name": "Luca Finto"}})
+    db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+    job = Job(profile_id=p.id, status="pronto", data={"title": "Magazziniere", "company": "Ditta Finta S.r.l."})
+    db.add(job)
+    db.commit()
+    fake = FakeProvider([json.dumps(DRAFT)] * 5)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    return {"db": db, "p": p, "job": job, "fake": fake, "h": superuser_token_headers, "client": client}
+
+
+def _upload(env: dict[str, Any], path: str, name: str, data: bytes, **form: str) -> Any:
+    return env["client"].post(f"{API}/profiles/{env['p'].id}/{path}", headers=env["h"],
+                              files={"file": (name, data)}, data=form)
+
+
+def _import(env: dict[str, Any]) -> dict[str, Any]:
+    r = env["client"].post(f"{API}/profiles/{env['p'].id}/import/connections", headers=env["h"],
+                           files={"file": ("Connections.csv", CSV.encode())})
+    assert r.status_code == 200, r.text
+    return r.json()["summary"]
+
+
+def _network(env: dict[str, Any]) -> list[Contact]:
+    db = env["db"]
+    db.expire_all()
+    return list(db.exec(select(Contact).where(Contact.profile_id == env["p"].id, Contact.origin == "linkedin")
+                        .order_by(Contact.name)))
+
+
+def test_preview_of_a_csv_saves_nothing(env: dict[str, Any]) -> None:
+    r = _upload(env, "import", "Connections.csv", CSV.encode())
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["format"] == "linkedin" and out["items"] == []
+    conn = out["connections"]
+    assert (conn["total"], conn["importable"], conn["with_email"], conn["missing"]) == (3, 2, 1, [])
+    assert [s["last_name"] for s in conn["sample"]] == ["Verdi", "Neri"]
+    assert _network(env) == []
+    other = _upload(env, "import", "spese.csv", b"Data,Importo\n2026-01-01,10\n")
+    assert other.status_code == 422 and "Connections.csv" in other.json()["detail"]
+
+
+def test_preview_of_the_archive_shows_profile_and_connections(env: dict[str, Any]) -> None:
+    def zipped(**files: str) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for name, text in files.items():
+                z.writestr(name, text)
+        return buf.getvalue()
+
+    profile = "First Name,Last Name,Headline\nLuca,Finto,Magazziniere\n"
+    full = _upload(env, "import", "archivio.zip", zipped(**{"Profile.csv": profile, "Skills.csv": "Name\nMuletto\n",
+                                                            "Connections.csv": CSV})).json()
+    assert full["items"] and full["connections"]["total"] == 3
+    only = _upload(env, "import", "connessioni.zip", zipped(**{"Connections.csv": CSV})).json()
+    assert only["items"] == [] and only["connections"]["importable"] == 2
+    old = _upload(env, "import", "archivio.zip", zipped(**{"Profile.csv": profile, "Skills.csv": "Name\nMuletto\n"}))
+    assert old.status_code == 200 and old.json()["connections"] is None  # senza connessioni: come prima
+    broken = _upload(env, "import", "archivio.zip", zipped(**{"Profile.csv": profile, "Skills.csv": "Name\nX\n",
+                                                              "Connections.csv": ""})).json()
+    assert broken["items"] and broken["connections"] is None and "Connections.csv è vuoto" in broken["notes"]
+
+
+def test_import_writes_hidden_network_and_list_shows_it_only_on_request(env: dict[str, Any]) -> None:
+    client, h, p = env["client"], env["h"], env["p"]
+    upsert_contact(env["db"], p.id, ContactIn(name="Anna Bianchi", email="anna@finto.it"), LinkIn(origin="manuale"))
+    assert _import(env) == {"created": 2, "merged": 0, "skipped": 1}
+    plain = client.get(f"{API}/profiles/{p.id}/address-book", headers=h).json()
+    assert [r["title"] for r in plain] == ["Anna Bianchi"]
+    every = client.get(f"{API}/profiles/{p.id}/address-book", headers=h, params={"rete_linkedin": True}).json()
+    assert {r["title"]: r["origin"] for r in every} == {"Anna Bianchi": "manuale", "Giulia Verdi": "linkedin",
+                                                        "Paolo Neri": "linkedin"}
+    again = _import(env)  # stesso file: nessun doppione
+    assert (again["created"], again["merged"]) == (0, 2)
+    scoped = _upload(env, "import/connections", "Connections.csv", CSV.encode(), scope="known_companies")
+    assert scoped.json()["summary"] == {"created": 0, "merged": 1, "skipped": 2}
+
+
+def test_remove_network_and_other_users(env: dict[str, Any], normal_user_token_headers: dict[str, str]) -> None:
+    client, p = env["client"], env["p"]
+    _import(env)
+    for method, path in (("post", "import/connections"), ("delete", "address-book/linkedin")):
+        kwargs = {"files": {"file": ("Connections.csv", CSV.encode())}} if method == "post" else {}
+        r = getattr(client, method)(f"{API}/profiles/{p.id}/{path}", headers=normal_user_token_headers, **kwargs)
+        assert r.status_code == 404
+    assert len(_network(env)) == 2
+    r = client.delete(f"{API}/profiles/{p.id}/address-book/linkedin", headers=env["h"])
+    assert r.status_code == 200 and "2" in r.json()["message"]
+    assert _network(env) == []
+
+
+def test_network_contact_known_here_and_editable_without_email(env: dict[str, Any]) -> None:
+    client, h, p, job = env["client"], env["h"], env["p"], env["job"]
+    _import(env)
+    known = client.get(f"{API}/profiles/{p.id}/jobs/{job.id}/known-contacts", headers=h).json()
+    assert [(k["title"], k["origin"], k["email"]) for k in known] == [("Giulia Verdi", "linkedin", None)]
+    giulia = _network(env)[0]
+    ok = client.patch(f"{API}/contacts/{giulia.id}", headers=h, json={"notes": "Ex collega", "tie_strength": 2})
+    assert ok.status_code == 200, ok.text
+    empty = client.patch(f"{API}/contacts/{giulia.id}", headers=h, json={"linkedin_url": "", "company_name": ""})
+    assert empty.status_code == 422 and "LinkedIn" in empty.json()["detail"]
+    detail = client.get(f"{API}/contacts/{giulia.id}", headers=h).json()
+    assert detail["blocked_reason"] is None
+
+
+def test_referral_payload_never_has_name_or_email_of_the_contact(env: dict[str, Any]) -> None:
+    client, h, job = env["client"], env["h"], env["job"]
+    _import(env)
+    giulia = _network(env)[0]
+    r = client.post(f"{API}/contacts/{giulia.id}/referral-draft", headers=h, json={"job_id": str(job.id)})
+    assert r.status_code == 200, r.text
+    assert r.json()["text"].startswith("Gentile Giulia Verdi,")  # il saluto si aggiunge in locale
+    sent = env["fake"].sent_text()
+    assert "Giulia" not in sent and "Verdi" not in sent and "giulia-verdi-finta" not in sent
+    assert "Ditta Finta" in sent and "Magazziniera" in sent  # azienda e ruolo: voluti, il capo ha scelto il contatto
+
+
+def test_free_reason_citing_the_contact_goes_out_masked(env: dict[str, Any]) -> None:
+    client, h = env["client"], env["h"]
+    _import(env)
+    paolo = _network(env)[1]
+    motivo = "ho conosciuto paolo neri al corso, scrivo anche a paolo@finto.it"
+    r = client.post(f"{API}/contacts/{paolo.id}/draft", headers=h, json={"motivo": motivo})
+    assert r.status_code == 200, r.text
+    sent = env["fake"].sent_text().lower()
+    assert "paolo" not in sent and "neri" not in sent and "paolo@finto.it" not in sent
+    assert "<nome_" in sent and "al corso" in sent
+
+
+def test_do_not_contact_blocks_a_contact_without_email(env: dict[str, Any]) -> None:
+    client, h, job, db = env["client"], env["h"], env["job"], env["db"]
+    _import(env)
+    giulia = _network(env)[0]
+    giulia.status = "do_not_contact"
+    db.add(giulia)
+    db.commit()
+    r = client.post(f"{API}/contacts/{giulia.id}/referral-draft", headers=h, json={"job_id": str(job.id)})
+    assert r.status_code == 409 and env["fake"].calls == []
+    assert client.get(f"{API}/contacts/{giulia.id}", headers=h).json()["blocked_reason"]
+    mail = client.post(f"{API}/contacts/{giulia.id}/email", headers=h, json={"body": "Ciao"})
+    assert mail.status_code == 409
+
+
+def test_merge_with_a_manual_contact_makes_it_visible(env: dict[str, Any]) -> None:
+    db, p = env["db"], env["p"]
+    _import(env)
+    giulia = _network(env)[0]
+    manual = upsert_contact(db, p.id, ContactIn(name="G. Verdi", phone="333 1112233"), LinkIn(origin="manuale"))
+    kept = merge(db, giulia, manual)
+    assert kept.origin == "manuale" and kept.phone == "+393331112233"

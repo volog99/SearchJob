@@ -26,6 +26,7 @@ class KnownContact(BaseModel):
     email_bounced: bool
     tie_strength: int | None
     last_contact: datetime | None
+    origin: str = "manuale"  # «linkedin»: dalla rete importata (segno «Rete LinkedIn»)
 
 
 class ReferralDraftIn(BaseModel):
@@ -47,7 +48,8 @@ def known_contacts(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep
     profile = get_owned_profile(session, user, profile_id)
     job = _job(session, profile.id, job_id)
     return [KnownContact(id=c.id, title=title(c), role=c.role, company_name=c.company_name, email=c.email,
-                         email_bounced=c.email_bounced, tie_strength=c.tie_strength, last_contact=last)
+                         email_bounced=c.email_bounced, tie_strength=c.tie_strength, last_contact=last,
+                         origin=c.origin)
             for c, last in known_at(session, profile.id, (job.data or {}).get("company"))]
 
 

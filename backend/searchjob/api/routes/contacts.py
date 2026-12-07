@@ -20,11 +20,13 @@ from searchjob.contacts.models import (
 )
 from searchjob.contacts.service import (
     FIELDS,
+    LINKEDIN,
     ContactIn,
     LinkIn,
-    blocked_reason,
+    contact_blocked,
     dismiss_merge,
     find,
+    is_valid,
     keep,
     merge,
     merge_proposals,
@@ -57,6 +59,7 @@ class ContactRow(BaseModel):
     expires_at: datetime | None
     next_reminder: datetime | None = None  # promemoria aperto più vicino
     tie_strength: int | None = None
+    origin: str = "manuale"  # «linkedin»: dalla rete importata, nascosto di serie (segno «Rete LinkedIn»)
 
 
 class ContactLinkOut(BaseModel):
@@ -137,9 +140,13 @@ def _sets(session: Session, ids: list[uuid.UUID]) -> dict[str, set[uuid.UUID]]:
 
 @router.get("/profiles/{profile_id}/address-book", response_model=list[ContactRow])
 def list_contacts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, q: str | None = None,
-                  filter: Filter | None = None) -> list[ContactRow]:  # noqa: A002
+                  filter: Filter | None = None, rete_linkedin: bool = False) -> list[ContactRow]:  # noqa: A002
+    """Di serie senza la rete LinkedIn importata (scelta 2b): si vede solo con `rete_linkedin`."""
     profile = get_owned_profile(session, user, profile_id)
-    contacts = list(session.exec(select(Contact).where(Contact.profile_id == profile.id)))
+    query = select(Contact).where(Contact.profile_id == profile.id)
+    if not rete_linkedin:
+        query = query.where(Contact.origin != LINKEDIN)
+    contacts = list(session.exec(query))
     if q:
         words = q.lower().split()
         contacts = [c for c in contacts if all(w in " ".join(str(getattr(c, f) or "") for f in
@@ -162,7 +169,8 @@ def list_contacts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     nxt = {row[0]: row[1] for row in rows_next}
     rows = [ContactRow(id=c.id, title=title(c), name=c.name, role=c.role, company_name=c.company_name, email=c.email,
                        phone=c.phone, status=c.status, email_bounced=c.email_bounced, last_contact=last.get(c.id),
-                       expires_at=c.expires_at, next_reminder=nxt.get(c.id), tie_strength=c.tie_strength)
+                       expires_at=c.expires_at, next_reminder=nxt.get(c.id), tie_strength=c.tie_strength,
+                       origin=c.origin)
             for c in contacts]
     return sorted(rows, key=lambda r: r.title.lower())
 
@@ -185,7 +193,7 @@ def read_contact(contact_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     reminders = list(session.exec(select(ContactReminder).where(ContactReminder.contact_id == contact.id)
                                   .order_by(col(ContactReminder.due_at))))
     return ContactDetail(contact=contact, title=title(contact), links=links, events=events, reminders=reminders,
-                         blocked_reason=blocked_reason(session, profile.id, email=contact.email, phone=contact.phone))
+                         blocked_reason=contact_blocked(session, profile.id, contact))
 
 
 @router.post("/profiles/{profile_id}/address-book", response_model=Contact)
@@ -221,9 +229,10 @@ def update_contact(contact_id: uuid.UUID, body: ContactPatch, session: SessionDe
     other = find(session, contact.profile_id, values.get("email") or None, values.get("phone") or None)
     if other is not None and other.id != contact.id:
         raise HTTPException(409, f"Email o telefono già usati da «{title(other)}»: unisci i due contatti")
-    after = {f: values[f] if f in values else getattr(contact, f) for f in ("email", "phone")}
-    if not after["email"] and not after["phone"]:
-        raise HTTPException(422, "Serve almeno un'email o un telefono")
+    after = {f: values[f] if f in values else getattr(contact, f) for f in (*FIELDS,)}
+    if not is_valid(after, contact.origin):
+        raise HTTPException(422, "Serve il profilo LinkedIn, o nome e azienda" if contact.origin == LINKEDIN
+                            else "Serve almeno un'email o un telefono")
     for key, value in values.items():
         if key in FIELDS:
             setattr(contact, key, (value.strip() if isinstance(value, str) else value) or None)
@@ -245,6 +254,17 @@ def delete_contact(contact_id: uuid.UUID, session: SessionDep, user: CurrentUser
     return Message(message="Contatto eliminato")
 
 
+@router.delete("/profiles/{profile_id}/address-book/linkedin", response_model=Message)
+def remove_linkedin_network(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    """«Rimuovi la rete LinkedIn»: via in blocco i contatti importati da Connections.csv."""
+    from searchjob.contacts.linkedin_import import remove_network
+
+    profile = get_owned_profile(session, user, profile_id)
+    removed = remove_network(session, profile.id)
+    return Message(message=f"Rete LinkedIn rimossa: {removed} contatti" if removed
+                   else "Nessun contatto della rete LinkedIn da rimuovere")
+
+
 @router.get("/profiles/{profile_id}/address-book/merge-proposals", response_model=list[list[ContactRow]])
 def list_merge_proposals(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[list[ContactRow]]:
     profile = get_owned_profile(session, user, profile_id)
@@ -252,7 +272,7 @@ def list_merge_proposals(profile_id: uuid.UUID, session: SessionDep, user: Curre
     def row(c: Contact) -> ContactRow:
         return ContactRow(id=c.id, title=title(c), name=c.name, role=c.role, company_name=c.company_name,
                           email=c.email, phone=c.phone, status=c.status, email_bounced=c.email_bounced,
-                          last_contact=None, expires_at=c.expires_at)
+                          last_contact=None, expires_at=c.expires_at, origin=c.origin)
 
     return [[row(a), row(b)] for a, b in merge_proposals(session, profile.id)]
 

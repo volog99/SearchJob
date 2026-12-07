@@ -115,6 +115,11 @@ def masked(session: Session, profile_id: uuid.UUID | None, value: Any, public: C
     return walk(value)
 
 
+def mask_with(text: str, known: dict[str, str]) -> str:
+    """Maschera con valori noti in più (il nome di un contatto), con gli stessi segnaposto stabili del processo."""
+    return pseudonymize(text, _PII, known)
+
+
 def http_error(exc: HTTPException) -> McpError:
     return McpError(str(exc.detail))
 

@@ -12,7 +12,7 @@ from sqlmodel import Session, col, func, select
 
 from searchjob.contacts.actions import ActionError, faithful_draft
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
-from searchjob.contacts.service import _norm, blocked_reason, title
+from searchjob.contacts.service import _norm, contact_blocked, title
 
 TIES = {1: "conoscente", 2: "buona conoscenza", 3: "legame stretto"}
 
@@ -65,7 +65,7 @@ def referral_draft(session: Session, profile: Any, contact: Contact, job: Any) -
     """Bozza di richiesta di segnalazione per l'annuncio, con verifica di fedeltà."""
     from searchjob.profiles import Sheet
 
-    if reason := blocked_reason(session, profile.id, email=contact.email, phone=contact.phone):
+    if reason := contact_blocked(session, profile.id, contact):
         raise ActionError(409, reason)
     data = job.data or {}
     sheet = Sheet.model_validate(profile.sheet or {})
