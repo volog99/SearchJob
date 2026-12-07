@@ -57,6 +57,7 @@ test("CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine"
 test("CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic", async ({
   page,
 }) => {
+  test.slow() // due attese da 30 s (il primo PDF avvia Chromium): il tetto di 30 s del test le taglierebbe
   await newProfile(page, `Versioni ${Date.now()}`)
   await page.goto("/cv")
   await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")

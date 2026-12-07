@@ -5,6 +5,7 @@ import { newProfile } from "./utils/profiles"
 // Documenti (spec Fase 9 §1): invio con avanzamento, anteprima nella pagina ed eliminazione con scelta sui dati.
 
 test("carica, vede ed elimina un documento", async ({ page }) => {
+  test.slow() // ha attese da 20 s nel test: il tetto di 30 s le taglierebbe (triplica il tetto, non allunga le attese)
   await newProfile(page, `Documenti ${Date.now()}`)
   const name = `nota-${Date.now()}.txt`
   await page.getByTestId("file-input").setInputFiles({
