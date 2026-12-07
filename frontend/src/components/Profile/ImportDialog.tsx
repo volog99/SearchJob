@@ -2,6 +2,7 @@
 // i doppioni non si ripetono e un dato già presente cambia solo spuntando «sostituisce». Più l'export Europass.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { toast } from "sonner"
 
 import {
   DocumentsService,
@@ -10,6 +11,9 @@ import {
   ProfilesService,
 } from "@/client"
 import FilePicker from "@/components/Common/FilePicker"
+import ConnectionsImport, {
+  leftBehind,
+} from "@/components/Profile/ConnectionsImport"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -125,11 +129,15 @@ function Row({
 function Preview({
   profileId,
   preview,
+  file,
   onDone,
+  onConnectionsAdded,
 }: {
   profileId: string
   preview: ImportPreviewOut
+  file?: File
   onDone: () => void
+  onConnectionsAdded: () => void
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -158,6 +166,8 @@ function Preview({
   const sections = Object.keys(SECTION).filter((s) =>
     items.some((it) => it.path === s),
   )
+  const connections = preview.connections
+  const onlyConnections = items.length === 0 && Boolean(connections)
   return (
     <>
       {(preview.notes ?? []).length > 0 && (
@@ -167,7 +177,7 @@ function Preview({
           ))}
         </ul>
       )}
-      {items.length === 0 ? (
+      {onlyConnections ? null : items.length === 0 ? (
         <p>Nel file non ci sono dati da portare nel profilo.</p>
       ) : (
         <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
@@ -197,14 +207,25 @@ function Preview({
           ))}
         </div>
       )}
-      <DialogFooter>
-        <Button
-          onClick={() => apply.mutate()}
-          disabled={chosen.size === 0 || apply.isPending}
-        >
-          Importa {chosen.size} {chosen.size === 1 ? "voce" : "voci"}
-        </Button>
-      </DialogFooter>
+      {connections && file && (
+        <ConnectionsImport
+          profileId={profileId}
+          file={file}
+          connections={connections}
+          onAdded={onConnectionsAdded}
+          onClose={onDone}
+        />
+      )}
+      {!onlyConnections && (
+        <DialogFooter>
+          <Button
+            onClick={() => apply.mutate()}
+            disabled={chosen.size === 0 || apply.isPending}
+          >
+            Importa {chosen.size} {chosen.size === 1 ? "voce" : "voci"}
+          </Button>
+        </DialogFooter>
+      )}
     </>
   )
 }
@@ -270,10 +291,14 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
     },
     onError: handleError.bind(showErrorToast),
   })
+  const [added, setAdded] = useState(false) // connessioni di LinkedIn aggiunte alla rubrica
   const close = () => {
+    const note = leftBehind(preview?.connections, added)
+    if (note) toast.info(note) // chiudere senza aggiungerle: si dice, non si perde in silenzio
     setOpen(false)
     setPreview(undefined)
     setFile(undefined)
+    setAdded(false)
   }
   return (
     <>
@@ -309,13 +334,21 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
               />
             </>
           ) : preview ? (
-            <Preview profileId={profileId} preview={preview} onDone={close} />
+            <Preview
+              profileId={profileId}
+              preview={preview}
+              file={file}
+              onDone={close}
+              onConnectionsAdded={() => setAdded(true)}
+            />
           ) : (
             <div className="flex flex-col gap-3">
               <ul className="list-disc pl-5 text-sm">
                 <li>
                   LinkedIn: Impostazioni → Privacy dei dati → Scarica i tuoi
-                  dati. Carica lo ZIP che ricevi per email.
+                  dati. Carica lo ZIP che ricevi per email. Le connessioni
+                  (Connections.csv, anche da solo) si possono aggiungere ai
+                  Contatti.
                 </li>
                 <li>
                   Europass: il CV salvato dall'editor Europass, in XML o PDF
@@ -325,7 +358,7 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
               </ul>
               <FilePicker
                 label="File da importare"
-                accept=".zip,.xml,.pdf,.json,.jsonld"
+                accept=".zip,.csv,.xml,.pdf,.json,.jsonld"
                 disabled={read.isPending}
                 onFile={(file) => read.mutate(file)}
               />

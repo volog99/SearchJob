@@ -4,8 +4,11 @@ Deduplica nello stesso profilo: stessa email (minuscola) o stesso telefono E.164
 vuoti si riempiono, quelli pieni non si sovrascrivono. Stesso nome e azienda con recapiti diversi → solo
 una proposta di unione, mai automatica."""
 
+import re
 import uuid
 from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import urlsplit
 
 import phonenumbers
 from pydantic import BaseModel
@@ -71,6 +74,90 @@ def find(session: Session, profile_id: uuid.UUID, email: str | None, phone: str 
     return None
 
 
+LINKEDIN = "linkedin"
+_LINKEDIN_HOST = re.compile(r"^(?:[a-z]{2,3}\.|www\.)?linkedin\.com$")
+
+
+def is_valid(values: dict[str, Any], origin: str) -> bool:
+    """Una connessione di LinkedIn vale con l'URL del profilo, o con nome e azienda; ogni altra origine vuole
+    un'email o un telefono."""
+    if origin == LINKEDIN:
+        return bool(values.get("linkedin_url") or (values.get("name") and values.get("company_name")))
+    return bool(values.get("email") or values.get("phone"))
+
+
+def normalize_linkedin_url(url: str | None) -> str | None:
+    """`it.linkedin.com/in/Nome-X/?trk=…` → `https://www.linkedin.com/in/nome-x`; gli altri indirizzi solo ripuliti."""
+    text = (url or "").strip()
+    if not text:
+        return None
+    parts = urlsplit(text if "//" in text else f"https://{text}")
+    host = (parts.hostname or "").lower()
+    if _LINKEDIN_HOST.match(host):
+        return f"https://www.linkedin.com{parts.path.rstrip('/').lower()}"
+    return text.rstrip("/")
+
+
+def contact_known(name: str | None, email: str | None = None, phone: str | None = None,
+                  url: str | None = None) -> dict[str, str]:
+    """Nome, cognome e recapiti di un contatto come valori noti di una chiamata all'AI: anche un testo libero che li
+    cita esce mascherato (spec funzioni §2.1). Il solo nome di battesimo si maschera se c'è anche il cognome."""
+    from searchjob.profiles import split_name
+
+    known = {"contatto_nome_completo": name or "", "contatto_email": email or "", "contatto_telefono": phone or "",
+             "contatto_url": url or "",
+             # «linkedin.com/in/…» scritto senza https né www, come `url_breve` del profilo
+             "contatto_url_breve": re.sub(r"^https?://(www\.)?", "", url or "", flags=re.I).rstrip("/")}
+    first, surname = split_name(name or "")
+    if first and surname:
+        known |= {"contatto_nome": first, "contatto_cognome": surname}
+    return {k: v for k, v in known.items() if v}
+
+
+def _person(name: str | None) -> str:
+    return " ".join((name or "").lower().split())
+
+
+class LinkedInIndex:
+    """Contatti di un profilo per URL di LinkedIn, email (anche dei contatti uniti) e nome con azienda: un import di
+    migliaia di righe cerca i doppioni in memoria, non con una query per riga."""
+
+    def __init__(self, contacts: list[Contact]) -> None:
+        self.url: dict[str, Contact] = {}
+        self.email: dict[str, Contact] = {}
+        self.person: dict[tuple[str, str], Contact] = {}
+        for c in contacts:
+            self.add(c)
+
+    @classmethod
+    def load(cls, session: Session, profile_id: uuid.UUID) -> LinkedInIndex:
+        return cls(list(session.exec(select(Contact).where(Contact.profile_id == profile_id))))
+
+    def add(self, c: Contact) -> None:
+        if url := normalize_linkedin_url(c.linkedin_url):
+            self.url.setdefault(url, c)
+        for email in (c.email, *(v for v in (c.alt_values or []) if "@" in v)):
+            if email:
+                self.email.setdefault(email.lower(), c)
+        if (person := _person(c.name)) and (company := _norm(c.company_name)):
+            self.person.setdefault((person, company), c)
+
+    def find(self, url: str | None, email: str | None, name: str | None, company: str | None) -> Contact | None:
+        """Stesso URL (normalizzato), poi stessa email, poi stesso nome e azienda."""
+        if (key := normalize_linkedin_url(url)) and key in self.url:
+            return self.url[key]
+        if email and email.lower() in self.email:
+            return self.email[email.lower()]
+        person, firm = _person(name), _norm(company)
+        return self.person.get((person, firm)) if person and firm else None
+
+
+def find_linkedin(session: Session, profile_id: uuid.UUID, *, url: str | None, email: str | None, name: str | None,
+                  company: str | None) -> Contact | None:
+    """Doppione di una connessione di LinkedIn (regola nuova, solo per l'import: gli altri percorsi usano `find`)."""
+    return LinkedInIndex.load(session, profile_id).find(url, email, name, company)
+
+
 def keep(session: Session, contact: Contact) -> None:
     """L'utente ci ha lavorato (modifica, chiamata, promemoria, email): il contatto non scade più."""
     if contact.expires_at is not None:
@@ -83,7 +170,7 @@ def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, lin
                    commit: bool = True) -> Contact:
     """Con `commit=False` solo flush: il commit lo fa chi chiama (lotto della ricerca, SAVEPOINT per annuncio)."""
     values = _clean(data)
-    if not values["email"] and not values["phone"]:
+    if not is_valid(values, "manuale"):  # le connessioni di LinkedIn entrano solo da `linkedin_import`
         raise ValueError("Serve almeno un'email o un telefono")
     contact = find(session, profile_id, values["email"], values["phone"])
     if contact is None:
@@ -92,6 +179,8 @@ def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, lin
         for key in FIELDS:
             if values[key] and not getattr(contact, key):
                 setattr(contact, key, values[key])
+        if contact.origin == LINKEDIN:  # ritrovato da un annuncio, una risposta o a mano: non è più solo della rete
+            contact.origin = "manuale"
         contact.updated_at = datetime.now(UTC)
     session.add(contact)
     session.flush()
@@ -147,6 +236,8 @@ def merge(session: Session, keep: Contact, drop: Contact) -> Contact:  # noqa: P
     move_links(session, "contact", drop.id, keep.id)
     if drop.status == "do_not_contact":
         keep.status = "do_not_contact"
+    if drop.origin != LINKEDIN:  # unito a un contatto nato altrove: non è più solo della rete, torna visibile
+        keep.origin = drop.origin
     keep.expires_at = None if keep.expires_at is None or drop.expires_at is None else max(keep.expires_at,
                                                                                           drop.expires_at)
     for model in (ContactLink, ContactEvent, ContactReminder):
@@ -220,6 +311,16 @@ def blocked_reason(session: Session, profile_id: uuid.UUID, email: str | None = 
         if reason := _blocked_in(session, pid, email, phone):
             return reason
     return None
+
+
+def contact_blocked(session: Session, profile_id: uuid.UUID, contact: Contact) -> str | None:
+    """Motivo del blocco di un contatto già in rubrica, anche senza email né telefono (connessioni di LinkedIn):
+    `blocked_reason` lo ritrova dai recapiti, qui si guarda il contatto stesso."""
+    if contact.status == "do_not_contact":
+        return "Ha chiesto di non essere contattato"
+    if _company_blocks(session, profile_id, contact):
+        return "L'azienda è bloccata"
+    return blocked_reason(session, profile_id, email=contact.email, phone=contact.phone)
 
 
 def _blocked_in(session: Session, profile_id: uuid.UUID, email: str | None, phone: str | None) -> str | None:
