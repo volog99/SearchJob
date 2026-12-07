@@ -119,6 +119,13 @@ def test_code_pr_all_green_merges() -> None:
     assert cpr.verdict(_code(), docs=False) == "unisci 14/14"
 
 
+def test_two_runs_on_same_head_merge_and_worst_state_counts() -> None:
+    second = [_check(c["name"], run=22) for c in _code()]
+    assert cpr.verdict(_code() + second, docs=False) == "unisci 14/14"
+    red = [*_code(), *second[:-1], _check(second[-1]["name"], "FAILURE", run=22)]
+    assert cpr.verdict(red, docs=False).startswith(("no ", "rilancia"))
+
+
 def test_draft_pr_with_one_round_never_merges() -> None:
     draft = [_check(n.replace("3 giri", "1 giro")) for n in HEAVY]  # PR in bozza: tutto verde ma con 1 solo giro
     assert cpr.verdict(draft, docs=False).startswith("no ")
