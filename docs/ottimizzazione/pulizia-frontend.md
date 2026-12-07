@@ -16,7 +16,6 @@ Strumento: `bunx knip@latest` lanciato da fuori (nessuna dipendenza in `package.
 ## Rimandati
 | Candidato | Perché |
 |---|---|
-| `lib/dates.ts` `formatDayMonthLong` | file toccato dalla PR #212 |
 | `Profile/documentKind.ts` `PHASES` | componenti del profilo, in uso da un'altra tappa |
 | Altri `export` superflui nei file toccati da #206, #211, #212, #217, nel profilo e nelle preferenze | stesse ragioni |
 
@@ -36,3 +35,13 @@ vulture dopo la loro unione. `mail/replies.py` escluso per incarico.
 
 5b: nessun intervento. `pulizia-misure.md` non indica colli di bottiglia su Candidature (l'elenco dell'API risponde in
 8 ms di mediana; il tempo della pagina è ancora «da misurare»).
+
+## Dopo l'unione della #212 (4b/2, 978b556f)
+Tolto `lib/dates.ts` `formatDayMonthLong` (nessun uso). Negli altri file di #212 e #206 liberi da PR aperte knip e
+vulture non trovano codice morto (i «metodi inutilizzati» sono validatori di Pydantic).
+
+Rimandati perché fuori dai file di quelle PR: usati solo dai loro test, da decidere se sono funzioni ancora da
+collegare o resti: `applications/letter.py` `answer_questions`, `jobs/salary.py` `forfettario`,
+`jobs/site_survey.py` `survey` e `apply_outcomes`, `jobs/vote.py` `threshold_from_score`.
+
+5b: nessun intervento, `pulizia-misure.md` non mostra colli di bottiglia su Impostazioni o Candidature.
