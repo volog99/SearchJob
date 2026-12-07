@@ -600,7 +600,7 @@ test("fonte con errore o annullata: la riga offre «Riprova»", async ({
     }),
   }
   await fakeLearning(page, box)
-  await openFonti(page, PROPOSAL)
+  await openFonti(page, LEARNED)
   await expect(
     page
       .getByTestId("riga-apprendimento")
