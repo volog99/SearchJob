@@ -25,6 +25,7 @@ from searchjob.api.routes.mcp_config import entry
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.contacts.models import Contact
 from searchjob.core import files
 from searchjob.core.audit import Audit
 from searchjob.core.db import engine
@@ -403,6 +404,67 @@ def test_notes_need_confirm_and_are_masked(env, db: Session) -> None:  # type: i
     assert closed["letti"] is False and "testo" not in closed
     opened = call("appunti", profilo=env["p"], confirm=True)
     assert opened["letti"] is True and "Richiamare" in opened["testo"]
+
+
+def _contact(db: Session, env, **values: Any) -> Contact:  # type: ignore[no-untyped-def]
+    contact = Contact(profile_id=env["profile"].id, **values)
+    db.add(contact)
+    db.commit()
+    return contact
+
+
+def test_contacts_never_give_email_or_phone_by_default(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    _contact(db, env, name="Giulia Verdi", company_name="Ditta Finta", email="giulia@ditta.it", phone="+393471112233")
+    _contact(db, env, name="Paolo Neri", company_name="Altra Finta")
+    rows = call("contatti", profilo=env["p"])
+    assert [(c["ha_email"], c["ha_telefono"]) for c in rows] == [(True, True), (False, False)]
+    assert all("email" not in c and "telefono" not in c for c in rows)
+
+
+def test_every_contact_name_is_masked_and_search_skips_details(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    # in minuscolo: lo maschera solo il valore noto del contatto, non la regola dei nomi con la maiuscola
+    _contact(db, env, name="paolo neri", company_name="Altra Finta Srl", role="referente di paolo neri")
+    _contact(db, env, email="anonimo@ditta.it", company_name="Ditta Finta Srl")
+    rows = call("contatti", profilo=env["p"])
+    text = json.dumps(rows).lower()
+    assert "paolo" not in text and "neri" not in text  # anche un contatto inserito a mano, non solo la rete
+    assert [r["nome"] for r in rows if r["azienda"] == "Ditta Finta Srl"] == ["Contatto"]  # mai l'email come nome
+    assert call("contatti", profilo=env["p"], testo="anonimo@ditta") == []  # un recapito non si cerca né si prova
+    assert len(call("contatti", profilo=env["p"], testo="ditta finta")) == 1
+
+
+def test_contact_details_only_after_the_user_says_yes(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    _contact(db, env, name="Giulia Verdi", email="giulia@ditta.it", phone="+393471112233")
+    asked = call("contatti", profilo=env["p"], con_recapiti=True)  # l'AI non decide da sola
+    assert asked["letti"] is False and "confirm: true" in asked["messaggio"] and "contatti" not in asked
+    assert "giulia@ditta.it" not in json.dumps(asked)
+    with Session(engine) as s:
+        assert not s.exec(select(Audit).where(Audit.what == "mcp_leggi_recapiti")).first()
+    [row] = call("contatti", profilo=env["p"], con_recapiti=True, confirm=True)
+    assert row["email"].startswith("<EMAIL_") and row["telefono"].startswith("<TEL_")  # sempre mascherati
+    assert row["ha_email"] is True
+    with Session(engine) as s:  # condivisi con un'AI cloud: resta traccia
+        assert s.exec(select(Audit).where(Audit.who == WHO, Audit.what == "mcp_leggi_recapiti")).first()
+    [plain] = call("contatti", profilo=env["p"], confirm=True)  # il sì senza richiesta non aggiunge nulla
+    assert "email" not in plain
+
+
+def test_linkedin_network_hidden_and_masked(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    _contact(db, env, name="Paolo Neri", email="paolo@finto.it")
+    # in minuscolo: lo maschera solo il valore noto del contatto, non la regola dei nomi con la maiuscola
+    _contact(db, env, name="giulia verdi", company_name="Ditta Finta Srl", role="Magazziniera", origin="linkedin",
+             linkedin_url="https://www.linkedin.com/in/giulia-verdi-finta")
+    assert [c["rete_linkedin"] for c in call("contatti", profilo=env["p"])] == [False]  # di serie: nascosta
+    asked = call("contatti", profilo=env["p"], rete_linkedin=True)
+    assert asked["letti"] is False and "giulia" not in json.dumps(asked)
+    rows = call("contatti", profilo=env["p"], rete_linkedin=True, confirm=True)
+    [giulia] = [c for c in rows if c["rete_linkedin"]]
+    assert re.fullmatch(r"<NOME_\d+>", giulia["nome"]), giulia
+    assert giulia["azienda"] == "Ditta Finta Srl" and giulia["ruolo"] == "Magazziniera"  # solo il nome si maschera
+    text = json.dumps(rows)
+    assert "giulia" not in text.lower() and "verdi" not in text.lower() and "email" not in giulia
+    with Session(engine) as s:
+        assert s.exec(select(Audit).where(Audit.who == WHO, Audit.what == "mcp_leggi_rete_linkedin")).first()
 
 
 def test_job_reads_are_masked_and_searchable(env) -> None:  # type: ignore[no-untyped-def]

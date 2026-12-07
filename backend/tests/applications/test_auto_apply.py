@@ -166,8 +166,11 @@ def test_spegnere_a_meta_passata_ferma_gli_invii_seguenti(env, monkeypatch):  # 
     _job(db, profile, 90)
     _job(db, profile, 85)
     _switch_during_pass(monkeypatch, {"auto_apply": False})
-    auto_apply.send_due(db, profile)
+    handled = auto_apply.send_due(db, profile)
     assert len(mail.sent) == 1  # il primo era già partito; gli altri due no
+    # e nemmeno si preparano: senza il controllo nel ciclo finirebbero «a mano» dal canale (I3), spendendo il giro
+    apps = db.exec(select(Application).where(Application.profile_id == profile.id)).all()
+    assert len(handled) == 1 and len(apps) == 1
 
 
 def test_abbassare_il_tetto_a_meta_passata_ferma_gli_invii_seguenti(env, monkeypatch):  # type: ignore[no-untyped-def]

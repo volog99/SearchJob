@@ -44,7 +44,7 @@ def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> Any:
     db.flush()
     from searchjob.jobs.models import Job
 
-    job = Job(profile_id=p.id, status="pronto", data={"title": "Magazziniere", "company": f"Ditta {uuid.uuid4().hex[:6]}",
+    job = Job(profile_id=p.id, status="pronto", data={"title": "Magazziniere", "company": f"Ditta {uuid.uuid4().hex[:12]}",
                                                        "description": "Cerchiamo un magazziniere con patente B."})
     db.add(job)
     db.flush()
@@ -74,7 +74,7 @@ def _mine(env: Any, text: str) -> str:
     """Una risposta della banca scritta dal capo (`origin="utente"`): il suo id è il `ref`."""
     from searchjob.profiles.answers import upsert_answer
 
-    return str(upsert_answer(env["db"], env["profile"].id, f"Domanda {uuid.uuid4().hex[:8]}", text).id)
+    return str(upsert_answer(env["db"], env["profile"].id, f"Domanda {uuid.uuid4().hex[:12]}", text).id)
 
 
 def _profile_fields() -> list[Filled]:
@@ -191,7 +191,7 @@ def test_preferred_company_waits_for_the_boss(env: Any, monkeypatch: pytest.Monk
 
 def test_empty_profile_blocks_a_field_said_to_come_from_it(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.flush()
     from searchjob.jobs.models import Job
@@ -229,7 +229,7 @@ def test_answers_not_written_by_the_boss_pass_the_fact_check(env: Any, monkeypat
     from searchjob.profiles.answers import upsert_answer
 
     fake = _provider(env, monkeypatch)
-    answer = upsert_answer(env["db"], env["profile"].id, f"Esperienza {uuid.uuid4().hex[:6]}", INVENTED, origin=origin)
+    answer = upsert_answer(env["db"], env["profile"].id, f"Esperienza {uuid.uuid4().hex[:12]}", INVENTED, origin=origin)
     block = gate.final(env["db"], env["app"], [Filled("aperta", INVENTED, source, str(answer.id))],  # type: ignore[arg-type]
                        auto=False)
     if blocked:
@@ -246,7 +246,7 @@ def test_the_ref_given_by_resolve_keeps_who_wrote_the_answer(env: Any, monkeypat
     from searchjob.profiles.answers import upsert_answer
 
     fake = _provider(env, monkeypatch)
-    question = f"Esperienza {uuid.uuid4().hex[:6]}"
+    question = f"Esperienza {uuid.uuid4().hex[:12]}"
     upsert_answer(env["db"], env["profile"].id, question, INVENTED, origin=origin)
     found = resolve(env["db"], env["profile"], question, "aperta", auto=True)
     assert isinstance(found, Resolved) and found.source == "banca"
@@ -353,7 +353,7 @@ def test_an_answer_from_the_letter_with_an_empty_profile_blocks_without_errors(d
     from searchjob.jobs.models import Job
 
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.flush()
     job = Job(profile_id=p.id, status="pronto", data={})

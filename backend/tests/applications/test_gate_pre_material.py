@@ -54,7 +54,7 @@ def _fake(db: Session, monkeypatch: pytest.MonkeyPatch, *answers: dict) -> FakeP
 
 def _case(db: Session, sheet: dict | None = SHEET) -> tuple[Profile, Application]:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Lettera {uuid.uuid4().hex[:8]}", sheet=sheet)  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Lettera {uuid.uuid4().hex[:12]}", sheet=sheet)  # type: ignore[union-attr]
     db.add(p)
     db.flush()
     job = Job(profile_id=p.id, status="pronto",

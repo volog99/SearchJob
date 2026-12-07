@@ -46,6 +46,11 @@ Ipotesi: agenti in parallelo, un giro di revisione per tappa, CI senza code lung
 Le ore della spec (48) sono la stima del lavoro, non il tempo a orologio. La prova reale di N4 e i controlli
 CAPTCHA richiedono il capo al PC.
 
+## Decisioni
+- **07/12/2026, capo, Google Places: scelta B.** Come da spec: i testi delle recensioni si salvano 30 giorni con
+  l'indagine. Rischio noto (le condizioni di Google vietano di conservarle: rischio sulla chiave del capo), scritto
+  nelle impostazioni accanto alla chiave Google Places.
+
 ## Registro di avanzamento
 | Tappa | Stato | PR | Note |
 |---|---|---|---|

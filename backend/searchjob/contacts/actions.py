@@ -8,8 +8,9 @@ from typing import Any
 from sqlmodel import Session, select
 
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
-from searchjob.contacts.service import blocked_reason, keep
+from searchjob.contacts.service import contact_blocked, contact_known, keep
 from searchjob.core.errors import described
+from searchjob.privacy import sanitize_external
 
 
 class ActionError(Exception):
@@ -27,11 +28,17 @@ def _job_title(session: Session, contact: Contact) -> str | None:
     return (job.data or {}).get("title") if job else None
 
 
+def external(text: str | None) -> str | None:
+    """Ruolo e azienda di un contatto possono venire da un file di terzi: ripuliti prima di andare all'AI."""
+    return sanitize_external(text)[0] if text else text
+
+
 def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -> str:
     from searchjob.profiles import Sheet
 
     sheet = Sheet.model_validate(profile.sheet or {})
-    payload = {"compito": "email_contatto", "azienda": contact.company_name, "ruolo": contact.role,
+    payload = {"compito": "email_contatto", "azienda": external(contact.company_name),
+               "ruolo": external(contact.role),
                "annuncio": _job_title(session, contact), "motivo": (motivo or "")[:500],
                "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}}
     return faithful_draft(session, profile, contact, payload, "contatto", "Email della rubrica")
@@ -44,7 +51,8 @@ def faithful_draft(session: Session, profile: Any, contact: Contact, payload: di
     from searchjob.profiles import Sheet
 
     sheet = Sheet.model_validate(profile.sheet or {})
-    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=[skill])
+    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=[skill],
+                      known_extra=contact_known(contact.name, contact.email, contact.phone, contact.linkedin_url))
     body = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
     if not body or (violations := check_fidelity(sheet, body)):
         if body:
@@ -62,7 +70,7 @@ def send_email(session: Session, profile: Any, contact: Contact, subject: str, b
     from searchjob.applications.accounts import pick_account
     from searchjob.core.vault import VaultLocked, vault
 
-    if reason := blocked_reason(session, profile.id, email=contact.email, phone=contact.phone):
+    if reason := contact_blocked(session, profile.id, contact):
         raise ActionError(409, reason)
     if not contact.email:
         raise ActionError(409, "Questo contatto non ha un'email")

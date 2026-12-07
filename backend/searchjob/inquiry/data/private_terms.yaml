@@ -1,0 +1,63 @@
+# Vita privata e siti personali (spec 2026-12-07-indagine-online.md §7 «Persona»): per il selezionatore si tengono
+# solo informazioni professionali. Le prove della persona che toccano questi siti o queste parole si scartano in
+# locale, prima di salvarle e prima dell'AI (inquiry/relevance.py). Per azienda e agenzia non valgono.
+#
+# siti: host (e sottodomini) di social personali ed elenchi telefonici o di indirizzi.
+# parole: espressioni regolari sul testo «piegato» (minuscole, senza accenti, punteggiatura → spazio), a parole
+#   intere. Ogni voce ha accanto il contesto di lavoro che NON deve scattare (falso positivo provato nei test).
+siti:
+  - facebook.com
+  - instagram.com
+  - tiktok.com
+  - x.com
+  - twitter.com
+  - threads.net
+  - snapchat.com
+  - pinterest.com
+  - vk.com
+  - paginebianche.it
+  - infobel.com
+  - 118000.it
+  - 892424.it
+parole:
+  # indirizzo: non «indirizzo email / PEC / web / del sito»
+  - "indirizz[oi](?! (?:e ?mail|mail|di posta|posta|pec|web|internet|del sito|ip)\\b)"
+  - "abita (?:in|a)"
+  - "residente (?:in|a)"
+  # famiglia e relazioni: non «familiare» (azienda a conduzione familiare)
+  - "famigli[ae]"
+  - "figli[oa]?"
+  - "moglie"
+  - "marito"
+  - "fidanzat[oa]"
+  - "sposat[oa]"
+  - "divorzi\\w*"
+  - "matrimonio"
+  # salute: non «salute e sicurezza (sul lavoro)»
+  - "salute(?! e sicurezza)"
+  - "malatti[ae]"
+  - "malat[oaie]"
+  - "ricoverat[oaie]"
+  - "diagnosi"
+  - "gravidanza"
+  - "incinta"
+  # religione
+  - "religion[ei]"
+  - "religios[oaie]"
+  - "chiesa"
+  - "parrocchia"
+  - "moschea"
+  # politica e sindacato: non «politica aziendale / retributiva / commerciale», né «politiche attive»
+  - "politic[ao](?! (?:aziendal|retributiv|commercial|dei prezzi|di prezzo|della qualita|ambiental|del personale|di sicurezza))"
+  - "partito (?:politico|democratico)"
+  - "militant[ei]"
+  - "elezion[ei]"
+  - "iscritt[oa] (?:al|a un) (?:sindacato|partito)"
+  # orientamento
+  - "orientamento (?:sessuale|politico|religioso)"
+  - "omosessual\\w*"
+  - "eterosessual\\w*"
+  - "bisessual\\w*"
+  - "gay"
+  - "lesbica"
+  - "transgender"

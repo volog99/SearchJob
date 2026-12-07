@@ -703,6 +703,28 @@ export type AiSkipEvent = {
 };
 
 /**
+ * Alarm
+ */
+export type Alarm = {
+    /**
+     * Frase
+     */
+    frase: string;
+    /**
+     * Fonti
+     */
+    fonti: Array<number>;
+    /**
+     * Tipo
+     */
+    tipo: 'truffa' | 'cause' | 'stipendi_in_ritardo' | 'licenziamenti' | 'annuncio_fantasma' | 'crisi' | 'altro';
+    /**
+     * Isolata
+     */
+    isolata?: boolean;
+};
+
+/**
  * Answer
  */
 export type Answer_Input = {
@@ -1775,6 +1797,20 @@ export type Body_plugins_install_plugin = {
      * File
      */
     file: Blob | File;
+};
+
+/**
+ * Body_profiles-apply_connections
+ */
+export type Body_profiles_apply_connections = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Scope
+     */
+    scope?: 'all' | 'known_companies';
 };
 
 /**
@@ -2987,6 +3023,46 @@ export type ConnectionIn = {
 };
 
 /**
+ * ConnectionsApplyOut
+ */
+export type ConnectionsApplyOut = {
+    summary: NetworkImportSummary;
+};
+
+/**
+ * ConnectionsPreview
+ *
+ * Connessioni di LinkedIn trovate nel file: dati di terzi, si mostrano solo qui e non si salvano finché l'utente
+ * non sceglie «Aggiungi alla rubrica».
+ */
+export type ConnectionsPreview = {
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Importable
+     */
+    importable: number;
+    /**
+     * In Known Companies
+     */
+    in_known_companies?: number;
+    /**
+     * With Email
+     */
+    with_email: number;
+    /**
+     * Sample
+     */
+    sample: Array<LinkedInConnection>;
+    /**
+     * Missing
+     */
+    missing?: Array<string>;
+};
+
+/**
  * ConnectorIn
  */
 export type ConnectorIn = {
@@ -3131,7 +3207,8 @@ export type ConnectorSetupSaved = {
 /**
  * Contact
  *
- * Almeno uno tra email e telefono; tutto il resto è facoltativo. `expires_at` None = permanente.
+ * Almeno uno tra email e telefono, tranne le connessioni di LinkedIn (`origin="linkedin"`: URL del profilo, o nome
+ * e azienda); tutto il resto è facoltativo. `expires_at` None = permanente.
  */
 export type Contact = {
     /**
@@ -3202,6 +3279,10 @@ export type Contact = {
      * Expires At
      */
     expires_at?: string | null;
+    /**
+     * Origin
+     */
+    origin?: string;
     /**
      * Created At
      */
@@ -3567,6 +3648,10 @@ export type ContactRow = {
      * Tie Strength
      */
     tie_strength?: number | null;
+    /**
+     * Origin
+     */
+    origin?: string;
 };
 
 /**
@@ -4457,6 +4542,48 @@ export type EventOut = {
 };
 
 /**
+ * Evidence
+ */
+export type Evidence = {
+    /**
+     * N
+     */
+    n?: number;
+    /**
+     * Category
+     */
+    category: 'dipendenti' | 'clienti' | 'notizie' | 'community' | 'ufficiali' | 'annuncio';
+    /**
+     * Site
+     */
+    site: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Published At
+     */
+    published_at?: string | null;
+    /**
+     * Match
+     */
+    match?: 'certa' | 'probabile' | 'incerta';
+    /**
+     * Rating
+     */
+    rating?: number | null;
+};
+
+/**
  * ExceptionOut
  */
 export type ExceptionOut = {
@@ -5040,6 +5167,7 @@ export type ImportPreviewOut = {
      * Notes
      */
     notes?: Array<string>;
+    connections?: ConnectionsPreview | null;
 };
 
 /**
@@ -5114,6 +5242,119 @@ export type ImprovementIdIn = {
      * Id
      */
     id: string;
+};
+
+/**
+ * InquiryEstimate
+ *
+ * Nome unico nello schema dell'API: `Estimate` c'è già (`ai/estimate.py`) e il client generato li confonderebbe
+ * (regola 53).
+ */
+export type InquiryEstimate = {
+    /**
+     * Searches
+     */
+    searches: number;
+    /**
+     * Pages
+     */
+    pages: number;
+    /**
+     * Tokens
+     */
+    tokens: number;
+};
+
+/**
+ * InquiryOut
+ */
+export type InquiryOut = {
+    /**
+     * Status
+     */
+    status: 'in_attesa_conferma' | 'in_corso' | 'pronta' | 'errore';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
+    /**
+     * Subjects
+     */
+    subjects?: Array<SubjectOut>;
+    report?: Report | null;
+    /**
+     * Sources
+     */
+    sources?: Array<SourceStatus>;
+    /**
+     * Evidence
+     */
+    evidence?: Array<Evidence>;
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Detail
+     */
+    detail?: string;
+    estimate?: InquiryEstimate | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+    /**
+     * Stale
+     */
+    stale?: boolean;
+    /**
+     * Saved
+     */
+    saved?: boolean;
+};
+
+/**
+ * InquiryPasteIn
+ */
+export type InquiryPasteIn = {
+    /**
+     * Site
+     */
+    site: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Subject
+     */
+    subject?: 'azienda' | 'agenzia' | 'persona';
+};
+
+/**
+ * InquiryStartIn
+ */
+export type InquiryStartIn = {
+    /**
+     * Include Person
+     */
+    include_person?: boolean;
+    /**
+     * Refresh
+     */
+    refresh?: boolean;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
 };
 
 /**
@@ -6061,6 +6302,14 @@ export type KnownContact = {
      * Last Contact
      */
     last_contact: string | null;
+    /**
+     * Origin
+     */
+    origin?: string;
+    /**
+     * Linkedin Url
+     */
+    linkedin_url?: string | null;
 };
 
 /**
@@ -6457,6 +6706,40 @@ export type LinkView = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * LinkedInConnection
+ */
+export type LinkedInConnection = {
+    /**
+     * First Name
+     */
+    first_name?: string | null;
+    /**
+     * Last Name
+     */
+    last_name?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Company
+     */
+    company?: string | null;
+    /**
+     * Position
+     */
+    position?: string | null;
+    /**
+     * Connected On
+     */
+    connected_on?: string | null;
 };
 
 /**
@@ -7035,6 +7318,38 @@ export type MonitorStatus = {
      * Running
      */
     running: number;
+};
+
+/**
+ * NetworkImportSummary
+ */
+export type NetworkImportSummary = {
+    /**
+     * Created
+     */
+    created?: number;
+    /**
+     * Merged
+     */
+    merged?: number;
+    /**
+     * Skipped
+     */
+    skipped?: number;
+    /**
+     * Out Of Scope
+     */
+    out_of_scope?: number;
+};
+
+/**
+ * NetworkSize
+ */
+export type NetworkSize = {
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -8713,6 +9028,27 @@ export type RelearnIn = {
 };
 
 /**
+ * Report
+ *
+ * Uscita del ruolo `reputazione_soggetto` (§6.2) dopo la verifica locale; `tolte` = frasi tolte (§6.3).
+ */
+export type Report = {
+    /**
+     * Giudizio
+     */
+    giudizio?: Array<Sentence>;
+    /**
+     * Allarmi
+     */
+    allarmi?: Array<Alarm>;
+    sezioni?: Sections;
+    /**
+     * Tolte
+     */
+    tolte?: number;
+};
+
+/**
  * ReputationOut
  */
 export type ReputationOut = {
@@ -9243,6 +9579,46 @@ export type SectionHit = {
 };
 
 /**
+ * SectionSentence
+ */
+export type SectionSentence = {
+    /**
+     * Frase
+     */
+    frase: string;
+    /**
+     * Fonti
+     */
+    fonti: Array<number>;
+};
+
+/**
+ * Sections
+ */
+export type Sections = {
+    /**
+     * Dipendenti
+     */
+    dipendenti?: Array<SectionSentence>;
+    /**
+     * Clienti
+     */
+    clienti?: Array<SectionSentence>;
+    /**
+     * Notizie
+     */
+    notizie?: Array<SectionSentence>;
+    /**
+     * Community
+     */
+    community?: Array<SectionSentence>;
+    /**
+     * Ufficiali
+     */
+    ufficiali?: Array<SectionSentence>;
+};
+
+/**
  * SectorOut
  */
 export type SectorOut = {
@@ -9276,6 +9652,20 @@ export type SendPreviewIn = {
      * Preview Id
      */
     preview_id: string;
+};
+
+/**
+ * Sentence
+ */
+export type Sentence = {
+    /**
+     * Frase
+     */
+    frase: string;
+    /**
+     * Fonti
+     */
+    fonti: Array<number>;
 };
 
 /**
@@ -9642,6 +10032,28 @@ export type SourceReview = {
 };
 
 /**
+ * SourceStatus
+ */
+export type SourceStatus = {
+    /**
+     * Site
+     */
+    site: string;
+    /**
+     * Status
+     */
+    status: 'letta' | 'vuota' | 'attesa_capo' | 'bloccata' | 'errore' | 'saltata';
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Detail
+     */
+    detail?: string;
+};
+
+/**
  * SourceStatusIn
  *
  * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con l'AI invece della ricetta».
@@ -9841,6 +10253,44 @@ export type StoryIn = {
      * Confermata
      */
     confermata?: boolean;
+};
+
+/**
+ * SubjectOut
+ */
+export type SubjectOut = {
+    /**
+     * Kind
+     */
+    kind: 'azienda' | 'agenzia' | 'persona';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Domain
+     */
+    domain?: string | null;
+    /**
+     * Vat
+     */
+    vat?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Employer
+     */
+    employer?: string | null;
+    /**
+     * Included
+     */
+    included?: boolean;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
 };
 
 /**
@@ -13820,6 +14270,36 @@ export type profilesPreviewImportResponses = {
 };
 
 export type profilesPreviewImportResponse = profilesPreviewImportResponses[keyof profilesPreviewImportResponses];
+
+export type profilesApplyConnectionsData = {
+    body: Body_profiles_apply_connections;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/import/connections';
+};
+
+export type profilesApplyConnectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesApplyConnectionsError = profilesApplyConnectionsErrors[keyof profilesApplyConnectionsErrors];
+
+export type profilesApplyConnectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectionsApplyOut;
+};
+
+export type profilesApplyConnectionsResponse = profilesApplyConnectionsResponses[keyof profilesApplyConnectionsResponses];
 
 export type profilesApplyImportData = {
     body: ImportApplyIn;
@@ -17901,6 +18381,10 @@ export type contactsListContactsData = {
          * Filter
          */
         filter?: 'candidato' | 'risposta' | 'solo_annuncio' | 'non_contattare' | 'promemoria' | null;
+        /**
+         * Rete Linkedin
+         */
+        rete_linkedin?: boolean;
     };
     url: '/api/v1/profiles/{profile_id}/address-book';
 };
@@ -18044,6 +18528,66 @@ export type contactsUpdateContactResponses = {
 };
 
 export type contactsUpdateContactResponse = contactsUpdateContactResponses[keyof contactsUpdateContactResponses];
+
+export type contactsRemoveLinkedinNetworkData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsRemoveLinkedinNetworkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsRemoveLinkedinNetworkError = contactsRemoveLinkedinNetworkErrors[keyof contactsRemoveLinkedinNetworkErrors];
+
+export type contactsRemoveLinkedinNetworkResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type contactsRemoveLinkedinNetworkResponse = contactsRemoveLinkedinNetworkResponses[keyof contactsRemoveLinkedinNetworkResponses];
+
+export type contactsLinkedinNetworkSizeData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsLinkedinNetworkSizeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsLinkedinNetworkSizeError = contactsLinkedinNetworkSizeErrors[keyof contactsLinkedinNetworkSizeErrors];
+
+export type contactsLinkedinNetworkSizeResponses = {
+    /**
+     * Successful Response
+     */
+    200: NetworkSize;
+};
+
+export type contactsLinkedinNetworkSizeResponse = contactsLinkedinNetworkSizeResponses[keyof contactsLinkedinNetworkSizeResponses];
 
 export type contactsListMergeProposalsData = {
     body?: never;
@@ -19264,6 +19808,131 @@ export type insightsActResponses = {
 };
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
+
+export type inquiryDeleteInquiryData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry';
+};
+
+export type inquiryDeleteInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryDeleteInquiryError = inquiryDeleteInquiryErrors[keyof inquiryDeleteInquiryErrors];
+
+export type inquiryDeleteInquiryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type inquiryDeleteInquiryResponse = inquiryDeleteInquiryResponses[keyof inquiryDeleteInquiryResponses];
+
+export type inquiryReadInquiryData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry';
+};
+
+export type inquiryReadInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryReadInquiryError = inquiryReadInquiryErrors[keyof inquiryReadInquiryErrors];
+
+export type inquiryReadInquiryResponses = {
+    /**
+     * Response Inquiry-Read Inquiry
+     *
+     * Successful Response
+     */
+    200: InquiryOut | null;
+};
+
+export type inquiryReadInquiryResponse = inquiryReadInquiryResponses[keyof inquiryReadInquiryResponses];
+
+export type inquiryStartInquiryData = {
+    /**
+     * Body
+     */
+    body?: InquiryStartIn | null;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry';
+};
+
+export type inquiryStartInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryStartInquiryError = inquiryStartInquiryErrors[keyof inquiryStartInquiryErrors];
+
+export type inquiryStartInquiryResponses = {
+    /**
+     * Successful Response
+     */
+    200: InquiryOut;
+};
+
+export type inquiryStartInquiryResponse = inquiryStartInquiryResponses[keyof inquiryStartInquiryResponses];
+
+export type inquiryPasteIntoInquiryData = {
+    body: InquiryPasteIn;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry/paste';
+};
+
+export type inquiryPasteIntoInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryPasteIntoInquiryError = inquiryPasteIntoInquiryErrors[keyof inquiryPasteIntoInquiryErrors];
+
+export type inquiryPasteIntoInquiryResponses = {
+    /**
+     * Successful Response
+     */
+    200: InquiryOut;
+};
+
+export type inquiryPasteIntoInquiryResponse = inquiryPasteIntoInquiryResponses[keyof inquiryPasteIntoInquiryResponses];
 
 export type catalogVerifyConnectorData = {
     body: ConnectorSetupIn;
