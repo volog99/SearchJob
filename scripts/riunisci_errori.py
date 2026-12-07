@@ -120,3 +120,9 @@ if __name__ == "__main__":
     except ValueError as exc:
         sys.exit(str(exc))
     print(f"errori.md: {n} voci aggiunte, file per tappa cancellati", file=sys.stderr)
+    # File per il capo (`docs/capo/errori-e-soluzioni.md`): si rigenera a ogni chiusura di blocco.
+    _capo_spec = importlib.util.spec_from_file_location("errori_capo", Path(__file__).with_name("errori_capo.py"))
+    assert _capo_spec and _capo_spec.loader
+    capo = importlib.util.module_from_spec(_capo_spec)
+    _capo_spec.loader.exec_module(capo)
+    sys.stderr.write(f"docs/capo/errori-e-soluzioni.md: {capo.write()} voci\n")
