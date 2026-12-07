@@ -73,6 +73,11 @@ I9, I10 (I5 e I7 restano sotto revisore opus).
 I9 e I10 3,5 + I11 1,5. **Fine prevista: 08/12/2026 alle 18:00**, se #206, #212 e #217 sono unite entro il 07/12 alle
 18:00. Rischio: un contratto sbagliato costa rifacimenti nelle tappe che lo usano.
 
+### I1c «Aziende preferite» (aggiunta il 07/12)
+Spec §6.6. File: `companies/preferred.py` (nuovo), `companies/models.py` (migrazione), `applications/gate.py`, API in
+`api/routes/companies.py`, `profiles/delete.py`; tasti in I10. Dipende da I1a (codice: `gate.py`) e da #217 (file).
+Opus (invio). **3,5 ore** con il critico; in parallelo a I1b, fuori dal cammino critico. I11 dipende anche da I1c.
+
 ## Dipendenze verso altre spec e PR
 - **Spec #216** (funzioni prima del collaudo) dipende da I0: a unione avvenuta, avviso a «funzioni» e a Carlo.
 - #217 tocca `quick_apply.py`, `forms/run.py`, `models.py`, `profiles/delete.py` e `mail/replies.py`: non è nel §11,
