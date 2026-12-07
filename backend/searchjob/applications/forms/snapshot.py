@@ -7,7 +7,9 @@ from typing import Any
 
 from searchjob.applications.forms.fields import FormField
 
-_LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?(?P<attrs>(?: \[[^\]]+\])*):?\s*$')
+_LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?(?P<attrs>(?: \[[^\]]+\])*)(?::(?: .*)?)?\s*$')
+# il valore già scritto in un campo (`- textbox "Nome" [ref=e3]: Lucia`) non entra mai nel nome: un campo precompilato
+# resta nello snapshot, così l'impronta del passo non cambia da un profilo all'altro
 _INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase(), form: !!el.form,
   required: !!(el.required || el.getAttribute('aria-required') === 'true'
                || [...el.querySelectorAll('input')].some(i => i.required)),
@@ -24,6 +26,7 @@ class Snapshot:
     option_refs: dict[str, dict[str, str]] = field(default_factory=dict)  # ref del gruppo → opzione → ref
     buttons: dict[str, str] = field(default_factory=dict)  # testo del pulsante → ref
     form_submits: set[str] = field(default_factory=set)  # pulsanti type=submit dentro un <form>
+    order: list[str] = field(default_factory=list)  # ref di campi e pulsanti in ordine di documento (impronta)
 
     def submit_ref(self) -> str | None:
         """Il pulsante d'invio, solo se è uno e certo: mai «Apply with LinkedIn», «Annulla candidatura» e simili."""
@@ -57,6 +60,7 @@ def read_fields(page: Any) -> Snapshot:
         info = page.get_by_ref(ref).evaluate(_INFO_JS)
         if info["hidden"]:
             continue
+        snap.order.append(ref)
         children = []
         for later in nodes[i + 1:]:  # nodi annidati sotto questo, fino al primo allo stesso livello
             if later["indent"] <= node["indent"]:
