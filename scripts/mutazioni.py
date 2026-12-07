@@ -25,7 +25,7 @@ class Guard(NamedTuple):
 GUARDS = [
     # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
     Guard("R10i", "searchjob/applications/auto_apply.py",
-          "if not _allowed(cfg):", "if False:",
+          "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
           "tests/applications/test_auto_apply.py::test_spento_di_serie_non_invia_nulla"),
     Guard("R10i", "searchjob/applications/auto_apply.py", "if room <= 0 or auto_cap_reached(session):",
           "if room <= 0:", "tests/applications/test_auto_apply.py::test_tetto_della_spesa_ai_ferma_tutto"),
