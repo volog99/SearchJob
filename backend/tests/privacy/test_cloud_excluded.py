@@ -145,7 +145,13 @@ def test_citizenship_value_does_not_eat_the_words_after(text: str, kept: str) ->
 
 @pytest.mark.parametrize("text", ["Cittadinanza: italiana e utopiana", "Cittadinanza: italiana/utopiana",
                                   "Nazionalità: italiana, utopiana", "Cittadinanza: Regno Unito",
-                                  "Cittadinanza: extra UE", "Nazionalità: Costa d'Avorio"])
+                                  "Cittadinanza: extra UE", "Nazionalità: Costa d'Avorio",
+                                  "Cittadinanza: italiana/serba", "Cittadinanza: italiana e moldava",
+                                  "Cittadinanza: italiana e araba", "Nazionalità: italiana ed etiope",
+                                  "Cittadinanza: italiana e somala", "Cittadinanza: italiana, saudita",
+                                  "Cittadinanza: italiana e vietnamita", "Cittadinanza: italiana e kazaka",
+                                  "Cittadinanza: italiana e salvadoregna", "Cittadinanza: stati uniti",
+                                  "Nazionalità: corea del sud", "Cittadinanza: regno unito"])
 def test_double_or_multiword_citizenship_stays_masked(text: str) -> None:
     """Nel dubbio si maschera: doppia cittadinanza e nomi di paese in più parole restano interi nel segnaposto."""
     out = pseudonymize(f"{text}. Patente B.", PiiMap(), {})

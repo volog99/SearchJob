@@ -70,16 +70,17 @@ _PROFILE_URL_RE = re.compile(
     r"(?<![\w.@/-])(?:https?://)?(?:www\.|[a-z]{2}\.)?(?:linkedin\.com/(?:in|pub)/"
     r"|(?:github|gitlab|instagram|facebook|twitter|x|tiktok|dribbble)\.com/(?!(?:company|jobs|about|features|login|"
     r"explore|pages|orgs|topics|search)\b)|behance\.net/|medium\.com/@)[\w%-]+(?:[./][\w%-]+)*/?", re.I)
-# Il valore è la prima parola; dopo, solo ciò che è ancora un paese o una nazionalità: parole maiuscole («Regno
-# Unito», «extra UE»), «del/d'» + maiuscola («Costa d'Avorio»), o una seconda nazionalità dopo «e», «/», «,»
-# (aggettivo con la desinenza tipica o maiuscolo). «italiana e residenza a…», «con permesso…» restano (I0 rifiniture)
-_CAP_WORD = r"[A-ZÀ-Ý][A-Za-zÀ-ÿ'’]*"
-_NATIONALITY = (r"[A-Za-zÀ-ÿ]+(?:an[ao]|es[ei]|ens[ei]|in[ao]|[cg][ao]|en[ao]|ol[ao]|ss[ao]|er[ao]|at[ao]|ar[ao]"
-                r"|on[ei]|ot[ao]|e[ao])")
+# Il valore è la prima parola e fino a 3 parole dopo (paesi in più parole, doppia cittadinanza): dopo «/» e «,» una
+# parola qualsiasi; dopo uno spazio o «e» ogni parola tranne quelle che aprono il resto della frase («italiana e
+# residenza a…», «con permesso…», «disponibile da subito»). Nel dubbio si maschera (I0 rifiniture)
+_NAT_WORD = r"[A-Za-zÀ-ÿ'’]+(?![\w'’])"
+_NOT_NATIONALITY = (r"(?i:e|ed|o|con|senza|per|ma|che|non|in|a|da|dal|dalla|su|tra|fra|residenza|residente|domicilio"
+                    r"|domiciliat[oa]|permesso|soggiorno|carta|patente|disponibile|disponibilit[aà]|automunit[oa]"
+                    r"|nat[oa]|regolare|madrelingua|lingua|lingue|stato|celibe|nubile|coniugat[oa]|et[aà]|anni"
+                    r"|telefono|email|indirizzo|via)(?![\w'’])")
 _CITIZENSHIP_RE = re.compile(
-    r"(?<![\w'’])(?i:cittadinanza|nazionalit[aà])[ \t]*:[ \t]*([A-Za-zÀ-ÿ'’]+(?:(?:[ \t]+(?:(?:de(?:l|lla|i|gli|lle)?"
-    rf"|di)[ \t]+)?{_CAP_WORD}|[ \t]+d['’]{_CAP_WORD}|(?:[ \t]+ed?[ \t]+|[ \t]*[/,][ \t]*)(?:{_NATIONALITY}|{_CAP_WORD}))"
-    r"(?![\w'’])){0,3})")
+    rf"(?<![\w'’])(?i:cittadinanza|nazionalit[aà])[ \t]*:[ \t]*({_NAT_WORD}(?:[ \t]*[/,][ \t]*{_NAT_WORD}"
+    rf"|(?:[ \t]+ed?)?[ \t]+(?!{_NOT_NATIONALITY}){_NAT_WORD}){{0,3}})")
 # Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «nascita_iso»
 _KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL",
                "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP"}
