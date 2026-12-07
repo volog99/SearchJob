@@ -52,7 +52,7 @@ def _engine_on(monkeypatch):  # type: ignore[no-untyped-def]
 def _job(db: Session, profile: Profile, score: int, raw: str = "Cercasi carrellista") -> Job:
     """Un'azienda diversa per annuncio: la stessa azienda riceve una sola candidatura ogni 30 giorni (§6.1)."""
     job = Job(profile_id=profile.id, status="pronto", raw_text=raw,
-              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": f"Azienda {uuid.uuid4().hex[:8]}",
+              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": f"Azienda {uuid.uuid4().hex[:12]}",
                     "apply_channel": "email", "apply_email": "hr@azienda.it"})
     db.add(job)
     db.flush()
@@ -77,6 +77,18 @@ def test_spento_di_serie_non_invia_nulla(env):  # type: ignore[no-untyped-def]
     _account(db, profile.owner_id)
     assert auto_apply.send_due(db, profile) == []
     assert db.exec(select(Application).where(Application.profile_id == profile.id)).all() == [] and mail.sent == []
+
+
+@pytest.mark.parametrize("zeroed", ["auto_apply_min_vote", "auto_apply_daily_cap"])
+def test_acceso_con_voto_o_tetto_a_zero_non_invia_nulla(env, zeroed):  # type: ignore[no-untyped-def]
+    """Uno zero salvato (le Impostazioni chiedono almeno 1) non diventa il valore di serie: «Da solo» resta fermo.
+    Lo spento di serie lo ferma già `gate.auto_send_enabled`, che legge lo stesso interruttore (errori-i1a, I1a-7)."""
+    db, profile, mail = _ready(env)
+    cfg = auto_apply._live_settings(db)
+    setattr(cfg, zeroed, 0)
+    db.add(cfg)
+    db.commit()
+    assert auto_apply.send_due(db, profile) == [] and mail.sent == []
 
 
 def test_valori_di_serie_prudenti(db: Session):  # type: ignore[no-untyped-def]
@@ -466,7 +478,9 @@ def test_periodic_wakes_up_only_when_on_and_in_hours(env, monkeypatch):  # type:
         queued.clear()
         monkeypatch.setattr(gate, "REGISTERED_PIECES", pieces)
         monkeypatch.setattr(gate, "in_hours", lambda limits, now=None, on=hours: on)
-        monkeypatch.setattr(auto_apply, "_last_poll", 0.0)
+        # -inf, non 0.0: 0.0 vuol dire «girato all'avvio del PC» e su un runner acceso da meno di un'ora
+        # monotonic() < 3600 salta il giro (dipende dall'uptime della macchina, non dall'ora del giorno)
+        monkeypatch.setattr(auto_apply, "_last_poll", float("-inf"))
         auto_apply.poll_send_due()
         assert bool(queued) is expected
     queued.clear()

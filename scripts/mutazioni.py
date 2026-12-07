@@ -49,13 +49,27 @@ GUARDS = [
     # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
     Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
           "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # lo stesso filtro sulle uscite del server MCP (il client è un'AI cloud)
+    Guard("I0", "searchjob/api/mcp_server/context.py", "value = drop_excluded(value)", "value = value",
+          "tests/privacy/test_cloud_excluded.py::test_mcp_outputs_drop_excluded_keys_and_mask_known_values"),
+    # I0 rifiniture: un luogo in minuscolo si maschera (salvo le parole comuni fuori da «a …», «presso …»)
+    Guard("I0", "searchjob/privacy/recognizers.py", "and m.group(0) in _COMMON_WORD_PLACES", "",
+          "tests/privacy/test_cloud_excluded.py::test_place_written_lowercase_is_masked"),
+    Guard("I0", "searchjob/privacy/recognizers.py",
+          "and not _PLACE_MARKER_RE.search(folded, max(0, m.start() - 20), m.start())", "and True",
+          "tests/privacy/test_cloud_excluded.py::test_lowercase_common_word_place_masked_after_a_place_marker"),
+    # I0 rifiniture: «Grazie!» salta il taglio solo in apertura e con un altro commiato più giù
+    Guard("I0", "searchjob/mail/replies.py", "or not _opening(text, s.start())", "",
+          "tests/mail/test_reply_body.py::test_thanks_sign_off_before_the_signature_still_cuts"),
+    Guard("I0", "searchjob/mail/replies.py", 'f.group(0).strip() != "--"', "f",
+          "tests/mail/test_reply_body.py::test_opening_thanks_without_another_sign_off_still_cuts"),
     # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
     Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
           "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
     # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
     Guard("R10i", "searchjob/applications/auto_apply.py",
           "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
-          "tests/applications/test_auto_apply.py::test_spento_di_serie_non_invia_nulla"),
+          "tests/applications/test_auto_apply.py::test_acceso_con_voto_o_tetto_a_zero_non_invia_nulla"),
     Guard("R10i", "searchjob/applications/auto_apply.py", "if room <= 0 or auto_cap_reached(session):",
           "if room <= 0:", "tests/applications/test_auto_apply.py::test_tetto_della_spesa_ai_ferma_tutto"),
     Guard("R10i", "searchjob/applications/quick_apply.py", "if match and match.scam_flags and not accept_risk:",

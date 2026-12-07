@@ -4,7 +4,7 @@ import json
 import uuid
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from searchjob.agent_errors.models import AgentError
 from searchjob.ai import runner
@@ -68,7 +68,8 @@ def test_proposals_for_wanted_roles_and_nothing_personal_to_the_cloud(db: Sessio
 
 
 def test_invented_facts_are_removed_and_explained(db: Session, owner: User, monkeypatch: pytest.MonkeyPatch) -> None:
-    profile = _profile(db, owner, SHEET, PREFS)
+    db.exec(delete(AgentError).where(AgentError.role == "revisore_linkedin"))  # type: ignore[call-overload]
+    profile = _profile(db, owner, SHEET, PREFS)  # (sopra: gli errori lasciati da altri file nello stesso database)
     _fake(monkeypatch, {"proposte": [
         _proposal(titolo="Carrellista con patente C e CQC", informazioni="Gestivo 500 spedizioni al giorno.",
                   competenze=["Patentino muletto", "SAP"]),

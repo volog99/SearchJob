@@ -14,9 +14,6 @@ export function previewKind(name: string): PreviewKind {
   return IMAGES.includes(ext) ? "image" : "text"
 }
 
-/** Fasi dell'analisi in ordine (spec Fase 9 §1): servono allo stepper. */
-export const PHASES = ["caricato", "lettura del testo", "analisi AI", "fatto"]
-
 /** In analisi: fase in corso e non finita. Un documento già analizzato o in errore non lo è mai, anche se la
  * fase è rimasta quella iniziale (i CV generati nascono «analizzato» con la fase «caricato»). */
 export const isAnalyzing = (d: {

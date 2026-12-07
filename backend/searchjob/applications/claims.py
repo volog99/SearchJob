@@ -75,7 +75,7 @@ def _occupied(session: Session, profile_id: uuid.UUID, app_id: uuid.UUID | None,
         return True
     query = (select(Job.data, Job.fingerprint).join(Application, col(Application.job_id) == col(Job.id))
              .where(Application.profile_id == profile_id,
-                    or_(and_(col(Application.status).in_(OCCUPYING), Application.updated_at >= since),
+                    or_(and_(col(Application.status).in_(OCCUPYING), col(Application.updated_at) >= since),
                         col(Application.sent_at) >= since)))
     if app_id is not None:  # la candidatura stessa non occupa la sua azienda
         query = query.where(Application.id != app_id)
