@@ -5,6 +5,7 @@ import contextlib
 import contextvars
 import functools
 import json
+import re
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -45,6 +46,7 @@ from searchjob.privacy import (
     Data,
     Route,
     Verdict,
+    drop_excluded,
     route,
     strip_identity,
 )
@@ -377,10 +379,46 @@ def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
     location = basics.get("location") or {}
     for key, value in (("email", basics.get("email")), ("telefono", basics.get("phone")),
                        ("indirizzo", location.get("address")), ("email_cand", contacts.get("email")),
-                       ("telefono_cand", contacts.get("phone"))):
-        if value:
+                       ("telefono_cand", contacts.get("phone")), ("citta", location.get("city")),
+                       ("cap", location.get("postalCode")), ("provincia", location.get("region"))):
+        if value and isinstance(value, str):
             known[key] = value
+    known |= _birth_forms(basics.get("birthDate"))
+    if (url := basics.get("url")) and isinstance(url, str):  # gli altri profili li riconosce la forma (recognizers)
+        known["url"] = url
+        known["url_breve"] = _URL_HEAD.sub("", url).rstrip("/")  # «linkedin.com/in/…» scritto senza https
     return known
+
+
+_MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
+           "novembre", "dicembre")
+_URL_HEAD = re.compile(r"^\s*(?:https?://)?(?:www\.)?", re.I)
+_BIRTH_PARSE = (re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})"), re.compile(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})"))
+
+
+def _birth_forms(raw: Any) -> dict[str, str]:
+    """Data di nascita nei formati in cui si scrive: ISO, gg/mm/aaaa, gg-mm-aaaa, gg.mm.aaaa, senza zeri, con l'anno
+    a 2 cifre e con il mese in lettere («3 aprile 1987»)."""
+    if not raw or not isinstance(raw, str):
+        return {}
+    iso, dmy = (p.match(raw.strip()) for p in _BIRTH_PARSE)
+    if not (iso or dmy):
+        return {"nascita": raw}
+    y, m, d = iso.groups() if iso else dmy.groups()[::-1]  # type: ignore[union-attr]
+    dd, mm = d.zfill(2), m.zfill(2)
+    if not 1 <= int(m) <= 12:
+        return {"nascita": raw}
+    month, yy = _MONTHS[int(m) - 1], y[2:]
+    forms = {"nascita_iso": f"{y}-{mm}-{dd}", "nascita_barra": f"{dd}/{mm}/{y}", "nascita_trattino": f"{dd}-{mm}-{y}",
+             "nascita_punto": f"{dd}.{mm}.{y}", "nascita_breve": f"{int(d)}/{int(m)}/{y}",
+             "nascita_lettere": f"{int(d)} {month} {y}", "nascita_lettere0": f"{dd} {month} {y}",
+             "nascita_barra2": f"{dd}/{mm}/{yy}", "nascita_trattino2": f"{dd}-{mm}-{yy}",
+             "nascita_punto2": f"{dd}.{mm}.{yy}", "nascita_breve2": f"{int(d)}/{int(m)}/{yy}"}
+    unique: dict[str, str] = {}
+    for key, value in forms.items():  # «03/04/1987» e «3/4/1987» coincidono solo se giorno e mese hanno 2 cifre
+        if value not in unique.values():
+            unique[key] = value
+    return unique
 
 
 def _strings(value: Any, fn: Callable[[str], str]) -> Any:
@@ -452,7 +490,8 @@ _FAILED = object()  # il modello non ha dato una risposta valida
 
 def _plan(session: Session, role: str, roles_dir: Path | None, profile_id: uuid.UUID, level: str | None,
           actor_id: uuid.UUID | None, local_models_only: bool, no_default_local: bool,
-          subscription_level: str | None, skills: list[str] | None) -> _Plan:
+          subscription_level: str | None, skills: list[str] | None,
+          known_extra: dict[str, str] | None = None) -> _Plan:
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
     full = model_chain(session, spec, level, user_id, no_default_local, subscription_level)
@@ -477,7 +516,7 @@ def _plan(session: Session, role: str, roles_dir: Path | None, profile_id: uuid.
         stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
         monitor.emit_once(AiNotRunEvent, role=spec.name, reason="chiave_mancante" if missing else "nessun_modello")
         raise AllModelsFailed(reasons + stop + no_top or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
-    known = known_values(session, profile_id)
+    known = known_values(session, profile_id) | (known_extra or {})  # più i nomi di terzi della chiamata
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
     rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
     schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
@@ -534,6 +573,8 @@ def _prepare(plan: _Plan, conn: ProviderConnection, model: str, provider: Provid
     pii = PiiMap()
     # identità al cloud: righe MRZ e valori dei campi personali (cognome, nascita, numero…) tolti
     source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload
+    # al cloud: via le chiavi di `CLOUD_EXCLUDED_BASICS` (nascita, cittadinanza, albi, indirizzo…) prima della maschera
+    source = drop_excluded(source) if masked else source
     if images and not sent_images and not str(source.get("testo_ocr", "-")).strip():  # dopo i tagli: nulla resta
         plan.reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
         return None
@@ -634,7 +675,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
              actor_id: uuid.UUID | None = None, local_models_only: bool = False,
              images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
              document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None,
-             no_default_local: bool = False, subscription_level: str | None = None) -> dict:
+             no_default_local: bool = False, subscription_level: str | None = None,
+             known_extra: dict[str, str] | None = None) -> dict:
     """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
     `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
     chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
@@ -643,7 +685,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
     Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
     `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma);
-    `subscription_level` lo fa solo con l'abbonamento (`recommend`).
+    `subscription_level` lo fa solo con l'abbonamento (`recommend`). `known_extra`: valori da mascherare in più per
+    questa chiamata (il nome di un contatto della rubrica), oltre a quelli del profilo.
     `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     images = images or None  # `images=[]` vale nessuna immagine
     if images and data not in IMAGES:  # chi dimentica `data=` non manda mai un'immagine al cloud
@@ -652,7 +695,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     kinds = frozenset(c.kind for c in consents if document_id is not None and c.document_id == document_id)
     remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     plan = _plan(session, role, roles_dir, profile_id, level, actor_id, local_models_only, no_default_local,
-                 subscription_level, skills)
+                 subscription_level, skills, known_extra)
     for index, (conn, model) in enumerate(plan.chain):
         gate = _gate(session, profile_id, plan, conn, model, data, kinds, remembered_image, images)
         if gate is None:

@@ -31,7 +31,8 @@ _SQL = {
                  "WHERE company_fts MATCH :q AND company.profile_id = :p ORDER BY bm25(company_fts) LIMIT :n",
     "contacts": "SELECT contact.id, contact.name, contact.email, contact.phone, contact.company_name, contact.role "
                 "FROM contact_fts JOIN contact ON contact.rowid = contact_fts.rowid "
-                "WHERE contact_fts MATCH :q AND contact.profile_id = :p ORDER BY bm25(contact_fts) LIMIT :n",
+                "WHERE contact_fts MATCH :q AND contact.profile_id = :p AND contact.origin != 'linkedin' "
+                "ORDER BY bm25(contact_fts) LIMIT :n",  # la rete LinkedIn importata resta nascosta (scelta 2b)
 }
 
 
@@ -86,7 +87,7 @@ def _search_like(session: Session, profile_id: uuid.UUID, found: list[str]) -> d
                 if " ".join(found).lower() in json.dumps(j.data, ensure_ascii=False).lower()][:LIMIT]
     companies = session.exec(select(Company).where(Company.profile_id == profile_id,
                                                    col(Company.name).ilike(like)).limit(LIMIT)).all()
-    contacts = session.exec(select(Contact).where(Contact.profile_id == profile_id, or_(
+    contacts = session.exec(select(Contact).where(Contact.profile_id == profile_id, Contact.origin != "linkedin", or_(
         col(Contact.name).ilike(like), col(Contact.company_name).ilike(like))).limit(LIMIT)).all()
     return {"jobs": jobs_out,
             "companies": [_company((c.id, c.name, c.municipality)) for c in companies],

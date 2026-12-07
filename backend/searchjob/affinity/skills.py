@@ -24,11 +24,8 @@ from sqlmodel import Session, col, select
 
 from searchjob.affinity import model
 from searchjob.core import task_labels, tasks
-from searchjob.jobs import esco
-from searchjob.jobs.clean import posting_for_ai
+from searchjob.jobs import service as jobs_api
 from searchjob.jobs.models import Job
-from searchjob.jobs.occupation import occupation
-from searchjob.jobs.related_roles import candidate_roles
 from searchjob.profiles import Sheet
 
 CONFIG = Path(__file__).parent / "data" / "competenze.yaml"
@@ -94,31 +91,31 @@ def threshold() -> float:
 
 
 def _folder(fingerprint: str) -> Path:
-    return esco.ESCO_DIR / "vectors" / fingerprint
+    return jobs_api.esco_dir() / "vectors" / fingerprint
 
 
 @lru_cache(maxsize=4)
 def _has_labels(_fingerprint: str) -> bool:
-    return bool(esco.skill_labels())
+    return bool(jobs_api.skill_labels())
 
 
 def _possible() -> bool:
-    fp = esco.skills_fingerprint()
+    fp = jobs_api.skills_fingerprint()
     return bool(fp) and _has_labels(fp) and model.available()
 
 
 def _ready() -> str | None:
     """Impronta dei file ESCO se si può leggere subito (modello presente e vettori calcolati)."""
-    fp = esco.skills_fingerprint()
+    fp = jobs_api.skills_fingerprint()
     return fp if fp and model.available() and (_folder(fp) / "labels.json").exists() else None
 
 
 def build_vectors() -> int:
     """Vettori di tutte le etichette (principali e sinonimi); la cartella compare solo quando è completa."""
-    fp = esco.skills_fingerprint()
+    fp = jobs_api.skills_fingerprint()
     if not fp or not model.available():
         return 0
-    rows = esco.skill_labels()
+    rows = jobs_api.skill_labels()
     if not rows:
         return 0
     if (_folder(fp) / "labels.json").exists():
@@ -127,7 +124,7 @@ def build_vectors() -> int:
     for start in range(0, len(rows), 1024):
         tasks.report(5 + 80 * start // len(rows), "Preparo le competenze ESCO sul PC")
         chunks.append(model.encode([label for _, _, label in rows[start:start + 1024]]))
-    tmp = esco.ESCO_DIR / "vectors" / f".tmp-{uuid.uuid4().hex}"
+    tmp = jobs_api.esco_dir() / "vectors" / f".tmp-{uuid.uuid4().hex}"
     tmp.mkdir(parents=True)
     try:
         np.save(tmp / "vectors.npy", np.concatenate(chunks))
@@ -137,7 +134,7 @@ def build_vectors() -> int:
         tmp.rename(_folder(fp))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    for old in (esco.ESCO_DIR / "vectors").iterdir():  # vettori di file ESCO precedenti
+    for old in (jobs_api.esco_dir() / "vectors").iterdir():  # vettori di file ESCO precedenti
         if old.name != fp and not old.name.startswith(".tmp-"):
             shutil.rmtree(old, ignore_errors=True)
     return len(rows)
@@ -199,7 +196,7 @@ def skills_in(text: str) -> list[SkillHit]:
 
 
 def _ad_text(job: Job) -> str:
-    posting = posting_for_ai(job.data or {})
+    posting = jobs_api.posting_for_ai(job.data or {})
     return "\n".join([*(posting.get("requirements") or []), posting.get("description") or ""]).strip()
 
 
@@ -207,7 +204,7 @@ def _job_texts(session: Session, profile: Any, days: int) -> tuple[list[str], bo
     """Testi degli annunci della mansione del profilo; se non ce ne sono, di tutti (e `True`)."""
     since = datetime.now(UTC) - timedelta(days=days)
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.created_at >= since)).all()
-    wanted = {uri for name in candidate_roles(profile) if (uri := occupation(name)[0])}
+    wanted = jobs_api.profile_occupations(profile)
     mine = [text for job in jobs if job.occupation_code in wanted and (text := _ad_text(job))]
     if mine:
         return mine, False
@@ -314,7 +311,7 @@ def _prepare(payload: dict[str, Any]) -> None:
 
 def demand_view(session: Session, profile: Any) -> SkillDemandView:
     """Per la pagina: lo stato detto all'utente, senza scrivere nulla né farlo aspettare su letture lunghe."""
-    current = esco.skills_fingerprint()
+    current = jobs_api.skills_fingerprint()
     if not current:
         return SkillDemandView(status="no_esco", message=NO_ESCO)
     if not _has_labels(current):

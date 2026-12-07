@@ -15,6 +15,7 @@ from searchjob.applications.models import Application
 from searchjob.connectors.models import Connector
 from searchjob.dashboard.service import TodoItem, _todo
 from searchjob.notifications.models import Notification
+from searchjob.notifications.service import outside_title, shown_by_system
 from searchjob.profiles import pending_proposals
 
 log = logging.getLogger("searchjob")
@@ -24,7 +25,7 @@ NEWS = 20
 GROUPS = {"fonte": "Fonti e chiavi", "chiave": "Fonti e chiavi", "riserva": "Intelligenza artificiale",
           "intervento": "Candidature", "da_inviare": "Candidature", "sollecito": "Candidature",
           "colloquio": "Candidature", "obbligo": "Scadenze", "scadenza": "Scadenze", "promemoria": "Persone",
-          "risentirsi": "Persone"}
+          "risentirsi": "Persone", "agenzia": "Persone"}
 
 
 class Avviso(BaseModel):
@@ -42,6 +43,8 @@ class Notizia(BaseModel):
     link: str | None = None
     read: bool
     created_at: datetime
+    system: bool = False  # già mostrata dal sistema operativo: il browser non la ripete (T5)
+    outside_title: str = ""  # titolo per le notifiche del browser: vero solo per i tipi sicuri
 
 
 class AvvisiOut(BaseModel):
@@ -62,6 +65,17 @@ def _fatti(session: Session, profile: Any, admin: bool, now: datetime) -> list[A
         return []
     title = "Un fatto letto dai documenti aspetta la tua conferma" if n == 1 else f"{n} fatti letti dai documenti aspettano la tua conferma"
     return [Avviso(kind="fatti", group="Profilo", title=title, link="/profilo")]
+
+
+def _impara_sito(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
+    """«Impara un sito» (F56, voce 20): una voce per ogni fonte che aspetta una risposta o un'anteprima da confermare.
+    Risposta data o apprendimento finito: la voce sparisce da sola, come il numero su Fonti."""
+    from searchjob.jobs import learning_attention
+
+    return [Avviso(kind="impara_sito", group="Fonti e chiavi",
+                   title=f"«{name}»: " + ("un'anteprima da confermare" if preview else "una domanda per te"),
+                   link="/annunci?scheda=fonti")
+            for name, preview in learning_attention(session, profile.id)]
 
 
 def _connettori(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
@@ -87,13 +101,14 @@ def _news(session: Session, profile: Any) -> tuple[list[Notizia], int]:
     unread = len(session.exec(select(Notification.id).where(Notification.profile_id == profile.id,
                                                              Notification.read == False)).all())  # noqa: E712
     return [Notizia(id=str(n.id), kind=n.kind, title=n.title, body=n.body, link=n.link, read=n.read,
-                    created_at=n.created_at) for n in rows], unread
+                    created_at=n.created_at, system=shown_by_system(n.id), outside_title=outside_title(n.kind, n.title))
+            for n in rows], unread
 
 
 def avvisi(session: Session, profile: Any, *, admin: bool, now: datetime | None = None) -> AvvisiOut:
     now = now or datetime.now(UTC)
     todo: list[Avviso] = []
-    for source in (_dalla_dashboard, _fatti, _connettori, _errori_agenti):
+    for source in (_dalla_dashboard, _fatti, _connettori, _errori_agenti, _impara_sito):
         try:
             todo += source(session, profile, admin, now)
         except Exception:  # noqa: BLE001 - una sorgente guasta non nasconde le altre

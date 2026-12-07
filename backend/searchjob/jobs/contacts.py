@@ -4,15 +4,17 @@
 Sono dati personali di terzi: restano solo nel database locale, non vanno mai al provider AI
 (`strip_contacts`) e si cancellano quando l'annuncio viene scartato o eliminato."""
 
+import logging
 import re
 from datetime import UTC, datetime
 from html import unescape
-from typing import Literal
+from typing import Literal, NamedTuple
 from urllib.parse import quote_plus, urljoin, urlsplit
 
 import httpx
 import phonenumbers
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, col, delete
 
 from searchjob.jobs.models import Job, JobContact, JobPosting
@@ -143,21 +145,100 @@ def apply_hint(found: list[ContactIn]) -> str | None:
 
 def save_contacts(session: Session, job: Job) -> list[JobContact]:
     """Contatti presi dall'annuncio (sostituiscono quelli salvati prima con la stessa origine)."""
-    posting = JobPosting(**job.data)
+    rows, _book_ok = _store_contacts(session, job, _job_contacts(job))
+    session.commit()
+    return rows
+
+
+class BatchResult(NamedTuple):
+    failed: int  # annunci senza contatti salvati (errore o database bloccato)
+    book_failed: int  # annunci con i contatti salvati ma la rubrica non aggiornata
+
+
+def _locked(exc: Exception) -> bool:
+    """Database bloccato da un altro processo: dopo l'attesa di `busy_timeout` riprovare subito non serve."""
+    return isinstance(exc, OperationalError) and "locked" in str(exc.orig).lower()
+
+
+def _begin(session: Session) -> None:
+    """Con pysqlite un SAVEPOINT aperto fuori da una transazione la apre lui e il suo RELEASE vale COMMIT: si apre
+    prima la transazione, così il lotto resta una sola transazione di SQLite (un solo COMMIT alla fine).
+    IMMEDIATE prende la scrittura subito (con l'attesa di `busy_timeout`): con DEFERRED la prima SELECT fisserebbe lo
+    snapshot e un commit di un altro processo prima della prima scrittura darebbe SQLITE_BUSY_SNAPSHOT senza attesa,
+    fermando il lotto con tutti i contatti persi."""
+    conn = session.connection()
+    raw = conn.connection.dbapi_connection
+    if conn.dialect.name == "sqlite" and raw is not None and not getattr(raw, "in_transaction", True):
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+
+def save_contacts_batch(session: Session, jobs: list[Job]) -> BatchResult:
+    """Contatti degli annunci nuovi di una ricerca: una sola transazione con un SAVEPOINT per annuncio e un commit
+    alla fine (dopo ogni commit gli oggetti scadono e si ricaricano). Un annuncio che fallisce annulla solo il suo
+    SAVEPOINT; gli altri restano. I contatti si estraggono prima di aprire la transazione, così la scrittura resta
+    presa solo per le scritture. Con il database bloccato da un altro processo il lotto non si apre: tutti gli
+    annunci contano come non salvati, la ricerca continua e la sessione resta usabile."""
+    log = logging.getLogger("searchjob")
+    failed = book_failed = 0
+    ready: list[tuple[Job, list[ContactIn]]] = []
+    # senza autoflush: una modifica in sospeso (es. `active=False` di un link morto) partirebbe qui con un BEGIN
+    # normale e il lotto non prenderebbe più la scrittura con BEGIN IMMEDIATE; la scrive il SAVEPOINT del primo annuncio
+    with session.no_autoflush:
+        for job in jobs:
+            try:
+                ready.append((job, _job_contacts(job)))
+            except Exception:  # noqa: BLE001 - un annuncio illeggibile non deve far perdere i contatti degli altri
+                log.exception("Contatti di un annuncio non letti")
+                failed += 1
+    if ready:
+        try:
+            _begin(session)
+        except OperationalError as exc:
+            if not _locked(exc):
+                raise
+            log.warning("Contatti non salvati: database occupato da un altro processo")
+            return BatchResult(failed=len(jobs), book_failed=0)
+    for job, found in ready:  # con la scrittura presa, qui il blocco di un altro processo non arriva
+        try:
+            with session.begin_nested():
+                _rows, book_ok = _store_contacts(session, job, found)
+            book_failed += not book_ok
+        except Exception:  # noqa: BLE001 - un annuncio non deve far perdere i contatti degli altri
+            log.exception("Contatti di un annuncio non salvati")
+            failed += 1
+    session.commit()
+    return BatchResult(failed=failed, book_failed=book_failed)
+
+
+def _job_contacts(job: Job) -> list[ContactIn]:
+    """Contatti scritti nell'annuncio (solo lettura, senza il database)."""
+    posting = JobPosting(**(job.data or {}))
     text = "\n".join(x for x in (job.raw_text, posting.description, posting.apply_email) if x)
     found = extract_contacts(text, "", base=job.url)
     if posting.apply_url:
         found.append(ContactIn(kind="form", value=posting.apply_url))
+    return found
+
+
+def _store_contacts(session: Session, job: Job, found: list[ContactIn]) -> tuple[list[JobContact], bool]:
+    """Contatti dell'annuncio e rubrica, senza commit: lo fa chi chiama. La rubrica ha un SAVEPOINT suo: se fallisce,
+    i contatti dell'annuncio (usati da `apply_hint`) restano; il secondo valore dice se la rubrica è aggiornata."""
     session.exec(delete(JobContact).where(col(JobContact.job_id) == job.id,  # type: ignore[call-overload]
                                           col(JobContact.origin) == "annuncio"))
     rows = [JobContact(job_id=job.id, kind=c.kind, value=c.value, origin=c.origin, source_url=c.source_url or job.url,
                        found_at=datetime.now(UTC)) for c in found]
     session.add_all(rows)
-    session.commit()
     from searchjob.contacts.ingest import ingest_job  # rubrica unica (spec Contatti §2)
 
-    ingest_job(session, job, rows)
-    return rows
+    try:
+        with session.begin_nested():
+            ingest_job(session, job, rows, commit=False)
+    except Exception as exc:  # noqa: BLE001 - la rubrica non deve togliere i contatti dell'annuncio
+        if _locked(exc):
+            raise
+        logging.getLogger("searchjob").exception("Rubrica non aggiornata per un annuncio")
+        return rows, False
+    return rows, True
 
 
 def forget_contacts(session: Session, job_id: object) -> None:

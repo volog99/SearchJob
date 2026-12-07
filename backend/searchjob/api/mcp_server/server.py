@@ -44,7 +44,10 @@ TOOLS: list[tuple[Callable[..., r.Out], Kind, str]] = [
     (r.candidature, "lettura", "Elenca le candidature, filtrabili per stato." + PROFILE),
     (r.leggi_candidatura, "lettura", "Legge una candidatura con il suo registro e la bozza di sollecito."),
     (r.aziende, "lettura", "Elenca le aziende trovate, filtrabili per testo." + PROFILE),
-    (r.contatti, "lettura", "Cerca nei contatti di lavoro." + PROFILE),
+    (r.contatti, "lettura", "Cerca nei contatti di lavoro, senza email né telefono (solo ha_email e ha_telefono) e "
+     "senza la rete LinkedIn importata. Recapiti e rete sono dati di terzi: chiedi prima il permesso all'utente, "
+     "poi richiama con con_recapiti: true o rete_linkedin: true e confirm: true; mai confirm senza il suo sì. "
+     "La rete LinkedIn esce con nome e cognome mascherati." + PROFILE),
     (r.appunti, "lettura", "Legge gli appunti privati dell'utente: chiedigli prima il permesso, poi richiama "
      "con confirm: true." + PROFILE),
     (r.stato_importazione, "lettura", "Esito di «aggiungi_annuncio» (id dell'operazione)."),

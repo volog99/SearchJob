@@ -23,6 +23,41 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
+    Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
+          "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # lo stesso filtro sulle uscite del server MCP (il client è un'AI cloud)
+    Guard("I0", "searchjob/api/mcp_server/context.py", "value = drop_excluded(value)", "value = value",
+          "tests/privacy/test_cloud_excluded.py::test_mcp_outputs_drop_excluded_keys_and_mask_known_values"),
+    # I0 rifiniture: un luogo in minuscolo si maschera (salvo le parole comuni fuori da «a …», «presso …»)
+    Guard("I0", "searchjob/privacy/recognizers.py", "and m.group(0) in _COMMON_WORD_PLACES", "",
+          "tests/privacy/test_cloud_excluded.py::test_place_written_lowercase_is_masked"),
+    Guard("I0", "searchjob/privacy/recognizers.py",
+          "and not _PLACE_MARKER_RE.search(folded, max(0, m.start() - 20), m.start())", "and True",
+          "tests/privacy/test_cloud_excluded.py::test_lowercase_common_word_place_masked_after_a_place_marker"),
+    # I0 rifiniture: «Grazie!» salta il taglio solo in apertura e con un altro commiato più giù
+    Guard("I0", "searchjob/mail/replies.py", "or not _opening(text, s.start())", "",
+          "tests/mail/test_reply_body.py::test_thanks_sign_off_before_the_signature_still_cuts"),
+    Guard("I0", "searchjob/mail/replies.py", 'f.group(0).strip() != "--"', "f",
+          "tests/mail/test_reply_body.py::test_opening_thanks_without_another_sign_off_still_cuts"),
+    # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
+    Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
+          "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
+    # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
+    Guard("R10i", "searchjob/applications/auto_apply.py",
+          "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
+          "tests/applications/test_auto_apply.py::test_spento_di_serie_non_invia_nulla"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "if room <= 0 or auto_cap_reached(session):",
+          "if room <= 0:", "tests/applications/test_auto_apply.py::test_tetto_della_spesa_ai_ferma_tutto"),
+    Guard("R10i", "searchjob/applications/quick_apply.py", "if match and match.scam_flags and not accept_risk:",
+          "if False:", "tests/applications/test_auto_apply.py::test_sospetto_di_truffa_non_invia_e_resta_in_conferma"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", 'if shown.identity_document_ids or "identita" in shown.kinds:',
+          "if False:", "tests/applications/test_auto_apply.py::test_mai_documenti_d_identita_in_allegato"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "    with _lock:\n        return _send_due", "    if True:\n        return _send_due",
+          "tests/applications/test_auto_apply.py::test_il_tetto_vale_anche_con_passate_concorrenti"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "if not _allowed(cfg) or _handled_today(session, profile.id) >=",
+          "if False and _handled_today(session, profile.id) >=",
+          "tests/applications/test_auto_apply.py::test_spegnere_a_meta_passata_ferma_gli_invii_seguenti"),
     # audit dell'invio: sempre «Amministratore», mai l'email dell'utente
     Guard("R10a", "searchjob/applications/quick_apply.py", 'audit.record(session, "Amministratore", "candidatura_email"',
           'audit.record(session, user_email, "candidatura_email"',
@@ -251,6 +286,105 @@ GUARDS = [
     Guard("T8", "searchjob/courses/suggest.py",
           "not in done and Preferences.model_validate(p.preferences or {}).courses_weekly]", "not in done]",
           "tests/courses/test_su_misura.py::test_weekly_is_off_by_default_and_once_a_week"),
+    # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
+    Guard("I4a", "searchjob/applications/forms/recipe.py",
+          'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',
+          "return list(locators)",
+          "tests/applications/test_form_recipe.py::test_values_and_refs_of_the_profile_never_enter_the_recipe_json"),
+    Guard("I4a", "searchjob/applications/forms/recipe.py", "if _REF.search(v):", "if False:",
+          "tests/applications/test_form_recipe.py::test_snapshot_refs_are_never_saved"),
+    # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
+    Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
+          "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
+    # «Impara un sito» PR3, correzione a mano: login su un altro dominio solo https e solo con l'indirizzo visto
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not same_site(body.login_url, source.config.get("url") or ""):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_url_other_domain_asks_with_the_full_address"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          "if not (body.confirm_login and body.confirm_login_url == body.login_url):",
+          "if not body.confirm_login:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_confirmation_is_for_the_address_the_user_saw"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not body.login_url.lower().startswith("https://"):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_on_another_site_must_be_https"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'model_config = ConfigDict(extra="forbid")\n    list_item: str | None',
+          'model_config = ConfigDict(extra="ignore")\n    list_item: str | None',
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_refuses_the_start_url_even_next_to_valid_fields"),
+    # «Rivedi da capo» usa l'AI: il «sì» al costo del primo giro non si riusa
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py", "confirmed=bool(body and body.confirmed))",
+          "confirmed=True)", "tests/api/routes/test_sources_learn_ctl.py::test_review_never_reuses_the_old_cost_yes"),
+    # R10a Aziende e CV: referente dalla propria rubrica; agenzia, CV inviato e blocco azienda solo del proprio profilo
+    Guard("R10a", "searchjob/api/routes/agencies.py", "if contact is None or contact.profile_id != profile_id:",
+          "if contact is None:", "tests/companies/test_agencies.py::test_referent_of_another_profile_is_refused"),
+    Guard("R10a", "searchjob/api/routes/agencies.py", "    get_owned_profile(session, user, row.profile_id)\n    return row\n",
+          "    return row\n", "tests/companies/test_agencies.py::test_other_users_get_404"),
+    Guard("R10a", "searchjob/api/routes/applications.py",
+          "    get_owned_profile(session, user, app.profile_id)\n    return app\n", "    return app\n",
+          "tests/applications/test_r10_snapshot.py::test_cv_of_another_user_is_404"),
+    Guard("R10a", "searchjob/api/routes/companies.py",
+          "    return get_owned_profile(session, user, company.profile_id), company\n", "    return None, company\n",
+          "tests/companies/test_overview.py::test_other_users_get_404_and_empty_note_clears"),
+    # «Rivedi» rilegge il sito per l'AI: il referente della pagina non arriva mai al cloud
+    Guard("R10a", "searchjob/jobs/recipe_learn.py", '"html": strip_people(reduced)', '"html": reduced',
+          "tests/jobs/test_site_learn.py::test_review_never_sends_third_party_people_to_the_cloud"),
+    # C0: l'invio da solo resta spento finché manca un pezzo, anche con «Da solo» acceso (spec dell'invio §6.3)
+    Guard("C0", "searchjob/applications/gate.py", "return not missing_pieces() and get_settings(session).auto_apply",
+          "return get_settings(session).auto_apply",
+          "tests/applications/test_invio_contratti.py::test_auto_send_stays_off_while_a_piece_is_missing"),
+    # C0: in «Da solo» vale solo una risposta con provenienza esatta e citata (spec dell'invio §4.5)
+    Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
+          "return bool(found.ref)",
+          "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
+    # T5: avvisi del sistema operativo, testo mai nello script e mai dati di altri utenti o riservati fuori dall'app
+    Guard("T5", "searchjob/notifications/system.py", "([exe, *_POWERSHELL_ARGS], {**env, **texts})",
+          "([exe, *_POWERSHELL_ARGS, title], {**env, **texts})",
+          "tests/notifications/test_system.py::test_malicious_title_never_enters_the_script"),
+    Guard("T5", "searchjob/notifications/system.py",
+          "return {k: v for k in ENV_ALLOWED if (v := os.environ.get(k)) is not None}", "return dict(os.environ)",
+          "tests/notifications/test_system.py::test_environment_is_an_allow_list"),
+    Guard("T5", "searchjob/notifications/system.py", '"--app-name=SearchJob", "--", title, body]',
+          '"--app-name=SearchJob", title, body]',
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", 'f" {out[: limit - 1]}" if out.startswith("-") else out', "out",
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", '_LOCAL_PATH = re.compile(r"/(?!/)[A-Za-z0-9/_.\\-?=&#]*")',
+          '_LOCAL_PATH = re.compile(r".*")', "tests/notifications/test_system.py::test_link_only_a_local_path"),
+    Guard("T5", "searchjob/notifications/service.py",
+          "return owner is not None and owner.email.lower() == settings.FIRST_SUPERUSER.lower()", "return True",
+          "tests/notifications/test_reminders.py::test_other_users_never_reach_the_pc"),
+    Guard("T5", "searchjob/notifications/service.py", "return title if kind in SAFE_TITLE else",
+          "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
+    Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
+          "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
+    # T1: recapiti e rete LinkedIn al client MCP solo con il sì dell'utente; nomi dei contatti sempre mascherati
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "if (con_recapiti or rete_linkedin) and not confirm:",
+          "if False:", "tests/mcp_server/test_mcp_tools.py::test_contact_details_only_after_the_user_says_yes"),
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "        text = _masker(c, flags)",
+          "        text = lambda v, f=flags: clean(v, f)  # noqa: E731",
+          "tests/mcp_server/test_mcp_tools.py::test_every_contact_name_is_masked_and_search_skips_details"),
+    # T1: la rete LinkedIn importata resta nascosta nella rubrica e nella ricerca veloce
+    Guard("T1", "searchjob/api/routes/contacts.py", "    if not rete_linkedin:\n", "    if False:\n",
+          "tests/contacts/test_linkedin_network.py::test_import_writes_hidden_network_and_list_shows_it_only_on_request"),
+    Guard("T1", "searchjob/quicksearch/service.py", "AND contact.origin != 'linkedin' ", "",
+          "tests/quicksearch/test_quicksearch.py::test_at_most_eight_per_kind_and_few_queries"),
+    # T1: il nome del contatto entra nei valori noti della chiamata all'AI (un `motivo` che lo cita esce mascherato)
+    Guard("T1", "searchjob/ai/runner.py", "known_values(session, profile_id) | (known_extra or {})",
+          "known_values(session, profile_id)",
+          "tests/contacts/test_linkedin_network.py::test_free_reason_citing_the_contact_goes_out_masked"),
+    # T1 (revisione): testo di terzi ripulito, contatti nati altrove non riempiti, URL breve tra i valori noti
+    Guard("T1-7", "searchjob/contacts/actions.py", "return sanitize_external(text)[0] if text else text", "return text",
+          "tests/contacts/test_linkedin_network.py::test_role_and_company_from_the_csv_are_sanitized"),
+    Guard("T1-8", "searchjob/contacts/linkedin_import.py", "_FIELDS if contact.origin == LINKEDIN else ()", "_FIELDS",
+          "tests/contacts/test_linkedin_import.py::test_remove_network_deletes_only_the_linkedin_contacts"),
+    Guard("T1-9", "searchjob/contacts/linkedin_import.py", "session.expire_on_commit = False", "pass",
+          "tests/contacts/test_linkedin_import.py::test_second_import_does_not_reload_contacts_one_by_one"),
+    Guard("T1-10", "searchjob/contacts/service.py", '"contatto_url_breve":', '"contatto_url_corto":',
+          "tests/contacts/test_linkedin_import.py::test_contact_known_has_the_url_without_scheme_and_www"),
+    # T1-3: «non contattare» vale anche per un contatto senza email né telefono
+    Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
+          '    if False:\n        return "Ha chiesto',
+          "tests/contacts/test_linkedin_network.py::test_do_not_contact_blocks_a_contact_without_email"),
 ]
 
 

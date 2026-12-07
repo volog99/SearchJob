@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 
 import { ContactsService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
@@ -14,6 +14,7 @@ import ContactFilters, {
 import ContactSheet from "@/components/Contacts/ContactSheet"
 import ContactsTable from "@/components/Contacts/ContactsTable"
 import { nextAfterRemoval, SPLIT_FROM } from "@/components/Contacts/contactRows"
+import LinkedInNetwork from "@/components/Contacts/LinkedInNetwork"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -28,13 +29,19 @@ const KINDS: ContactFilter[] = [
   "non_contattare",
   "promemoria",
 ]
-type ContattiSearch = { c?: string; filter?: ContactFilter; nuovo?: boolean }
+type ContattiSearch = {
+  c?: string
+  filter?: ContactFilter
+  nuovo?: boolean
+  rete?: boolean // mostra anche la rete LinkedIn importata (di serie nascosta)
+}
 
 export const Route = createFileRoute("/_layout/contatti")({
   component: Contatti,
   validateSearch: (search: Record<string, unknown>): ContattiSearch => ({
     c: typeof search.c === "string" ? search.c : undefined,
     nuovo: search.nuovo === true || search.nuovo === "true" ? true : undefined, // dalla palette
+    rete: search.rete === true || search.rete === "true" ? true : undefined,
     filter: KINDS.includes(search.filter as ContactFilter)
       ? (search.filter as ContactFilter)
       : undefined,
@@ -44,7 +51,7 @@ export const Route = createFileRoute("/_layout/contatti")({
 
 function Contatti() {
   const { active, isLoading, isError } = useActiveProfile()
-  const { filter, c, nuovo } = Route.useSearch()
+  const { filter, c, nuovo, rete } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
   const [dirty, setDirty] = useState(false) // campi della scheda modificati e non salvati
@@ -54,11 +61,11 @@ function Contatti() {
   const id = active?.id ?? ""
   const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const rows = useQuery({
-    queryKey: [K.contacts, id, query, filter],
+    queryKey: [K.contacts, id, query, filter, Boolean(rete)],
     queryFn: () =>
       ContactsService.listContacts({
         path: { profile_id: id },
-        query: { q: query || undefined, filter },
+        query: { q: query || undefined, filter, rete_linkedin: Boolean(rete) },
       }).then((r) => r.data),
     enabled: Boolean(id),
     placeholderData: keepPreviousData, // i risultati di prima restano a schermo
@@ -66,11 +73,22 @@ function Contatti() {
   // a due colonne la scheda è sempre aperta: senza scelta, la prima dell'elenco
   // se `c` indica un contatto che il filtro o la ricerca escludono, si mostra il primo dell'elenco
   const listed = rows.data ?? []
-  const shown = split
+  const fromList = split
     ? c && listed.some((r) => r.id === c)
       ? c
       : listed[0]?.id
     : c
+  // il contatto con modifiche non salvate resta aperto anche se un filtro lo toglie dall'elenco: la scheda non
+  // cambia da sola sotto le mani, e per passare a un altro il clic chiede conferma (R10a)
+  const [editingId, setEditingId] = useState<string>()
+  const shown = split && dirty && editingId ? editingId : fromList
+  // identità stabile (la scheda la usa in un effetto): il contatto «sporco» è quello mostrato in quel momento
+  const shownRef = useRef(shown)
+  shownRef.current = shown
+  const onDirty = useCallback((d: boolean) => {
+    setDirty(d)
+    setEditingId(d ? shownRef.current : undefined)
+  }, [])
   // a due colonne la scheda non passa dal pannello: un'altra riga con campi non salvati chiede prima (G10)
   const openRow = async (open: string) => {
     if (
@@ -84,6 +102,7 @@ function Contatti() {
       }))
     )
       return
+    onDirty(false) // scelto «Esci senza salvare»: si lascia il contatto fissato per la modifica
     navigate({ search: (s) => ({ ...s, c: open }) })
   }
   // dopo l'eliminazione si mostra in modo esplicito il contatto successivo e si dice quale
@@ -125,6 +144,14 @@ function Contatti() {
         onQ={setQ}
         onFilter={(f) => navigate({ search: (s) => ({ ...s, filter: f }) })}
       />
+      <LinkedInNetwork
+        profileId={id}
+        shown={Boolean(rete)}
+        empty={rows.isSuccess && listed.length === 0 && !query && !filter}
+        onShow={(on) =>
+          navigate({ search: (s) => ({ ...s, rete: on || undefined }) })
+        }
+      />
       <MergeProposals profileId={id} />
       <QueryState
         what="i contatti"
@@ -144,11 +171,11 @@ function Contatti() {
             selectedId={shown}
             onOpen={openRow}
           />
-          {split && (rows.data ?? []).length > 0 && (
+          {split && ((rows.data ?? []).length > 0 || dirty) && (
             <ContactSheet
               inline
               contactId={shown}
-              onDirtyChange={setDirty}
+              onDirtyChange={onDirty}
               onClose={afterDelete}
             />
           )}
