@@ -7,6 +7,7 @@ import functools
 import json
 import uuid
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
 from urllib.parse import urlsplit
@@ -415,28 +416,43 @@ def acting_user(session: Session, profile_id: uuid.UUID, actor_id: uuid.UUID | N
     return actor_id or actor() or subscription.profile_owner(session, profile_id)
 
 
-def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
-             skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
-             actor_id: uuid.UUID | None = None, local_models_only: bool = False,
-             images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
-             document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None,
-             no_default_local: bool = False, subscription_level: str | None = None) -> dict:
-    """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
-    `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
-    chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
-    «immagine, sempre per questo documento». `used`: se passato, a lavoro riuscito dice chi ha risposto
-    (`provider`, `local`) e se l'immagine è partita (`image`), per l'etichetta «Letto con…». `local_models_only`: solo modelli sul PC per una ragione tecnica, non
-    di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
-    Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
-    `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma);
-    `subscription_level` lo fa solo con l'abbonamento (`recommend`).
-    `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
-    images = images or None  # `images=[]` vale nessuna immagine
-    if images and data not in IMAGES:  # chi dimentica `data=` non manda mai un'immagine al cloud
-        raise ValueError("Con le immagini serve il tipo di dato (immagine pubblica, personale o d'identità)")
-    data = data or Data.PERSONAL_TEXT
-    kinds = frozenset(c.kind for c in consents if document_id is not None and c.document_id == document_id)
-    remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
+@dataclass
+class _Plan:
+    """Che cosa serve al giro dei modelli, deciso prima della prima chiamata."""
+    spec: RoleSpec
+    chain: list[tuple[ProviderConnection, str]]
+    foreign: bool
+    fallback: str
+    missing: bool
+    reasons: list[str]
+    no_top: list[str]
+    known: Any
+    system: str
+    rules: list[str]
+    schema_note: str
+    text_only_note: str
+    asked: tuple[str, str] | None = None  # (cosa chiedere, a chi) del primo modello che vuole una conferma
+    called: bool = False  # almeno una chiamata partita: la sua riga d'errore c'è già nel monitor
+
+
+@dataclass
+class _Turn:
+    """Un modello della catena pronto a rispondere."""
+    conn: ProviderConnection
+    model: str
+    provider: Provider
+    index: int
+    system: str
+    sent: dict[str, Any]
+    messages: list[dict[str, Any]]
+
+
+_FAILED = object()  # il modello non ha dato una risposta valida
+
+
+def _plan(session: Session, role: str, roles_dir: Path | None, profile_id: uuid.UUID, level: str | None,
+          actor_id: uuid.UUID | None, local_models_only: bool, no_default_local: bool,
+          subscription_level: str | None, skills: list[str] | None) -> _Plan:
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
     full = model_chain(session, spec, level, user_id, no_default_local, subscription_level)
@@ -467,123 +483,197 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
     text_only_note = f"\n\n{spec.skills['solo_testo']}" if "solo_testo" in spec.skills and "solo_testo" not in (
         skills or []) else ""
-    asked: tuple[str, str] | None = None  # (cosa chiedere, a chi) del primo modello che vuole una conferma
-    called = False  # almeno una chiamata partita: la sua riga d'errore c'è già nel monitor
-    for index, (conn, model) in enumerate(chain):
-        budget = conn.monthly_budget_eur
-        spent = _month_spend(session, conn.id) if budget is not None else 0.0
-        if budget is not None and spent >= budget * 0.8:
-            state = "esaurito" if spent >= budget else "all'80%"
-            _alert(session, profile_id, "tetto_spesa", f"Budget del mese {state}: {conn.label}")
-        if budget is not None and spent >= budget:
-            reasons.append(f"{conn.label}: budget mensile esaurito")
-            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="budget")
-            continue
-        try:
-            provider = provider_factory(conn)
-        except Exception as exc:
-            reasons.append(f"{conn.label}: {friendly(exc, ours=True)}")
-            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="non_avviabile")
-            continue
-        policy = _route(conn, provider, data, kinds, remembered_image)
-        if policy.verdict in (Verdict.NEVER, Verdict.ASK):
-            if policy.ask:
-                asked = asked or (policy.ask, conn.label)
-                reasons.append(f"serve la tua conferma per mandare {ASK_WHAT[policy.ask]} a {conn.label}")
-            else:
-                reasons.append(f"{conn.label}: questi dati non vanno all'AI")
-            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="conferma" if policy.ask else "privacy")
-            continue
-        sent_images = images if policy.verdict is Verdict.SEND else None  # SEND_TEXT_ONLY: l'immagine resta qui
-        if sent_images and not _reads_images(provider, model):
-            reasons.append(f"{conn.label}/{model}: non legge le immagini")
-            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="immagini")
-            continue
-        masked = policy.pseudonymize or not provider.is_local
-        pii = PiiMap()
-        # identità al cloud: righe MRZ e valori dei campi personali (cognome, nascita, numero…) tolti
-        source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload
-        if images and not sent_images and not str(source.get("testo_ocr", "-")).strip():  # dopo i tagli: nulla resta
-            reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
-            continue
-        content = _mask(source, pii, known) if masked else payload
-        sent = {"cloud": not provider.is_local, "destination": conn.label[:80], "pii_count": len(pii.data),
-                "subject": "testo e immagine" if sent_images else "testo"}
-        learned = [pseudonymize(r, pii, known) for r in rules] if masked else rules
-        full_system = system + (text_only_note if images and not sent_images else "") + rules_block(learned) \
-            + schema_note
-        if is_nuextract(model):  # NuExtract non segue un system lungo né le procedure (`skills`) dei modelli di
-            # chat: riceve le istruzioni brevi del ruolo e, come tutti, le regole apprese (sicurezza)
-            full_system = spec.skills.get("nuextract", "") + rules_block(learned)
-        messages = [_user_message(content, sent_images)]
-        limit, attempt, invalid, tries = spec.max_tokens, 0, "", 0
-        while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
-            tries, called = tries + 1, True
-            # monitor: una riga per tentativo, con il provider (id) e mai il nome del collegamento
-            with monitor.track(AiEvent, role=spec.name, provider=conn.provider, model=model, local=provider.is_local,
-                               attempt=tries, reserve=index + missing > 0) as row:
-                try:
-                    completion = provider.complete(messages, model=model, system=full_system, json_schema=spec.output_schema,
-                                                   max_tokens=limit)
-                except ProviderError as exc:
-                    row.update(outcome="errore", failure=monitor.failure_of(exc))
-                    reasons.append(f"{conn.label}/{model}: {exc}")
-                    if exc.kind == "auth":
-                        _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
-                    if exc.kind == "timeout":  # modello sul PC muto: lo si dice, invece di un'attesa senza esito
-                        _alert(session, profile_id, "modello_muto", "Il modello sul PC non risponde",
-                               f"{model}: {exc}. In Impostazioni → AI si può scegliere un modello più piccolo.",
-                               link="/settings/ai")
-                    _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id,
-                            sent=sent)
-                    break
-                u = completion.usage
-                row.update(input_tokens=u.input_tokens, output_tokens=u.output_tokens,
-                           cache_tokens=u.cache_read_tokens + u.cache_write_tokens)
-                cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
-                    model, u.input_tokens, u.output_tokens, u.cache_write_tokens, u.cache_read_tokens)
-                if completion.truncated:
-                    row.update(outcome="errore", failure=_TRUNCATED)
-                    _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=f"Risposta troncata a {limit} token",
-                            cost=cost, profile_id=profile_id, sent=sent)
-                    if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
-                        raise ResponseTruncated(limit)
-                    limit = min(limit * 2, MAX_TOKENS_CAP)
+    return _Plan(spec, chain, foreign, fallback, missing, reasons, no_top, known, system, rules, schema_note,
+                 text_only_note)
+
+
+def _gate(session: Session, profile_id: uuid.UUID, plan: _Plan, conn: ProviderConnection, model: str, data: Data,
+          kinds: frozenset[str], remembered_image: bool, images: list[bytes] | None,
+          ) -> tuple[Provider, Route, list[bytes] | None] | None:
+    """Il collegamento può ricevere il dato (tetto di spesa, adattatore, politica, immagini)? Se no, None: il motivo
+    è già annotato."""
+    name = plan.spec.name
+    budget = conn.monthly_budget_eur
+    spent = _month_spend(session, conn.id) if budget is not None else 0.0
+    if budget is not None and spent >= budget * 0.8:
+        state = "esaurito" if spent >= budget else "all'80%"
+        _alert(session, profile_id, "tetto_spesa", f"Budget del mese {state}: {conn.label}")
+    if budget is not None and spent >= budget:
+        plan.reasons.append(f"{conn.label}: budget mensile esaurito")
+        monitor.emit(AiSkipEvent, role=name, model=model, reason="budget")
+        return None
+    try:
+        provider = provider_factory(conn)
+    except Exception as exc:
+        plan.reasons.append(f"{conn.label}: {friendly(exc, ours=True)}")
+        monitor.emit(AiSkipEvent, role=name, model=model, reason="non_avviabile")
+        return None
+    policy = _route(conn, provider, data, kinds, remembered_image)
+    if policy.verdict in (Verdict.NEVER, Verdict.ASK):
+        if policy.ask:
+            plan.asked = plan.asked or (policy.ask, conn.label)
+            plan.reasons.append(f"serve la tua conferma per mandare {ASK_WHAT[policy.ask]} a {conn.label}")
+        else:
+            plan.reasons.append(f"{conn.label}: questi dati non vanno all'AI")
+        monitor.emit(AiSkipEvent, role=name, model=model, reason="conferma" if policy.ask else "privacy")
+        return None
+    sent_images = images if policy.verdict is Verdict.SEND else None  # SEND_TEXT_ONLY: l'immagine resta qui
+    if sent_images and not _reads_images(provider, model):
+        plan.reasons.append(f"{conn.label}/{model}: non legge le immagini")
+        monitor.emit(AiSkipEvent, role=name, model=model, reason="immagini")
+        return None
+    return provider, policy, sent_images
+
+
+def _prepare(plan: _Plan, conn: ProviderConnection, model: str, provider: Provider, policy: Route, data: Data,
+             payload: dict[str, Any], images: list[bytes] | None, sent_images: list[bytes] | None,
+             ) -> tuple[Any, PiiMap, bool, dict[str, Any], str] | None:
+    """Contenuto pseudonimizzato (se serve), riga di monitor e system prompt per questo modello; None se non resta
+    nulla da leggere."""
+    masked = policy.pseudonymize or not provider.is_local
+    pii = PiiMap()
+    # identità al cloud: righe MRZ e valori dei campi personali (cognome, nascita, numero…) tolti
+    source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload
+    if images and not sent_images and not str(source.get("testo_ocr", "-")).strip():  # dopo i tagli: nulla resta
+        plan.reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
+        return None
+    content = _mask(source, pii, plan.known) if masked else payload
+    sent = {"cloud": not provider.is_local, "destination": conn.label[:80], "pii_count": len(pii.data),
+            "subject": "testo e immagine" if sent_images else "testo"}
+    learned = [pseudonymize(r, pii, plan.known) for r in plan.rules] if masked else plan.rules
+    system = plan.system + (plan.text_only_note if images and not sent_images else "") + rules_block(learned) \
+        + plan.schema_note
+    if is_nuextract(model):  # NuExtract non segue un system lungo né le procedure (`skills`) dei modelli di
+        # chat: riceve le istruzioni brevi del ruolo e, come tutti, le regole apprese (sicurezza)
+        system = plan.spec.skills.get("nuextract", "") + rules_block(learned)
+    return content, pii, masked, sent, system
+
+
+def _provider_failed(session: Session, profile_id: uuid.UUID, plan: _Plan, turn: _Turn, exc: ProviderError,
+                     row: Any) -> None:
+    row.update(outcome="errore", failure=monitor.failure_of(exc))
+    plan.reasons.append(f"{turn.conn.label}/{turn.model}: {exc}")
+    if exc.kind == "auth":
+        _alert(session, profile_id, "chiave", f"Chiave non valida: {turn.conn.label}", str(exc)[:300])
+    if exc.kind == "timeout":  # modello sul PC muto: lo si dice, invece di un'attesa senza esito
+        _alert(session, profile_id, "modello_muto", "Il modello sul PC non risponde",
+               f"{turn.model}: {exc}. In Impostazioni → AI si può scegliere un modello più piccolo.",
+               link="/settings/ai")
+    _record(session, plan.spec.name, turn.model, turn.conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id,
+            sent=turn.sent)
+
+
+def _converse(session: Session, profile_id: uuid.UUID, plan: _Plan, turn: _Turn,
+              done: Callable[[Any], Any]) -> Any:
+    """Dialoga con un modello (ritenta una volta per troncatura e una per output non valido). Dà `done(risultato)`
+    o `_FAILED`, con i motivi già in `plan.reasons`."""
+    spec, conn, model, messages = plan.spec, turn.conn, turn.model, turn.messages
+    limit, attempt, invalid, tries = spec.max_tokens, 0, "", 0
+    plan.called = True
+    while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
+        tries += 1
+        # monitor: una riga per tentativo, con il provider (id) e mai il nome del collegamento
+        with monitor.track(AiEvent, role=spec.name, provider=conn.provider, model=model, local=turn.provider.is_local,
+                           attempt=tries, reserve=turn.index + plan.missing > 0) as row:
+            try:
+                completion = turn.provider.complete(messages, model=model, system=turn.system,
+                                                    json_schema=spec.output_schema, max_tokens=limit)
+            except ProviderError as exc:
+                _provider_failed(session, profile_id, plan, turn, exc, row)
+                break
+            u = completion.usage
+            row.update(input_tokens=u.input_tokens, output_tokens=u.output_tokens,
+                       cache_tokens=u.cache_read_tokens + u.cache_write_tokens)
+            cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
+                model, u.input_tokens, u.output_tokens, u.cache_write_tokens, u.cache_read_tokens)
+            if completion.truncated:
+                row.update(outcome="errore", failure=_TRUNCATED)
+                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False,
+                        error=f"Risposta troncata a {limit} token", cost=cost, profile_id=profile_id, sent=turn.sent)
+                if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
+                    raise ResponseTruncated(limit)
+                limit = min(limit * 2, MAX_TOKENS_CAP)
+                continue
+            if completion.adjusted:  # voci tolte dall'adattatore per rispettare lo schema: solo i conteggi
+                agent_errors.record(session, spec.name, "output_adattato", f"{model}: {completion.adjusted}")
+            try:
+                result = extract_json(completion.text)
+                jsonschema.validate(result, spec.output_schema)
+            except (ValueError, jsonschema.ValidationError) as exc:
+                row.update(outcome="errore", failure=Failure(  # nome della classe già controllato
+                    category="risposta_non_valida", error_class=monitor.failure_of(exc).error_class))
+                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False,
+                        error=str(exc)[:500], cost=cost, profile_id=profile_id, sent=turn.sent)
+                attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
+                invalid = _invalid_reason(exc)
+                if attempt < 2:
+                    messages += [{"role": "assistant", "content": completion.text},
+                                 {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
                     continue
-                if completion.adjusted:  # voci tolte dall'adattatore per rispettare lo schema: solo i conteggi
-                    agent_errors.record(session, spec.name, "output_adattato", f"{model}: {completion.adjusted}")
-                try:
-                    result = extract_json(completion.text)
-                    jsonschema.validate(result, spec.output_schema)
-                except (ValueError, jsonschema.ValidationError) as exc:
-                    row.update(outcome="errore", failure=Failure(  # nome della classe già controllato
-                        category="risposta_non_valida", error_class=monitor.failure_of(exc).error_class))
-                    _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id,
-                            sent=sent)
-                    attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
-                    invalid = _invalid_reason(exc)
-                    if attempt < 2:
-                        messages += [{"role": "assistant", "content": completion.text},
-                                     {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
-                        continue
-                    agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
-                    reasons.append(f"{conn.label}/{model}: output non valido")
-                    break
-                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost, profile_id=profile_id,
-                        sent=sent)
-                if attempt:  # corretto al secondo tentativo
-                    agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
-                if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
-                    reserve.mark(session, spec.name, model, index + missing, reasons)
-                if used is not None:
-                    used.update(provider=conn.label, local=not masked, image=bool(sent_images))
-                return _unmask(result, pii) if masked else result
-    failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) + no_top
-    if not called and not asked:  # ogni modello saltato (non per la sola conferma): senza riga sembrerebbe riuscito
-        monitor.emit_once(AiNotRunEvent, role=spec.name, reason="tutti_saltati")
-    if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
-        first = f"serve la tua conferma per mandare {ASK_WHAT[asked[0]]} a {asked[1]}"
-        raise ConsentRequired(asked[0], asked[1], [first, *(r for r in failure if r != first)])
+                agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
+                plan.reasons.append(f"{conn.label}/{model}: output non valido")
+                break
+            _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost,
+                    profile_id=profile_id, sent=turn.sent)
+            if attempt:  # corretto al secondo tentativo
+                agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
+            return done(result)
+    return _FAILED
+
+
+def _finish(session: Session, plan: _Plan, turn: _Turn, pii: PiiMap, masked: bool, sent_images: list[bytes] | None,
+            used: dict[str, Any] | None, result: Any) -> Any:
+    """Risposta riuscita: segna la riserva, dice chi ha risposto, rimette i dati veri."""
+    if not plan.foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
+        reserve.mark(session, plan.spec.name, turn.model, turn.index + plan.missing, plan.reasons)
+    if used is not None:
+        used.update(provider=turn.conn.label, local=not masked, image=bool(sent_images))
+    return _unmask(result, pii) if masked else result
+def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
+             skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
+             actor_id: uuid.UUID | None = None, local_models_only: bool = False,
+             images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
+             document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None,
+             no_default_local: bool = False, subscription_level: str | None = None) -> dict:
+    """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
+    `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
+    chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
+    «immagine, sempre per questo documento». `used`: se passato, a lavoro riuscito dice chi ha risposto
+    (`provider`, `local`) e se l'immagine è partita (`image`), per l'etichetta «Letto con…». `local_models_only`: solo modelli sul PC per una ragione tecnica, non
+    di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
+    Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
+    `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma);
+    `subscription_level` lo fa solo con l'abbonamento (`recommend`).
+    `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
+    images = images or None  # `images=[]` vale nessuna immagine
+    if images and data not in IMAGES:  # chi dimentica `data=` non manda mai un'immagine al cloud
+        raise ValueError("Con le immagini serve il tipo di dato (immagine pubblica, personale o d'identità)")
+    data = data or Data.PERSONAL_TEXT
+    kinds = frozenset(c.kind for c in consents if document_id is not None and c.document_id == document_id)
+    remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
+    plan = _plan(session, role, roles_dir, profile_id, level, actor_id, local_models_only, no_default_local,
+                 subscription_level, skills)
+    for index, (conn, model) in enumerate(plan.chain):
+        gate = _gate(session, profile_id, plan, conn, model, data, kinds, remembered_image, images)
+        if gate is None:
+            continue
+        provider, policy, sent_images = gate
+        prepared = _prepare(plan, conn, model, provider, policy, data, payload, images, sent_images)
+        if prepared is None:
+            continue
+        content, pii, masked, sent, system = prepared
+        turn = _Turn(conn, model, provider, index, system, sent, [_user_message(content, sent_images)])
+        done = functools.partial(_finish, session, plan, turn, pii, masked, sent_images, used)
+        result = _converse(session, profile_id, plan, turn, done)
+        if result is not _FAILED:
+            return result  # type: ignore[no-any-return]
+    failure = plan.reasons + reserve.stop_reasons(plan.fallback, plan.chain, _local_link,
+                                                  chosen_missing=plan.missing) + plan.no_top
+    if not plan.called and not plan.asked:  # ogni modello saltato (non per la sola conferma): senza riga sembrerebbe riuscito
+        monitor.emit_once(AiNotRunEvent, role=plan.spec.name, reason="tutti_saltati")
+    if plan.asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
+        first = f"serve la tua conferma per mandare {ASK_WHAT[plan.asked[0]]} a {plan.asked[1]}"
+        raise ConsentRequired(plan.asked[0], plan.asked[1], [first, *(r for r in failure if r != first)])
     raise AllModelsFailed(failure)
 
 

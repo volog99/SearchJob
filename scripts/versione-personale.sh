@@ -21,10 +21,12 @@ dest="$HOME/Desktop/SearchJob"
 ref=main
 mode=aggiorna
 work=""
+ref_salvato=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --destinazione) dest="$2"; shift 2 ;;
     --ref) ref="$2"; shift 2 ;;
+    --ref-salvato) ref_salvato=1; shift ;;  # il ref viene dall'indice della copia (aggiorna.ps1), non da chi ha scritto il comando
     --ripristina) mode=ripristina; shift ;;
     --prova) mode=prova; work="$2"; shift 2 ;;
     *) echo "Opzione sconosciuta: $1 (vedi l'uso in cima a scripts/versione-personale.sh)"; exit 2 ;;
@@ -38,7 +40,9 @@ dest=$(native "$dest")
 # Blocco contro due giri insieme (aggiornamento o ripristino), con il numero del processo: se quel processo non c'è
 # più (corrente staccata, finestra chiusa: il trap non è girato) il blocco è scaduto e si riprende. Il blocco nasce
 # già con il numero dentro (cartella preparata a parte e rinominata: un passo solo) e uno scaduto lo toglie un giro
-# solo (anche lui con una rinomina); un blocco senza numero conta come in corso per un minuto.
+# solo (anche lui con una rinomina, poi riletta: se nel frattempo l'ha preso un altro giro, glielo si rende);
+# `mv -T` e `stat -c` sono di GNU coreutils (Git Bash su Windows, Linux della CI): il progetto è solo Windows.
+# Un blocco senza numero conta come in corso per un minuto.
 lock="$dest.aggiornamento"
 take_lock() {
   local mine="$lock.$$" owner age
@@ -55,7 +59,17 @@ take_lock() {
       echo "Un aggiornamento della versione personale è già in corso: aspetta che finisca (se non è così, cancella $lock)."
       exit 2
     fi
+    [ -n "${VP_PAUSA_BLOCCO:-}" ] && eval "$VP_PAUSA_BLOCCO"  # solo per i test: simula l'altro giro che prende il blocco qui
     if mv -T "$lock" "$lock.scaduto.$$" 2>/dev/null; then
+      # gara: tra la lettura e la rinomina un altro giro può aver preso il blocco; si rilegge il numero dentro
+      now=$(cat "$lock.scaduto.$$/pid" 2>/dev/null || true)
+      if [ "$now" != "$owner" ] && { [ -z "$now" ] || kill -0 "$now" 2>/dev/null; }; then
+        if mv -T "$lock.scaduto.$$" "$lock" 2>/dev/null; then
+          rm -rf "$mine"
+          echo "Un aggiornamento della versione personale è già in corso: aspetta che finisca (se non è così, cancella $lock)."
+          exit 2
+        fi
+      fi
       echo "Tolgo il blocco lasciato da un giro interrotto."
       rm -rf "$lock.scaduto.$$"
     fi
@@ -92,8 +106,8 @@ else
   new="$work/nuova"
 fi
 if ! commit=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}"); then
-  # copia nata da un ramo poi unito e cancellato: si torna a main, con un avviso
-  if [ "$ref" != main ] && commit=$(git -C "$repo" rev-parse --verify --quiet "main^{commit}"); then
+  # copia nata da un ramo poi unito e cancellato: si torna a main, con un avviso (solo per il ref salvato nell'indice)
+  if [ "$ref_salvato" = 1 ] && [ "$ref" != main ] && commit=$(git -C "$repo" rev-parse --verify --quiet "main^{commit}"); then
     echo "Il ramo «$ref» non c'è più nel repo di sviluppo: uso main."
     ref=main
   else

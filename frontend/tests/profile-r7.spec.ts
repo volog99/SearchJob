@@ -25,6 +25,7 @@ test("profilo vuoto: Suggerimenti non rompe la pagina e «Non mi interessa» ha 
 test("elimina documento: sparisce subito e «Annulla» lo riporta", async ({
   page,
 }) => {
+  test.slow() // ha attese da 20 s nel test: il tetto di 30 s le taglierebbe (triplica il tetto, non allunga le attese)
   await newProfile(page, `Annulla doc ${Date.now()}`)
   const name = `nota-annulla-${Date.now()}.txt`
   await page.getByTestId("file-input").setInputFiles({

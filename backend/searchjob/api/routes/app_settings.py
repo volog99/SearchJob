@@ -22,6 +22,8 @@ class AppSettingsIn(BaseModel):
     deadline_days: Annotated[int, Field(ge=0, le=60)] | None = None
     cleanup_months: Annotated[int, Field(ge=0, le=120)] | None = None  # manutenzione: 0 = nessuna proposta
     rendered_pages_per_run: Annotated[int, Field(ge=0, le=200)] | None = None  # pagine col browser: 0 = spento
+    source_notify_after: Annotated[int, Field(ge=0, le=50)] | None = None  # errori di fila prima dell'avviso
+    source_off_after: Annotated[int, Field(ge=0, le=50)] | None = None  # errori di fila prima dello spegnimento
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     auto_apply: bool | None = None  # «Da solo»

@@ -65,6 +65,7 @@ test("attestato completo, segno «inserito a mano» sul campo cambiato e Annulla
 test("lettura animata: le parole del PDF si accendono sulla pagina", async ({
   page,
 }) => {
+  test.slow() // ha attese da 30 s nel test: il tetto di 30 s le taglierebbe (triplica il tetto, non allunga le attese)
   await newProfile(page, `Lettura ${Date.now()}`)
   const name = `attestato-${Date.now()}.pdf`
   await page.getByTestId("file-input").setInputFiles({

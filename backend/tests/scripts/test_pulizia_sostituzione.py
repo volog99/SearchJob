@@ -363,3 +363,17 @@ def test_ctrl_c_during_the_swap_puts_back_the_version_in_use(tmp_path: Path, des
     monkeypatch.undo()
     assert _texts(dest) == ["1", "1", "1"] and (dest / INDEX).exists() and _snapshot(dest) == before
     assert not (tmp_path / "SearchJob.precedente-nuova").exists()
+
+
+def test_a_finished_first_generation_is_not_sent_back_after_ctrl_c_before_the_journal_goes(
+        tmp_path: Path, dest: Path) -> None:
+    """Ctrl+C tra l'ultimo spostamento e la cancellazione del registro: la fase 2 è finita, i file restano in `dest`."""
+    _version(dest, "v2", _abc("2"))  # prima generazione già entrata, indice compreso
+    staging = tmp_path / "SearchJob.precedente-nuova"
+    staging.mkdir()
+    origin = tmp_path / "nuova"
+    origin.mkdir()
+    (staging / ps.JOURNAL).write_text(json.dumps({"origine": str(origin), "file": [*ABC, INDEX],
+                                                  "prima_generazione": True}), encoding="utf-8")
+    ps.recover(dest)
+    assert _texts(dest) == ["2", "2", "2"] and (dest / INDEX).exists() and not list(origin.iterdir())
