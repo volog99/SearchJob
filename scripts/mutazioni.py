@@ -59,7 +59,8 @@ GUARDS = [
     Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.in_hours(limits):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_outside_allowed_hours_nothing_starts"),
     Guard("I1a", "searchjob/applications/auto_apply.py", "            if not gate.may_send(verdict):\n",
-          "            if False:\n", "tests/applications/test_auto_apply.py::test_preferred_company_waits_in_confirm"),
+          "            if False:\n",  # la preferita ha il suo ramo (I1c, sotto): qui un «no» del Selezionatore
+          "tests/applications/test_auto_apply.py::test_selezionatore_dice_no_due_volte_resta_in_conferma"),
     Guard("I1a", "searchjob/applications/auto_apply.py",
           "        if job is None or verdict is not None:\n", "        if job is None:\n",
           "tests/applications/test_auto_apply.py::test_skipped_before_preparing_without_mark_or_tokens"),
@@ -85,6 +86,10 @@ GUARDS = [
     Guard("I1c", "searchjob/companies/outreach.py", "        if not item.confirmed and preferred(session, profile, company):",
           "        if False:",
           "tests/applications/test_preferred_never_alone.py::test_spontaneous_by_itself_waits_for_the_boss"),
+    # in `send_due` la preferita aspetta il capo (avviso «pronta», fuori dal tetto), non «serve intervento» (§6.6)
+    Guard("I1c", "searchjob/applications/auto_apply.py", '            if verdict.code == "azienda_preferita":',
+          "            if False:",
+          "tests/applications/test_preferred_never_alone.py::test_email_waits_for_the_boss_then_leaves_on_confirm"),
     # canale ed email incerta (spec dell'invio §4.2, §4.6; tappa I3)
     Guard("I3", "searchjob/applications/channel.py", "    if auto and not gate.auto_send_enabled(session):\n        return \"a_mano\"",
           "    if False:\n        return \"a_mano\"", "tests/applications/test_channel.py::test_auto_send_off_never_sends_by_itself"),
