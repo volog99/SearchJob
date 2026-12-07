@@ -101,7 +101,26 @@ def test_one_new_optional_or_a_renamed_optional_is_repaired_without_the_ai(env: 
     assert new is not None and [f.canonical for f in recipe.steps_of(new)[0].fields] == ["nome", "email"]
     row = env["save"](_step(_seen(NAME, site), ["nome", "Sito web personale"]))
     new = env["adapt"](row, {0: _seen(NAME, _field("Sito web personale (URL)", required=False))}).row
-    assert new is not None and recipe.steps_of(new)[0].fields[1].canonical == "Sito web personale"
+    # una domanda rinominata si risponde dal testo nuovo, mai con la risposta di quella vecchia
+    assert new is not None and recipe.steps_of(new)[0].fields[1].canonical == "Sito web personale (URL)"
+    assert env["fake"].calls == []
+
+
+def test_a_similar_name_never_carries_a_wrong_or_stale_answer(env: dict[str, Any]) -> None:
+    # simile ma vietato: «Disabilità» non resta la disponibilità di prima, va al capo
+    for old in ("disponibilita", "Disponibilità"):
+        row = env["save"](_step(_seen(NAME, _field("Disponibilità", required=False)), ["nome", old]))
+        new = env["adapt"](row, {0: _seen(NAME, _field("Disabilità", required=False))}).row
+        assert new is not None and [f.canonical for f in recipe.steps_of(new)[0].fields] == ["nome", "sensibile"]
+    # simile ma un altro dato del profilo: il nome non riceve il cognome
+    row = env["save"](_step(_seen(_field("Cognome *"), MAIL), ["cognome", "email"]))
+    new = env["adapt"](row, {0: _seen(NAME, MAIL)}).row
+    assert new is not None and [f.canonical for f in recipe.steps_of(new)[0].fields] == ["nome", "email"]
+    # domanda rinominata: si chiede quella nuova, non si riusa la risposta sulle trasferte in Italia
+    italy, abroad = "Disponibile a trasferte in Italia?", "Disponibile a trasferte all'estero?"
+    row = env["save"](_step(_seen(NAME, _field(italy, required=False)), ["nome", italy]))
+    new = env["adapt"](row, {0: _seen(NAME, _field(abroad, required=False))}).row
+    assert new is not None and [f.canonical for f in recipe.steps_of(new)[0].fields] == ["nome", abroad]
     assert env["fake"].calls == []
 
 

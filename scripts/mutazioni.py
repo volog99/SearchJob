@@ -393,6 +393,13 @@ GUARDS = [
           "tests/applications/test_form_relearn.py::test_no_profile_value_or_contact_reaches_the_mapper_prompt"),
     Guard("I5", "searchjob/applications/forms/relearn.py", "return Adapted(note=STUCK)", "pass",
           "tests/applications/test_form_relearn.py::test_a_stuck_page_is_not_learned_as_the_next_step"),
+    # I5: un nome simile non porta mai un campo vietato, un altro canonico o la risposta di una domanda vecchia
+    Guard("I5", "searchjob/applications/forms/relearn.py",
+          'if kind not in ("sconosciuta", _kind_of(prior)):', "if False:",
+          "tests/applications/test_form_relearn.py::test_a_similar_name_never_carries_a_wrong_or_stale_answer"),
+    Guard("I5", "searchjob/applications/forms/relearn.py", 'return prior.model_copy(update={"canonical": f.label})',
+          "return prior",
+          "tests/applications/test_form_relearn.py::test_a_similar_name_never_carries_a_wrong_or_stale_answer"),
     # T5: avvisi del sistema operativo, testo mai nello script e mai dati di altri utenti o riservati fuori dall'app
     Guard("T5", "searchjob/notifications/system.py", "([exe, *_POWERSHELL_ARGS], {**env, **texts})",
           "([exe, *_POWERSHELL_ARGS, title], {**env, **texts})",
