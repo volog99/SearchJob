@@ -1,17 +1,26 @@
 """Cancello dell'invio in due tempi (spec 2026-12-07 §6.1) e interruttore dell'invio automatico (§6.3).
 
-Contratto (tappa C0): tipi e firme. La logica di `pre` arriva in I1a, quella di `final` in I1b; fino ad allora
-entrambe bloccano. `auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
+Contratto (tappa C0): tipi e firme. `pre` fa i punti 1–5 (tappa I1a); i punti 6–7 (fedeltà con la provenienza e
+selezionatore) li aggiungono I1b e I2, prima del claim. `final` arriva in I1b e fino ad allora blocca.
+`auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
+from searchjob.applications import claims
+from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
 from searchjob.applications.stops import Block, StopCode
+from searchjob.companies import excluded, normalize_name, preferred
+from searchjob.companies.models import Company
+from searchjob.core import clock
+from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.profiles import AnswerSource
 from searchjob.settings.service import get_settings
 
@@ -69,11 +78,97 @@ class SendLimits:
 DEFAULT_LIMITS = SendLimits(min_vote=8, daily_cap=3, per_site_gap_min=20, company_wait_days=30, hours=(8, 19))
 
 _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
+ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
+SCAM_STOP = "Possibile truffa: «Da solo» non invia, decidi tu da «Conferma»"
+DEAD_STOP = "L'annuncio non è più raggiungibile: verifica che sia ancora attivo"
+NO_COMPANY = ("Annuncio senza il nome dell'azienda: «Da solo» non può controllare l'attesa tra due candidature, "
+              "invia tu da «Conferma»")
+PREFERRED = "Azienda tra le preferite: l'invio aspetta la tua conferma"
 
 
-def pre(session: Session, profile: Any, app: Application, shown: Preview) -> GateVerdict:  # noqa: ARG001 - firma del contratto C0
-    """Controlli prima di `send_preview` (§6.1, punti 1–7). Contratto (C0): blocca sempre; la logica è di I1a."""
-    return GateVerdict(ok=False, reasons=(_NOT_READY,), code="altro")
+def limits_for(session: Session) -> SendLimits:
+    """I limiti dell'invio da solo, da un solo punto (§4.1): voto e tetto da Impostazioni, il resto di serie."""
+    cfg = get_settings(session)
+    return SendLimits(min_vote=cfg.auto_apply_min_vote or DEFAULT_LIMITS.min_vote,
+                      daily_cap=cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap,
+                      per_site_gap_min=DEFAULT_LIMITS.per_site_gap_min,
+                      company_wait_days=DEFAULT_LIMITS.company_wait_days, hours=DEFAULT_LIMITS.hours)
+
+
+def in_hours(limits: SendLimits, now: datetime | None = None) -> bool:
+    """Ore permesse (§4.1): giorni feriali, dalle `hours[0]` alle `hours[1]` (escluse), ora di Roma."""
+    now = (now or datetime.now(clock.ROME)).astimezone(clock.ROME)
+    start, end = limits.hours
+    return now.weekday() < 5 and start <= now.hour < end
+
+
+def _block(code: StopCode, reason: str) -> GateVerdict:
+    return GateVerdict(ok=False, reasons=(reason,), code=code)
+
+
+def _company(session: Session, profile: Any, job: Job) -> Company | None:
+    """L'azienda dell'annuncio: quella salvata nel profilo con lo stesso nome, o una provvisoria (mai salvata)."""
+    name = ((job.data or {}).get("company") or "").strip()
+    norm = normalize_name(name)
+    if not norm:
+        return None
+    saved = session.exec(select(Company).where(Company.profile_id == profile.id, Company.name_norm == norm)).first()
+    return saved or Company(profile_id=profile.id, name=name, name_norm=norm)
+
+
+def _host(shown: Preview) -> str:
+    """Il sito del modulo o il dominio dell'email: serve al ritmo per sito (§6.3)."""
+    target = shown.recipient or ""
+    host = target.rpartition("@")[2] if shown.channel == "email" else (urlsplit(target).hostname or "")
+    return host.lower().removeprefix("www.")
+
+
+def _identity(job: Job, shown: Preview) -> bool:
+    """Documento d'identità allegato (email, «Riprova» con i documenti scelti) o chiesto dall'annuncio (ogni canale)."""
+    posting = JobPosting.model_validate(job.data or {})
+    text = " ".join(x for x in (job.raw_text, posting.description) if x)
+    return bool(shown.identity_document_ids or "identita" in shown.kinds or qa.ID_REQUEST.search(text))
+
+
+def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: Company | None) -> GateVerdict | None:
+    """Punti 1, 2, 3 e 5 (solo letture), dal più economico; il link (rete) per ultimo."""
+    if _identity(job, shown):
+        return _block("documento_identita", ID_STOP)
+    match = session.get(JobMatch, job.id)
+    if match is not None and match.scam_flags:
+        return _block("truffa", SCAM_STOP)
+    if company is None:
+        return _block("altro", NO_COMPANY)
+    # l'attesa tra due candidature alla stessa azienda è del claim (punto 4), con la sua finestra
+    if reason := excluded(session, profile, company, job_applications=False):
+        return _block("altro", f"{company.name}: {reason}")
+    posting = JobPosting.model_validate(job.data or {})
+    url = job.url or posting.apply_url
+    if url and not qa.link_checker(url):
+        return _block("annuncio_sparito", DEAD_STOP)
+    return None
+
+
+def pre(session: Session, profile: Any, app: Application, shown: Preview) -> GateVerdict:
+    """Controlli prima di `send_preview` (§6.1). Prima le letture (punti 1, 2, 3, 5; poi 6–7 dalle tappe I1b e I2),
+    poi la conferma per le aziende preferite (§6.6), infine il claim (punto 4), l'unica scrittura: una candidatura
+    fermata da un controllo non tiene mai occupata l'azienda."""
+    job = session.get(Job, app.job_id)
+    if job is None:
+        return _block("annuncio_sparito", "L'annuncio non c'è più")
+    company = _company(session, profile, job)
+    if (verdict := _checks(session, profile, job, shown, company)) is not None:
+        return verdict
+    if company is None:  # già fermato da `_checks`; qui solo per i tipi
+        return _block("altro", NO_COMPANY)
+    if preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
+        return GateVerdict(ok=True, reasons=(PREFERRED,), needs_confirmation=True, code="azienda_preferita")
+    if missing_pieces():  # i punti 6–7 non ci sono ancora: mai un via libera, nemmeno se chiamato per sbaglio
+        return _block("altro", _NOT_READY)
+    reason = claims.take(session, profile_id=profile.id, app_id=app.id, company=company.name,
+                         company_norm=company.name_norm, fingerprint=job.fingerprint, host=_host(shown),
+                         wait_days=limits_for(session).company_wait_days)
+    return _block("limite", reason) if reason else GateVerdict(ok=True)
 
 
 def final(session: Session, app: Application, filled: list[Filled], *,  # noqa: ARG001 - firma del contratto C0

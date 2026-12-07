@@ -11,6 +11,7 @@ la candidatura resta in «Conferma» con il motivo e arriva una notifica. I docu
 
 import logging
 import threading
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -19,12 +20,13 @@ from sqlalchemy import inspect
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import automatic
-from searchjob.applications import auto_cap_reached
+from searchjob.applications import auto_cap_reached, claims, gate
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.applications.quick_apply import quick_apply
+from searchjob.applications.quick_apply import _maybe_sent, quick_apply
 from searchjob.applications.send import send_preview
 from searchjob.core import clock, tasks
+from searchjob.core.config import settings as app_config
 from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.notifications.service import notify
@@ -33,7 +35,7 @@ from searchjob.settings.service import get_settings
 
 log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
-ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
+ID_STOP = gate.ID_STOP
 # Una passata alla volta: il tetto del giorno non si supera con lavori concorrenti. Vale dentro un solo processo: un
 # riavvio durante una passata (o un secondo processo) lo fa sbagliare per difetto: il conto si fa sui segni `EVENT`
 # già scritti, e quelli di una passata interrotta o parallela possono mancare.
@@ -86,40 +88,48 @@ def send_due(session: Session, profile: Any) -> list[Application]:
 
 
 def _send_due(session: Session, profile: Any) -> list[Application]:
+    if not gate.auto_send_enabled(session):
+        return []  # finché manca un pezzo (§6.3) «Da solo» non prepara e non invia: la coda resta com'è
     cfg = _live_settings(session)
     if not _allowed(cfg):
         return []  # spento, o voto minimo/tetto mancanti: non si invia nulla
-    room = cfg.auto_apply_daily_cap - _handled_today(session, profile.id)
+    limits = gate.limits_for(session)
+    if not gate.in_hours(limits):
+        return []  # notte o fine settimana: parte il mattino dopo, con il periodico (`poll_send_due`)
+    room = limits.daily_cap - _handled_today(session, profile.id)
     if room <= 0:
         return []
     done = select(Application.job_id).where(Application.profile_id == profile.id)
     matches = session.exec(
         select(JobMatch).join(Job, col(Job.id) == col(JobMatch.job_id))
         .where(JobMatch.profile_id == profile.id, JobMatch.status != "scartato", is_listing(),
-               JobMatch.score >= min_score_for_vote(cfg.auto_apply_min_vote), col(JobMatch.job_id).not_in(done))
+               JobMatch.score >= min_score_for_vote(limits.min_vote), col(JobMatch.job_id).not_in(done))
         .order_by(col(JobMatch.score).desc())).all()
     handled: list[Application] = []
     for match in matches:
         cfg = _live_settings(session)  # spento o tetto abbassato a metà passata: nessun altro invio
-        if not _allowed(cfg) or _handled_today(session, profile.id) >= cfg.auto_apply_daily_cap:
+        if not _allowed(cfg) or _handled_today(session, profile.id) >= gate.limits_for(session).daily_cap:
             break
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
         try:
             with automatic():
                 # un sospetto di truffa o un documento d'identità richiesto fermano quick_apply in «Conferma»
-                app = quick_apply(session, profile, match.job_id, user_email="Da solo")
+                app = quick_apply(session, profile, match.job_id, user_email="Da solo", auto=True)
             _mark(session, app)
             room -= 1
             handled.append(app)
             shown = preview_mod.latest(session, app) if app.status == preview_mod.KIND else None
             if shown is None:
                 continue  # fermata da quick_apply, che ha già scritto il motivo e avvisato
-            if shown.identity_document_ids or "identita" in shown.kinds:
-                _stay_in_confirm(session, app, ID_STOP)  # mai un documento d'identità senza la tua mano
+            verdict = gate.pre(session, profile, app, shown)  # mai un documento d'identità senza la tua mano
+            if not gate.may_send(verdict):
+                _stay_in_confirm(session, app, "; ".join(verdict.reasons))
                 continue
             sent = send_preview(session, profile, app, shown.id, user_email="Da solo")
             if sent.status != "inviata":
+                if not _maybe_sent(session, sent):
+                    claims.release(session, sent.id)  # non è partito nulla: l'azienda torna libera
                 _stay_in_confirm(session, sent, sent.reason or "L'invio non è partito")
         except Exception:  # noqa: BLE001 - l'errore resta su quell'annuncio, gli altri vanno avanti
             session.rollback()
@@ -146,4 +156,25 @@ def schedule(profile_id: Any) -> None:
         tasks.submit("autoapply.prepare", {"profile_id": str(profile_id)})
 
 
+_last_poll = 0.0
+
+
+def poll_send_due() -> None:
+    """Una volta all'ora, nei giorni feriali e nelle ore permesse (§4.1): le candidature rimaste in coda dalle
+    ricerche della notte o del fine settimana partono il mattino dopo. Spento finché manca un pezzo (§6.3)."""
+    global _last_poll
+    if time.monotonic() - _last_poll < 3600:
+        return
+    _last_poll = time.monotonic()
+    from searchjob.core.db import engine
+
+    with Session(engine) as session:
+        if not gate.auto_send_enabled(session) or not gate.in_hours(gate.limits_for(session)):
+            return
+        for profile_id in session.exec(select(Profile.id)).all():
+            schedule(profile_id)
+
+
 tasks.register("autoapply.prepare", run_prepare)
+if app_config.SCHEDULE_SEARCH:
+    tasks.register_periodic(poll_send_due)

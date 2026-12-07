@@ -9,11 +9,12 @@ import uuid
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.applications import auto_apply, preview
+from searchjob.applications import auto_apply, claims, gate, preview
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core.db import engine
 from searchjob.cv import FidelityError
+from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.notifications.models import Notification
 from searchjob.profiles.models import Profile
@@ -31,10 +32,19 @@ def _restore_settings(db: Session):  # type: ignore[no-untyped-def]
     update_settings(db, {"auto_apply": None, "auto_apply_daily_cap": None, "auto_apply_min_vote": None}, log=False)
 
 
+@pytest.fixture(autouse=True)
+def _engine_on(monkeypatch):  # type: ignore[no-untyped-def]
+    """Il motore come sarà dopo I11 (tutti i pezzi, spec dell'invio §6.3), in un'ora permessa. Lo stato di oggi
+    (pezzi mancanti: nulla si prepara né parte) lo provano i test qui sotto, che tolgono i pezzi."""
+    monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
+    monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: True)
+
+
 def _job(db: Session, profile: Profile, score: int, raw: str = "Cercasi carrellista") -> Job:
+    """Un'azienda diversa per annuncio: la stessa azienda riceve una sola candidatura ogni 30 giorni (§6.1)."""
     job = Job(profile_id=profile.id, status="pronto", raw_text=raw,
-              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": "Azienda", "apply_channel": "email",
-                    "apply_email": "hr@azienda.it"})
+              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": f"Azienda {uuid.uuid4().hex[:8]}",
+                    "apply_channel": "email", "apply_email": "hr@azienda.it"})
     db.add(job)
     db.flush()
     db.add(JobMatch(job_id=job.id, profile_id=profile.id, score=score))
@@ -64,7 +74,11 @@ def test_valori_di_serie_prudenti(db: Session):  # type: ignore[no-untyped-def]
     from searchjob.settings.models import AppSettings
 
     cfg = AppSettings()
-    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 2, 8)
+    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 3, 8)
+    assert (cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (gate.DEFAULT_LIMITS.daily_cap,
+                                                                   gate.DEFAULT_LIMITS.min_vote)
+    # clic manuale (§6.3, scelta 2A): 3 al giorno e voto 8 sulla scala 0–100
+    assert (cfg.daily_apply_cap, cfg.min_apply_score) == (3, min_score_for_vote(8))
 
 
 def test_acceso_invia_subito_e_lascia_registro_e_notifica(env):  # type: ignore[no-untyped-def]
@@ -260,3 +274,102 @@ def test_dopo_la_ricerca_si_accoda_solo_se_acceso(env, monkeypatch):  # type: ig
     update_settings(db, {"auto_apply": True})
     search.run_search_task({"profile_id": str(profile.id)})
     assert "autoapply.prepare" in sent
+
+
+# --- interruttore dell'invio automatico, cancello e limiti (spec dell'invio §4.1, §6.1, §6.3; tappa I1a) ---
+
+def _spy(monkeypatch, calls: list[str]) -> None:  # type: ignore[no-untyped-def]
+    """Registra ogni chiamata a ciò che prepara o invia (un'eccezione la inghiottirebbe il giro di `send_due`)."""
+    for owner, name in ((auto_apply, "quick_apply"), (auto_apply, "send_preview"), (qa, "deliver_email"),
+                        (gate, "pre")):
+        monkeypatch.setattr(owner, name, lambda *a, _n=name, **kw: calls.append(_n))
+
+
+@pytest.mark.parametrize("pieces", [frozenset(), gate.REQUIRED_PIECES - {"accensione"},
+                                    gate.REQUIRED_PIECES - {"gate_final"}])
+def test_with_a_missing_piece_nothing_is_prepared_or_sent(env, monkeypatch, pieces):  # type: ignore[no-untyped-def]
+    """Oggi (prima di I11): «Da solo» acceso dal capo, ma un pezzo manca → la coda resta com'è."""
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(gate, "REGISTERED_PIECES", pieces)
+    calls: list[str] = []
+    _spy(monkeypatch, calls)
+    assert gate.auto_send_enabled(db) is False
+    assert auto_apply.send_due(db, profile) == [] and mail.sent == [] and calls == []
+    assert db.exec(select(Application).where(Application.profile_id == profile.id)).all() == []  # coda invariata
+
+
+def test_outside_allowed_hours_nothing_starts(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: False)
+    calls: list[str] = []
+    _spy(monkeypatch, calls)
+    assert auto_apply.send_due(db, profile) == [] and mail.sent == [] and calls == []
+
+
+def test_same_company_twice_in_one_round_sends_once(env):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env, auto_apply_daily_cap=5)
+    twin = _job(db, profile, 95)
+    twin.data = {**twin.data, "company": "Azienda S.r.l."}  # la stessa di `env`, scritta in un altro modo
+    db.add(twin)
+    db.commit()
+    out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
+    assert len(mail.sent) == 1 and out[twin.id].status == "inviata"  # la migliore delle due
+    assert out[env["job"].id].status == preview.KIND and "Già una candidatura" in (out[env["job"].id].reason or "")
+
+
+def test_a_send_that_did_not_start_frees_the_company(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, _mail = _ready(env)
+    monkeypatch.setattr(auto_apply, "send_preview", lambda s, p, a, pid, **kw: _quick_back(s, a))
+    out = auto_apply.send_due(db, profile)
+    db.expire_all()
+    assert [c.active for c in db.exec(select(claims.SendClaim).where(
+        claims.SendClaim.application_id == out[0].id))] == [False]
+
+
+def test_preferred_company_waits_in_confirm(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(gate, "preferred", lambda session, prof, company: True)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and out[0].reason == gate.PREFERRED
+
+
+def test_by_itself_a_form_always_takes_the_preview(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """In «approvazione» il clic compila il modulo; «Da solo» prende sempre l'anteprima (§4.1)."""
+    from searchjob.applications.forms import run as form_run
+
+    db, profile = env["db"], env["profile"]
+    profile.apply_mode = "approvazione"
+    job = env["job"]
+    job.data = {**job.data, "apply_channel": "form", "apply_url": "https://ats.example/candidati"}
+    db.add_all([profile, job])
+    db.commit()
+    calls: list[str] = []
+    monkeypatch.setattr(form_run, "start_form_application", lambda *a, **kw: calls.append("compila") or a[1])
+    monkeypatch.setattr(form_run, "form_preview", lambda *a, **kw: calls.append("anteprima") or a[2])
+    qa.quick_apply(db, profile, job.id, auto=True)
+    assert calls == ["anteprima"]
+    other = _job(db, profile, 90)
+    other.data = {**other.data, "apply_channel": "form", "apply_url": "https://ats.example/altro"}
+    db.add(other)
+    db.commit()
+    qa.quick_apply(db, profile, other.id)  # il clic del capo in «approvazione» resta com'era
+    assert calls == ["anteprima", "compila"]
+
+
+def test_periodic_wakes_up_only_when_on_and_in_hours(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, _profile, _mail = _ready(env)
+    queued: list[object] = []
+    monkeypatch.setattr(auto_apply, "schedule", queued.append)
+    for pieces, hours, expected in ((gate.REQUIRED_PIECES, True, True), (frozenset(), True, False),
+                                    (gate.REQUIRED_PIECES, False, False)):
+        queued.clear()
+        monkeypatch.setattr(gate, "REGISTERED_PIECES", pieces)
+        monkeypatch.setattr(gate, "in_hours", lambda limits, now=None, on=hours: on)
+        monkeypatch.setattr(auto_apply, "_last_poll", 0.0)
+        auto_apply.poll_send_due()
+        assert bool(queued) is expected
+    queued.clear()
+    monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
+    monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: True)
+    auto_apply.poll_send_due()  # meno di un'ora dopo: non si ripete
+    assert queued == []

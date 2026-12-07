@@ -125,9 +125,11 @@ def prepare_material(session: Session, profile: Any, job: Job, variant: Variant 
 
 def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
                 accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None,
-                confirmed: bool = False, resend: bool = False, prepared: Prepared | None = None) -> Application:
+                confirmed: bool = False, resend: bool = False, prepared: Prepared | None = None,
+                auto: bool = False) -> Application:
     """`prepared`: lettera e CV già mostrati all'utente (anteprima del server MCP); si inviano questi, senza
-    prepararne altri, e la candidatura resta fuori dagli esperimenti A/B."""
+    prepararne altri, e la candidatura resta fuori dagli esperimenti A/B. `auto`: «Da solo» (spec dell'invio §4.1),
+    il modulo prende sempre l'anteprima, qualunque sia `apply_mode`."""
     previous: str | None = None
     existing = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.job_id == job_id)).first()
@@ -163,7 +165,8 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
     try:
         # l'approvazione vale solo per un modulo «pronto» già rivisto: accettare un rischio non salta la revisione
         approved = confirmed and previous == "pronta"
-        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, approved, prepared)
+        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, approved, prepared,
+                    auto)
     except Exception as exc:  # qualsiasi errore imprevisto lascia la candidatura gestibile, mai bloccata
         session.rollback()
         session.refresh(app)
@@ -191,7 +194,7 @@ def _limit_reason(session: Session, profile: Any, app: Application, match: JobMa
 
 def _run(session: Session, profile: Any, app: Application, job: Job, user_email: str, accept_risk: bool,
          identity_document_ids: list[uuid.UUID] | None, confirmed: bool = False,
-         prepared: Prepared | None = None) -> Application:
+         prepared: Prepared | None = None, auto: bool = False) -> Application:
     job_id = job.id
     posting = JobPosting.model_validate(job.data)
     match = session.get(JobMatch, job_id)
@@ -202,7 +205,8 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     if posting.apply_channel == "form" and (posting.apply_url or job.url):
         from searchjob.applications.forms import run as form_run
 
-        if confirmed or profile.apply_mode == "approvazione":  # in approvazione si compila e si aspetta, come prima
+        # in approvazione si compila e si aspetta, come prima; «Da solo» prende sempre l'anteprima (§4.1)
+        if confirmed or (profile.apply_mode == "approvazione" and not auto):
             return form_run.start_form_application(session, app, job, submit=confirmed)
         return form_run.form_preview(session, profile, app, job)  # «manuale» (e ogni altro clic): anteprima
     if posting.apply_channel != "email" or not posting.apply_email:
