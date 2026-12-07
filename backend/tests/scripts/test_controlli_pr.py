@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.updates.gitrepo import git, make_repos
+from tests.updates.gitrepo import IDENTITY, git, make_repos
 
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "controlli_pr.py"
 spec = importlib.util.spec_from_file_location("controlli_pr", SCRIPT)
@@ -307,7 +307,9 @@ def _merge_repo(tmp_path: Path, hand_edit: bool = False, conflict: bool = False)
     _commit(app, "Novita su main")
     git(app, "update-ref", "refs/remotes/origin/main", "main")
     git(app, "checkout", "-q", "pr")
-    subprocess.run(["git", "-C", str(app), "merge", "-q", "--no-ff", "--no-commit", "main"], capture_output=True)
+    # con un conflitto git esce con 1 e lascia l'unione a metà: è voluto (il test la «risolve a mano»)
+    subprocess.run(["git", *IDENTITY, "-C", str(app), "merge", "-q", "--no-ff", "--no-commit", "main"],
+                   capture_output=True)
     if conflict:
         (app / "LEGGIMI.txt").write_text("risolto a mano\n", encoding="utf-8")
     if hand_edit:
