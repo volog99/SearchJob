@@ -103,7 +103,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | notes | appunti, solo locali, mai all'AI |
 | notifications | notifiche in app; avvisi del sistema operativo (`system.show`, testo solo in ambiente o argomenti) e del browser; promemoria di colloqui e scadenze (`reminders.py`, una volta l'ora) |
 | obligations | obblighi NASpI/ADI e registro delle ricerche; `public_services.py`: servizi pubblici e avvisi normativi da `data/servizi.yaml` (fonte e data), scelti con regione ed età facoltative |
-| offers | confronto offerte e trattativa |
+| offers | confronto offerte, trattativa e lettura del contratto (`contract.py`, regole senza AI in `data/contratto_regole.yaml`) |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | updates | controllo delle versioni nuove su GitHub (solo git, nessun dato dell'utente), richiesta di aggiornamento (codice 4) e avviso di aggiornamento non riuscito |
 | collaudo | registro del collaudo (solo amministratore): voci versionate in `docs/collaudo/`, esiti e prove in un registro su file **fuori da `data/`** (solo in aggiunta, con blocco; chiave locale `.chiave-carlo` per lo script; una colonna per server: A scrive «capo», B scrive «carlo»); screenshot in WebP (`shots.py`); importa solo `core` |
