@@ -9,6 +9,7 @@ import pytest
 
 from searchjob.applications.forms import locators
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
+from searchjob.applications.forms.outcome import verdict
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
 from searchjob.applications.forms.replay import replay
 from searchjob.applications.forms.snapshot import read_fields
@@ -107,7 +108,22 @@ def test_no_click_when_before_submit_says_no(page: Any, server: str, steps: list
 def test_validation_error_after_the_click_never_clicks_again(page: Any, server: str, steps: list[RecipeStep]) -> None:
     result = _run(page, server, steps, _Calls(), "?errore=1")
     assert result.submitted and result.evidence is not None and not result.evidence.page  # nessuna conferma
+    assert not result.evidence.request and verdict(result.evidence) == "incerto"
     assert page.evaluate("window.__invii") == 1  # un solo clic, anche se il sito dà errore
+
+
+def test_page_and_request_after_the_click_confirm(page: Any, server: str, steps: list[RecipeStep]) -> None:
+    """La POST d'invio (201) e il «Grazie» nuovo: due segnali, confermata. La POST «salva» del primo «Avanti»
+    (501) non conta: è nata prima del clic su «Invia»."""
+    result = _run(page, server, steps, _Calls())
+    assert result.evidence is not None and result.evidence.page and result.evidence.request
+    assert verdict(result.evidence) == "confermata"
+
+
+def test_a_challenge_after_the_click_stops_as_clicked(page: Any, server: str, steps: list[RecipeStep]) -> None:
+    result = _run(page, server, steps, _Calls(), "?sfida=1")
+    assert result.submitted and result.code == "captcha" and "CAPTCHA" in (result.reason or "")
+    assert page.evaluate("window.__invii") == 1
 
 
 def test_a_changed_step_after_a_committing_advance_stops_without_submitting(page: Any, server: str,

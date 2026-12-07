@@ -16,9 +16,9 @@ from sqlmodel import Session, col, select
 
 from searchjob import jobs
 from searchjob.ai.runner import AllModelsFailed, automatic
-from searchjob.applications import claims, gate
+from searchjob.applications import claims, gate, sent_outcome
 from searchjob.applications import preview as preview_mod
-from searchjob.applications.forms import network, outcome
+from searchjob.applications.forms import network
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import (
@@ -30,6 +30,7 @@ from searchjob.applications.forms.fields import (
 from searchjob.applications.forms.models import FormRecipe
 from searchjob.applications.forms.outcome import Evidence
 from searchjob.applications.forms.replay import (
+    CLICK_UNSURE,
     AnswerFn,
     OnAdvance,
     ReplayResult,
@@ -38,7 +39,7 @@ from searchjob.applications.forms.replay import (
 from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.applications.stops import Block, stop
+from searchjob.applications.stops import Block, StopCode, stop
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
 from searchjob.core.browser import in_use_scope, launch_chromium, new_page
@@ -289,6 +290,8 @@ STARTED = ("invio_in_corso", "percorso_avviato")
 INTERRUPTED = ("SearchJob si è interrotto durante l'invio: verifica sul sito se la candidatura è arrivata prima di "
                "riprovare")
 HALFWAY = "Un passo già superato può aver registrato la candidatura: verifica sul sito prima di riprovare"
+CLICKED = "Il clic su «Invia» è partito: verifica sul sito o nella posta se la candidatura è arrivata"
+NO_EVIDENCE = Evidence(page=False, request=False, email=None)  # nessun segnale raccolto: incerto
 
 
 def _submit_started(session: Session, app: Application) -> bool:
@@ -319,12 +322,13 @@ def _email_before_send(session: Session, app: Application) -> bool:
 def _after_replay(session: Session, app: Application, row: FormRecipe, result: ReplayResult,
                   log: network.RequestLog, known: list[str]) -> Application:
     """Esito della riesecuzione: mai un'altra corsa dopo un passo che può aver registrato la candidatura."""
+    if result.submitted and result.code is not None:  # sfida aperta dal clic: forse partita, decide il capo
+        recipes.record_uncertain(session, row.owner_id, row.id)
+        return _clicked_stop(session, app, result.code, result.reason)
     if result.submitted:
         app.attachments = sorted(f.canonical for f in result.filled if f.file)
         app = _set(session, app, "inviata", None)  # al clic: vale per tetto e ritmo (§4.6)
-        verdict = outcome.verdict(result.evidence or Evidence(page=False, request=False, email=None))
-        _event(session, app, "esito", verdict)
-        session.commit()
+        verdict = sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)
         if verdict == "confermata":
             steps = recipes.steps_of(row)
             learned = log.submit_pattern(len(steps) - 1)
@@ -343,6 +347,12 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
     if result.code == "altro":  # campo, «Avanti» o segnale mancati, deriva: si reimpara fuori dal flusso (I5)
         recipes.mark_relearn(session, row.owner_id, row.id)
     return stop(session, app, result.code or "altro", reason)
+
+
+def _clicked_stop(session: Session, app: Application, code: StopCode, reason: str | None) -> Application:
+    """Clic su «Invia» fatto, poi una sfida o un errore: esito incerto, mai un secondo tentativo automatico."""
+    app.outcome = "incerto"
+    return stop(session, app, code, f"{reason or CLICK_UNSURE}. {CLICKED}")
 
 
 def _release_if_unsent(session: Session, app: Application) -> None:
@@ -366,6 +376,8 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         return _set(session, app, "serve_intervento", "Annuncio o profilo non più disponibili")
     if _submit_started(session, app):
         return stop(session, app, "esito_incerto", INTERRUPTED)
+    if auto and submit and sent_outcome.blocks_auto(app):  # prima del browser: mai un secondo tentativo da solo
+        return stop(session, app, "esito_incerto", sent_outcome.BLOCKED)
     shown_url = url
     url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
     if auto and submit and (wait := claims.pace_wait(session, app.profile_id, _site(url),
@@ -438,9 +450,13 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     if replayed is not None and row is not None:
         return _after_replay(session, app, row, replayed, log, [r.text for r in values.values()])
     assert result is not None
-    if result.status == "inviata":
+    if result.clicked and result.status != "inviata":  # sfida aperta dal clic su «Invia»
+        return _clicked_stop(session, app, result.code or "esito_incerto", result.reason)
+    if result.status == "inviata":  # «inviata» = clic fatto; l'esito lo dà il verdetto, mai il solo testo (§4.6)
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))
-        return _set(session, app, "inviata", None)
+        app = _set(session, app, "inviata", None)
+        sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)
+        return app
     if result.status == "pronta":
         return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
@@ -459,7 +475,11 @@ def run_form_task(payload: dict) -> dict:
                            auto=payload.get("auto") is not False)  # nel dubbio il cancello più severo
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
-            app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")
+            reason = f"Errore durante la compilazione: {friendly(exc)}"
+            if _submit_started(session, app):  # forse partita (§4.6): esito incerto, mai ripetuta da sola
+                app = stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
+            else:
+                app = _set(session, app, "serve_intervento", reason)
             _release_if_unsent(session, app)
         return {"status": app.status}
 

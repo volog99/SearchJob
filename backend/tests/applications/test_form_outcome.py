@@ -195,3 +195,57 @@ def test_a_request_started_before_the_click_does_not_count() -> None:
 def test_empty_form_url_counts_only_ats_requests() -> None:
     assert not _watch(_Resp("https://lavora.ditta-finta.it/api/apply"), form_url="").signal
     assert _watch(_Resp("https://jobs.lever.co/ditta/1/apply"), form_url="").signal
+
+
+class _Body:
+    def __init__(self, page: _Waiting) -> None:
+        self.page = page
+
+    def inner_text(self, timeout: float) -> str:  # noqa: ARG002
+        return self.page.text
+
+
+class _Waiting(_Page):
+    """Pagina dopo il clic: a ogni attesa passa il tempo e succede ciò che dice `script` (testo o risposta)."""
+
+    def __init__(self, clock: _Clock, script: dict[int, Any]) -> None:
+        super().__init__()
+        self.clock, self.script, self.ticks, self.text, self.url = clock, script, 0, "Candidati", FORM
+
+    def locator(self, _selector: str) -> _Body:
+        return _Body(self)
+
+    def wait_for_timeout(self, ms: float) -> None:
+        self.clock.now += ms / 1000
+        self.ticks += 1
+        event = self.script.get(self.ticks)
+        if isinstance(event, str):
+            self.text = event
+        elif event is not None:
+            self.handlers["request"](event.request)
+            self.handlers["response"](event)
+
+
+def _after_click(script: dict[int, Any], **kw: Any) -> tuple[Evidence, _Waiting]:
+    clock = _Clock()
+    page = _Waiting(clock, script)
+    with RequestWatch(page, FORM, clock=clock) as watch:
+        evidence = outcome.wait_signals(page, watch, "Candidati", FORM, clock=clock, **kw)
+    return evidence, page
+
+
+def test_after_the_text_the_request_is_still_awaited_for_a_moment() -> None:
+    sent = _Resp("https://lavora.ditta-finta.it/api/candidature", 201)
+    evidence, _ = _after_click({1: "Grazie! Candidatura inviata", 3: sent})
+    assert evidence == Evidence(page=True, request=True, email=None) and verdict(evidence) == "confermata"
+
+
+def test_a_late_second_signal_is_not_awaited_forever() -> None:
+    sent = _Resp("https://lavora.ditta-finta.it/api/candidature", 201)
+    evidence, page = _after_click({1: "Grazie! Candidatura inviata", 20: sent})
+    assert evidence.page and not evidence.request and page.ticks < 20
+
+
+def test_without_signals_the_wait_ends_with_the_window() -> None:
+    evidence, page = _after_click({}, window_s=3)
+    assert verdict(evidence) == "incerto" and page.clock.now - 100.0 >= 3 and page.ticks <= 13

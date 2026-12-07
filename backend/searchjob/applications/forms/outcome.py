@@ -3,7 +3,8 @@
 Tre segnali: la pagina (testo nuovo di conferma o indirizzo di conferma, `page_signal`), la richiesta d'invio (la
 prima POST/PUT allo stesso sito del modulo o all'ATS entro 15 s, `RequestWatch`) e l'email dell'azienda entro 30
 minuti (`mail/replies.py`, categoria `conferma`). `verdict` li riunisce: due prove, oppure l'email, confermano.
-Qui si rileva soltanto: stato della candidatura, campo `outcome` e periodico dei 30 minuti arrivano dopo."""
+Qui si rileva soltanto (`wait_signals` dopo il clic, in `forms/agent.py` e `forms/replay.py`); il campo `outcome`
+della candidatura e il periodico dei 30 minuti sono in `applications/sent_outcome.py`."""
 
 import re
 import time
@@ -138,3 +139,33 @@ class RequestWatch:
         status = response.status
         ok = 200 <= status < 400 and (status >= 300 or not _has_errors(response))
         self.found = SubmitRequest(url_model(response.url), status, ok)
+
+
+SIGNAL_GRACE_S = 1.0  # visto un segnale, quanto si aspetta ancora l'altro (testo dopo la risposta, o il contrario)
+POLL_MS = 250
+
+
+def body_text(page: Any) -> str:
+    try:
+        return page.locator("body").inner_text(timeout=5000) or ""
+    except Exception:  # noqa: BLE001 - pagina in navigazione o chiusa: nessun testo, nessun segnale
+        return ""
+
+
+def wait_signals(page: Any, watch: RequestWatch, before_text: str, before_url: str, *,
+                 window_s: float = REQUEST_WINDOW_S, grace_s: float = SIGNAL_GRACE_S,
+                 clock: Callable[[], float] = time.monotonic) -> Evidence:
+    """Dopo il clic su «Invia» (dentro `with watch`): si aspettano pagina e richiesta fino a `window_s`; visto uno
+    dei due, l'altro ancora per `grace_s`. Mai un altro clic. L'email resta da guardare (`email=None`)."""
+    start, first = clock(), None
+    while True:
+        seen = page_signal(before_text, body_text(page), before_url, page.url)
+        now = clock()
+        if seen and watch.found is not None:
+            break
+        if (seen or watch.found is not None) and first is None:
+            first = now
+        if now - start >= window_s or (first is not None and now - first >= grace_s):
+            break
+        page.wait_for_timeout(POLL_MS)  # gli eventi della pagina (risposte) arrivano durante l'attesa
+    return Evidence(page=seen, request=watch.signal, email=None)

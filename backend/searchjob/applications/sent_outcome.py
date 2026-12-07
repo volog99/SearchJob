@@ -12,7 +12,8 @@ from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, select
 
-from searchjob.applications.forms.outcome import Evidence, Verdict, verdict
+from searchjob.applications.forms import outcome
+from searchjob.applications.forms.outcome import Evidence, Verdict
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import tasks
 from searchjob.core.config import settings
@@ -69,7 +70,7 @@ def _save(session: Session, app: Application, result: Verdict) -> None:
 def record(session: Session, app: Application, evidence: Evidence) -> Verdict:
     """Il verdetto al clic, con l'email già arrivata se c'è; salvato sulla candidatura."""
     email = True if email_arrived(session, app) else evidence.email
-    result = verdict(Evidence(page=evidence.page, request=evidence.request, email=email))
+    result = outcome.verdict(Evidence(page=evidence.page, request=evidence.request, email=email))
     _save(session, app, result)
     return result
 

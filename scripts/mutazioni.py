@@ -380,6 +380,23 @@ GUARDS = [
     # I8: GraphQL risponde 200 anche quando rifiuta l'invio: `errors` nel JSON non è una prova
     Guard("I8", "searchjob/applications/forms/outcome.py", "(status >= 300 or not _has_errors(response))", "True",
           "tests/applications/test_form_outcome.py::test_a_failed_first_request_is_no_signal"),
+    # I8 (seconda parte): un esito incerto blocca ogni nuovo invio automatico, prima del browser e prima del clic
+    Guard("I8", "searchjob/applications/sent_outcome.py", "return app.outcome == UNCERTAIN", "return False",
+          "tests/applications/test_form_outcome_run.py::test_no_signal_after_the_click_is_uncertain_and_never_retried"),
+    Guard("I8", "searchjob/applications/forms/run.py", "if auto and submit and sent_outcome.blocks_auto(app):",
+          "if False:",
+          "tests/applications/test_form_outcome_run.py::test_no_signal_after_the_click_is_uncertain_and_never_retried"),
+    Guard("I8", "searchjob/applications/gate.py", "if auto and sent_outcome.blocks_auto(app):", "if False:",
+          "tests/applications/test_sent_outcome.py::test_uncertain_blocks_every_new_automatic_send"),
+    Guard("I8", "searchjob/applications/stops.py", 'if code == "esito_incerto":', "if False:",
+          "tests/applications/test_sent_outcome.py::test_a_stop_for_an_uncertain_outcome_marks_the_application"),
+    # I8: «inviata» = clic fatto; l'esito si salva anche dal modulo compilato, mai dal solo testo
+    Guard("I8", "searchjob/applications/forms/run.py",
+          "        sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)\n        return app",
+          "        return app", "tests/applications/test_form_outcome_run.py"),
+    # I8: l'email di conferma vale solo se arrivata dopo il clic
+    Guard("I8", "searchjob/applications/sent_outcome.py", "return any(_aware(r) >= since for r in replies)",
+          "return bool(replies)", "tests/applications/test_sent_outcome.py"),
 ]
 
 

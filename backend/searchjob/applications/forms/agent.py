@@ -7,8 +7,19 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from searchjob.applications.forms import captcha
-from searchjob.applications.forms.fields import FillPlan, FormField, checkbox_state, classify
-from searchjob.applications.forms.outcome import CONFIRMED
+from searchjob.applications.forms.fields import (
+    FillPlan,
+    FormField,
+    checkbox_state,
+    classify,
+)
+from searchjob.applications.forms.outcome import (
+    REQUEST_WINDOW_S,
+    Evidence,
+    RequestWatch,
+    body_text,
+    wait_signals,
+)
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
@@ -24,6 +35,8 @@ class FormResult:
     screenshots: list[bytes] = field(default_factory=list)
     filled: dict[str, str] = field(default_factory=dict)  # etichetta → valore scritto
     code: StopCode | None = None  # codice della fermata quando la ferma `before_submit` (per «Andamento»)
+    clicked: bool = False  # clic su «Invia» fatto: mai un secondo tentativo automatico
+    evidence: Evidence | None = None  # segnali dopo il clic, per `outcome.verdict`
 
 
 def _blocker(page: Any, *, login: bool = True) -> str | None:
@@ -97,11 +110,13 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
               submit: bool, max_actions: int = 15, deadline_s: float = 300,
               before_submit: BeforeSubmit | None = None,
-              after_click: Callable[[], None] | None = None) -> FormResult:
+              after_click: Callable[[], None] | None = None,
+              outcome_wait_s: float = REQUEST_WINDOW_S) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
     `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
     `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
-    un `Block` ferma senza cliccare (spec dell'invio §6.1)."""
+    un `Block` ferma senza cliccare (spec dell'invio §6.1). `outcome_wait_s`: attesa massima dei segnali dopo il
+    clic (`outcome.wait_signals`)."""
     if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
         raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
@@ -139,16 +154,26 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
             result = stop(block.reason)  # il cancello dice di no: nessun clic
             result.code = block.code
             return result
-        before = set((page.locator("body").inner_text(timeout=5000) or "").splitlines())
+        return _submit(page, submit_ref, settle, stop, shots, filled,
+                       window_s=max(0.0, min(outcome_wait_s, start + deadline_s - time.monotonic())))
+    return stop("Il modulo ha troppi passaggi: completalo tu")
+
+
+def _submit(page: Any, submit_ref: str, settle: Callable[[], None], stop: Callable[[str], FormResult],
+            shots: list[bytes], filled: dict[str, str], *, window_s: float) -> FormResult:
+    """Un solo clic su «Invia», poi solo i segnali (spec dell'invio §4.6): «inviata» vuol dire «clic fatto», l'esito
+    lo dà `outcome.verdict` su `evidence`. Una sfida comparsa dopo il clic ferma, ma il clic resta fatto."""
+    before_text, before_url = body_text(page), page.url
+    with RequestWatch(page, before_url) as watch:
         page.get_by_ref(submit_ref).click()
         page.wait_for_load_state()
         settle()
         page.wait_for_timeout(500)
-        if reason := _blocker(page, login=False):  # sfida comparsa solo dopo il clic: l'invio non è partito
-            return stop(reason)
-        shots.append(page.screenshot(full_page=True))
-        after = (page.locator("body").inner_text(timeout=5000) or "").splitlines()
-        if CONFIRMED.search("\n".join(line for line in after if line not in before)):  # solo testo nuovo
-            return FormResult("inviata", None, shots, filled)
-        return stop("Il sito non ha confermato l'invio: controlla la pagina")
-    return stop("Il modulo ha troppi passaggi: completalo tu")
+        if reason := _blocker(page, login=False):  # sfida aperta dal clic: forse non partita, mai ripetuta
+            result = stop(reason)
+            result.clicked, result.code = True, "captcha"
+            result.evidence = Evidence(page=False, request=watch.signal, email=None)
+            return result
+        evidence = wait_signals(page, watch, before_text, before_url, window_s=window_s)
+    shots.append(page.screenshot(full_page=True))
+    return FormResult("inviata", None, shots, filled, clicked=True, evidence=evidence)

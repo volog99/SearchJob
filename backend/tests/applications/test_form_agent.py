@@ -7,6 +7,7 @@ import pytest
 
 from searchjob.applications.forms.agent import fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, classify
+from searchjob.applications.forms.outcome import verdict
 
 pytestmark = pytest.mark.browser
 
@@ -123,12 +124,37 @@ def test_missing_cv_file_for_required_upload_stops(browser: Any, server: str) ->
 
 
 def test_wrong_buttons_and_old_thanks_ignored(browser: Any, server: str, cv: dict[str, str]) -> None:
-    ko, page = _run(browser, f"{server}/trappola_ko.html", cv)
-    assert ko.status == "serve_intervento" and "confermato" in (ko.reason or "")  # «Grazie» c'era già prima
+    ko, page = _run(browser, f"{server}/trappola_ko.html", cv, outcome_wait_s=1)
+    assert ko.clicked and ko.evidence is not None and not ko.evidence.page  # «Grazie» c'era già prima
+    assert verdict(ko.evidence) == "incerto"
     page.close()
     ok, page = _run(browser, f"{server}/trappola_ok.html", cv)
-    assert ok.status == "inviata", ok.reason
+    assert ok.status == "inviata" and ok.evidence is not None and ok.evidence.page, ok.reason
     assert "La tua candidatura è stata inviata" in page.locator("body").inner_text()  # pulsante giusto
+    page.close()
+
+
+def test_the_confirmation_text_alone_never_confirms(browser: Any, server: str, cv: dict[str, str]) -> None:
+    """«inviata» vuol dire solo «clic fatto»: con il solo testo di conferma l'esito resta in attesa dell'email."""
+    result, page = _run(browser, f"{server}/greenhouse.html", cv, outcome_wait_s=1)
+    assert result.status == "inviata" and result.clicked and result.evidence is not None
+    assert result.evidence.page and not result.evidence.request and verdict(result.evidence) == "in_attesa"
+    page.close()
+
+
+def test_a_rejection_after_the_click_is_uncertain_and_clicked_once(browser: Any, server: str,
+                                                                  cv: dict[str, str]) -> None:
+    """v3 o un controllo invisibile: nessuna sfida a vista, il sito rifiuta dopo il clic → incerto, un solo clic."""
+    result, page = _run(browser, f"{server}/rifiuto_dopo_invio.html", cv)
+    page.get_by_text("Invio non riuscito").wait_for()
+    assert result.clicked and result.evidence is not None and verdict(result.evidence) == "incerto"
+    assert page.evaluate("window.__invii") == 1
+    page.close()
+
+
+def test_a_challenge_after_the_click_is_marked_as_clicked(browser: Any, server: str, cv: dict[str, str]) -> None:
+    result, page = _run(browser, f"{server}/captcha_dopo_invio.html", cv)
+    assert result.status == "serve_intervento" and result.clicked and result.code == "captcha"
     page.close()
 
 

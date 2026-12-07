@@ -44,9 +44,18 @@ class _Body:
 
 
 class _Page:
+    url = "https://lavora.ditta-finta.example/candidati"
+
     def __init__(self) -> None:
         self.written: dict[str, str] = {}
         self.clicks: list[str] = []
+
+    def evaluate(self, _script: str) -> dict[str, Any]:  # `captcha.detect`: nessuna sfida
+        return {"type": None, "frames": []}
+
+    def on(self, _event: str, _handler: Any) -> None: ...  # `outcome.RequestWatch`
+
+    def remove_listener(self, _event: str, _handler: Any) -> None: ...
 
     def get_by_ref(self, ref: str) -> _El:
         return _El(self, ref)
