@@ -60,8 +60,16 @@ def test_posting_without_a_snapshot_reads_the_job_and_cv_is_404(client: Any, sup
 
 
 def test_cv_of_another_user_is_404(client: Any, superuser_token_headers: dict[str, str],
-                                   normal_user_token_headers: dict[str, str], db: Session) -> None:
+                                   normal_user_token_headers: dict[str, str], db: Session,
+                                   monkeypatch: Any) -> None:
+    from searchjob.applications import snapshot
+
     app = _app(db, _profile(client, superuser_token_headers), status="inviata", sent_at=datetime.now(UTC))
+    app.cv_snapshot = "finto.pdf"  # un CV salvato c'è: il 404 deve venire dalla proprietà, non dal file mancante
+    db.add(app)
+    db.commit()
+    monkeypatch.setattr(snapshot, "read_cv", lambda _app: b"%PDF-1.4 finto")
+    assert client.get(f"{API}/applications/{app.id}/cv", headers=superuser_token_headers).status_code == 200
     assert client.get(f"{API}/applications/{app.id}/cv", headers=normal_user_token_headers).status_code == 404
     assert client.get(f"{API}/applications/{uuid.uuid4()}/cv", headers=superuser_token_headers).status_code == 404
 
