@@ -82,6 +82,7 @@ def test_at_most_eight_per_kind_and_few_queries(db: Session) -> None:
         _job(db, p, f"Carrellista turno {i}")
     db.add(Company(profile_id=p.id, name="Carrelli Finti Srl", municipality="Bergamo"))
     db.add(Contact(profile_id=p.id, name="Carla Carrellista", company_name="Carrelli Finti"))
+    db.add(Contact(profile_id=p.id, name="Carlo Rete", company_name="Carrelli Finti", origin="linkedin"))  # nascosto
     db.commit()
     pid = p.id
     seen: list[str] = []
@@ -96,7 +97,7 @@ def test_at_most_eight_per_kind_and_few_queries(db: Session) -> None:
         event.remove(engine, "before_cursor_execute", count)
     assert len(out["jobs"]) == 8
     assert out["companies"][0]["title"] == "Carrelli Finti Srl"
-    assert out["contacts"][0]["title"] == "Carla Carrellista"
+    assert [c["title"] for c in out["contacts"]] == ["Carla Carrellista"]  # la rete LinkedIn resta nascosta
     assert len(seen) <= 3  # una query per tipo, non una per risultato
 
 

@@ -7,10 +7,28 @@ import {
 import EmptyState from "@/components/Common/EmptyState"
 import { Badge } from "@/components/ui/badge"
 import { formatDate } from "@/lib/dates"
-import { deadlineText } from "./contactRows"
+import { deadlineText, isNetwork, NETWORK_LABEL } from "./contactRows"
 
 const day = (value?: string | null) => (value ? formatDate(value) : "—")
 const optional = { meta: { optional: true } }
+
+/** Segni accanto al nome: «Non contattare» e «Rete LinkedIn» (contatto importato, di solito nascosto). */
+export function Marks({ row }: { row: ContactRow }) {
+  return (
+    <>
+      {row.status === "do_not_contact" && (
+        <Badge variant="destructive" className="ml-2">
+          Non contattare
+        </Badge>
+      )}
+      {isNetwork(row) && (
+        <Badge variant="outline" className="ml-2">
+          {NETWORK_LABEL}
+        </Badge>
+      )}
+    </>
+  )
+}
 
 const columns: ColumnDef<DataTableFeatures, ContactRow>[] = [
   {
@@ -24,11 +42,7 @@ const columns: ColumnDef<DataTableFeatures, ContactRow>[] = [
         >
           {r.title}
         </button>
-        {r.status === "do_not_contact" && (
-          <Badge variant="destructive" className="ml-2">
-            Non contattare
-          </Badge>
-        )}
+        <Marks row={r} />
       </span>
     ),
   },
@@ -88,11 +102,7 @@ const compactColumns: ColumnDef<DataTableFeatures, ContactRow>[] = [
       <div className="min-w-0">
         <div className="truncate font-medium">
           {r.title}
-          {r.status === "do_not_contact" && (
-            <Badge variant="destructive" className="ml-2">
-              Non contattare
-            </Badge>
-          )}
+          <Marks row={r} />
         </div>
         {r.role && (
           <div className="text-muted-foreground truncate text-xs">{r.role}</div>

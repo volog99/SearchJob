@@ -490,7 +490,8 @@ _FAILED = object()  # il modello non ha dato una risposta valida
 
 def _plan(session: Session, role: str, roles_dir: Path | None, profile_id: uuid.UUID, level: str | None,
           actor_id: uuid.UUID | None, local_models_only: bool, no_default_local: bool,
-          subscription_level: str | None, skills: list[str] | None) -> _Plan:
+          subscription_level: str | None, skills: list[str] | None,
+          known_extra: dict[str, str] | None = None) -> _Plan:
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
     full = model_chain(session, spec, level, user_id, no_default_local, subscription_level)
@@ -515,7 +516,7 @@ def _plan(session: Session, role: str, roles_dir: Path | None, profile_id: uuid.
         stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
         monitor.emit_once(AiNotRunEvent, role=spec.name, reason="chiave_mancante" if missing else "nessun_modello")
         raise AllModelsFailed(reasons + stop + no_top or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
-    known = known_values(session, profile_id)
+    known = known_values(session, profile_id) | (known_extra or {})  # più i nomi di terzi della chiamata
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
     rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
     schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
@@ -674,7 +675,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
              actor_id: uuid.UUID | None = None, local_models_only: bool = False,
              images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
              document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None,
-             no_default_local: bool = False, subscription_level: str | None = None) -> dict:
+             no_default_local: bool = False, subscription_level: str | None = None,
+             known_extra: dict[str, str] | None = None) -> dict:
     """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
     `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
     chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
@@ -683,7 +685,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
     Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
     `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma);
-    `subscription_level` lo fa solo con l'abbonamento (`recommend`).
+    `subscription_level` lo fa solo con l'abbonamento (`recommend`). `known_extra`: valori da mascherare in più per
+    questa chiamata (il nome di un contatto della rubrica), oltre a quelli del profilo.
     `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     images = images or None  # `images=[]` vale nessuna immagine
     if images and data not in IMAGES:  # chi dimentica `data=` non manda mai un'immagine al cloud
@@ -692,7 +695,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     kinds = frozenset(c.kind for c in consents if document_id is not None and c.document_id == document_id)
     remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     plan = _plan(session, role, roles_dir, profile_id, level, actor_id, local_models_only, no_default_local,
-                 subscription_level, skills)
+                 subscription_level, skills, known_extra)
     for index, (conn, model) in enumerate(plan.chain):
         gate = _gate(session, profile_id, plan, conn, model, data, kinds, remembered_image, images)
         if gate is None:
