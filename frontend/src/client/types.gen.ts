@@ -8827,6 +8827,14 @@ export type SourceOut = {
     discards?: DiscardsOut | null;
     exception?: ExceptionOut | null;
     robots?: RobotsOut | null;
+    /**
+     * Error Streak
+     */
+    error_streak?: number;
+    /**
+     * Auto Off
+     */
+    auto_off?: boolean;
 };
 
 /**

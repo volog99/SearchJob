@@ -101,7 +101,7 @@ export const RICERCA_FIELDS: FieldDef[] = [
     "ricerca",
     "Quando una fonte non risponde",
     "Avvisami dopo (errori di fila)",
-    "L'avviso arriva tra le notifiche e, in Fonti, sulla riga della fonte. Vuoto o 0 = nessun avviso.",
+    "L'avviso arriva tra le notifiche e, in Annunci › Fonti, sulla riga della fonte. Vuoto o 0 = nessun avviso.",
     3,
     { max: 50, presets: [2, 3, 5] },
   ),

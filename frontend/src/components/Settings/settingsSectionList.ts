@@ -107,5 +107,5 @@ export function legacyTarget(
   servizio?: string,
 ): SectionId | "collegamenti" | null {
   if (id === "chiavi") return servizio ? "sistema" : "ai"
-  return LEGACY[id] ?? null
+  return Object.hasOwn(LEGACY, id) ? LEGACY[id] : null // mai le chiavi del prototipo (`constructor`)
 }

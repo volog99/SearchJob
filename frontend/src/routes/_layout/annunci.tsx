@@ -37,6 +37,7 @@ type AnnunciSearch = JobFilters & {
   filtro?: string
   annuncio?: string
   avvia?: boolean // «Avvia ricerca» dalla palette dei comandi
+  scheda?: "fonti" // le notifiche sulle fonti aprono Annunci › Fonti
 }
 
 export const Route = createFileRoute("/_layout/annunci")({
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/_layout/annunci")({
     filtro: typeof search.filtro === "string" ? search.filtro : undefined,
     annuncio: typeof search.annuncio === "string" ? search.annuncio : undefined,
     avvia: search.avvia === true || search.avvia === "true" ? true : undefined,
+    scheda: search.scheda === "fonti" ? "fonti" : undefined,
   }),
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })
@@ -53,7 +55,7 @@ export const Route = createFileRoute("/_layout/annunci")({
 function Annunci() {
   const { active, isLoading, isError } = useActiveProfile()
   const urlSearch = Route.useSearch()
-  const { mansione, giorni, filtro, annuncio, avvia } = urlSearch
+  const { mansione, giorni, filtro, annuncio, avvia, scheda } = urlSearch
   const filters = readFilters(urlSearch)
   const navigate = useNavigate({ from: Route.fullPath }) // dalla Dashboard: annunci di una mansione nel periodo
   const appSettings = useQuery({
@@ -167,6 +169,7 @@ function Annunci() {
               .length,
           }}
           sourcesPanel={<SourcesTab profileId={id} />}
+          initialTab={scheda}
           completeness={<CompletenessWarning profileId={id} purpose="search" />}
           filters={filters}
           onCompare={(ids) =>

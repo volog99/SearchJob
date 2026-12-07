@@ -63,6 +63,8 @@ export type JobsViewProps = {
   }
   sources: { active: number; toFix: number }
   sourcesPanel: ReactNode
+  /** Linguetta aperta all'arrivo (le notifiche sulle fonti portano a «fonti»). */
+  initialTab?: "annunci" | "fonti"
   completeness?: ReactNode
   /** Filtri della barra (testo, luogo, tragitto, remoto, stipendio, punteggio, fonte) e la barra stessa. */
   filters?: Filters
@@ -168,7 +170,9 @@ export function sortJobs(jobs: JobWithMatch[], order: Order): JobWithMatch[] {
 }
 
 export default function JobsView(p: JobsViewProps) {
-  const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
+  const [tab, setTab] = useState<"annunci" | "fonti">(
+    p.initialTab ?? "annunci",
+  )
   const [view, setView] = useState<"elenco" | "mappa">("elenco")
   const [order, setOrder] = useState<Order>("migliori")
   const [filter, setFilterState] = useState<Filter>(

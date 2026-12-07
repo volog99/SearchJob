@@ -64,14 +64,18 @@ describe("conteggio annunci per fonte", () => {
     m.unmount()
   })
 
-  test("senza annunci o con la rotta in errore resta la sola data", async () => {
-    for (const c of [{}, "errore" as const]) {
-      counts = c
-      const m = await mountInRouter(<Table profileId="p" sources={[src({})]} />)
-      await flush()
-      await flush()
-      expect(m.container.textContent).not.toContain("· ")
-      m.unmount()
-    }
+  test("letta ma senza annunci: «· 0»; con la rotta in errore resta la sola data", async () => {
+    counts = {}
+    const zero = await mountInRouter(<Table profileId="p" sources={[src({})]} />)
+    await flush()
+    await flush()
+    expect(zero.container.textContent).toContain("· 0")
+    zero.unmount()
+    counts = "errore"
+    const m = await mountInRouter(<Table profileId="p" sources={[src({})]} />)
+    await flush()
+    await flush()
+    expect(m.container.textContent).not.toContain("· ")
+    m.unmount()
   })
 })

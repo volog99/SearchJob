@@ -37,5 +37,7 @@ describe("vecchi indirizzi di Impostazioni", () => {
   test("le sezioni vere non sono rinvii e un indirizzo ignoto resta sconosciuto", () => {
     for (const s of SECTIONS) expect(legacyTarget(s.id)).toBeNull()
     expect(legacyTarget("inesistente")).toBeNull()
+    for (const proto of ["constructor", "toString", "__proto__"])
+      expect(legacyTarget(proto)).toBeNull() // niente chiavi del prototipo
   })
 })

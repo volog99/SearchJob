@@ -40,6 +40,16 @@ export function rowState(
     : { label: "In coda", tone: "neutral" }
 }
 
+const fails = (n: number) => `${n} ${n === 1 ? "errore" : "errori"} di fila`
+
+/** Errori di fila sulla riga (promessa di «Quando una fonte non risponde»); la fonte spenta da sola dice perché. */
+export function streakText(s: SourceOut): string {
+  const n = s.error_streak ?? 0
+  if (n < 1) return ""
+  if (s.status === "disattiva") return s.auto_off ? `Spenta dopo ${fails(n)}` : ""
+  return s.status === "errore" ? fails(n) : ""
+}
+
 export function whenText(s: SourceOut): string {
   if (s.kind === "manual") return "Quando li aggiungi tu"
   if (s.kind === "email_alert")

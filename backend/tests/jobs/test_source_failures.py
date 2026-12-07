@@ -101,3 +101,21 @@ def test_empty_or_zero_values_do_nothing(db: Session, profile: Profile) -> None:
         assert src.status == "errore" and _notes(db, profile) == []
     db.exec(delete(Notification).where(Notification.profile_id == profile.id))  # type: ignore[call-overload]
     db.commit()
+
+
+def test_when_both_limits_meet_only_the_switch_off_notice_is_sent(db: Session, profile: Profile) -> None:
+    _set(db, 2, 2)
+    src = _src(db, profile)
+    _fail(db, profile, src)
+    _fail(db, profile, src)
+    notes = _notes(db, profile)
+    assert [n.title for n in notes] == ["Fonte spenta: Feed finto"]
+    assert src.config[OFF_FROM]["auto"] is True
+
+
+def test_notices_open_annunci_on_the_sources_tab(db: Session, profile: Profile) -> None:
+    _set(db, 1, 2)
+    src = _src(db, profile)
+    _fail(db, profile, src)
+    _fail(db, profile, src)
+    assert {n.link for n in _notes(db, profile)} == {"/annunci?scheda=fonti"}
