@@ -12,7 +12,6 @@ from searchjob.jobs.levels import (
 )
 from searchjob.jobs.vote import (
     min_score_for_vote,
-    threshold_from_score,
     vote_from_score,
 )
 
@@ -32,10 +31,6 @@ def test_min_score_is_the_first_score_with_that_vote() -> None:
         low = min_score_for_vote(vote)
         assert vote_from_score(low) == vote
         assert low == 0 or vote_from_score(low - 1) == vote - 1
-
-
-def test_old_threshold_becomes_a_vote() -> None:
-    assert [threshold_from_score(x) for x in (70, 80, 65, 0, 100, None)] == [7, 8, 7, 1, 10, 7]
 
 
 def test_levels_have_four_points_and_known_defaults() -> None:

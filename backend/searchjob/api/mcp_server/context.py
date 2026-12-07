@@ -16,7 +16,7 @@ from searchjob.applications.models import ApplicationEvent
 from searchjob.core import audit
 from searchjob.core.db import engine
 from searchjob.models import User
-from searchjob.privacy import PiiMap, pseudonymize
+from searchjob.privacy import PiiMap, drop_excluded, pseudonymize
 from searchjob.profiles.models import Profile
 
 WHO = "Claude Desktop (MCP)"  # chi ha agito, nel registro di audit e in quello della candidatura
@@ -90,8 +90,10 @@ def masked(session: Session, profile_id: uuid.UUID | None, value: Any, public: C
 
     Senza profilo (elenco dei profili, errori prima di sapere quale) valgono i valori noti di tutti i profili.
     `public`: chiavi del dizionario principale con un URL pubblico (il link dell'annuncio): host e percorso
-    restano intatti, il resto passa dalla maschera."""
-    ids = [profile_id] if profile_id else list(session.exec(select(Profile.id)).all())
+    restano intatti, il resto passa dalla maschera. Prima della maschera si tolgono le chiavi di
+    `CLOUD_EXCLUDED_BASICS` (nascita, cittadinanza, albi, indirizzo…), come in `run_role`: il client è un'AI cloud."""
+    value = drop_excluded(value)
+    ids =[profile_id] if profile_id else list(session.exec(select(Profile.id)).all())
     knowns = [known_values(session, pid) for pid in ids] or [{}]
 
     def text(v: str) -> str:

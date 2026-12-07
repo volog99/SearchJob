@@ -58,8 +58,10 @@ __all__ = [
     "is_blocked",
     "without_scripts",
     "default_criteria_levels",
+    "deadline_text",
     "default_reliability_levels",
     "delete_raw_data",
+    "due_jobs",
     "distance_km",
     "min_score_for_vote",
     "net_monthly",
@@ -109,3 +111,17 @@ def net_monthly(ral: float | None, **kwargs: Any) -> Any:
     from searchjob.jobs import salary
 
     return salary.net_monthly(ral, **kwargs)
+
+
+def due_jobs(session: Any, profile: Any, now: Any, days: int | None) -> list[Any]:
+    """Annunci salvati o con una bozza in scadenza entro `days` giorni: (giorni mancanti, fine, nome, annuncio)."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.due_jobs(session, profile, now, days)
+
+
+def deadline_text(days: int) -> str:
+    """«Scade oggi», «Scade domani», «Scade tra N giorni»."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.when(days)
