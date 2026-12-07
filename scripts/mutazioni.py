@@ -277,6 +277,15 @@ GUARDS = [
     # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
     Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
           "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
+    # I2: una frase con un appiglio è un fatto anche se comincia con una cortesia (spec dell'invio §6.5)
+    Guard("I2", "searchjob/cv/fidelity.py", "if not (hooks or wrong or years):", "if not (wrong or years):",
+          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
+    # I2: gli appigli di lavoro e di studio stanno tutti nella stessa voce della scheda
+    Guard("I2", "searchjob/cv/fidelity.py", "common = set.intersection(*mains)", "common = set.union(*mains)",
+          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
+    # I2: ruoli e numeri non si citano dalle sole competenze
+    Guard("I2", "searchjob/cv/fidelity.py", "return None  # un ruolo, un datore", "pass  # un ruolo, un datore",
+          "tests/cv/test_provenance_facts.py::test_a_role_or_number_is_not_cited_from_skills_alone"),
 ]
 
 
