@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 
+import { formatTime } from "@/hooks/useSaveStatus"
 import { cn } from "@/lib/utils"
 import { isRunning, type Row, type Status, statusOf } from "./model"
 import { details, formatSeconds, phrase, type RoleLabels } from "./phrases"
@@ -58,29 +59,41 @@ export default function EventRow({
   const [open, setOpen] = useState(false)
   const more = details(row.event)
   const time = elapsed(row, now)
-  const text = [phrase(row.event, roles), time].filter(Boolean).join(" · ")
+  const columns =
+    "grid min-h-8 w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2"
   const line = (
     <>
+      <span className="font-mono text-xs text-muted-foreground">
+        {formatTime(new Date(row.at))}
+      </span>
+      <span className="min-w-0 break-words">
+        {phrase(row.event, roles)}
+        {time && (
+          <>
+            {" · "}
+            <span className="font-mono">{time}</span>
+          </>
+        )}
+      </span>
       <StatusMark status={statusOf(row.event)} />
-      <span className="min-w-0 break-words">{text}</span>
     </>
   )
   return (
-    <li data-testid="monitor-riga" className="py-0.5">
+    <li data-testid="monitor-riga">
       {more.length > 0 ? (
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex w-full items-start gap-2 text-left hover:bg-muted"
+          className={cn(columns, "text-left hover:bg-muted")}
         >
           {line}
         </button>
       ) : (
-        <div className="flex items-start gap-2">{line}</div>
+        <div className={columns}>{line}</div>
       )}
       {open && (
-        <ul className="pl-5 font-mono text-xs text-muted-foreground">
+        <ul className="pl-[52px] font-mono text-xs text-muted-foreground">
           {more.map((d) => (
             <li key={d}>{d}</li>
           ))}

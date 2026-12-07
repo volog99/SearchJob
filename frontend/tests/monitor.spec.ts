@@ -155,3 +155,27 @@ test("chi non è amministratore non ha la voce e /monitor lo rimanda", async ({
   await page.goto("/monitor")
   await page.waitForURL(/\/$/)
 })
+
+test("a 420×600 nulla è tagliato e senza eventi lo dice", async ({ page }) => {
+  const popup = await openMonitor(page)
+  await popup.setViewportSize({ width: 420, height: 600 })
+  await monitorDemo("azzera")
+  await expect(popup.getByTestId("monitor-elenco")).toContainText(
+    "Ancora nessun evento",
+  )
+  const label = unique()
+  await monitorDemo("base", label)
+  await expect(group(popup, label)).toBeVisible()
+  const cut = await popup.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main *")]
+      .filter(
+        (e) =>
+          !e.title &&
+          !e.classList.contains("sr-only") &&
+          getComputedStyle(e).overflowX === "hidden" &&
+          e.scrollWidth > e.clientWidth,
+      )
+      .map((e) => e.textContent),
+  )
+  expect(cut).toEqual([])
+})
