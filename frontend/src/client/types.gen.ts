@@ -8852,7 +8852,7 @@ export type SkillDemandView = {
     /**
      * Status
      */
-    status: 'ok' | 'no_esco' | 'no_model' | 'preparing' | 'error';
+    status: 'ok' | 'no_esco' | 'no_model' | 'todo' | 'preparing' | 'error';
     /**
      * Message
      */
@@ -8861,6 +8861,10 @@ export type SkillDemandView = {
      * Items
      */
     items?: Array<SkillDemand>;
+    /**
+     * All Ads
+     */
+    all_ads?: boolean;
 };
 
 /**
@@ -19506,6 +19510,36 @@ export type affinitySkillDemandResponses = {
 };
 
 export type affinitySkillDemandResponse = affinitySkillDemandResponses[keyof affinitySkillDemandResponses];
+
+export type affinitySkillDemandPrepareData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand/prepare';
+};
+
+export type affinitySkillDemandPrepareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandPrepareError = affinitySkillDemandPrepareErrors[keyof affinitySkillDemandPrepareErrors];
+
+export type affinitySkillDemandPrepareResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandPrepareResponse = affinitySkillDemandPrepareResponses[keyof affinitySkillDemandPrepareResponses];
 
 export type savedSearchesListSavedData = {
     body?: never;
