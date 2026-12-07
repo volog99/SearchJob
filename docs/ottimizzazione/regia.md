@@ -38,3 +38,10 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 - La PR di chiusura esegue `py -3 -I scripts/riunisci_errori.py` e aggiorna roadmap, quaderno e registro del piano.
 - Pulizia finale: `main` locale uguale a GitHub, nessun branch o worktree tuo rimasto
   (`scripts/stato-lavori.sh` per controllare). Non toccare quelli delle altre sessioni.
+
+## Stime e regole (dal 07/12/2026)
+Dagli errori 913–916 di `errori-progettazione.md`.
+1. Una decisione del capo che cambia una regola si scrive nel repo nello stesso turno, con una PR piccola.
+2. Ogni tappa ha la sua stima, più 30 minuti per ogni giro del critico previsto; una tappa nuova si stima e si comunica PRIMA di partire.
+3. Una dipendenza tra spec si scrive in tutte e due nello stesso incarico, e il critico verifica entrambe.
+4. Un brief non contraddice mai la spec e cita la sezione da cui prende ogni vincolo.
