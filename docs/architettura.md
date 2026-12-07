@@ -95,6 +95,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | commute | tragitto reale casa-lavoro (OSRM, costi); per il modo «mezzi» `routing.py` chiede il tempo a Transitous con `transit.py` (solo centroidi dei comuni arrotondati, tetti di richieste, cache di 90 giorni, ripiego sulla stima); link alle fonti dove compaiono i minuti |
 | companies | candidature spontanee alle aziende vicine |
 | jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
+| inquiry | indagine online su chi assume (azienda, agenzia, selezionatore): raccolta, sintesi con fonti verificate in locale, cache di 30 giorni; interfaccia in `frontend/src/components/Jobs/InquiryDialog.tsx` e `Jobs/Inquiry/`, aperta dal dettaglio dell'annuncio |
 | connectors | connettori MCP verso servizi esterni |
 | contacts | rubrica dei contatti; `crm.py`: legame, «risentirsi ogni N settimane» (in «Da fare oggi»), chi conosco nell'azienda di un annuncio e bozza di segnalazione (fedele, invio solo dall'utente) |
 | courses | corsi gratuiti e finanziati per le lacune |
