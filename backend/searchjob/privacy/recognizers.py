@@ -55,11 +55,29 @@ _ADDRESS_RE = re.compile(
 _MATRICOLA_RE = re.compile(
     r"(?<![\w'’])(?:(?:n(?:r|um)?\.?|n[°º]|numero)\s*(?:di\s+)?)?matricola\s*(?:n(?:r|um)?\.?|n[°º]|numero)?\s*[:.#]?\s*"
     r"(?=[A-Z/-]*\d)([A-Z0-9][A-Z0-9/-]{2,19})(?![\w/-])", re.I)
-# Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «albo_nome_0»
+# Numero d'iscrizione a un albo o ordine, con l'etichetta (la scheda non ha un campo albo: sta nel testo libero).
+# «Ordine di acquisto n. …» e «ordine del giorno n. …» restano: l'ordine conta solo «degli/dei/delle/professionale»
+_CODE = r"\s*[:.#]?\s*(?=[A-Z/-]*\d)([A-Z0-9][A-Z0-9/-]{1,19})(?![\w/-])"
+_NUMBER_MARK = r"(?<![\w'’])(?:n(?:r|um)?\.?|n[°º]|numero)"
+_REGISTER_RES = [re.compile(p, re.I) for p in (
+    rf"(?<![\w'’])(?:alb[oi]|ordine\s+(?:degli|dei|delle|professionale)|iscrizione|iscritt[oa])\b[^\n;]{{0,80}}?"
+    rf"{_NUMBER_MARK}{_CODE}",
+    rf"{_NUMBER_MARK}\s*(?:di\s+)?iscrizione\b[^\n;:]{{0,40}}?{_CODE}",
+)]
+# Profili personali per forma (la scheda ha solo `basics.url`): LinkedIn /in/ e /pub/, GitHub, GitLab e social. Le
+# pagine delle aziende e degli annunci («linkedin.com/company/…», «/jobs/view/…») sono pubbliche e restano
+_PROFILE_URL_RE = re.compile(
+    r"(?<![\w.@/-])(?:https?://)?(?:www\.|[a-z]{2}\.)?(?:linkedin\.com/(?:in|pub)/"
+    r"|(?:github|gitlab|instagram|facebook|twitter|x|tiktok|dribbble)\.com/(?!(?:company|jobs|about|features|login|"
+    r"explore|pages|orgs|topics|search)\b)|behance\.net/|medium\.com/@)[\w%-]+(?:[./][\w%-]+)*/?", re.I)
+_CITIZENSHIP_RE = re.compile(
+    r"(?<![\w'’])(?i:cittadinanza|nazionalit[aà])[ \t]*:[ \t]*([A-Za-zÀ-ÿ'’]+(?:[ \t]+[A-Za-zÀ-ÿ'’]+){0,3})")
+# Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «nascita_iso»
 _KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL",
-               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP",
-               "albo": "ALBO"}
-_PLACE_KINDS = {"LUOGO"}  # una sigla o un comune corto («MI», «Ne») vale solo scritto così o in maiuscolo
+               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP"}
+# Un luogo che è anche una parola («Grado», «Fondi», «Marche») vale solo con l'iniziale maiuscola o tutto in
+# maiuscolo; una sigla o un comune corto («MI», «Ne») solo scritto così o in maiuscolo («mi chiamo» resta)
+_PLACE_KINDS = {"LUOGO"}
 
 _CF_ODD = dict(zip("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
                    [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3,
@@ -163,6 +181,8 @@ def _known_spans(text: str, known: dict[str, str]) -> list[Span]:
             continue
         pattern = r"\s+".join(re.escape(part) for part in fold(value).split())
         for m in re.finditer(rf"(?<!\w){pattern}(?!\w)", folded):
+            if kind in _PLACE_KINDS and not text[m.start()].isupper():  # «di grado elevato», «fondi europei»
+                continue
             spans.append(Span(m.start(), m.end(), kind))
     return spans
 
@@ -200,6 +220,9 @@ def find_pii(text: str, known: dict[str, str]) -> list[Span]:
               if not {w.upper().strip(".") for w in m.group(2).split()} & _COMPANY_WORDS]
     spans += _cf_spans(text)
     spans += [Span(m.start(1), m.end(1), "MATRICOLA") for m in _MATRICOLA_RE.finditer(text)]
+    spans += [Span(m.start(1), m.end(1), "ALBO") for r in _REGISTER_RES for m in r.finditer(text)]
+    spans += [Span(m.start(), m.end(), "URL") for m in _PROFILE_URL_RE.finditer(text)]
+    spans += [Span(m.start(1), m.end(1), "CITTADINANZA") for m in _CITIZENSHIP_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "EMAIL") for m in _EMAIL_RE.finditer(text)]
     spans += _phone_spans(text)
     spans += [Span(m.start(), m.end(), "DOC") for r in _DOC_RES for m in r.finditer(text)]

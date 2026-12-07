@@ -14,16 +14,20 @@ from searchjob.models import User
 from searchjob.privacy import CLOUD_EXCLUDED_BASICS, drop_excluded
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.privacy.recognizers import find_pii
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
 
-SHEET = {"basics": {
+# La scheda come la salva l'app (`Sheet`): cittadinanza, albi e profili social non sono campi, stanno nel testo
+SHEET = Sheet.model_validate({"basics": {
     "name": "Giulia Ferrandi", "phone": "+39 347 555 0199", "url": "https://www.linkedin.com/in/giulia-finta-77/",
-    "birthDate": "1987-04-03", "citizenship": "Utopiana",
-    "profiles": [{"network": "GitHub", "url": "https://github.com/giuliafinta77"}],
+    "birthDate": "1987-04-03",
+    "summary": "Cittadinanza: Utopiana. GitHub: https://github.com/giuliafinta77. Iscritta all'Albo dei Periti Finti "
+               "n. PF-4471.",
     "location": {"address": "Via dei Tigli 14", "postalCode": "20199", "city": "Borgoliveto", "region": "Valdinera"}},
-    "albi": [{"nome": "Albo dei Periti Finti", "numero": "PF-4471"}]}
+}).model_dump(mode="json", exclude_none=True)
 BIRTH_FORMS = ("1987-04-03", "03/04/1987", "03-04-1987", "03.04.1987")
+BIRTH_MORE = ("3/4/1987", "3 aprile 1987", "03 aprile 1987", "03/04/87", "03.04.87", "03-04-87", "3/4/87")
 
 
 def _known(db: Session, sheet: dict | None) -> dict[str, str]:
@@ -87,25 +91,75 @@ def test_matricola_word_without_a_code_is_not_masked() -> None:
     assert pseudonymize(text, PiiMap(), {}) == text
 
 
+@pytest.mark.parametrize("text", ["Iscritta all'Albo dei Periti Finti n. PF-4471", "Ordine degli Ingegneri di Roma "
+                                  "n° PF-4471", "numero di iscrizione all'albo: PF-4471", "iscrizione albo nr. PF-4471"])
+def test_labelled_register_number_is_masked(text: str) -> None:
+    out = pseudonymize(f"{text}.", PiiMap(), {})
+    assert "4471" not in out and "<ALBO_1>" in out
+
+
+def test_order_number_and_course_enrolment_are_not_a_register() -> None:
+    """Falso positivo: un ordine d'acquisto, l'«ordine del giorno» e l'iscrizione a un corso senza numero."""
+    text = "Ordine di acquisto n. 4500123 del fornitore; ordine del giorno n. 12; iscritta al corso di inglese."
+    assert pseudonymize(text, PiiMap(), {}) == text
+
+
+@pytest.mark.parametrize("url", ["https://www.linkedin.com/in/giulia-finta-77/", "linkedin.com/in/giulia-finta-77",
+                                 "it.linkedin.com/pub/giulia-finta/1/2/3", "https://github.com/giuliafinta77",
+                                 "gitlab.com/giuliafinta77", "https://www.instagram.com/giulia.finta"])
+def test_profile_urls_are_masked_by_shape(url: str) -> None:
+    out = pseudonymize(f"Profilo: {url} (aggiornato)", PiiMap(), {})
+    assert "finta" not in out and "<URL_1>" in out and out.endswith(" (aggiornato)")
+
+
+def test_company_and_job_pages_are_not_profile_urls() -> None:
+    """Falso positivo: la pagina dell'azienda e l'annuncio su LinkedIn sono pubblici."""
+    text = "Vedi linkedin.com/company/acme-finta e https://www.linkedin.com/jobs/view/3912345678/ per i dettagli"
+    assert "acme-finta" in pseudonymize(text, PiiMap(), {}) and "linkedin.com/jobs/view" in pseudonymize(text, PiiMap(), {})
+
+
+@pytest.mark.parametrize("text", ["Cittadinanza: Utopiana", "nazionalità: utopiana", "Nazionalita : Utopiana del Nord"])
+def test_labelled_citizenship_is_masked(text: str) -> None:
+    out = pseudonymize(f"{text}. Patente B.", PiiMap(), {})
+    assert "topiana" not in out and "Patente B." in out
+
+
+def test_citizenship_word_without_a_label_is_not_masked() -> None:
+    """Falso positivo: «cittadinanza» e «nazionalità» senza i due punti."""
+    text = "Corso di cittadinanza attiva; squadra di nazionalità mista."
+    assert pseudonymize(text, PiiMap(), {}) == text
+
+
 # --- valori noti --------------------------------------------------------------------------------------------------
 
 def test_known_values_cover_birth_date_urls_places_codes(db: Session) -> None:
     known = _known(db, SHEET)
-    text = (f"Nata {BIRTH_FORMS[1]} (anche {BIRTH_FORMS[0]}, {BIRTH_FORMS[2]}, {BIRTH_FORMS[3]}, 3/4/1987). "
-            "Profilo linkedin.com/in/giulia-finta-77 e https://github.com/giuliafinta77. Abito a Borgoliveto (Valdinera),"
-            " CAP 20199, Via dei Tigli 14, tel. 347 5550199. Iscritta all'Albo dei Periti Finti n. PF-4471.")
+    text = (f"Nata {BIRTH_FORMS[1]} (anche {', '.join(BIRTH_FORMS[::2])}, {BIRTH_FORMS[3]}, {', '.join(BIRTH_MORE)}). "
+            "Profilo linkedin.com/in/giulia-finta-77. Abito a Borgoliveto (Valdinera), CAP 20199, Via dei Tigli 14, "
+            "tel. 347 5550199.")
     out = pseudonymize(text, PiiMap(), known)
-    for gone in (*BIRTH_FORMS, "3/4/1987", "giulia-finta-77", "giuliafinta77", "Borgoliveto", "Valdinera", "20199",
-                 "Tigli", "5550199", "Periti Finti", "PF-4471"):
+    for gone in (*BIRTH_FORMS, *BIRTH_MORE, "giulia-finta-77", "Borgoliveto", "Valdinera", "20199", "Tigli",
+                 "5550199"):
         assert gone not in out, gone
-    assert "Utopiana" not in known.values()  # la cittadinanza sta solo nel filtro
 
 
 def test_known_values_empty_profile_does_not_break(db: Session) -> None:
     names = set(_known(db, None))  # restano solo i nomi (profilo e utente)
     assert all(k.startswith(("nome", "cognome")) for k in names)
-    known = _known(db, {"basics": {"birthDate": "non so", "url": "", "location": None, "profiles": None}, "albi": None})
+    known = _known(db, {"basics": {"birthDate": "non so", "url": "", "location": None}})
     assert {k: v for k, v in known.items() if not k.startswith(("nome", "cognome"))} == {"nascita": "non so"}
+
+
+@pytest.mark.parametrize(("place", "text", "kept"), [
+    ("Grado", "Lavoro di grado elevato.", "grado"), ("Arco", "Nell'arco di un anno.", "arco"),
+    ("Fondi", "Gestione dei fondi europei.", "fondi"), ("Massa", "Riduzione della massa salariale.", "massa"),
+    ("Marche", "Le marche di moda più note.", "marche")])
+def test_place_masked_only_capitalised(db: Session, place: str, text: str, kept: str) -> None:
+    """Falso positivo: un comune o una regione che è anche una parola comune resta nella frase in minuscolo; con
+    l'iniziale maiuscola o tutto in maiuscolo è il luogo."""
+    known = _known(db, {"basics": {"location": {"city": place, "region": place}}})
+    out = pseudonymize(f"{text} Vivo a {place}. RESIDENZA: {place.upper()}", PiiMap(), known)
+    assert kept in out and place not in out and place.upper() not in out
 
 
 def test_short_province_code_masks_only_the_code(db: Session) -> None:

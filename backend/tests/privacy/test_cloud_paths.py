@@ -21,27 +21,29 @@ from searchjob.companies.models import Company
 from searchjob.contacts.models import Contact
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.models import User
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
 
 ROLES_DIR = Path(__file__).parents[3] / "roles"
-LEAKS = ("1987-04-03", "03/04/1987", "03-04-1987", "03.04.1987", "3/4/1987", "Utopiana", "PF-4471", "Periti Finti",
-         "Tigli", "20199", "Borgoliveto", "Valdinera", "giulia-finta-77", "giuliafinta77", "555 0199", "5550199",
-         "RSSMRA80A01H501X", "AB12345")
-FREE_TEXT = ("Badge del 03.04.1987 (rinnovo 03-04-1987, archivio 1987-04-03). Profilo linkedin.com/in/giulia-finta-77 "
-             "e github.com/giuliafinta77. Sede a Borgoliveto, provincia di Valdinera, CAP 20199, Via dei Tigli 14, "
-             "tel. 347 5550199. Iscritta all'Albo dei Periti Finti n. PF-4471, CF RSSMRA80A01H501X, matricola: AB12345.")
-SHEET = {"basics": {"name": "Giulia Ferrandi", "label": "Magazziniera", "phone": "+39 347 555 0199",
-                    "url": "https://www.linkedin.com/in/giulia-finta-77/", "birthDate": "1987-04-03",
-                    "citizenship": "Utopiana", "summary": f"Nata il 03/04/1987. {FREE_TEXT}",
-                    "profiles": [{"network": "GitHub", "url": "https://github.com/giuliafinta77"}],
-                    "location": {"address": "Via dei Tigli 14", "postalCode": "20199", "city": "Borgoliveto",
-                                 "region": "Valdinera"}},
-         "albi": [{"nome": "Albo dei Periti Finti", "numero": "PF-4471"}],
-         "work": [{"name": "Logistica Finta S.r.l.", "position": "Magazziniera", "location": "Borgoliveto",
-                   "startDate": "2015-01", "endDate": "2024-06", "summary": FREE_TEXT,
-                   "highlights": ["Gestione di 3 linee di carico", FREE_TEXT]}],
-         "skills": [{"name": "Carrello elevatore"}]}
+LEAKS = ("1987-04-03", "03/04/1987", "03-04-1987", "03.04.1987", "3/4/1987", "3 aprile 1987", "03/04/87", "Utopiana",
+         "PF-4471", "Tigli", "20199", "Borgoliveto", "Valdinera", "giulia-finta-77", "giuliafinta77", "555 0199",
+         "5550199", "RSSMRA80A01H501X", "AB12345")
+FREE_TEXT = ("Badge del 03.04.1987 (rinnovo 03-04-1987, archivio 1987-04-03, nata il 3 aprile 1987, scadenza 03/04/87). "
+             "Profilo linkedin.com/in/giulia-finta-77 e github.com/giuliafinta77. Sede a Borgoliveto, provincia di "
+             "Valdinera, CAP 20199, Via dei Tigli 14, tel. 347 5550199. Cittadinanza: Utopiana. Iscritta all'Albo dei "
+             "Periti Finti n. PF-4471, CF RSSMRA80A01H501X, matricola: AB12345.")
+# La scheda come la salva l'app (`Sheet`): cittadinanza, albi e profili social esistono solo nel testo libero
+SHEET = Sheet.model_validate({
+    "basics": {"name": "Giulia Ferrandi", "label": "Magazziniera", "phone": "+39 347 555 0199",
+               "url": "https://www.linkedin.com/in/giulia-finta-77/", "birthDate": "1987-04-03",
+               "summary": f"Nata il 03/04/1987. {FREE_TEXT}",
+               "location": {"address": "Via dei Tigli 14", "postalCode": "20199", "city": "Borgoliveto",
+                            "region": "Valdinera"}},
+    "work": [{"name": "Logistica Finta S.r.l.", "position": "Magazziniera", "location": "Borgoliveto",
+              "startDate": "2015-01", "endDate": "2024-06", "summary": FREE_TEXT,
+              "highlights": ["Gestione di 3 linee di carico", FREE_TEXT]}],
+    "skills": [{"name": "Carrello elevatore"}]}).model_dump(mode="json", exclude_none=True)
 POSTING = {"title": "Magazziniere", "company": "Acme Finta", "location": "Altrove", "description": "Turni su 3 linee."}
 
 
@@ -113,7 +115,6 @@ def _chat_with_profile_tool(e: dict[str, Any]) -> Any:
 
 def _checks(e: dict[str, Any]) -> Any:
     from searchjob.checks.rules import _ai_findings
-    from searchjob.profiles import Sheet
     return _ai_findings(e["db"], e["profile"], Sheet.model_validate(SHEET))
 
 
@@ -166,7 +167,7 @@ def _assert_no_leak(fake: FakeProvider) -> None:
     leaked = [v for v in LEAKS if v in sent]
     assert not leaked, leaked
     payloads = "\n".join(str(m.get("content")) for call in fake.calls for m in call["messages"])  # il system no:
-    for key in ("birthDate", "citizenship", "albi", "postalCode", "address"):  # descrive lo schema delle risposte
+    for key in ("birthDate", "cittadinanza", "postalCode", "address"):  # descrive lo schema delle risposte
         assert f'"{key}"' not in payloads, key
 
 
