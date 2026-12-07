@@ -284,6 +284,7 @@ def test_update_check_is_light_when_nothing_changed(server: FakeEsco) -> None:
     esco_install.poll_esco_update()
     esco_install.poll_esco_update()  # già in coda: nessun doppione
     assert [t.payload for t in _tasks()] == [{"check": True}]
+    assert esco_install.status() == esco_install.EscoStatus(state="ready", updating=True)  # i dati restano in uso
     server.calls.clear()
     tasks.run_pending(ignore_schedule=True, lane="background")
     assert sorted(server.calls) == [("occupation", 0, "false"), ("skill", 0, "false")]
