@@ -1,4 +1,5 @@
 import math
+from datetime import datetime
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -19,11 +20,13 @@ class VaultStatus(BaseModel):
     initialized: bool
     unlocked: bool
     keys_readable: bool = True  # False: `keys.key` non si legge, serve «Reimposta le chiavi»
+    unlocked_at: datetime | None = None  # «Aperta dalle HH:MM»: solo in memoria, si azzera chiudendo
 
 
 @router.get("/status", response_model=VaultStatus)
 def status(_: CurrentUser) -> VaultStatus:
-    return VaultStatus(initialized=vault.is_initialized(), unlocked=vault.is_unlocked, keys_readable=vault.keys_readable())
+    return VaultStatus(initialized=vault.is_initialized(), unlocked=vault.is_unlocked, keys_readable=vault.keys_readable(),
+                       unlocked_at=vault.unlocked_at)
 
 
 @router.post("/setup", response_model=VaultStatus)
