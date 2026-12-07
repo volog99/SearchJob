@@ -8,11 +8,13 @@ from sqlmodel import Session, delete, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications.models import Application
+from searchjob.insights import advice, weekly
 from searchjob.insights.weekly import weekly_comment
 from searchjob.jobs.models import Job
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
+from tests.insights.test_andamento import _restricted
 
 
 @pytest.fixture
@@ -63,3 +65,19 @@ def test_comment_off_in_settings(db: Session, profile: Profile, monkeypatch: pyt
         assert weekly_comment(db, profile) is None
     finally:
         update_settings(db, {"ai_weekly_comment": True})
+
+
+def test_page_only_advice_stays_out_of_the_digest(db: Session, profile: Profile,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    full = _restricted()  # pochi gruppi: senza il filtro stipendio e competenze entrerebbero nei primi tre
+    assert {c.key for c in advice.advise(db, profile, full)} >= {"stipendio", "competenze", "concorsi"}
+    seen: list[str] = []
+
+    def write(session: Session, p: Profile, data: object, found: list[advice.Consiglio]) -> tuple[list[str], bool]:
+        seen.extend(c.key for c in found)
+        return ["ok"], True
+
+    monkeypatch.setattr(weekly, "report", lambda *args: full)
+    monkeypatch.setattr(advice, "write", write)
+    assert weekly.weekly_comment(db, profile) == ["ok"]
+    assert seen == ["fonte"]

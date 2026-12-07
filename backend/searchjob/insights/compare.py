@@ -3,6 +3,7 @@
 Attività (trovati, analizzati, candidati): ultimi 14 giorni contro i 14 prima. Risposte e colloqui: coorti inviate
 14–28 e 28–42 giorni fa, contati entro 14 giorni dall'invio, perché le risposte recenti sono ancora in attesa."""
 
+import logging
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,6 +22,7 @@ from searchjob.profiles.models import Profile
 
 WINDOW = timedelta(days=14)
 _last_check = float("-inf")
+log = logging.getLogger("searchjob")
 
 
 class CompareRow(BaseModel):
@@ -69,19 +71,23 @@ def send_reports(session: Session, *, now: datetime | None = None) -> int:
     now, sent = now or datetime.now(UTC), 0
     for profile in session.exec(select(Profile)).all():
         profile_id = profile.id
-        if session.exec(select(Notification).where(Notification.profile_id == profile_id,
-                                                   Notification.kind == "andamento",
-                                                   col(Notification.created_at) >= now - timedelta(days=13))).first():
-            continue
-        comparison = compare(session, profile, now)
-        if comparison.reason:
-            continue
-        v = {r.key: r for r in comparison.rows}
-        body = "\n".join(f"{label}: {v[k].current} (prima {v[k].previous})" for k, label in
-                         (("trovati", "Annunci trovati"), ("candidati", "Candidature inviate"),
-                          ("risposte", "Risposte"), ("colloqui", "Colloqui")))
-        if notify(session, profile_id, "andamento", "Come va la ricerca: ultimi 14 giorni", body, link="/statistiche"):
-            sent += 1
+        try:
+            if session.exec(select(Notification).where(Notification.profile_id == profile_id,
+                                                       Notification.kind == "andamento",
+                                                       col(Notification.created_at) >= now - timedelta(days=13))).first():
+                continue
+            comparison = compare(session, profile, now)
+            if comparison.reason:
+                continue
+            v = {r.key: r for r in comparison.rows}
+            body = "\n".join(f"{label}: {v[k].current} (prima {v[k].previous})" for k, label in
+                             (("trovati", "Annunci trovati"), ("candidati", "Candidature inviate"),
+                              ("risposte", "Risposte"), ("colloqui", "Colloqui")))
+            if notify(session, profile_id, "andamento", "Come va la ricerca: ultimi 14 giorni", body, link="/statistiche"):
+                sent += 1
+        except Exception:
+            session.rollback()
+            log.exception("Avviso di andamento non riuscito per il profilo %s", profile_id)
     return sent
 
 

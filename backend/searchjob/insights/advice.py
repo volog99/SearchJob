@@ -22,6 +22,7 @@ from searchjob.settings.service import get_settings
 FINDERS = ("manual", "osm", "places", "web")  # i soli nomi che possono seguire «spontanea ·»
 COMPARED = (("canale", "Canale"), ("fonte", "Fonte"), ("voto", "Fascia di voto"))
 PLACEHOLDER = re.compile(r"\{(?:ral|competenze|concorsi)\}")
+NAME = re.compile(r"«[^»]*»")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
@@ -146,8 +147,9 @@ def ai_payload(report: Report, consigli: list[Consiglio]) -> dict[str, Any]:
 
 
 def _faithful(source: str, written: str) -> bool:
-    """Stessi segnaposto e nessun numero che nella riga decisa non c'era."""
+    """Stessi segnaposto, stessi nomi tra «…» nello stesso ordine e nessun numero che nella riga decisa non c'era."""
     return (sorted(PLACEHOLDER.findall(source)) == sorted(PLACEHOLDER.findall(written))
+            and NAME.findall(source) == NAME.findall(written)
             and set(NUMBER.findall(written)) <= set(NUMBER.findall(source)))
 
 

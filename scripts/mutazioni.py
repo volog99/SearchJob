@@ -31,6 +31,10 @@ GUARDS = [
           'return key', 'tests/insights/test_andamento.py::test_restricted_numbers_never_leave_and_are_filled_locally'),
     Guard("T10b", 'searchjob/insights/advice.py', ' or not all(map(_faithful, templates, lines, strict=True)):', ':',
           'tests/insights/test_andamento.py::test_ai_text_that_changes_facts_is_dropped'),
+    Guard("T10b", 'searchjob/insights/advice.py', 'and NAME.findall(source) == NAME.findall(written)', 'and True',
+          'tests/insights/test_andamento.py::test_ai_text_that_changes_facts_is_dropped'),
+    Guard("T10b", 'searchjob/insights/weekly.py', ' if c.key not in PAGE_ONLY]', ']',
+          'tests/insights/test_weekly.py::test_page_only_advice_stays_out_of_the_digest'),
     # tempo del capo: proprietà della candidatura e tetti (funzioni T10a)
     Guard("T10a", 'searchjob/api/routes/applications.py', '    if app.profile_id != body.profile_id:\n',
           '    if False:\n', 'tests/applications/test_active_time.py::test_route_404_for_another_profile'),

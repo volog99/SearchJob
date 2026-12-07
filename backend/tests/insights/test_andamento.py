@@ -111,6 +111,31 @@ def test_one_notification_every_two_weeks(db: Session, profile: Profile) -> None
         assert len(mine()) == expected
 
 
+def test_one_failing_profile_does_not_stop_the_others(db: Session, profile: Profile,
+                                                      monkeypatch: pytest.MonkeyPatch,
+                                                      caplog: pytest.LogCaptureFixture) -> None:
+    now = datetime.now(UTC)
+    other = Profile(owner_id=profile.owner_id, name=f"Cmp {uuid.uuid4().hex[:12]}", sheet={})
+    db.add(other)
+    db.commit()
+    _app(db, profile, 3, now=now)
+    _app(db, other, 3, now=now)
+    mine, real = (profile.id, other.id), compare.compare
+    broken: list[uuid.UUID] = []
+
+    def flaky(session: Session, p: Profile, end: datetime) -> compare.AndamentoComparison:
+        if p.id in mine and not broken:
+            broken.append(p.id)
+            raise RuntimeError("rotto")
+        return real(session, p, end)
+
+    monkeypatch.setattr(compare, "compare", flaky)
+    compare.send_reports(db, now=now)
+    notified = set(db.exec(select(Notification.profile_id).where(Notification.kind == "andamento")))
+    assert len(broken) == 1 and set(mine) - notified == set(broken)
+    assert "Avviso di andamento" in caplog.text
+
+
 def test_no_notification_without_activity(db: Session, profile: Profile) -> None:
     compare.send_reports(db)
     assert not db.exec(select(Notification).where(Notification.profile_id == profile.id,
@@ -209,13 +234,14 @@ def test_restricted_numbers_never_leave_and_are_filled_locally(db: Session, prof
     "- Stipendio {ral}.\n- Riga in più.",
     "- Stipendio {ral}, il 40% meglio.",  # numero inventato
     "- Stipendio {ral} e {competenze}.",
+    "- Stipendio «portale» {ral}.",  # nome cambiato
 ])
 def test_ai_text_that_changes_facts_is_dropped(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch,
                                                answer: str) -> None:
     _cloud(db, monkeypatch, answer)
     lines, from_ai = advice.write(db, profile, _restricted(),
-                                  [advice.Consiglio(key="stipendio", text="Stipendio offerto: {ral}.")])
-    assert not from_ai and lines[0].startswith("Stipendio offerto: RAL 31.337")
+                                  [advice.Consiglio(key="stipendio", text="Stipendio «email» offerto: {ral}.")])
+    assert not from_ai and lines[0].startswith("Stipendio «email» offerto: RAL 31.337")
 
 
 def test_ai_down_gives_the_template(db: Session, profile: Profile) -> None:
