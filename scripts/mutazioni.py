@@ -296,6 +296,23 @@ GUARDS = [
     # I2: ruoli e numeri non si citano dalle sole competenze
     Guard("I2", "searchjob/cv/fidelity.py", "return None  # un ruolo, un datore", "pass  # un ruolo, un datore",
           "tests/cv/test_provenance_facts.py::test_a_role_or_number_is_not_cited_from_skills_alone"),
+    # I1b: in `gate.final` all'AI vanno solo i segnaposti dei campi del profilo e il testo filtrato per tipo (§6.1)
+    Guard("I1b", "searchjob/applications/final_check.py", "tokens.append(token)", "tokens.append(f.text)",
+          "tests/applications/test_gate_final.py"),
+    Guard("I1b", "searchjob/applications/final_check.py", '"testo": redact.redact(f.text, known)', '"testo": f.text',
+          "tests/applications/test_gate_final.py"),
+    Guard("I1b", "searchjob/applications/final_check.py", "if redact.differs(token):", "if False:",
+          "tests/applications/test_gate_final.py"),
+    Guard("I1b", "searchjob/applications/final_check.py", "if auto and (loose", "if False and (loose",
+          "tests/applications/test_gate_final.py"),
+    # I1b: senza il sì del cancello il modulo non clicca «Invia»
+    Guard("I1b", "searchjob/applications/forms/agent.py", "before_submit(list(items.values()))) is not None:",
+          "before_submit(list(items.values()))) is not None and False:", "tests/applications/test_before_submit.py"),
+    # I1b: il Selezionatore ferma la lettera in `gate.pre`; firma e saluto con un nome non vanno all'AI
+    Guard("I1b", "searchjob/applications/gate.py", "return None if judgement.passes else",
+          "return None if True else", "tests/applications/test_gate_pre_material.py"),
+    Guard("I1b", "searchjob/applications/selector.py", 'return _GREETING.sub("", letter, count=1)', "return letter",
+          "tests/applications/test_gate_pre_material.py"),
 ]
 
 

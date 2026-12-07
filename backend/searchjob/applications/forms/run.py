@@ -6,18 +6,22 @@ import shutil
 import tempfile
 import uuid
 from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from sqlmodel import Session, col, select
 
-from searchjob.ai.runner import AllModelsFailed
+from searchjob.ai.runner import AllModelsFailed, automatic
+from searchjob.applications import gate
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
+from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.applications.stops import Block, stop
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
 from searchjob.core.browser import in_use_scope, launch_chromium, new_page
@@ -85,18 +89,18 @@ def _blocked(url: str) -> str | None:
 
 
 def start_form_application(session: Session, app: Application, job: Job, *, submit: bool,
-                           url: str | None = None) -> Application:
+                           url: str | None = None, auto: bool = False) -> Application:
     """Controlli prima del browser, poi il task `application.form`.
 
     `url`: la pagina del modulo mostrata nell'anteprima («Conferma»): si apre quella, anche se nel frattempo
-    l'annuncio è stato riletto con un indirizzo diverso."""
+    l'annuncio è stato riletto con un indirizzo diverso. `auto`: invio di «Da solo» (per `gate.final`)."""
     posting = JobPosting.model_validate(job.data)
     url = url or posting.apply_url or job.url or ""
     app.channel = "form"
     if reason := _blocked(url):
         return _set(session, app, "serve_intervento", reason)
     app = _set(session, app, "in_compilazione", None)
-    tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": url})
+    tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": url, "auto": auto})
     return app
 
 
@@ -212,7 +216,7 @@ MAX_REDIRECTS = 5
 
 
 def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]], FillPlan], *,
-                  files: dict[str, str], submit: bool, before_submit: Callable[[], None] | None = None) -> FormResult:
+                  files: dict[str, str], submit: bool, before_submit: BeforeSubmit | None = None) -> FormResult:
     """Apre il modulo e lo compila. I redirect della pagina (all'apertura e dopo ogni clic, anche dopo l'invio) si
     seguono uno alla volta con `goto`: ogni passo ripassa dal filtro del browser, che Playwright chiama solo per il
     primo indirizzo di una catena (errore J2-1), e la pagina finale ha il suo indirizzo."""
@@ -243,7 +247,9 @@ def _submit_started(session: Session, app: Application) -> bool:
     return any(e.kind == "invio_in_corso" and (not started or e.created_at >= started[-1]) for e in events)
 
 
-def run_form(session: Session, app: Application, submit: bool, url: str | None = None) -> Application:
+def run_form(session: Session, app: Application, submit: bool, url: str | None = None, *,
+             auto: bool = False) -> Application:
+    """`auto`: invio di «Da solo»; `gate.final` è più severo (spec dell'invio §6.1)."""
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return _set(session, app, "serve_intervento", "Annuncio o profilo non più disponibili")
@@ -260,9 +266,15 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
         return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
     url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
 
-    def mark_submit() -> None:
-        _event(session, app, "invio_in_corso")
-        session.commit()
+    def before_submit(filled: list[gate.Filled]) -> Block | None:
+        """Subito prima del clic: il cancello sui campi compilati (§6.1); se dice sì si traccia l'invio, così dopo
+        un crash non si ricompila (niente doppio invio)."""
+        with automatic() if auto else nullcontext():  # in «Da solo» la spesa AI conta nel tetto automatico
+            block = gate.final(session, app, filled, auto=auto)
+        if block is None:
+            _event(session, app, "invio_in_corso")
+            session.commit()
+        return block
 
     try:
         from playwright.sync_api import (
@@ -275,7 +287,7 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
                 page = new_page(browser)
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
                 result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                       before_submit=mark_submit)
+                                       before_submit=before_submit)
             finally:
                 browser.close()  # sempre chiuso, anche dopo un errore
         if result.status == "pronta":
@@ -292,6 +304,8 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
         return _set(session, app, "inviata", None)
     if result.status == "pronta":
         return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")
+    if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
+        return stop(session, app, result.code, result.reason or "Invio fermato prima del clic")
     return _set(session, app, "serve_intervento", result.reason)
 
 
@@ -302,7 +316,8 @@ def run_form_task(payload: dict) -> dict:
             return {"saltata": True}
         try:
             tasks.report(10, "Apro il modulo dell'azienda e lo compilo con i tuoi dati")
-            app = run_form(session, app, bool(payload.get("submit")), payload.get("url"))
+            app = run_form(session, app, bool(payload.get("submit")), payload.get("url"),
+                           auto=bool(payload.get("auto")))
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
             app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")

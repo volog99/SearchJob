@@ -9,7 +9,7 @@ import uuid
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.applications import auto_apply, claims, gate, preview
+from searchjob.applications import auto_apply, claims, gate, preview, selector
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core.db import engine
@@ -38,6 +38,8 @@ def _engine_on(monkeypatch):  # type: ignore[no-untyped-def]
     (pezzi mancanti: nulla si prepara né parte) lo provano i test qui sotto, che tolgono i pezzi."""
     monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
     monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: True)
+    # il Selezionatore (punto 7) dice sì; i casi in cui dice no sono qui sotto e in `test_gate_pre_material.py`
+    monkeypatch.setattr(selector, "judge", lambda session, profile_id, payload: selector.Judgement(8, (), False))
 
 
 def _job(db: Session, profile: Profile, score: int, raw: str = "Cercasi carrellista") -> Job:
@@ -428,3 +430,54 @@ def test_first_poll_runs_even_right_after_boot(env, monkeypatch):  # type: ignor
     assert auto_apply._last_poll == float("-inf")
     auto_apply.poll_send_due()
     assert queued
+
+
+# --- Selezionatore in «Da solo» (spec dell'invio §4.7): al primo no la lettera si rifà una volta ---
+
+def _rewrite(monkeypatch, calls, result=("Gentili responsabili,", "lettera rifatta e mirata.")):  # type: ignore[no-untyped-def]
+    from searchjob.applications import letter as letter_mod
+
+    def write_letter(session, prof, posting, variante=None, *, fixes=None):  # type: ignore[no-untyped-def]
+        calls.append(fixes)
+        if isinstance(result, Exception):
+            raise result
+        return list(result)
+
+    monkeypatch.setattr(letter_mod, "write_letter", write_letter)
+
+
+def test_selezionatore_dice_no_una_volta_la_lettera_si_rifa_e_parte(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    verdicts = iter([selector.Judgement(5, ("Lettera generica",), False), selector.Judgement(8, (), False)])
+    monkeypatch.setattr(selector, "judge", lambda session, profile_id, payload: next(verdicts))
+    calls: list = []
+    _rewrite(monkeypatch, calls)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == ["inviata"] and len(mail.sent) == 1
+    assert calls == [["Lettera generica"]]  # le debolezze come istruzione, una volta sola
+    body = mail.sent[0]["body"]
+    assert "lettera rifatta e mirata." in body and body.endswith("marco@mail.it")  # parte la lettera nuova, con la firma
+
+
+def test_selezionatore_dice_no_due_volte_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(selector, "judge",
+                        lambda session, profile_id, payload: selector.Judgement(5, ("Lettera generica",), False))
+    calls: list = []
+    _rewrite(monkeypatch, calls)
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and len(calls) == 1
+    assert "Selezionatore" in (out[0].reason or "") and "Lettera generica" in (out[0].reason or "")
+    taken = db.exec(select(claims.SendClaim).where(claims.SendClaim.application_id == out[0].id)).all()
+    assert taken == []  # nessun claim: il Selezionatore viene prima
+
+
+def test_lettera_che_non_si_puo_rifare_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(selector, "judge",
+                        lambda session, profile_id, payload: selector.Judgement(5, ("Lettera generica",), False))
+    calls: list = []
+    _rewrite(monkeypatch, calls, result=FidelityError([]))
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and len(calls) == 1
+    assert "Lettera generica" in (out[0].reason or "")

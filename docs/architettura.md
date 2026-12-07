@@ -256,6 +256,18 @@ comportarsi come le altre.
   Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
   stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
+- **Selezionatore e `gate.final` (tappa I1b):** dopo le letture e i pezzi, `gate.pre` guarda la lettera
+  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con l'origine
+  (`cv.provenance`, nome dell'azienda tolto), frasi fatte e frasi dell'AI senza token (`selector.cliches`, da
+  ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`; voto < 7 o `blocca`).
+  Con `code="selezionatore"` `send_due` rifà la lettera una volta (`selector.rewrite` → `write_letter(fixes=…)`,
+  per il modulo anche il PDF con `forms/run.replace_letter`), poi richiama `pre`. Il modulo passa a
+  `before_submit(filled)` i campi scritti con la provenienza (`FillPlan.origins` → `gate.Filled`); `run_form` chiama
+  `gate.final(auto=…)` (`auto` dal task, `send.is_auto`) e segna `invio_in_corso` solo dopo il sì; un `Block` ferma
+  senza clic con `stops.stop`. I controlli sono in `applications/final_check.py`: somiglianza o `ref` vuoto in «Da
+  solo» → fermata; campi del profilo confrontati in locale (`applications/redact.py`, segnaposti `<TIPO:ok|diverso>`,
+  diverso → fermata senza AI); risposte dalla lettera con provenienza e filtro dell'AI; al Selezionatore solo
+  segnaposti e testo libero filtrato per tipo (`redact.redact`: date, URL, importi, CAP, codici, indirizzo e città).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

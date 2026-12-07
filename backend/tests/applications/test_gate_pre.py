@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.applications import claims, gate
+from searchjob.applications import claims, gate, selector
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.claims import SendClaim
 from searchjob.applications.models import Application
@@ -29,8 +29,10 @@ def _link_alive(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture()
 def all_pieces(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Come dopo I11: tutti i pezzi registrati, così si arriva al claim."""
+    """Come dopo I11: tutti i pezzi registrati, così si arriva al claim. Il Selezionatore (punto 7) dice sì: i suoi
+    casi sono in `test_gate_pre_material.py`."""
     monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
+    monkeypatch.setattr(selector, "judge", lambda session, profile_id, payload: selector.Judgement(8, (), False))
 
 
 def _profile(db: Session, **fields: object) -> Profile:

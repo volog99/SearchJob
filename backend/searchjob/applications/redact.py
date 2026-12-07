@@ -23,6 +23,9 @@ _URL = re.compile(r"\b(?:https?://|www\.)[^\s,;)]+|\b[\w-]+(?:\.[\w-]+)*\.(?:com
 _DATE = re.compile(rf"\b(?:\d{{4}}-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d{{2,4}}|"
                    rf"\d{{1,2}}\s+(?:{_MONTHS})\.?\s+\d{{4}}|(?:{_MONTHS})\.?\s+\d{{4}})\b", re.I)
 _CODE = re.compile(r"\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b", re.I)  # codice fiscale, anche con cifra errata
+# codice dopo un'etichetta («matricola: AB12345», «n. matricola 4521», «tessera n. 88»): l'etichetta resta
+_LABELLED_CODE = re.compile(r"(?<!\w)((?:n\.?\s*)?(?:matricola|tessera|badge|iscrizione)(?:\s+n\.?)?\s*[:°]?\s*)"
+                            r"(?=[A-Z0-9-]*\d)[A-Z0-9-]{3,}", re.I)
 _AMOUNT = re.compile(r"(?:€\s?)\d[\d.,]*|\b\d{1,3}(?:\.\d{3})+(?:,\d+)?(?:\s?(?:€|euro|eur)\b)?|"
                      r"\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|k\b|mila\b)", re.I)
 _CAP = re.compile(r"\b\d{5}\b")
@@ -112,6 +115,7 @@ def redact(text: str, known: Known) -> str:
         out = _word(address).sub("<INDIRIZZO>", out)
     out = _DATE.sub("<DATA>", out)
     out = _CODE.sub("<CODICE>", out)
+    out = _LABELLED_CODE.sub(r"\1<CODICE>", out)
     out = _AMOUNT.sub("<IMPORTO>", out)
     out = _CAP.sub("<CAP>", out)
     if known.city and (city := next((x for x in known.raw_texts if fold(x) == known.city), "")):
@@ -136,8 +140,8 @@ def _same(kind: str, text: str, known: Known) -> bool:
         return value in known.emails
     if kind == "TELEFONO":
         return bool(_digits(text)) and _digits(text) in known.phones
-    if kind == "CITTA":
-        return bool(known.city) and value == known.city
+    if kind == "CITTA":  # anche come opzione di un menu: «Lecco (LC)»
+        return bool(known.city) and _word(known.city).search(value) is not None
     if kind == "URL_PROFILO":
         return bool(value) and _url(text) in known.urls
     if kind == "DATA_NASCITA":

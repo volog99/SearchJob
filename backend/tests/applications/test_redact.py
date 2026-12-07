@@ -32,6 +32,8 @@ def test_the_example_of_the_spec() -> None:
     ("CAP 23900", "<CAP>", "23900"),
     ("Abito in Via Garibaldi 12", "<INDIRIZZO>", "Garibaldi"),
     ("CF RSSMRA80A01H501X", "<CODICE>", "RSSMRA80A01H501X"),
+    ("matricola: AB12345", "matricola: <CODICE>", "AB12345"),
+    ("N. matricola 4521", "matricola <CODICE>", "4521"),
     ("Scrivimi a mario.bianchi@esempio.it", "<EMAIL>", "mario.bianchi"),
     ("Abito a lecco", "<CITTA>", "lecco"),
 ])
@@ -46,6 +48,7 @@ def test_values_by_type_are_masked(text: str, masked: str, kept: str) -> None:
     "Disponibile da subito, anche il sabato.",
     "Patente B e muletto dal 2018.",
     "Mi piace la Leccornia del bar.",
+    "Ho seguito l'iscrizione dei nuovi clienti e la matricola del reparto.",
     "Sì",
 ])
 def test_innocent_text_is_not_touched(text: str) -> None:
@@ -68,6 +71,8 @@ def test_empty_profile_masks_only_by_form() -> None:
     ("nome_completo", "Bianchi Mario", "<NOME:ok>"),
     ("nome_completo", "Luigi Verdi", "<NOME:diverso>"),
     ("citta", "LECCO", "<CITTA:ok>"),
+    ("citta", "Lecco (LC)", "<CITTA:ok>"),  # opzione di un menu
+    ("citta", "Leccornia", "<CITTA:diverso>"),
     ("linkedin", "linkedin.com/in/mario-bianchi-finto", "<URL_PROFILO:ok>"),
     ("linkedin", "https://linkedin.com/in/altro", "<URL_PROFILO:diverso>"),
     ("data_nascita", "15/03/1990", "<DATA_NASCITA:ok>"),

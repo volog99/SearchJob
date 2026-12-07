@@ -41,14 +41,18 @@ _LEAKS = ("mi scuso", "mi dispiace", "come modello", "come intelligenza artifici
           "aggiornata)", "ho riscritto", "ho rimosso", "ho sostituito", "come richiesto", "in base al tuo feedback",
           "secondo le istruzioni", "la lettera seguente", "nota:", "disclaimer", "as an ai", "here is",
           "i apologize", "i am sorry", "\\[(nome|azienda|data|posizione|ruolo|citt)")
-_CLICHE_RE = [re.compile(rf"(?<!\w){p}", re.I) for p in _CLICHES]
+_CLICHE_RE = [re.compile(rf"(?<!\w){p}\w*", re.I) for p in _CLICHES]  # la parola intera, per l'istruzione
 _LEAK_RE = [re.compile(rf"(?<!\w){p}" if p[0].isalpha() else p, re.I) for p in _LEAKS]
+
+
+def leaks(text: str) -> list[str]:
+    """Frasi che tradiscono l'AI (scuse, «ecco la versione…», segnaposti di un modello rimasti)."""
+    return [f"Frase che tradisce l'AI da togliere: «{m.group(0)}»" for r in _LEAK_RE if (m := r.search(text))]
 
 
 def cliches(text: str) -> list[str]:
     """Le debolezze che si vedono senza AI, come istruzioni per riscrivere (vuoto = nessuna)."""
-    found = [f"Frase che tradisce l'AI da togliere: «{m.group(0)}»" for r in _LEAK_RE if (m := r.search(text))]
-    return found + [f"Frase fatta da togliere: «{m.group(0)}»" for r in _CLICHE_RE if (m := r.search(text))]
+    return leaks(text) + [f"Frase fatta da togliere: «{m.group(0)}»" for r in _CLICHE_RE if (m := r.search(text))]
 
 
 @dataclass(frozen=True)
@@ -62,7 +66,9 @@ class Judgement:
         return not self.blocks and self.vote is not None and self.vote >= MIN_VOTE
 
     def reasons(self) -> tuple[str, ...]:
-        head = f"Voto del selezionatore {self.vote}/10" if self.vote is not None else "Filtro delle frasi fatte"
+        """Il motivo per il capo, poi le debolezze (le istruzioni per rifare la lettera sono `reasons()[1:]`)."""
+        head = (f"Il Selezionatore ferma l'invio: voto {self.vote}/10" if self.vote is not None
+                else "Il Selezionatore ferma l'invio: la lettera ha frasi da togliere")
         return (head, *self.weaknesses)
 
 
@@ -96,6 +102,18 @@ def split_signature(body: str, known: Known) -> tuple[str, str]:
         return body.rstrip(), ""
     letter = "\n".join(lines[:cut]).rstrip()
     return letter, body.rstrip()[len(letter):]
+
+
+# Saluto d'apertura (anche con il nome di un referente, email di I3): parola di saluto e una riga che finisce con
+# una virgola o con i due punti. «Gentilmente vi chiedo…» non è un saluto.
+_GREETING = re.compile(r"^\s*(?:gentil[ei]|egregi[oa]|spett\.?(?:le|abile)|car[oaie]|buongiorno|buonasera|salve|"
+                       r"alla cortese attenzione|dear|hello|hi)\b[^\n]{0,80}?[,:]\s*(?:\n|$)", re.I)
+
+
+def without_greeting(letter: str) -> str:
+    """La lettera senza il saluto d'apertura: il nome di una terza persona non va all'AI e non è un fatto da
+    cercare nel profilo."""
+    return _GREETING.sub("", letter, count=1).lstrip("\n")
 
 
 def letter_payload(profile: Any, job: Job, letter: str) -> dict[str, Any]:

@@ -21,11 +21,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import automatic
-from searchjob.applications import auto_cap_reached, claims, gate
+from searchjob.applications import auto_cap_reached, claims, gate, selector
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import _maybe_sent, quick_apply
-from searchjob.applications.send import send_preview
+from searchjob.applications.send import AUTO_USER, send_preview
 from searchjob.applications.stops import stop
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings as app_config
@@ -139,18 +139,23 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
         try:
             with automatic():
                 # un sospetto di truffa o un documento d'identità richiesto fermano quick_apply in «Conferma»
-                app = quick_apply(session, profile, match.job_id, user_email="Da solo", auto=True)
+                app = quick_apply(session, profile, match.job_id, user_email=AUTO_USER, auto=True)
             _mark(session, app)
             room -= 1
             handled.append(app)
             shown = preview_mod.latest(session, app) if app.status == preview_mod.KIND else None
             if shown is None:
                 continue  # fermata da quick_apply, che ha già scritto il motivo e avvisato
-            verdict = gate.pre(session, profile, app, shown)  # mai un documento d'identità senza la tua mano
+            with automatic():  # il Selezionatore spende token: contano nel tetto della spesa automatica
+                verdict = gate.pre(session, profile, app, shown)  # mai un documento d'identità senza la tua mano
+                if verdict.code == "selezionatore":  # §4.7: la lettera si rifà una volta, con le debolezze
+                    again = selector.rewrite(session, profile, app, shown, verdict.reasons[1:])
+                    if again is not None:
+                        shown, verdict = again, gate.pre(session, profile, app, again)
             if not gate.may_send(verdict):
                 _stay_in_confirm(session, app, "; ".join(verdict.reasons))
                 continue
-            sent = send_preview(session, profile, app, shown.id, user_email="Da solo")
+            sent = send_preview(session, profile, app, shown.id, user_email=AUTO_USER)
             if sent.status != "inviata":
                 if not _maybe_sent(session, sent):
                     claims.release(session, sent.id)  # non è partito nulla: l'azienda torna libera
