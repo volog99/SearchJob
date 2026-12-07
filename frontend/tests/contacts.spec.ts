@@ -74,7 +74,13 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
 
   await sheet.getByLabel("Testo del promemoria").fill("Sentire Mario")
   await sheet.getByRole("button", { name: "Per oggi" }).click()
-  await expect(sheet.getByText("Sentire Mario")).toBeVisible()
+  // il promemoria sta nell'elenco e anche come «Prossimo passo» nel riepilogo
+  await expect(sheet.getByTestId("contatto-riepilogo")).toContainText(
+    "Sentire Mario",
+  )
+  await expect(
+    sheet.getByText("Sentire Mario", { exact: false }).last(),
+  ).toBeVisible()
 
   await sheet.getByRole("button", { name: "Non contattare" }).click()
   await expect(

@@ -54,7 +54,7 @@ function CopyButton({ what, value }: { what: string; value: string }) {
       type="button"
       size="icon"
       variant="ghost"
-      className="size-6 shrink-0"
+      className="size-6 shrink-0 touch:size-10"
       aria-label={`Copia ${what}`}
       title={`Copia ${what}`}
       onClick={() => navigator.clipboard?.writeText(value)}

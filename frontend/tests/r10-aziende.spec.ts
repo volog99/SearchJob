@@ -31,9 +31,11 @@ test("contatti a due colonne: cambiare riga con campi non salvati chiede conferm
     [b, `beta.${ts}@ditta-finta.it`],
   ]) {
     await page.getByRole("button", { name: "Aggiungi contatto" }).click()
-    await page.getByLabel("Nome").fill(name)
-    await page.getByLabel("Email").fill(mail)
-    await page.getByRole("button", { name: "Salva" }).click()
+    // nel dialogo: a due colonne la scheda ha già i suoi campi «Nome» ed «Email»
+    const add = page.getByRole("dialog")
+    await add.getByLabel("Nome").fill(name)
+    await add.getByLabel("Email").fill(mail)
+    await add.getByRole("button", { name: "Salva", exact: true }).click()
     await expect(page.getByRole("row", { name })).toBeVisible()
   }
   await page.getByPlaceholder("Cerca nome, azienda, email…").fill(`${ts}`)
