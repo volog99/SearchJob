@@ -275,6 +275,34 @@ GUARDS = [
     Guard("indagine-n1", "searchjob/inquiry/collectors/search.py",
           'if subject.kind not in ("azienda", "agenzia") or not name:', "if not name:",
           "tests/inquiry/test_collectors_engines.py::test_agency_has_eight_queries_and_the_person_none"),
+    # Indagine N2: blocco senza secondo tentativo, contesto vuoto, mai la persona né LinkedIn in pagina, robots con
+    # l'interruttore, nessuna azione sulla pagina mentre si aspetta il capo, un sito alla volta, quota di Places
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "ctx.blocked.add(url, outcome.reason)", "None",
+          "tests/inquiry/test_collectors_pages.py::test_a_block_stops_the_site_and_the_other_sites_go_on"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py",
+          'EMPTY_CONTEXT: dict[str, Any] = {"service_workers": "block", "accept_downloads": False}',
+          'EMPTY_CONTEXT: dict[str, Any] = {"service_workers": "block", "accept_downloads": False, '
+          '"storage_state": "stato.json"}',
+          "tests/inquiry/test_collectors_pages.py::test_trustpilot_with_the_domain_reads_the_review_page"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not wants_company(subject):",
+          "if not query_name(subject.name):",
+          "tests/inquiry/test_collectors_pages.py::test_never_the_person_and_never_an_empty_name"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not direct_read_allowed(first):", "if False:",
+          "tests/inquiry/test_collectors_pages.py::test_linkedin_is_never_read_in_page"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not respects_robots():", "if True:",
+          "tests/inquiry/test_collectors_pages.py::test_robots_switch_on_skips_a_forbidding_site"),
+    Guard("indagine-n2", "searchjob/inquiry/handoff.py", 'hit, _why = blocked(None, "", page=self._page)',
+          'self._page.evaluate("1")\n            hit, _why = blocked(None, "", page=self._page)',
+          "tests/inquiry/test_handoff.py::test_once_the_boss_solves_it_the_reading_goes_on_alone"),
+    Guard("indagine-n2", "searchjob/inquiry/handoff.py", "if not ONE_AT_A_TIME.acquire(timeout=QUEUE_SECONDS):",
+          "if not ONE_AT_A_TIME.acquire(blocking=False) and False:",
+          "tests/inquiry/test_handoff.py::test_one_site_at_a_time_waits_for_the_boss"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", "if not wants_company(subject):", "if False:",
+          "tests/inquiry/test_collectors_official.py::test_agency_gets_the_albo_link_and_the_person_nothing"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", 'if not self._quota.take(found.get("_id")):',
+          "if False:", "tests/inquiry/test_collectors_official.py::test_places_quota_over_or_key_refused"),
+    Guard("indagine-n2", "searchjob/inquiry/collectors/official.py", "if not wants_company(subject):", "if False:",
+          "tests/inquiry/test_collectors_official.py::test_agency_gets_the_albo_link_and_the_person_nothing"),
 ]
 
 
