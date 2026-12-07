@@ -110,7 +110,7 @@ def _map(session: Session, profile: Any, fields: Sequence[FormField]) -> dict[in
     return found
 
 
-def _rule(f: FormField, key: str, found: list[recipes.Locator], kind: str | None, mapped_by: str) -> recipes.FieldRule:
+def field_rule(f: FormField, key: str, found: list[recipes.Locator], kind: str | None, mapped_by: str) -> recipes.FieldRule:
     # profilo, file e campi vietati col nome canonico; tutto il resto è una domanda, risolta dal suo testo (§4.5)
     canonical = kind if kind in FROM_PROFILE | FILES | NEVER else f.label
     return recipes.FieldRule.model_validate({
@@ -167,7 +167,7 @@ def _step(session: Session, profile: Any, row: FormRecipe, old: recipes.RecipeSt
             rules[i] = prior.model_copy(update={"key": key, "name": f.label, "required": f.required,
                                                 "options": f.options, "locators": found})
         else:
-            rules[i] = _rule(f, key, found, kind, "banca" if kind == "aperta" else "regole")
+            rules[i] = field_rule(f, key, found, kind, "banca" if kind == "aperta" else "regole")
     if unknown:
         mapped = _map(session, profile, [now.fields[i][0] for i in unknown])
         for position, i in enumerate(unknown):
@@ -177,7 +177,7 @@ def _step(session: Session, profile: Any, row: FormRecipe, old: recipes.RecipeSt
                     return None
                 continue
             linked = mapped.get(position)
-            rules[i] = _rule(f, keys[i], found, linked, "llm" if linked else "banca")
+            rules[i] = field_rule(f, keys[i], found, linked, "llm" if linked else "banca")
     advance = _advance(old, now, last=last)
     if advance is None:
         return None

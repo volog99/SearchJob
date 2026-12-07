@@ -286,6 +286,10 @@ comportarsi come le altre.
   ruolo `mappatore_campi` (solo etichette ripulite). La versione nuova si riesegue da capo una volta; con campi
   collegati dall'AI aspetta il capo (`recipe.pending_mapping`, `confirm_mapping`). Stessa firma dei campi dopo
   «Avanti»: pagina ferma, non si impara.
+- **Prima ricetta (tappa I5b):** `fill_form(on_step=)` passa la struttura di ogni passo prima di compilarlo
+  (`run.open_and_fill(seen=)`, con `relearn.capture`). Dopo un invio confermato dalla pagina, `forms/first_recipe`
+  salva la ricetta `nuova` dell'azienda (solo se non ne ha una o se è `da_reimparare`): impronta con gli stessi valori
+  noti di `replay`, nessun valore del profilo né dei testi scritti (se uno compare nella struttura non si salva).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

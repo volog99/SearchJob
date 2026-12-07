@@ -102,12 +102,14 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
               submit: bool, max_actions: int = 15, deadline_s: float = 300,
               before_submit: BeforeSubmit | None = None,
               after_click: Callable[[], None] | None = None,
-              before_advance: BeforeSubmit | None = None) -> FormResult:
+              before_advance: BeforeSubmit | None = None,
+              on_step: Callable[[Snapshot], None] | None = None) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
     `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
     `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
     un `Block` ferma senza cliccare (spec dell'invio §6.1). `before_advance(filled)`: lo stesso prima di ogni
-    «Avanti», che senza ricetta può già registrare la candidatura (§4.3)."""
+    «Avanti», che senza ricetta può già registrare la candidatura (§4.3). `on_step(snapshot)` riceve la struttura di
+    ogni passo **prima** di compilarlo, una volta per clic: da una corsa riuscita nasce la prima ricetta (I5b)."""
     if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
         raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
@@ -124,6 +126,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         if reason := _blocker(page):
             return stop(reason)
         snap = read_fields(page)
+        if on_step is not None:
+            on_step(snap)
         plan = plan_builder(snap.fields)
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)

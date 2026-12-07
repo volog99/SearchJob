@@ -1,6 +1,7 @@
 """`run_form` con la riesecuzione (spec invio automatico §4.4, §6.3, §13 «Mai due invii»): browser e pagina finti,
 ricetta vera nel database, nessun invio."""
 
+import json
 import tempfile
 import uuid
 from collections.abc import Callable, Iterator
@@ -11,15 +12,15 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from searchjob.applications import claims, gate
 from searchjob.applications.claims import SendClaim
-from searchjob.applications.forms import network, outcome, recipe, relearn
+from searchjob.applications.forms import first_recipe, network, outcome, recipe, relearn
 from searchjob.applications.forms import run as form_run
 from searchjob.applications.forms.agent import FormResult
 from searchjob.applications.forms.drift import Element
-from searchjob.applications.forms.fields import profile_answers
+from searchjob.applications.forms.fields import FormField, profile_answers
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
 from searchjob.applications.forms.replay import ReplayResult
 from searchjob.applications.models import Application, ApplicationEvent
@@ -569,3 +570,76 @@ def test_a_captcha_does_not_relearn(env: dict[str, Any], monkeypatch: pytest.Mon
     env["fake"].replay_does = lambda **_h: ReplayResult(False, 1, "CAPTCHA", "captcha", None)
     form_run.run_form(env["db"], _app(env), True, auto=True)
     assert asked == []
+
+
+# I5b: la prima ricetta nasce dalla corsa riuscita di `fill_form` (spec §4.3, §5)
+ANSWER = "Organizzo magazzini da sei anni"
+FIRST = [relearn.Seen(items=[Element("textbox", "Nome *", "text", True), Element("textbox", "Perché noi? *", "textarea",
+                                                                                True),
+                             Element("button", "Invia", "button", False)],
+                      fields=[(FormField("e1", "textbox", "Nome *", True), [Locator(by="label", value="Nome *")]),
+                              (FormField("e2", "textbox", "Perché noi? *", True, kind="textarea"),
+                               [Locator(by="label", value="Perché noi? *"),
+                                Locator(by="text", value=f"Bozza: {ANSWER}")])],  # la risposta scritta, mai salvata
+                      buttons=["Invia"], submit="Invia")]
+
+
+def _fills(status: str, fake: Fake) -> Callable[..., FormResult]:
+    """`open_and_fill` finto: vede un passo con «Nome *» e finisce con `status`."""
+    def fill(*_a: Any, seen: list[Any], known: list[str], **_k: Any) -> FormResult:
+        fake.fills += 1
+        assert "Lucia" in known  # i valori noti arrivano a chi legge la struttura
+        seen.extend(FIRST)
+        reason = None if status == "inviata" else "Fermato"
+        return FormResult(status, reason, [], {"Nome *": "Lucia", "Perché noi? *": ANSWER})  # type: ignore[arg-type]
+    return fill
+
+
+def _without_recipe(env: dict[str, Any]) -> None:
+    env["db"].exec(delete(recipe.FormRecipe))  # anche le versioni lasciate dai test prima (errore I5-1)
+    env["db"].commit()
+
+
+def test_a_confirmed_send_of_the_capo_saves_the_first_recipe(env: dict[str, Any],
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"]))
+    assert form_run.run_form(db, _app(env), True, auto=False).status == "inviata"
+    row = recipe.current(db, env["profile"].owner_id, "sito", SITE)
+    assert row is not None and row.version == 1 and row.status == "nuova"
+    step = recipe.steps_of(row)[0]
+    assert step.fields[0].canonical == "nome" and step.advance.name == "Invia" and step.commits_on_advance
+    dump = json.dumps(row.steps, ensure_ascii=False).casefold()
+    assert "lucia" not in dump and ANSWER.casefold() not in dump
+    assert [f.canonical for f in step.fields] == ["nome", "Perché noi? *"]
+
+
+@pytest.mark.parametrize("status", ["pronta", "serve_intervento"])
+def test_a_run_without_a_confirmed_send_saves_no_recipe(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                        status: str) -> None:
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills(status, env["fake"]))
+    monkeypatch.setattr(form_run, "_keep_approved", lambda *_a: None)  # CV e lettera cifrati: qui niente cassaforte
+    form_run.run_form(env["db"], _app(env), status == "serve_intervento", auto=False)
+    assert recipe.current(env["db"], env["profile"].owner_id, "sito", SITE) is None
+
+
+def test_a_send_never_replaces_the_recipe_already_there(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"]))
+    form_run.run_form(env["db"], _app(env), True, auto=False)
+    row = recipe.current(env["db"], env["profile"].owner_id, "sito", SITE)
+    assert row is not None and row.id == env["recipe"].id
+
+
+def test_a_first_recipe_error_keeps_the_send(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"]))
+
+    def broken(*_a: Any, **_k: Any) -> None:
+        raise RuntimeError("database occupato")
+
+    monkeypatch.setattr(first_recipe, "save_first", broken)
+    app = _app(env)
+    payload = {"application_id": str(app.id), "submit": True, "url": None, "auto": False}
+    assert form_run.run_form_task(payload) == {"status": "inviata"}

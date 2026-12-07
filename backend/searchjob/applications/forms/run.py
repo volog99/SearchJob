@@ -6,7 +6,7 @@ import logging
 import shutil
 import tempfile
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -20,7 +20,7 @@ from searchjob import jobs
 from searchjob.ai.runner import AllModelsFailed, automatic
 from searchjob.applications import claims, gate
 from searchjob.applications import preview as preview_mod
-from searchjob.applications.forms import network, outcome, relearn
+from searchjob.applications.forms import first_recipe, network, outcome, relearn
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import (
@@ -238,11 +238,22 @@ MAX_REDIRECTS = 5
 
 def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]], FillPlan], *,
                   files: dict[str, str], submit: bool, before_submit: BeforeSubmit | None = None,
-                  before_advance: BeforeSubmit | None = None) -> FormResult:
-    """Apre il modulo e lo compila."""
+                  before_advance: BeforeSubmit | None = None, seen: list[relearn.Seen | None] | None = None,
+                  known: Sequence[str] = ()) -> FormResult:
+    """Apre il modulo e lo compila. In `seen` la struttura di ogni passo prima di compilarlo, senza i valori `known`
+    (None per un passo che non si lascia leggere): da una corsa riuscita nasce la prima ricetta (`first_recipe`)."""
     follow = _open(page, url)
+
+    def look(snap: Snapshot) -> None:
+        if seen is None:
+            return
+        try:
+            seen.append(relearn.capture(page, snap, known))
+        except Exception:  # noqa: BLE001 - la struttura serve solo alla ricetta: la compilazione va avanti
+            seen.append(None)
+
     return fill_form(page, plan_builder, files=files, submit=submit, before_submit=before_submit, after_click=follow,
-                     before_advance=before_advance)
+                     before_advance=before_advance, on_step=look)
 
 
 def open_and_replay(page: Any, url: str, row: FormRecipe, values: dict[str, Resolved], files: dict[str, str], *,
@@ -370,7 +381,22 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
     return stop(session, app, result.code or "altro", reason)
 
 
-CHECK_MAPPING = "Ho reimparato il modulo: prima di usarlo da solo controlla i campi collegati dall'AI ({fields})"
+def _learn_first(session: Session, profile: Profile, url: str, seen: list[relearn.Seen | None], known: list[str],
+                 filled: dict[str, str]) -> None:
+    """Dopo un invio confermato dalla pagina, la prima ricetta del modulo (`nuova`, §4.3). Un errore qui non cambia mai
+    la candidatura inviata. `known`: gli stessi valori di `replay`, per un'impronta che la corsa dopo ritrova."""
+    key = recipes.recipe_key(url, jobs.detect_ats(url))
+    if key is None or not seen:
+        return
+    try:
+        extra = [*relearn.profile_values(profile), *first_recipe.written_values(seen, filled)]
+        first_recipe.save_first(session, profile.owner_id, *key, seen, known, extra)
+    except Exception:  # noqa: BLE001
+        session.rollback()
+        logger.exception("Prima ricetta del modulo non salvata")
+
+
+CHECK_MAPPING ="Ho reimparato il modulo: prima di usarlo da solo controlla i campi collegati dall'AI ({fields})"
 
 
 def _relearn(session: Session, app: Application, profile: Profile, row: FormRecipe, result: ReplayResult,
@@ -472,6 +498,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     known = [r.text for r in values.values()]
     result: FormResult | None = None
     replayed: ReplayResult | None = None
+    first_seen: list[relearn.Seen | None] = []  # i passi della compilazione senza ricetta: la prima ricetta
     shots: list[bytes] = []
     try:
         from playwright.sync_api import (
@@ -494,7 +521,8 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                         shots += replayed.screenshots
                     else:
                         result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                               before_submit=before_submit, before_advance=before_advance)
+                                               before_submit=before_submit, before_advance=before_advance,
+                                               seen=first_seen, known=[*known, *relearn.profile_values(profile)])
                         shots += result.screenshots
                 finally:
                     browser.close()  # sempre chiuso, anche dopo un errore
@@ -519,7 +547,9 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     assert result is not None
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))
-        return _set(session, app, "inviata", None)
+        app = _set(session, app, "inviata", None)
+        _learn_first(session, profile, url, first_seen, known, result.filled)
+        return app
     if result.status == "pronta":
         return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice

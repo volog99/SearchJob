@@ -547,9 +547,10 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 | I8 | Esito e CAPTCHA | `outcome.py` a 3 segnali, campo `outcome` (migrazione), periodico dei 30 minuti, `_blocker` esteso, pezzo `outcome`; **non** accende l'interruttore (la privacy di `mail/replies.py` è in I0) | I4b | 5 (−1) |
 | I9 | Apprendimento ed esportazione | conteggi, soglia 7–9, A/B del CV, `exp_min_n` 30 con migrazione 15→30 se invariato e test 29/30 (§7), sollecito unico col cancello, esportazione delle candidature | I3, I8 | 6 |
 | I10 | Interfaccia | Impostazioni, «Esito» e «incerto», «Moduli imparati», testo dell'informativa | I1a–I9 | 5 |
-| I11 | Accensione | solo accensione: registra tutti i pezzi, compreso `accensione` (`auto_send_enabled()` esiste da I1a), interruttore in Impostazioni, test end-to-end con provider finti | I1b, I2, I4b, I5, I6, I7, I8 | 1 |
+| I5b | Prima ricetta | dalla corsa riuscita di `fill_form` (invio confermato dalla pagina) la ricetta `nuova` dell'azienda (`forms/first_recipe.py`, `save_version`, localizzatori di `relearn.capture`, `known=`), solo se l'azienda non ne ha una o se è `da_reimparare`; nessun valore del profilo né delle risposte (test con un profilo finto e Chromium); `jobs/recipe_learn.py` e `jobs/site_learning.py` sono le ricette delle fonti di annunci, non dei moduli (aggiunta da Carlo il 07/12/2026) | I5 | 4 |
+| I11 | Accensione | solo accensione: registra tutti i pezzi, compreso `accensione` (`auto_send_enabled()` esiste da I1a), interruttore in Impostazioni, test end-to-end con provider finti | I1b, I2, I4b, I5, I5b, I6, I7, I8 | 1 |
 
-Totale stimato: **87 ore** (83 più le 4 di C0, prima scritte solo nel piano; erano 76: I0 +6, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
+Totale stimato: **91 ore** (87 più le 4 di I5b; 83 più le 4 di C0, prima scritte solo nel piano; erano 76: I0 +6, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
 - La copia ne risparmia circa 11.
 - Il critico ne ha aggiunte: la provenienza vera, il claim, l'esito incerto e lo sdoppiamento di I1.
 
