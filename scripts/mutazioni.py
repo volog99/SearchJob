@@ -45,6 +45,8 @@ GUARDS = [
           "tests/applications/test_auto_apply.py::test_skipped_before_preparing_without_mark_or_tokens"),
     Guard("I1a", "searchjob/applications/auto_apply.py", "            if verdict.code in HAND_OVER:", "            if False:",
           "tests/applications/test_auto_apply.py::test_sospetto_di_truffa_non_invia_e_resta_in_conferma"),
+    Guard("I1a", "searchjob/applications/auto_apply.py", "if sent.status not in IN_PROGRESS and not _maybe_sent(",
+          "if not _maybe_sent(", "tests/applications/test_auto_apply.py::test_a_form_still_being_filled_keeps_the_company"),
     Guard("I1a", "searchjob/applications/claims.py", '        conn.exec_driver_sql("BEGIN IMMEDIATE")', "        pass",
           "tests/applications/test_gate_pre.py::test_two_processes_take_the_company_once"),
     Guard("I1a", "searchjob/applications/gate.py", "    if missing_pieces():  #", "    if False:  #",
