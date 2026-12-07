@@ -37,6 +37,12 @@ class Application(SQLModel, table=True):
     sent_at: datetime | None = None
     # esito dell'invio (spec dell'invio §4.6): confermata | in_attesa | incerto; vuoto = non tracciato
     outcome: str | None = Field(default=None, max_length=12)
+    # «Andamento» (spec funzioni §2.9, contratto C0 di `applications/stops.py`): chi ha inviato (`SentBy`: capo |
+    # da_solo; vuoto = «non noto», candidature di prima), il codice dell'ultima fermata (`STOP_CODES`) e i secondi
+    # del capo sulla candidatura nell'app
+    sent_by: str | None = Field(default=None, max_length=10)
+    stop_code: str | None = Field(default=None, max_length=30)
+    capo_seconds: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     attachments: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     status_manual: bool = False  # stato corretto a mano: le risposte lette non lo cambiano più
     interview_at: datetime | None = None

@@ -468,3 +468,25 @@ def test_sent_by_app_never_gets_mail_confirmation_event(env: dict[str, Any], mon
     replies.process_replies(db, profile)
     kinds = [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id)).all()]
     assert "conferma_da_posta" not in kinds
+
+
+class _Reached(Exception):
+    pass
+
+
+def test_first_poll_reads_even_right_after_boot(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`time.monotonic()` su Windows conta dall'accensione: con il PC acceso da due minuti il primo giro legge lo
+    stesso (prima aspettava un'ora), il secondo entro l'ora no."""
+    monkeypatch.setattr(replies, "_last_poll", replies._last_poll)  # valore iniziale, rimesso a posto alla fine
+    monkeypatch.setattr(replies.time, "monotonic", lambda: 120.0)
+    opened: list[bool] = []
+
+    def session(*_a: Any) -> Any:
+        opened.append(True)
+        raise _Reached
+
+    monkeypatch.setattr(replies, "Session", session)
+    with pytest.raises(_Reached):
+        replies.poll_replies()
+    replies.poll_replies()  # mezz'ora dopo no: al massimo una lettura l'ora
+    assert opened == [True]
