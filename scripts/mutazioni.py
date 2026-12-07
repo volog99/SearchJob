@@ -290,6 +290,27 @@ GUARDS = [
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
           "return bool(found.ref)",
           "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
+    # T5: avvisi del sistema operativo, testo mai nello script e mai dati di altri utenti o riservati fuori dall'app
+    Guard("T5", "searchjob/notifications/system.py", "([exe, *_POWERSHELL_ARGS], {**env, **texts})",
+          "([exe, *_POWERSHELL_ARGS, title], {**env, **texts})",
+          "tests/notifications/test_system.py::test_malicious_title_never_enters_the_script"),
+    Guard("T5", "searchjob/notifications/system.py",
+          "return {k: v for k in ENV_ALLOWED if (v := os.environ.get(k)) is not None}", "return dict(os.environ)",
+          "tests/notifications/test_system.py::test_environment_is_an_allow_list"),
+    Guard("T5", "searchjob/notifications/system.py", '"--app-name=SearchJob", "--", title, body]',
+          '"--app-name=SearchJob", title, body]',
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", 'f" {out[: limit - 1]}" if out.startswith("-") else out', "out",
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", '_LOCAL_PATH = re.compile(r"/(?!/)[A-Za-z0-9/_.\\-?=&#]*")',
+          '_LOCAL_PATH = re.compile(r".*")', "tests/notifications/test_system.py::test_link_only_a_local_path"),
+    Guard("T5", "searchjob/notifications/service.py",
+          "return owner is not None and owner.email.lower() == settings.FIRST_SUPERUSER.lower()", "return True",
+          "tests/notifications/test_reminders.py::test_other_users_never_reach_the_pc"),
+    Guard("T5", "searchjob/notifications/service.py", "return title if kind in SAFE_TITLE else",
+          "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
+    Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
+          "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
 ]
 
 
