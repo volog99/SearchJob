@@ -251,3 +251,9 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
   - Comportamento invariato e test verdi, una PR per modulo con revisore.
 - **Nel repo di sviluppo** si eliminano i file che non servono più (piani chiusi, ricerche superate, pezzi di `third_party/` non usati) dopo un elenco controllato.
 - **Collaudo** sulla versione personale. Stima: 6–8 h; il collaudo slitta di circa mezza giornata.
+
+## Licenze e invio automatico: decisioni del capo (07/12/2026)
+- Il codice di qualunque licenza (GPL e AGPL comprese) si copia senza un ok per ogni pezzo; restano «Adattato da»,
+  `SOURCE.md` e `docs/riuso/`. Primo uso: Skyvern e ApplyPilot (AGPL) in `third_party/`, mappa per tappa nello spec
+  `docs/superpowers/specs/2026-12-07-invio-automatico-avanzato.md` §10.
+- Spec dell'invio automatico avanzato: le 4 scelte approvate come consigliate (1C, 2A, 3A, 4A).
