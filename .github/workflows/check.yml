@@ -3,9 +3,13 @@
 # Il lavoro è diviso in job paralleli per stare sotto i 10 minuti (il piano Free ha un tetto di job in contemporanea):
 # «codice» (lint, tipi, frontend, avvio), «test» (pytest e mutazioni in 3 parti: PYTEST_PARTE, MUTAZIONI_PARTE) ed
 # «e2e» (3 parti, `playwright test --shard=i/3`, senza ripetizioni automatiche: un test instabile si vede subito).
-# Ogni parte E2E fa i giri uno dopo l'altro nello stesso job, ognuno con un backend e dati nuovi: PR in bozza 1 giro,
-# PR pronta per la revisione e push su main 3 giri (il nome del job lo dice: `scripts/controlli_pr.py` accetta solo
-# «3 giri»). Controlli: 2 codice + 6 test + 6 e2e = 14, in bozza e in pronta. Passare a «pronta» rilancia il giro da 3.
+# Ogni parte E2E fa i giri uno dopo l'altro nello stesso job, ognuno con un backend e dati nuovi. Il job «giri» decide
+# quanti e su quali sistemi (07/12/2026): PR in bozza 1 giro e solo Linux (7 controlli; Windows parte quando la PR è
+# pronta: «ready_for_review» rilancia tutto); PR pronta e push su main 3 giri su Linux e Windows (14 controlli); PR
+# pronta che è l'aggiornamento pulito di main di una head già passata dai 3 giri: 1 giro («1 giro, aggiornamento
+# pulito»), calcolato da `scripts/controlli_pr.py giri` (unione di git senza conflitti né modifiche a mano, esito
+# dei 3 giri letto da GitHub), mai da un'etichetta. `scripts/controlli_pr.py` accetta come gate «3 giri» e
+# «aggiornamento pulito», e `unisci-tappa.sh` rifà il calcolo prima di unire. Una bozza non si unisce mai.
 name: Verifica
 
 on:
@@ -25,6 +29,43 @@ defaults:
     shell: bash  # su Windows è Git Bash, come sul PC dell'utente
 
 jobs:
+  # Giri e sistemi di questa corsa. Fail-safe: ogni dubbio (git, gh, rete) dà 3 giri su entrambi i sistemi.
+  # Il commit da guardare è la head della PR, non il commit di merge sintetico che esegue il checkout.
+  giri:
+    name: Giri degli E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      giri: ${{ steps.giri.outputs.giri }}
+      etichetta: ${{ steps.giri.outputs.etichetta }}
+      sistemi: ${{ steps.giri.outputs.sistemi }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0  # la storia per ritrovare le unioni di main
+      - name: Quanti giri
+        id: giri
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          BOZZA: ${{ github.event.pull_request.draft }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          giri=3; etichetta="3 giri"; sistemi='["ubuntu-latest","windows-latest"]'
+          if [ "$EVENTO" = pull_request ]; then
+            if [ "$BOZZA" = true ]; then
+              giri=1; etichetta="1 giro"; sistemi='["ubuntu-latest"]'
+            elif [ "$(python3 -I scripts/controlli_pr.py giri origin/main "$HEAD_SHA" || echo 3)" = 1 ]; then
+              giri=1; etichetta="1 giro, aggiornamento pulito"
+            fi
+          fi
+          echo "Giri: $giri ($etichetta), sistemi: $sistemi"
+          { echo "giri=$giri"; echo "etichetta=$etichetta"; echo "sistemi=$sistemi"; } >> "$GITHUB_OUTPUT"
+
   # PR di soli documenti (docs/**, .claude/**, .md fuori da roles/, backend/, frontend/…: scripts/controlli_pr.py):
   # niente job pesanti, solo i controlli dei documenti. Il diff è quello del commit di merge della PR (HEAD^1 = main),
   # senza rinomine e con nomi non ASCII; se il calcolo fallisce o è vuoto si esegue tutto. Push su main e avvio a mano:
@@ -70,7 +111,7 @@ jobs:
 
   codice:
     name: Backend, tipi, lint e build (${{ matrix.os }})
-    needs: tipo
+    needs: [tipo, giri]
     # !cancelled(): parte anche se «tipo» fallisce (fail-safe), non se la CI è annullata
     if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
@@ -78,7 +119,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(needs.giri.outputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -129,14 +170,14 @@ jobs:
 
   test:
     name: Backend, test e mutazioni (${{ matrix.os }}, parte ${{ matrix.parte }}/3)
-    needs: tipo
+    needs: [tipo, giri]
     if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(needs.giri.outputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
         parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
@@ -170,15 +211,15 @@ jobs:
         run: cd backend && uv run python ../scripts/mutazioni.py
 
   e2e:
-    name: E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, ${{ github.event.pull_request.draft == true && '1 giro' || '3 giri' }})
-    needs: tipo
+    name: E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, ${{ needs.giri.outputs.etichetta || '3 giri' }})
+    needs: [tipo, giri]
     if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(needs.giri.outputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
         parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
@@ -199,11 +240,11 @@ jobs:
         run: |
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
-      # Giri uno dopo l'altro, ognuno con backend e dati nuovi (scripts/e2e.sh): bozza 1, pronta e push su main 3.
+      # Giri uno dopo l'altro, ognuno con backend e dati nuovi (scripts/e2e.sh): il job «giri» decide (bozza 1 su Linux, pronta e push su main 3, aggiornamento pulito 1).
       # Si fanno tutti anche dopo un rosso; le schermate e le tracce di ogni giro restano in una cartella sua.
       - name: E2E isolati
         run: |
-          giri=${{ github.event.pull_request.draft == true && 1 || 3 }}
+          giri=${{ needs.giri.outputs.giri || 3 }}
           rosso=0
           for giro in $(seq 1 "$giri"); do
             echo "::group::Giro $giro di $giri"

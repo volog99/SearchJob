@@ -11,7 +11,7 @@ pids=()
 trap 'for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done' EXIT
 if ! curl -sf "$health" >/dev/null; then
   (cd backend && uv run alembic upgrade head >/dev/null 2>&1; uv run python searchjob/initial_data.py >/dev/null 2>&1)
-  (cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false SOURCES_ONLINE=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-misure-api.log 2>&1) &
+  (cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false SOURCES_ONLINE=false SYSTEM_NOTICES=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-misure-api.log 2>&1) &
   pids+=($!)
   for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done
 fi

@@ -1,7 +1,7 @@
 """Aziende trovate per le candidature spontanee (spec Candidature spontanee §5)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
 from sqlalchemy import JSON, Column
@@ -35,6 +35,7 @@ class Company(SQLModel, table=True):
     found_by: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     place_id: str | None = Field(default=None, max_length=300)  # unico dato di Google Places conservabile
     size: str | None = Field(default=None, max_length=20)
+    notes: str | None = Field(default=None, max_length=5000)  # note dell'utente sull'azienda (R10a)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -82,4 +83,20 @@ class Outreach(SQLModel, table=True):
     claimed_at: datetime | None = None  # preso per l'invio: conta nel tetto anche se poi rimbalza
     followup_at: datetime | None = None
     outcome: str | None = Field(default=None, max_length=30)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class AgencyEnrollment(SQLModel, table=True):
+    """Iscrizione a un'agenzia per il lavoro (F45): quando, chi è il referente, ogni quanto richiamare."""
+    __tablename__ = "agency_enrollment"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    company_id: uuid.UUID = Field(foreign_key="company.id", index=True, ondelete="CASCADE")
+    enrolled_on: date | None = None
+    enrolled_how: str | None = Field(default=None, max_length=300)  # «in filiale, con il CV di novembre»
+    referent_contact_id: uuid.UUID | None = Field(default=None, foreign_key="contact.id", ondelete="SET NULL")
+    last_call_on: date | None = None
+    recall_every_days: int = Field(default=14, ge=1, le=365)
+    missions: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=2000)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
