@@ -1,6 +1,6 @@
 """formato_date_utente
 
-Revision ID: 0114
+Revision ID: 0115
 Revises: 0113
 Create Date: 2026-12-07 07:30:00.000000
 
@@ -11,8 +11,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0114'
-down_revision = '0113'
+revision = '0115'
+down_revision = '0114'
 branch_labels = None
 depends_on = None
 

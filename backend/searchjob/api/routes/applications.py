@@ -74,6 +74,7 @@ class ApplicationOut(BaseModel):
     followup_sent_at: datetime | None = None
     interview_at: datetime | None = None
     interview_location: str | None = None
+    interview_minutes: int | None = None
     interview_kind: str | None = None  # rh | tecnico | inglese | gruppo
     interview_kind_why: str | None = None
     interview_outcome: str | None = None  # bene | cosi_cosi | male
@@ -108,7 +109,7 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           channel=app.channel, status=app.status, reason=app.reason, sent_at=app.sent_at,
                           attachments=app.attachments, followup_draft=app.followup_draft,
                           followup_sent_at=app.followup_sent_at, interview_at=app.interview_at,
-                          interview_location=app.interview_location, status_manual=app.status_manual,
+                          interview_location=app.interview_location, interview_minutes=app.interview_minutes, status_manual=app.status_manual,
                           interview_kind=app.interview_kind, interview_kind_why=app.interview_kind_why,
                           interview_outcome=app.interview_outcome, interview_notes=app.interview_notes,
                           note=app.note, created_at=app.created_at,
@@ -347,12 +348,14 @@ def send_followup_route(application_id: uuid.UUID, body: FollowupIn, session: Se
 class InterviewIn(BaseModel):
     interview_at: AwareDatetime  # senza fuso: 422, non 500
     location: str | None = Field(default=None, max_length=300)
+    minutes: int | None = Field(default=None, ge=5, le=600)  # durata, facoltativa
 
 
 @router.put("/applications/{application_id}/interview", response_model=ApplicationOut)
 def set_interview(application_id: uuid.UUID, body: InterviewIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
     app = _owned_app(session, user, application_id)
     app.interview_at, app.interview_location = body.interview_at, body.location
+    app.interview_minutes = body.minutes
     if app.status in ("inviata", "risposta"):
         app.status = "colloquio"
     session.add(ApplicationEvent(application_id=app.id, kind="colloquio_fissato", detail=body.interview_at.isoformat()))
@@ -447,6 +450,26 @@ def list_events(application_id: uuid.UUID, session: SessionDep, user: CurrentUse
     return [EventOut(id=e.id, kind=e.kind, detail=None if e.kind == preview_mod.EVENT else e.detail,  # JSON interno
                      screenshot=bool(e.screenshot), created_at=e.created_at)
             for e in events]
+
+
+class PostingOut(BaseModel):
+    title: str | None
+    company: str | None
+    url: str | None
+    text: str | None
+    requirements: list[str]
+    saved_at: datetime | None
+
+
+@router.get("/applications/{application_id}/posting", response_model=PostingOut)
+def read_posting(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> PostingOut:
+    """F26: la copia dell'annuncio come SearchJob l'ha salvata (testo e requisiti), anche se il sito poi lo toglie."""
+    app = _owned_app(session, user, application_id)
+    job = session.get(Job, app.job_id)
+    data = (job.data if job else None) or {}
+    return PostingOut(title=data.get("title"), company=data.get("company"), url=job.url if job else None,
+                      text=(data.get("description") or "").strip() or None,
+                      requirements=[str(r) for r in data.get("requirements") or []], saved_at=app.created_at)
 
 
 @router.get("/application-events/{event_id}/screenshot")

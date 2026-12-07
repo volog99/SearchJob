@@ -235,6 +235,22 @@ export type AgendaItem = {
      * Place
      */
     place?: string | null;
+    /**
+     * Application Id
+     */
+    application_id?: string | null;
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
+    /**
+     * Interview Minutes
+     */
+    interview_minutes?: number | null;
+    /**
+     * End
+     */
+    end?: string | null;
 };
 
 /**
@@ -1270,6 +1286,10 @@ export type ApplicationOut = {
      * Interview Location
      */
     interview_location?: string | null;
+    /**
+     * Interview Minutes
+     */
+    interview_minutes?: number | null;
     /**
      * Interview Kind
      */
@@ -5047,6 +5067,10 @@ export type InterviewIn = {
      * Location
      */
     location?: string | null;
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
 };
 
 /**
@@ -7322,6 +7346,36 @@ export type PluginOut = {
      * Installed At
      */
     installed_at: string;
+};
+
+/**
+ * PostingOut
+ */
+export type PostingOut = {
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Company
+     */
+    company: string | null;
+    /**
+     * Url
+     */
+    url: string | null;
+    /**
+     * Text
+     */
+    text: string | null;
+    /**
+     * Requirements
+     */
+    requirements: Array<string>;
+    /**
+     * Saved At
+     */
+    saved_at: string | null;
 };
 
 /**
@@ -15209,6 +15263,36 @@ export type applicationsListEventsResponses = {
 };
 
 export type applicationsListEventsResponse = applicationsListEventsResponses[keyof applicationsListEventsResponses];
+
+export type applicationsReadPostingData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/posting';
+};
+
+export type applicationsReadPostingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsReadPostingError = applicationsReadPostingErrors[keyof applicationsReadPostingErrors];
+
+export type applicationsReadPostingResponses = {
+    /**
+     * Successful Response
+     */
+    200: PostingOut;
+};
+
+export type applicationsReadPostingResponse = applicationsReadPostingResponses[keyof applicationsReadPostingResponses];
 
 export type applicationsEventScreenshotData = {
     body?: never;

@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ContactsService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import QueryState from "@/components/Common/QueryState"
@@ -12,9 +13,12 @@ import ContactFilters, {
 } from "@/components/Contacts/ContactFilters"
 import ContactSheet from "@/components/Contacts/ContactSheet"
 import ContactsTable from "@/components/Contacts/ContactsTable"
+import { nextAfterRemoval, SPLIT_FROM } from "@/components/Contacts/contactRows"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import useCustomToast from "@/hooks/useCustomToast"
 import { useDebounced } from "@/hooks/useDebounced"
+import { useWidthBelow } from "@/hooks/useMobile"
 import { K } from "@/lib/queryKeys"
 
 const KINDS: ContactFilter[] = [
@@ -43,6 +47,10 @@ function Contatti() {
   const { filter, c, nuovo } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
+  const [dirty, setDirty] = useState(false) // campi della scheda modificati e non salvati
+  const confirm = useConfirm()
+  const { showSuccessToast } = useCustomToast()
+  const split = !useWidthBelow(SPLIT_FROM) // due colonne: elenco e scheda affiancati (prototipo)
   const id = active?.id ?? ""
   const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const rows = useQuery({
@@ -55,6 +63,35 @@ function Contatti() {
     enabled: Boolean(id),
     placeholderData: keepPreviousData, // i risultati di prima restano a schermo
   })
+  // a due colonne la scheda è sempre aperta: senza scelta, la prima dell'elenco
+  // se `c` indica un contatto che il filtro o la ricerca escludono, si mostra il primo dell'elenco
+  const listed = rows.data ?? []
+  const shown = split
+    ? c && listed.some((r) => r.id === c)
+      ? c
+      : listed[0]?.id
+    : c
+  // a due colonne la scheda non passa dal pannello: un'altra riga con campi non salvati chiede prima (G10)
+  const openRow = async (open: string) => {
+    if (
+      split &&
+      dirty &&
+      open !== shown &&
+      !(await confirm({
+        title: "Uscire con modifiche non salvate?",
+        description: "Le modifiche ai campi del contatto andranno perse.",
+        confirmLabel: "Esci senza salvare",
+      }))
+    )
+      return
+    navigate({ search: (s) => ({ ...s, c: open }) })
+  }
+  // dopo l'eliminazione si mostra in modo esplicito il contatto successivo e si dice quale
+  const afterDelete = () => {
+    const next = nextAfterRemoval(listed, shown)
+    navigate({ search: (s) => ({ ...s, c: next?.id }) })
+    if (next) showSuccessToast(`Ora vedi ${next.title}`)
+  }
   if (isLoading) return <PageLoading />
   if (!active)
     return (
@@ -95,16 +132,34 @@ function Contatti() {
         error={rows.error}
         onRetry={() => rows.refetch()}
       >
-        <ContactsTable
-          rows={rows.data ?? []}
-          query={query}
-          onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
-        />
+        <div
+          className={
+            split ? "grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-4" : ""
+          }
+        >
+          <ContactsTable
+            rows={rows.data ?? []}
+            query={query}
+            compact={split}
+            selectedId={shown}
+            onOpen={openRow}
+          />
+          {split && (rows.data ?? []).length > 0 && (
+            <ContactSheet
+              inline
+              contactId={shown}
+              onDirtyChange={setDirty}
+              onClose={afterDelete}
+            />
+          )}
+        </div>
       </QueryState>
-      <ContactSheet
-        contactId={c}
-        onClose={() => navigate({ search: (s) => ({ ...s, c: undefined }) })}
-      />
+      {!split && (
+        <ContactSheet
+          contactId={c}
+          onClose={() => navigate({ search: (s) => ({ ...s, c: undefined }) })}
+        />
+      )}
     </div>
   )
 }
