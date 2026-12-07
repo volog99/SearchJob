@@ -140,7 +140,9 @@ test("Redirects to /login when token is wrong", async ({ page }) => {
     // e2e-schemi: ok, scrive solo nel localStorage: serve il documento, non l'interfaccia
     localStorage.setItem("access_token", "invalid_token")
   })
-  await page.goto("/settings")
+  // Il 401 fa partire il logout (`window.location.href`) prima che il `goto` finisca: con `load` il goto
+  // fallisce con ERR_ABORTED. Basta la risposta (`commit`), poi si aspetta l'URL.
+  await page.goto("/settings", { waitUntil: "commit" })
   await page.waitForURL("/login")
   await expect(page).toHaveURL("/login")
 })

@@ -34,6 +34,7 @@ def test_documents_job_runs_the_tests_that_read_documents() -> None:
     job = JOBS["documenti"]
     assert [s["run"] for s in job["steps"] if "run" in s] == [
         "python3 -I scripts/controlla_errori.py",
+        "python3 -I scripts/controlla_mappa.py",  # solo avviso: esce 0
         "cd backend && uv run pytest -q tests/scripts tests/test_error_rules_repo.py",
     ]
     for part in (job, *job["steps"]):
