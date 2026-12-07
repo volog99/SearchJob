@@ -35,7 +35,10 @@ def _known(db: Session, sheet: dict | None) -> dict[str, str]:
     profile = Profile(owner_id=owner.id, name="Prova I0", sheet=sheet)  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
-    return runner.known_values(db, profile.id)
+    known = runner.known_values(db, profile.id)
+    db.delete(profile)  # il database è condiviso: una scheda non valida romperebbe chi legge tutti i profili
+    db.commit()
+    return known
 
 
 # --- filtro unico -------------------------------------------------------------------------------------------------
