@@ -8,6 +8,7 @@ import {
   type AdminTab,
   adminSubtitle,
   adminTab,
+  visibleUsers,
 } from "@/components/Admin/adminText"
 import UsersPanel, { usersQuery } from "@/components/Admin/UsersPanel"
 import ErrorsPanel from "@/components/AgentErrors/ErrorsPanel"
@@ -15,7 +16,9 @@ import PageHeader from "@/components/Common/PageHeader"
 import { PageLoading } from "@/components/Common/PageState"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
+import { usePendingDeletes } from "@/lib/pendingDelete"
 import { K } from "@/lib/queryKeys"
+import { cn } from "@/lib/utils"
 
 type AdminSearch = { tab?: AdminTab; azione?: string }
 
@@ -52,9 +55,11 @@ function Admin() {
     queryKey: [K.agentErrors, "list"],
     queryFn: () => AgentErrorsService.listAgentErrors().then((r) => r.data),
   })
+  const pending = usePendingDeletes()
   if (!user || settings.isLoading) return <PageLoading />
   const tab = adminTab(manage, wanted)
-  const nUsers = manage ? (users.data?.data.length ?? null) : null
+  const nUsers =
+    manage && users.data ? visibleUsers(users.data.data, pending).length : null
   const open = errors.data
     ? errors.data.filter((e) => e.status === "aperto").length
     : null
@@ -65,7 +70,12 @@ function Admin() {
         title="Admin"
         subtitle={adminSubtitle(admin, nUsers, open)}
       />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          admin && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+        )}
+      >
         <Tabs
           className="min-w-0"
           value={tab}

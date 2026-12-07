@@ -7,6 +7,12 @@ export type AdminTab = "utenti" | "errori"
 export const adminTab = (users: boolean, wanted?: AdminTab): AdminTab =>
   users ? (wanted ?? "utenti") : "errori"
 
+/** Chi è nei secondi di «Annulla» non si vede e non si conta. */
+export const visibleUsers = <T extends { id: string }>(
+  users: T[],
+  pending: ReadonlySet<string>,
+): T[] => users.filter((u) => !pending.has(u.id))
+
 export function adminSubtitle(
   admin: boolean,
   users: number | null,

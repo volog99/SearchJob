@@ -52,13 +52,15 @@ export default function EditUserRow({
   const [last, setLast] = useState<Change & { at: string }>()
 
   const save = useMutation({
+    // in coda: un clic fatto mentre un campo si salva non si perde e non lo scavalca
+    scope: { id: `utente-${user.id}` },
     mutationFn: ({ body }: { field: Field; body: UserUpdate; done?: Change }) =>
       UsersService.updateUser({ path: { user_id: user.id }, body }),
     meta: { errorToast: false }, // l'errore sta sul campo
     onSuccess: (_, { field, body, done }) => {
       const { password: sent, ...fields } = body
       setSaved((s) => ({ ...s, ...(fields as Partial<UserPublic>) }))
-      setError(undefined)
+      setError((e) => (e?.field === field ? undefined : e))
       setLast(done && { ...done, at: formatTime(new Date()) })
       if (sent) {
         setPassword("")
@@ -93,6 +95,16 @@ export default function EditUserRow({
           ? "full_name"
           : "flags"
     save.mutate({ field, body: last.undo })
+  }
+  // una password scritta a metà non si butta in silenzio: la riga resta e lo dice
+  const finish = () => {
+    if (!password && !confirm) return onClose()
+    const outcome = passwordChange(password, confirm)
+    if (outcome && !("error" in outcome)) return onClose()
+    setError({
+      field: "password",
+      text: outcome?.error ?? "Ripeti la password per cambiarla",
+    })
   }
   const id = (field: string) => `utente-${user.id}-${field}`
   const problem = (field: Field) =>
@@ -169,7 +181,7 @@ export default function EditUserRow({
             <Checkbox
               id={id(field)}
               checked={Boolean(saved[field])}
-              disabled={self || save.isPending}
+              disabled={self}
               aria-describedby={self ? id("io") : undefined}
               onCheckedChange={(v) =>
                 apply("flags", flagChange(saved, field, v === true))
@@ -203,7 +215,7 @@ export default function EditUserRow({
             Annulla
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={onClose}>
+        <Button variant="outline" size="sm" onClick={finish}>
           Fine
         </Button>
       </div>

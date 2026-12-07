@@ -18,6 +18,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
+import { type RoleName, roleLabel } from "./roleLabel"
 import { SeverityBadge } from "./severity"
 
 const UNKNOWN_ROLE = "sconosciuto"
@@ -33,7 +34,7 @@ export default function AgentErrorCard({
   error: AgentErrorOut
   admin: boolean
   profileId: string
-  roles: string[]
+  roles: RoleName[]
 }) {
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
@@ -84,6 +85,7 @@ export default function AgentErrorCard({
   const needsRole = error.role === UNKNOWN_ROLE
   const applyHint = applyRuleHint(text, needsRole, role, roles.length)
   const applyHintId = `applica-motivo-${error.id}`
+  const name = roleLabel(error.role, roles)
   const editing = !solved && !closed && (writing || Boolean(error.solution))
   return (
     <div
@@ -99,7 +101,7 @@ export default function AgentErrorCard({
           </p>
         ))}
         <p className="text-[13px] text-[var(--tx3)]">
-          {error.role} · {when(error.last_at)} · {error.count}{" "}
+          {name} · {when(error.last_at)} · {error.count}{" "}
           {error.count === 1 ? "volta" : "volte"}
         </p>
         {error.repeated_after_rule && (
@@ -132,7 +134,7 @@ export default function AgentErrorCard({
         {editing && !propose.isPending && (
           <label className="mt-1 flex flex-col gap-1">
             <span className="text-xs text-muted-foreground">
-              Regola per «{error.role}» (si aggiunge alle sue istruzioni)
+              Regola per «{name}» (si aggiunge alle sue istruzioni)
             </span>
             <textarea
               className="min-h-16 rounded-md border bg-background p-2"
@@ -157,8 +159,8 @@ export default function AgentErrorCard({
               </SelectTrigger>
               <SelectContent>
                 {roles.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
+                  <SelectItem key={r.role} value={r.role}>
+                    {r.label}
                   </SelectItem>
                 ))}
               </SelectContent>
