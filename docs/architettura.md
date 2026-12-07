@@ -256,6 +256,16 @@ comportarsi come le altre.
   Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
   stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
+- **Canale ed email incerta (tappa I3):** in «Da solo» `quick_apply` chiede il canale a `channel.choose_channel` prima di
+  spendere token: il canale dell'annuncio vince (modulo, email); il referente solo con il legame esplicito
+  `JobContact.person_email` (migrazione 0122; email subito dopo il nome o indirizzo che è il nome, `jobs/contacts.py`),
+  con il saluto «Gentile <nome>» scritto in locale; «a mano» (`channel.by_hand` → `stops.Block`) per interruttore
+  spento, annuncio senza canale e siti di `jobs.apply_by_hand` (sezione `a_mano` di `blocked_portals.yaml`: SSO e ATS
+  con account, più portali spenti, vietati o chiusi). `mailer.SmtpMailer` distingue il rifiuto del server (errore
+  SMTP: non è partita) dalla connessione persa dopo il DATA (`DeliveryUncertain`): `deliver_email` tiene il segno
+  `invio_in_corso` e ferma con `stop("esito_incerto")`; dopo il 250 un QUIT perso non conta. Al primo contatto
+  (storico della rubrica) l'email di «Da solo» porta la riga dell'informativa (`applications/privacy_note.py`, testo
+  «da confermare»).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

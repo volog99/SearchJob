@@ -25,7 +25,7 @@ _account = _quick._account
 def _fake_server(mode: str) -> tuple[int, threading.Thread]:
     """Server SMTP finto per una sola connessione. `mode`: ok, rcpt (destinatario rifiutato), data (DATA
     rifiutato), rejected (messaggio rifiutato dopo il testo), drop (connessione chiusa dopo il testo), silent
-    (nessuna risposta dopo il testo), quit (nessuna risposta al QUIT dopo il 250)."""
+    (nessuna risposta dopo il testo), quit (nessuna risposta al QUIT dopo il 250), quit_err (QUIT rifiutato)."""
     listener = socket.create_server(("127.0.0.1", 0))
     port = listener.getsockname()[1]
 
@@ -64,7 +64,7 @@ def _fake_server(mode: str) -> tuple[int, threading.Thread]:
                     if mode == "quit":
                         stream.readline()
                         return
-                    say("221 ciao")
+                    say("421 chiudo" if mode == "quit_err" else "221 ciao")
                     return
                 else:
                     say("250 ok")
@@ -102,7 +102,7 @@ def test_refused_by_the_server_is_not_sent(mode: str, error: type[Exception], mo
         _send(mode, monkeypatch)
 
 
-@pytest.mark.parametrize("mode", ["ok", "quit"])
+@pytest.mark.parametrize("mode", ["ok", "quit", "quit_err"])
 def test_accepted_is_sent_even_if_the_goodbye_is_lost(mode: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """Dopo il 250 l'email è partita: un QUIT senza risposta non la fa sembrare fallita (prima: secondo invio)."""
     _send(mode, monkeypatch)
