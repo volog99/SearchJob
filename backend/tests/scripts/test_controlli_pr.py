@@ -393,3 +393,35 @@ def test_run_status_from_check_runs() -> None:
     assert cpr.e2e_status([*ok[:5], {"name": e2e[5], "conclusion": "failure"}]) == "ko"
     assert cpr.e2e_status([{"name": n.replace("3 giri", "1 giro"), "conclusion": "success"} for n in e2e]) is None
     assert cpr.e2e_status([]) is None
+
+
+# --- E2E: Linux 3 giri, Windows 1 giro; Windows non c'è in bozza (decisione del capo, 07/12/2026) ------------------
+
+def _win_one_round(**changed: str) -> list[dict]:
+    names = ["Tipo di modifica", "Documenti", *(n.replace("3 giri", "1 giro") if "windows" in n else n for n in HEAVY)]
+    return [_check(n, changed.get(n, "SUCCESS")) for n in names]
+
+
+def test_windows_one_round_with_linux_three_rounds_is_a_valid_gate() -> None:
+    assert cpr.verdict(_win_one_round(), docs=False) == "unisci 14/14"
+
+
+def test_linux_one_round_is_never_a_gate() -> None:
+    linux = next(n for n in HEAVY if n.startswith("E2E ubuntu"))
+    rollup = [_check(n.replace("3 giri", "1 giro") if n == linux else n) for n in HEAVY]
+    why = cpr.verdict(rollup, docs=False)
+    assert why.startswith("no ") and "ubuntu-latest (parte 1/3" in why
+
+
+def test_red_windows_one_round_blocks() -> None:
+    win = next(n for n in HEAVY if n.startswith("E2E windows")).replace("3 giri", "1 giro")
+    assert not cpr.verdict(_win_one_round(**{win: "FAILURE"}), docs=False).startswith("unisci")
+
+
+def test_skipped_windows_jobs_of_the_draft_run_do_not_block_the_ready_run() -> None:
+    """Bozza solo Linux: i job Windows restano «saltati» (a matrice con il nome non espanso); la corsa pronta li
+    rifà verdi con lo stesso nome (job fissi) o li lascia vuoti: nessuno dei due blocca, ma i 14 verdi servono."""
+    stale = [_check("Backend, tipi, lint e build (windows-latest)", "SKIPPED", run=5),
+             _check("E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, 1 giro)", "SKIPPED", run=5)]
+    assert cpr.verdict(_win_one_round() + stale, docs=False) == "unisci 14/14"
+    assert not cpr.verdict(_win_one_round()[:-1] + stale, docs=False).startswith("unisci")

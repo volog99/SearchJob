@@ -276,3 +276,11 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
 - **Carlo** dà consigli sul progetto mentre i lavori girano.
 - **File per il capo:** `docs/capo/errori-e-soluzioni.md`, generato da `scripts/errori_capo.py` a ogni chiusura di
   blocco (`riunisci_errori.py`); gli agenti non lo leggono.
+
+## CI più leggera: decisioni del capo (07/12/2026)
+- **Push su main:** solo Linux, E2E a 1 giro.
+- **PR pronte:** E2E a 3 giri su Linux, 1 su Windows. Come sostituto, un workflow notturno (verso le 03:17) fa girare
+  su main tutta la matrice Windows con E2E a 3 giri.
+- **Mutazioni:** solo su Linux.
+- **PR in bozza:** niente mutazioni.
+- **Forfettario (§6.1 annunci affidabili):** si collega alla scheda annuncio dopo il collaudo (capo, 07/12/2026).

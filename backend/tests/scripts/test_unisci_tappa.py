@@ -298,3 +298,22 @@ def test_unreadable_checks_are_not_merged(app: Path) -> None:
     (app.parent / "bin" / "ghfail").write_text("", encoding="utf-8")  # gh pr view fallisce: niente unione a occhi chiusi
     out = _run(app)
     assert "non unita" in out and "pr merge" not in _calls(app), out
+
+
+# --- E2E Windows a 1 giro, Linux a 3 (decisione del capo, 07/12/2026) -------------------------------------------------
+
+def _linux_three_windows_one() -> list[dict]:
+    return [_check(n.replace("3 giri", "1 giro") if "windows" in n else n) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+
+
+def test_windows_one_round_with_linux_three_rounds_is_merged(app: Path) -> None:
+    _set(app, _linux_three_windows_one())
+    out = _run(app)
+    assert "unita (14/14)" in out and "pr merge 7" in _calls(app), out
+
+
+def test_linux_one_round_is_not_merged(app: Path) -> None:
+    rollup = [_check(n.replace("3 giri", "1 giro") if n == E2E[0] else n) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+    _set(app, rollup)
+    out = _run(app)
+    assert "non unita" in out and "pr merge" not in _calls(app), out
