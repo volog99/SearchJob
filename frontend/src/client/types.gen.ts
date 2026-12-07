@@ -5920,6 +5920,12 @@ export type LearnOut = {
      * Reason
      */
     reason: string;
+    /**
+     * Recipe
+     */
+    recipe: {
+        [key: string]: unknown;
+    } | null;
 };
 
 /**
