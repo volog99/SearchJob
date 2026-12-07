@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8">
+<div><label for="city">Città</label>
+<div><div id="chosen"></div><input id="city" role="combobox" aria-controls="list" autocomplete="off"></div>
+<ul id="list" role="listbox" hidden></ul></div>
+<ul role="listbox"><li role="option">Milano (di un altro campo)</li></ul>
+<div><label for="dead">Scelta che non si salva</label><input id="dead" role="combobox" aria-controls="dl">
+<ul id="dl" role="listbox"><li role="option" onclick="this.parentNode.hidden=true;dead.value=''">Roma</li></ul></div>
+<script>
+const all = ["Milano", "Monza", "Torino"];
+function show() {
+  list.hidden = false; list.innerHTML = "";
+  for (const t of all.filter(t => t.toLowerCase().includes(city.value.toLowerCase()))) {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = t;
+    li.onclick = () => { chosen.textContent = t; city.value = ""; list.hidden = true; };
+    list.append(li);
+  }
+}
+city.onclick = show; city.oninput = () => setTimeout(show, 100);
+</script>
