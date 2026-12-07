@@ -96,3 +96,8 @@ def test_hostile_question_is_cleaned(db: Session, profile: Profile, monkeypatch:
     fake = _fake(monkeypatch, GOOD)
     open_answer(db, profile, f"{QUESTION} {HOSTILE}", LETTER)
     assert fake.calls and leaks(fake.calls) == []
+
+
+def test_sentences_are_counted_not_paragraphs(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake(monkeypatch, ["Mi interessa. Il magazzino.", "Mi interessa il magazzino. Il vostro magazzino."])
+    assert isinstance(open_answer(db, profile, QUESTION, LETTER), Missing)

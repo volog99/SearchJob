@@ -88,7 +88,7 @@ def test_manual_similarity_is_declared_and_skips_yes_no_numbers_dates(db: Sessio
     got = answers.resolve(db, p, similar, "disponibilita", auto=False)
     assert got == answers.Resolved("Subito", "somiglianza", f"answer:{item.id}")
     assert isinstance(_auto(db, p, similar, "disponibilita"), answers.Missing)
-    for value in ("Sì, certo", "No", "Dal 12/01/2027", "28000"):
+    for value in ("Sì, certo", "No", "Non ancora", "Nessun preavviso", "Certo", "Dal 12/01/2027", "28000"):
         answers.upsert_answer(db, p.id, item.question, value)
         assert isinstance(answers.resolve(db, p, similar, "disponibilita", auto=False), answers.Missing)
     answers.upsert_answer(db, p.id, item.question, "Nord Italia")  # «Nord» non è un «No»
@@ -156,3 +156,17 @@ def test_find_answer_is_never_called_in_auto_mode(db: Session, monkeypatch: pyte
     for question in ("Hai la patente B?", "Patente B?", "Hai la patente B e un'auto?", ""):
         for kind in ("patente", "aperta", "email"):
             _auto(db, p, question, kind)
+
+
+@pytest.mark.parametrize("question", ["Qual è la tua RAL attuale?", "Comune di nascita", "Data di nascita",
+                                      "Inserisci il codice di verifica", "Codice OTP", "Risolvi il CAPTCHA",
+                                      "Numero di passaporto", "Appartieni alle categorie protette?"])
+def test_reserved_questions_are_recognised_from_the_text(db: Session, question: str) -> None:
+    p = _profile(db)
+    p.sheet = SHEET
+    db.add(p)
+    db.commit()
+    answers.upsert_answer(db, p.id, question, "valore")
+    for kind in ("citta", "aperta", "codice"):  # il `kind` di chi chiama può essere sbagliato
+        for auto in (True, False):
+            assert isinstance(answers.resolve(db, p, question, kind, auto=auto), answers.Missing)

@@ -289,7 +289,7 @@ GUARDS = [
     # I7: in automatico niente somiglianza; campi riservati mai; alias solo su risposte del proprio profilo
     Guard("I7", "searchjob/profiles/answers.py", "    if auto:\n", "    if False:\n",
           "tests/profiles/test_answers_resolve.py::test_find_answer_is_never_called_in_auto_mode"),
-    Guard("I7", "searchjob/profiles/answers.py", "if kind in _NEVER:", "if False:",
+    Guard("I7", "searchjob/profiles/answers.py", "if kind in _NEVER or _RESERVED_TEXT.search(question):", "if False:",
           "tests/profiles/test_answers_resolve.py::test_forbidden_kinds_are_never_answered"),
     Guard("I7", "searchjob/profiles/answers.py", "not _usable(session.get(Answer, answer_id), profile_id)", "False",
           "tests/profiles/test_answers_resolve.py::test_alias_cannot_point_to_another_profile_or_to_a_pending_question"),

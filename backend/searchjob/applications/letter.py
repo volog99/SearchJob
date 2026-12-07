@@ -13,6 +13,7 @@ from searchjob.cv import (
     check_fidelity,
     facts_beyond,
     provenance,
+    sentences,
     unsupported,
 )
 from searchjob.jobs.clean import clean_text, posting_for_ai
@@ -45,7 +46,7 @@ def open_answer(session: Session, profile: Any, question: str, letter: list[str]
                       profile_id=profile.id, session=session, skills=["risposta_aperta"], data=Data.PERSONAL_TEXT)
     parts = [p for raw in result.get("paragraphs", []) if (p := _LEFTOVER.sub("", raw).strip())]
     answer = " ".join(parts)
-    if not parts or len(parts) > OPEN_SENTENCES:
+    if not parts or len(sentences(answer)) > OPEN_SENTENCES:
         return missing
     violations = check_fidelity(sheet, answer)
     if violations or unsupported(provenance(sheet, answer)) or facts_beyond(sheet, answer, text):

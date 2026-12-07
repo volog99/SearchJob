@@ -17,9 +17,24 @@ from searchjob.profiles.sheet import Sheet, split_name
 
 SIMILARITY = 0.85
 SUGGEST_COSINE = 0.8  # affinità locale per proporre un alias: solo una proposta, decide il capo
-_NEVER = frozenset({"sensibile", "identita", "ral_attuale"})  # sempre al capo; RAL attuale: D.Lgs. 96/2026
+# Domande che passano sempre al capo (RAL attuale: D.Lgs. 96/2026): le usa anche `forms.fields.classify`
+RESERVED: dict[str, str] = {
+    "identita": r"carta d.?identit|passaport|passport|documento d.?identit|identity (card|document)|"
+                r"patente.*(fronte|retro|scansione|copia)",
+    "sensibile": r"categori\w* protett|68/99|invalidit|disabilit|disabled|stato civile|marital|\bfigli\b|children|"
+                 r"\bsesso\b|gender|\bsex\b|etni|ethnic|\brace\b|religion|salute|health|gravidanz|pregnan|"
+                 r"orientamento|sexual|veteran|militare|pronoun|\bnascita\b|\bbirth|\bdob\b|"
+                 r"codice fiscale|tax code|\bcap\b|zip|postal code|indirizzo(?! ?(e-?mail|di posta))|street address|"
+                 r"nazionalit|citizenship",
+    "codice": r"codice di verifica|verification code|\botp\b|one.time password|captcha",  # monouso e CAPTCHA
+    "ral_attuale": r"(\bral\b|retribuzion|stipendi|salar|salary|compensation)[^?]{0,25}(attual|corrent|precedent|"
+                   r"ultim|current|percepit|odiern|history|present)|(attual|corrent|precedent|ultim|current|"
+                   r"previous|last|past|present|odiern)\w*[^?]{0,25}(\bral\b|retribuzion|stipendi|salary)",
+}
+_NEVER = frozenset(RESERVED)
+_RESERVED_TEXT = re.compile("|".join(f"(?:{rx})" for rx in RESERVED.values()), re.I)
 _NAMES = frozenset({"nome", "cognome", "nome_completo"})
-_EXACT_ONLY = re.compile(r"^\W*(s[iì]|no|yes)\b|\d", re.I)  # sì/no, numeri e date: mai per somiglianza
+_EXACT_ONLY = re.compile(r"^\W*(s[iì]|no|non|nessun\w*|cert(o|amente)|yes)\b|\d", re.I)  # sì/no, numeri e date: mai per somiglianza
 
 # Provenienza di una risposta (spec 2026-12-07 §4.5). «somiglianza» = `find_answer`: mai valida in automatico.
 AnswerSource = Literal["profilo", "banca", "alias", "lettera", "somiglianza"]
@@ -191,7 +206,7 @@ def resolve(session: Session, profile: Any, question: str, kind: str, *, auto: b
     senza `auto`, la somiglianza di `find_answer`. `kind` è il nome del campo (`forms.fields.classify`).
     La risposta aperta dalla lettera è `applications.letter.open_answer` (qui la lettera non c'è)."""
     missing = Missing(question=question)
-    if kind in _NEVER:
+    if kind in _NEVER or _RESERVED_TEXT.search(question):
         return missing
     # in automatico il nome del profilo («Magazziniere») non vale come nome della persona
     unnamed = auto and kind in _NAMES and not Sheet.model_validate(profile.sheet or {}).basics.name

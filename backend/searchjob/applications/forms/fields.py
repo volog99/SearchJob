@@ -9,17 +9,11 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles.answers import find_answer, profile_values
+from searchjob.profiles.answers import RESERVED, find_answer, profile_values
 
 # L'ordine conta: prima ciò che non va mai compilato in automatico
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for kind, rx in [
-    ("identita", r"carta d.?identit|passaport|passport|documento d.?identit|identity (card|document)|patente.*(fronte|retro|scansione|copia)"),
-    ("sensibile", r"categori\w* protett|68/99|invalidit|disabilit|disabled|stato civile|marital|\bfigli\b|children|"
-                  r"\bsesso\b|gender|\bsex\b|etni|ethnic|\brace\b|religion|salute|health|gravidanz|pregnan|"
-                  r"orientamento|sexual|veteran|militare|pronoun|data di nascita|date of birth|\bdob\b|"
-                  r"codice fiscale|tax code|\bcap\b|zip|postal code|indirizzo(?! ?(e-?mail|di posta))|street address|"
-                  r"nazionalit|citizenship"),
-    ("sconosciuta", r"codice di verifica|verification code|\botp\b|one.time password|captcha"),
+    *((kind, RESERVED[kind]) for kind in ("identita", "sensibile", "codice")),
     ("cv", r"\bcv\b|curricul|resume|résumé"),
     ("lettera", r"lettera di presentazione|lettera motivazionale|cover.?letter|covering letter|motivation letter"),
     ("privacy_consenso", r"privacy|trattamento dei dati|gdpr|informativa|consenso|i agree|accetto|consent"),
@@ -31,9 +25,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for
     ("nome", r"^\s*(il tuo )?nome\b(?!.*(azienda|societ|referente))|first.?name|given.?name"),
     ("citta", r"citt|comune|city|location|residen"),
     ("disponibilita", r"disponibilit|data di inizio|start date|preavviso|notice|quando puoi iniziare"),
-    ("ral_attuale", r"(\bral\b|retribuzion|stipendi|salar|salary|compensation)[^?]{0,25}(attual|corrent|precedent|"
-                    r"ultim|current|percepit|odiern|history|present)|(attual|corrent|precedent|ultim|current|"
-                    r"previous|last|past|present|odiern)\w*[^?]{0,25}(\bral\b|retribuzion|stipendi|salary)"),
+    ("ral_attuale", RESERVED["ral_attuale"]),
     ("ral", r"\bral\b|retribuzion|stipendi|salary|compensation"),
     ("patente", r"patente|driving licen|driver.s licen"),
 ]]
