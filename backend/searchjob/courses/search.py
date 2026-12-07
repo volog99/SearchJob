@@ -13,10 +13,10 @@ from pydantic import BaseModel
 from sqlmodel import Session, col, delete, select
 
 from searchjob.core.itdates import ROME, future_dates
-from searchjob.courses.extract import facts
+from searchjob.courses.extract import facts, is_free
 from searchjob.courses.models import CourseResult
 from searchjob.courses.score import Context, score
-from searchjob.courses.summary import ESTIMATE_TOKENS
+from searchjob.courses.summary import ESTIMATE_TOKENS, fill
 from searchjob.jobs import blocked_portals, webpolicy
 from searchjob.jobs.geo import region_of
 from searchjob.jobs.learning import courses_for
@@ -24,8 +24,8 @@ from searchjob.jobs.websearch import SearchBackend, get_backend
 from searchjob.profiles import Preferences
 
 Backend = SearchBackend  # usato anche da `suggest`
+INCOMPLETE = "Risultati incompleti, riprova più tardi"
 KEEP = timedelta(days=30)
-_FREE = re.compile(r"gratuit|finanziat|\bgol\b|fse\s?\+|\bfse\b|voucher|garanzia giovani|senza costi|a costo zero", re.I)
 _DEADLINE_NEAR = re.compile(r"entro il|scadenz|iscrizion\w* (?:fino|entro|aperte fino)|termine", re.I)
 _PREFERRED = (r"\.gov\.it$", r"^(?:www\.)?regione\.[a-z-]+\.it$", r"siisl\.lavoro\.gov\.it$")
 
@@ -129,6 +129,18 @@ def present(profile: Any, rows: list[CourseResult], missing: tuple[str, ...],
     return shown, hidden
 
 
+def _keep(session: Session, rows: list[CourseResult], kind: str, where: tuple[Any, ...]) -> list[CourseResult]:
+    """Righe già salvate che restano valide; se diventano proposte si rileggono (dopo il commit scadono)."""
+    if kind != "proposta" or all(r.kind == kind for r in rows):
+        return rows
+    urls = {r.url for r in rows}
+    for row in rows:
+        row.kind = kind
+        session.add(row)
+    session.commit()
+    return [r for r in session.exec(select(CourseResult).where(*where)).all() if r.url in urls]
+
+
 def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend | None = None,
            now: datetime | None = None, kind: str = "lacuna", max_age: timedelta = KEEP,
            missing: tuple[str, ...] = ()) -> CoursesOut:
@@ -145,7 +157,12 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
     if not fresh:
         summaries = {r.url: r.summary for r in rows if r.summary}  # già pagati
         engine = backend or get_backend()
-        results = [r for q in queries_for(gap, region, free_only) for r in engine.search(q, max_results=10)]
+        results, error = [], None
+        for query in queries_for(gap, region, free_only):
+            results += engine.search(query, max_results=10)
+            error = getattr(engine, "last_error", None) or error
+        if error:
+            notices.append(f"{INCOMPLETE} ({error})")
         found, seen = [], set()
         for r in results:
             if r.url[:1000] in seen or webpolicy.never_read(r.url):
@@ -153,22 +170,26 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
             text = f"{r.title} {r.snippet}"
             url = r.url[:1000]
             seen.add(url)
-            found.append(CourseResult(
+            facts_found = facts(text)
+            row = CourseResult(
                 profile_id=profile.id, gap=key, title=r.title[:300] or url, url=url,
-                provider=webpolicy.host(r.url).removeprefix("www."), free=bool(_FREE.search(text)),
-                deadline=_deadline(text, now.astimezone(ROME)), found_at=now, kind=kind, broad=not free_only,
-                summary=summaries.get(url), **facts(text).model_dump()))
-        if found:  # senza risultati resta ciò che c'era: al prossimo clic si cerca di nuovo
+                provider=webpolicy.host(r.url).removeprefix("www."), free=is_free(text, facts_found.price_eur),
+                deadline=_deadline(text, now.astimezone(ROME)), found_at=now, kind=kind, broad=not free_only and not error,
+                summary=summaries.get(url), **facts_found.model_dump())
+            if row.summary:
+                fill(row, row.summary)  # le cifre lette nel riassunto già pagato restano
+            found.append(row)
+        # senza risultati, o con una ricerca a metà, resta ciò che c'era: al prossimo clic si cerca di nuovo
+        if error and rows:
+            fresh = _keep(session, list(rows), kind, where)
+        elif found:
             session.exec(delete(CourseResult).where(col(CourseResult.profile_id) == profile.id,
                                                     col(CourseResult.gap) == key))
             session.add_all(found)
             session.commit()
             fresh = list(session.exec(select(CourseResult).where(*where)).all())
-    elif kind == "proposta" and any(r.kind != kind for r in fresh):
-        for row in fresh:
-            row.kind = kind
-            session.add(row)
-        session.commit()
+    else:
+        fresh = _keep(session, fresh, kind, where)
     items, hidden = present(profile, list(fresh), missing or (gap,), now)
     if note := hidden_notice(hidden):
         notices.insert(0, note)

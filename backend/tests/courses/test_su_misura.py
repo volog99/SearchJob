@@ -155,7 +155,7 @@ def test_summary_fills_missing_figures(db: Session, monkeypatch: pytest.MonkeyPa
 ])
 def test_summary_marks_free_only_without_negation_or_price(cost: str, free: bool) -> None:
     row = CourseResult(profile_id=uuid.uuid4(), gap="x", title="t", url="https://ente.it/x")
-    summary._fill(row, {"costo": cost})
+    summary.fill(row, {"costo": cost})
     assert row.free is free
 
 
@@ -314,3 +314,90 @@ def test_routes_owner_only(client: TestClient, superuser_token_headers: dict[str
     assert client.get(f"{url}/suggestions", headers=h).json()["items"]
     assert client.post(f"{url}/suggest", headers=normal_user_token_headers).status_code == 404
     assert client.get(f"{url}/suggestions", headers=normal_user_token_headers).status_code == 404
+
+
+@pytest.mark.parametrize(("text", "price"), [
+    ("Corso a 49.90 €", 49.9), ("Quota 99.00€", 99), ("Costo 1 500 €", 1500), ("€ 2 350,50", 2350.5),
+    ("Edizione 2026 500 €", 500),
+])
+def test_price_with_decimal_point_and_spaced_thousands(text: str, price: float) -> None:
+    assert extract.facts(text).price_eur == price
+
+
+@pytest.mark.parametrize(("text", "free"), [
+    ("Corso 900 €, prima lezione gratuita", False), ("Corso non finanziato", False), ("Accetta voucher", False),
+    ("Il corso non è gratuito", False), ("Corso gratuito GOL", True), ("Gratuito, voucher fino a 5.000 euro", True),
+])
+def test_search_marks_free_with_the_same_guards(db: Session, text: str, free: bool) -> None:
+    out = search.search(db, _profile(db), "Excel", backend=_Backend([_r("https://ente.it/g", "Excel", text)]), now=NOW)
+    assert out.items[0].free is free
+
+
+def test_summary_price_removes_free() -> None:
+    row = CourseResult(profile_id=uuid.uuid4(), gap="x", title="t", url="https://ente.it/x", free=True)
+    summary.fill(row, {"costo": "300 euro"})
+    assert row.free is False and row.price_eur == 300
+
+
+def test_new_search_keeps_what_the_summary_said(db: Session) -> None:
+    profile = _profile(db)
+    backend = _Backend([_r("https://ente.it/s", "Corso Excel gratuito")])
+    search.search(db, profile, "Excel", backend=backend, now=NOW)
+    row = db.exec(select(CourseResult).where(CourseResult.profile_id == profile.id)).one()
+    row.summary = {"costo": "300 euro", "durata": "80 ore", "sede": "online"}
+    db.add(row)
+    db.commit()
+    item = search.search(db, profile, "Excel", backend=backend, now=NOW + timedelta(days=40)).items[0]
+    assert (item.price_eur, item.hours, item.mode, item.free) == (300, 80, "online", False)
+
+
+class _Failing(_Backend):
+    """Solo la ricerca dei gratuiti riesce: l'ampia va in errore come ddgs o Tavily."""
+
+    last_error: str | None = None
+
+    def search(self, query: str, max_results: int = 10) -> list[WebResult]:
+        ok = "gratuito" in query
+        self.last_error = None if ok else "Ricerca web non riuscita: troppe richieste"
+        self.queries.append(query)
+        return self.results if ok else []
+
+
+def test_partial_search_is_not_cached_as_complete_and_is_said(db: Session) -> None:
+    profile = _profile(db)
+    out = search.search(db, profile, "Excel", backend=_Failing([_r("https://ente.it/p", "Corso")]), now=NOW)
+    assert [i.url for i in out.items] == ["https://ente.it/p"] and "troppe richieste" in (out.notice or "")
+    backend = _Backend([_r("https://ente.it/q", "Corso")])
+    out = search.search(db, profile, "Excel", backend=backend, now=NOW)  # il parziale si rifà
+    assert len(backend.queries) == 2 and [i.url for i in out.items] == ["https://ente.it/q"]
+
+
+def test_partial_search_does_not_replace_the_cache(db: Session) -> None:
+    profile = _profile(db)
+    search.search(db, profile, "Excel", backend=_Backend([_r("https://ente.it/vecchio", "Corso")]), now=NOW)
+    out = search.search(db, profile, "Excel", backend=_Failing([_r("https://ente.it/nuovo", "Corso")]),
+                        now=NOW + timedelta(days=40))
+    assert [i.url for i in out.items] == ["https://ente.it/vecchio"] and "troppe richieste" in (out.notice or "")
+
+
+def test_suggest_says_which_search_was_incomplete(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(skills, "demand_view", lambda *a: _demand("Excel"))
+    out = suggest.suggest(db, _profile(db), backend=_Failing([_r("https://ente.it/p", "Corso")]), now=NOW)
+    assert out.notice and "Ricerca non riuscita per:" in out.notice
+
+
+@pytest.mark.parametrize(("sede", "place"), [
+    ("Bergamo", "Bergamo"), ("Via Roma 3, Bergamo (BG)", "Bergamo"), ("online", None),
+])
+def test_summary_reads_the_town_in_the_venue(sede: str, place: str | None) -> None:
+    row = CourseResult(profile_id=uuid.uuid4(), gap="x", title="t", url="https://ente.it/x")
+    summary.fill(row, {"sede": sede})
+    assert row.place == place
+
+
+def test_cached_search_turned_into_a_proposal_still_answers(db: Session) -> None:
+    profile = _profile(db)
+    backend = _Backend([_r("https://ente.it/c", "Corso")])
+    search.search(db, profile, "Excel", backend=backend, now=NOW)
+    out = search.search(db, profile, "Excel", backend=backend, now=NOW, kind="proposta")
+    assert [(i.url, i.kind) for i in out.items] == [("https://ente.it/c", "proposta")]
