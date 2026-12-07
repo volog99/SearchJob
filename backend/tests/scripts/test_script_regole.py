@@ -87,6 +87,7 @@ FRAGILE = """test("x", async ({ page }) => {
   if (await name.isVisible()) await name.click()
   await expect(page.getByText("nuovo")).toBeVisible()
   await page.getByText(/Salvato alle/).click()
+  await expect(page.getByText(/Salvato/).first()).toBeVisible()
   await new Promise((r) => setTimeout(r, 2000))
   const shown = await name.isVisible()
 })
@@ -111,6 +112,7 @@ def test_50_135_199_306_315_319_632_e2e_patterns_are_refused(tmp_path: Path) -> 
     assert out.returncode == 1
     for number in (50, 135, 199, 306, 315, 319, 632):
         assert f"errore {number})" in out.stdout
+    assert out.stdout.count("errore 315)") == 2  # anche /Salvato/, che trova la barra di stato
     assert out.stdout.count("errore 199)") == 2  # nel `if` e assegnato a una variabile
     ok = _run(script, tmp_path, tmp_path / "bin", (tmp_path / "sound.spec.ts").as_posix())
     assert ok.returncode == 0, ok.stdout

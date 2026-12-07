@@ -11,8 +11,10 @@ from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from
 
 __all__ = [
     "default_criteria_levels",
+    "deadline_text",
     "default_reliability_levels",
     "delete_raw_data",
+    "due_jobs",
     "distance_km",
     "min_score_for_vote",
     "net_monthly",
@@ -40,6 +42,18 @@ def delete_raw_data(source_ids: Iterable[Any]) -> None:
         site_session.forget(source_id)  # accesso di «Impara un sito»: esce dalla cassaforte con la fonte
 
 
+def isco_of_title(title: str | None) -> str | None:
+    """Codice ISCO-08 della mansione dal titolo: professione ESCO, altrimenti i nomi ISTAT CP2021 (che ci sono
+    sempre); `None` se non si riconosce."""
+    from searchjob import classifications
+    from searchjob.jobs import esco
+    from searchjob.jobs.occupation import normalize_title, occupation
+
+    uri = occupation(title)[0]
+    found = next((o.isco for o in esco.occupations() if o.uri == uri), None) if uri else None
+    return found or classifications.isco_of_title(normalize_title(title))
+
+
 def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
     from searchjob.jobs import geo
 
@@ -50,3 +64,17 @@ def net_monthly(ral: float | None, **kwargs: Any) -> Any:
     from searchjob.jobs import salary
 
     return salary.net_monthly(ral, **kwargs)
+
+
+def due_jobs(session: Any, profile: Any, now: Any, days: int | None) -> list[Any]:
+    """Annunci salvati o con una bozza in scadenza entro `days` giorni: (giorni mancanti, fine, nome, annuncio)."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.due_jobs(session, profile, now, days)
+
+
+def deadline_text(days: int) -> str:
+    """«Scade oggi», «Scade domani», «Scade tra N giorni»."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.when(days)

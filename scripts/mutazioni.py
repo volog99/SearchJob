@@ -23,6 +23,21 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
+    Guard("R10i", "searchjob/applications/auto_apply.py",
+          "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
+          "tests/applications/test_auto_apply.py::test_spento_di_serie_non_invia_nulla"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "if room <= 0 or auto_cap_reached(session):",
+          "if room <= 0:", "tests/applications/test_auto_apply.py::test_tetto_della_spesa_ai_ferma_tutto"),
+    Guard("R10i", "searchjob/applications/quick_apply.py", "if match and match.scam_flags and not accept_risk:",
+          "if False:", "tests/applications/test_auto_apply.py::test_sospetto_di_truffa_non_invia_e_resta_in_conferma"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", 'if shown.identity_document_ids or "identita" in shown.kinds:',
+          "if False:", "tests/applications/test_auto_apply.py::test_mai_documenti_d_identita_in_allegato"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "    with _lock:\n        return _send_due", "    if True:\n        return _send_due",
+          "tests/applications/test_auto_apply.py::test_il_tetto_vale_anche_con_passate_concorrenti"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "if not _allowed(cfg) or _handled_today(session, profile.id) >=",
+          "if False and _handled_today(session, profile.id) >=",
+          "tests/applications/test_auto_apply.py::test_spegnere_a_meta_passata_ferma_gli_invii_seguenti"),
     # audit dell'invio: sempre «Amministratore», mai l'email dell'utente
     Guard("R10a", "searchjob/applications/quick_apply.py", 'audit.record(session, "Amministratore", "candidatura_email"',
           'audit.record(session, user_email, "candidatura_email"',
@@ -244,6 +259,27 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # T5: avvisi del sistema operativo, testo mai nello script e mai dati di altri utenti o riservati fuori dall'app
+    Guard("T5", "searchjob/notifications/system.py", "([exe, *_POWERSHELL_ARGS], {**env, **texts})",
+          "([exe, *_POWERSHELL_ARGS, title], {**env, **texts})",
+          "tests/notifications/test_system.py::test_malicious_title_never_enters_the_script"),
+    Guard("T5", "searchjob/notifications/system.py",
+          "return {k: v for k in ENV_ALLOWED if (v := os.environ.get(k)) is not None}", "return dict(os.environ)",
+          "tests/notifications/test_system.py::test_environment_is_an_allow_list"),
+    Guard("T5", "searchjob/notifications/system.py", '"--app-name=SearchJob", "--", title, body]',
+          '"--app-name=SearchJob", title, body]',
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", 'f" {out[: limit - 1]}" if out.startswith("-") else out', "out",
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", '_LOCAL_PATH = re.compile(r"/(?!/)[A-Za-z0-9/_.\\-?=&#]*")',
+          '_LOCAL_PATH = re.compile(r".*")', "tests/notifications/test_system.py::test_link_only_a_local_path"),
+    Guard("T5", "searchjob/notifications/service.py",
+          "return owner is not None and owner.email.lower() == settings.FIRST_SUPERUSER.lower()", "return True",
+          "tests/notifications/test_reminders.py::test_other_users_never_reach_the_pc"),
+    Guard("T5", "searchjob/notifications/service.py", "return title if kind in SAFE_TITLE else",
+          "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
+    Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
+          "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
 ]
 
 

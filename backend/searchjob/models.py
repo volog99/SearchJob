@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from pydantic import EmailStr
 from sqlmodel import Field, SQLModel
@@ -40,6 +41,7 @@ class UserUpdate(SQLModel):
 class UserUpdateMe(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
     email: EmailStr | None = Field(default=None, max_length=255)
+    date_format: Literal["numerico", "esteso", "iso"] | None = None  # come si scrivono le date per questo utente
 
 
 class UpdatePassword(SQLModel):
@@ -52,12 +54,14 @@ class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
     created_at: datetime | None = Field(default_factory=get_datetime_utc)
+    date_format: str = Field(default="numerico", max_length=10)  # numerico | esteso | iso (Impostazioni › Generale)
 
 
 # Properties to return via API, id is always required
 class UserPublic(UserBase):
     id: uuid.UUID
     created_at: datetime | None = None
+    date_format: str = "numerico"
 
 
 class UsersPublic(SQLModel):
@@ -95,6 +99,7 @@ from searchjob.ai.models import (  # noqa: E402,F401
     RoleConfig,
     RoleSetting,
 )
+from searchjob.applications import auto_apply as _auto_apply  # noqa: E402,F401  (registra «autoapply.prepare»)
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,

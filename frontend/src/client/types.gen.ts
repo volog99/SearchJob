@@ -4599,6 +4599,20 @@ export type GeneratedCV = {
 };
 
 /**
+ * Group
+ */
+export type Group = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -6892,6 +6906,14 @@ export type Notizia = {
      * Created At
      */
     created_at: string;
+    /**
+     * System
+     */
+    system?: boolean;
+    /**
+     * Outside Title
+     */
+    outside_title?: string;
 };
 
 /**
@@ -8107,6 +8129,59 @@ export type Recommendation = {
 };
 
 /**
+ * ReferenceOut
+ */
+export type ReferenceOut = {
+    reference?: ReferencePay | null;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Groups
+     */
+    groups?: Array<Group>;
+};
+
+/**
+ * ReferencePay
+ */
+export type ReferencePay = {
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Gross Year
+     */
+    gross_year: number;
+    /**
+     * Year
+     */
+    year: number;
+    /**
+     * Updated
+     */
+    updated: string;
+    /**
+     * Source Url
+     */
+    source_url?: string;
+    /**
+     * Net Month
+     */
+    net_month?: number | null;
+};
+
+/**
  * ReferralDraftIn
  */
 export type ReferralDraftIn = {
@@ -8843,6 +8918,58 @@ export type SiteOut = {
      * Guide
      */
     guide?: string | null;
+};
+
+/**
+ * SkillDemand
+ */
+export type SkillDemand = {
+    /**
+     * Uri
+     */
+    uri: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Have
+     */
+    have: boolean;
+    /**
+     * Course Query
+     */
+    course_query: string;
+    /**
+     * Score
+     */
+    score?: number;
+};
+
+/**
+ * SkillDemandView
+ */
+export type SkillDemandView = {
+    /**
+     * Status
+     */
+    status: 'ok' | 'no_esco' | 'no_model' | 'todo' | 'preparing' | 'error';
+    /**
+     * Message
+     */
+    message?: string;
+    /**
+     * Items
+     */
+    items?: Array<SkillDemand>;
+    /**
+     * All Ads
+     */
+    all_ads?: boolean;
 };
 
 /**
@@ -9948,6 +10075,10 @@ export type UserPublic = {
      * Created At
      */
     created_at?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: string;
 };
 
 /**
@@ -10058,6 +10189,10 @@ export type UserUpdateMe = {
      * Email
      */
     email?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: 'numerico' | 'esteso' | 'iso' | null;
 };
 
 /**
@@ -10118,6 +10253,10 @@ export type VaultStatus = {
      * Keys Readable
      */
     keys_readable?: boolean;
+    /**
+     * Unlocked At
+     */
+    unlocked_at?: string | null;
 };
 
 /**
@@ -18236,6 +18375,41 @@ export type offersOfferMarketResponses = {
 
 export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
 
+export type offersOfferReferenceData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: {
+        /**
+         * Group
+         */
+        group?: string | null;
+    };
+    url: '/api/v1/applications/{application_id}/offer/reference';
+};
+
+export type offersOfferReferenceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferReferenceError = offersOfferReferenceErrors[keyof offersOfferReferenceErrors];
+
+export type offersOfferReferenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReferenceOut;
+};
+
+export type offersOfferReferenceResponse = offersOfferReferenceResponses[keyof offersOfferReferenceResponses];
+
 export type insightsInsightsData = {
     body?: never;
     path: {
@@ -19488,6 +19662,66 @@ export type affinitySimilarJobsResponses = {
 };
 
 export type affinitySimilarJobsResponse = affinitySimilarJobsResponses[keyof affinitySimilarJobsResponses];
+
+export type affinitySkillDemandData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand';
+};
+
+export type affinitySkillDemandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandError = affinitySkillDemandErrors[keyof affinitySkillDemandErrors];
+
+export type affinitySkillDemandResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandResponse = affinitySkillDemandResponses[keyof affinitySkillDemandResponses];
+
+export type affinitySkillDemandPrepareData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand/prepare';
+};
+
+export type affinitySkillDemandPrepareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandPrepareError = affinitySkillDemandPrepareErrors[keyof affinitySkillDemandPrepareErrors];
+
+export type affinitySkillDemandPrepareResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandPrepareResponse = affinitySkillDemandPrepareResponses[keyof affinitySkillDemandPrepareResponses];
 
 export type savedSearchesListSavedData = {
     body?: never;

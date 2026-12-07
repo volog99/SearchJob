@@ -12,6 +12,7 @@ export type FieldDef = {
   help: string
   kind: FieldKind
   advanced?: boolean // nel riquadro «Avanzate» chiuso
+  required?: boolean // un campo numerico non si lascia vuoto (voto minimo e tetto di «Da solo»)
   recommended?: number | boolean | string | null
   min?: number
   max?: number
