@@ -104,11 +104,6 @@ export function formatDayMonth(day: string): string {
   return month ? `${Number(m[3])} ${month.slice(0, 3)}` : day
 }
 
-/** «10 novembre» per la data di oggi (ora locale di chi guarda). */
-export function formatDayMonthLong(date: Date): string {
-  return `${date.getDate()} ${MONTHS_IT[date.getMonth()]}`
-}
-
 // Parti numeriche nell'ora di Roma (indipendenti dalla lingua di Intl).
 const ROME_PARTS = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Rome",
