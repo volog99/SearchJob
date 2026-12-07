@@ -220,7 +220,7 @@ def test_batch_commits_once(db: Session, profile: Profile) -> None:
 def test_batch_with_empty_profile_and_job_does_not_break(db: Session) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:8]}", preferences={}, sheet={})
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}", preferences={}, sheet={})
     db.add(empty)
     db.commit()
     job = Job(profile_id=empty.id, data={})

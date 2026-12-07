@@ -280,8 +280,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats, query: SearchQuery | 
     if note := local_round.note():
         run.notes.append(note)
     # in locale, senza AI (spec Fonti intelligenti §7); un SAVEPOINT per annuncio e un solo commit (pulizia 5a)
-    if failed := save_contacts_batch(session, new_jobs):
-        run.errors.append(f"Contatti non salvati per {failed} {'annuncio' if failed == 1 else 'annunci'}")
+    if lost := save_contacts_batch(session, new_jobs):
+        run.errors.append(f"Contatti non salvati per {lost} {'annuncio' if lost == 1 else 'annunci'}")
     run.new = len(new_jobs)
     to_score: list[Job] = []
     for job in (j for j in new_jobs if j.active):
