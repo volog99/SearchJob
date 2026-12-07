@@ -38,5 +38,6 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | tests/monitor.spec.ts › ripresa dopo la chiusura del flusso senza doppioni, poi azzera | 07/12/2026 | E2E ubuntu-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 3/3, 3 giri) |  |
 | tests/candidature-r8.spec.ts › Elimina bozza chiede conferma e cancella solo la bozza | 07/12/2026 | E2E windows-latest (parte 3/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/companies.spec.ts › aziende: trova, prepara, invia, contatto a mano e spontanea | 07/12/2026 | E2E windows-latest (parte 1/3, 3 giri) |  |
+| tests/profile-r7.spec.ts › Preferenze: ufficio, fuso, paesi e livello si salvano e si rileggono | 07/12/2026 | E2E windows-latest (parte 1/3, 1 giro), PR #214, run 47777379623 | `getByText(/Salvato/)` trovava il «Salvato alle» della barra di stato, del salvataggio precedente: il reload perdeva la modifica in attesa; corretta aspettando l'indicatore del modulo (PR #219, `errori-pulizia-r7.md` R7-1) |
 
 Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro-<n>/test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
