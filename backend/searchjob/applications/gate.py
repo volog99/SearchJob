@@ -125,15 +125,16 @@ def _host(shown: Preview) -> str:
 
 def _identity(job: Job, shown: Preview) -> bool:
     """Documento d'identità allegato (email, «Riprova» con i documenti scelti) o chiesto dall'annuncio (ogni canale)."""
+    return bool(shown.identity_document_ids or "identita" in shown.kinds or qa.ID_REQUEST.search(_job_text(job)))
+
+
+def _job_text(job: Job) -> str:
     posting = JobPosting.model_validate(job.data or {})
-    text = " ".join(x for x in (job.raw_text, posting.description) if x)
-    return bool(shown.identity_document_ids or "identita" in shown.kinds or qa.ID_REQUEST.search(text))
+    return " ".join(x for x in (job.raw_text, posting.description) if x)
 
 
-def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: Company | None) -> GateVerdict | None:
-    """Punti 1, 2, 3 e 5 (solo letture), dal più economico; il link (rete) per ultimo."""
-    if _identity(job, shown):
-        return _block("documento_identita", ID_STOP)
+def _reads(session: Session, profile: Any, job: Job, company: Company | None) -> GateVerdict | None:
+    """Punti 2 e 3 e l'azienda mancante: solo letture del database, senza rete."""
     match = session.get(JobMatch, job.id)
     if match is not None and match.scam_flags:
         return _block("truffa", SCAM_STOP)
@@ -142,6 +143,31 @@ def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: C
     # l'attesa tra due candidature alla stessa azienda è del claim (punto 4), con la sua finestra
     if reason := companies.excluded(session, profile, company, job_applications=False):
         return _block("altro", f"{company.name}: {reason}")
+    return None
+
+
+def before_prepare(session: Session, profile: Any, job: Job) -> GateVerdict | None:
+    """Prima di `quick_apply` in «Da solo»: le stesse letture di `pre` che non chiedono l'anteprima (identità chiesta
+    dall'annuncio, truffa, azienda esclusa, mancante o già occupata). Non scrive nulla e non spende token: l'annuncio
+    si salta senza segno e senza consumare il tetto del giorno. `None` = si prepara."""
+    if qa.ID_REQUEST.search(_job_text(job)):
+        return _block("documento_identita", ID_STOP)
+    company = _company(session, profile, job)
+    if (verdict := _reads(session, profile, job, company)) is not None or company is None:
+        return verdict
+    wait = limits_for(session).company_wait_days
+    if claims.held(session, profile_id=profile.id, company_norm=company.name_norm, fingerprint=job.fingerprint,
+                   wait_days=wait):
+        return _block("limite", claims.busy_reason(company.name, wait))
+    return None
+
+
+def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: Company | None) -> GateVerdict | None:
+    """Punti 1, 2, 3 e 5 (solo letture), dal più economico; il link (rete) per ultimo."""
+    if _identity(job, shown):
+        return _block("documento_identita", ID_STOP)
+    if (verdict := _reads(session, profile, job, company)) is not None:
+        return verdict
     posting = JobPosting.model_validate(job.data or {})
     url = job.url or posting.apply_url
     if url and not qa.link_checker(url):

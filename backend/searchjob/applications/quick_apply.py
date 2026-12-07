@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
@@ -23,6 +23,7 @@ from searchjob.applications.accounts import pick_account
 from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.applications.outside import PREFIX as outside_prefix
 from searchjob.core import audit, clock
 from searchjob.core.errors import described
 from searchjob.core.files import read_file
@@ -178,17 +179,24 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
 
 
 def _limit_reason(session: Session, profile: Any, app: Application, match: JobMatch | None) -> str | None:
-    """Limiti dello spec §8.4: valgono solo se impostati (di default sono disattivati)."""
+    """Limiti dello spec §8.4, di serie 3 al giorno e minimo 75 (spec dell'invio §6.3, scelta 2A). Il minimo vale
+    solo per gli annunci valutati: uno mai valutato (senza punteggio o escluso dalle regole) non ha un voto da
+    confrontare. Il tetto conta solo gli invii fatti da SearchJob, non quelli fatti fuori né gli stati corretti a mano."""
     app_settings = get_settings(session)
-    if app_settings.min_apply_score is not None and (match is None or match.score < app_settings.min_apply_score):
-        return f"Punteggio sotto la soglia minima per candidarsi ({app_settings.min_apply_score})"
+    scored = match is not None and not match.excluded_reasons
+    if app_settings.min_apply_score is not None and scored and match.score < app_settings.min_apply_score:  # type: ignore[union-attr]
+        return (f"Punteggio sotto la soglia minima per candidarsi ({app_settings.min_apply_score}): "
+                "la cambi in Impostazioni › Candidature")
     if app_settings.daily_apply_cap is not None:
         today = clock.day_start()  # mezzanotte di Roma, non UTC (regola 57)
-        sent = session.exec(select(Application).where(Application.profile_id == profile.id,
-                                                      Application.id != app.id,
-                                                      Application.sent_at >= today)).all()  # type: ignore[operator]
+        sent = session.exec(select(Application.id).where(
+            Application.profile_id == profile.id, Application.id != app.id,
+            Application.sent_at >= today,  # type: ignore[operator]
+            col(Application.status_manual).is_(False),
+            col(Application.channel).not_like(f"{outside_prefix}%"))).all()
         if len(sent) >= app_settings.daily_apply_cap:
-            return f"Limite giornaliero di candidature raggiunto ({app_settings.daily_apply_cap})"
+            return (f"Limite giornaliero di candidature raggiunto ({app_settings.daily_apply_cap}): "
+                    "lo cambi in Impostazioni › Candidature")
     return None
 
 

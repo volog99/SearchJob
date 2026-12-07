@@ -244,14 +244,17 @@ comportarsi come le altre.
   contratto in `tests/applications/test_invio_contratti.py`.
 - **Cancello `pre` e limiti (tappa I1a):** `_send_due` esce subito con `[]` se `gate.auto_send_enabled()` è spento
   (oggi sempre: nessun pezzo registrato) o fuori dalle ore permesse (`gate.in_hours`, feriali 8–19, ora di Roma); il
-  periodico `poll_send_due` riaccoda ogni ora. Limiti da un solo punto, `gate.limits_for`. `gate.pre` fa le letture
+  periodico `poll_send_due` riaccoda ogni ora. Limiti da un solo punto, `gate.limits_for`. Prima di `quick_apply`
+  `gate.before_prepare` (solo letture: identità chiesta, truffa, azienda esclusa o già occupata) salta l'annuncio
+  senza segno nel tetto e senza token. `gate.pre` fa le letture
   (documento d'identità chiesto o allegato, truffa, azienda esclusa con `companies.excluded(job_applications=False)`,
   annuncio senza azienda, link vivo), poi la conferma per le preferite, poi il claim: `applications/claims.py`,
   tabella `send_claim` (migrazione 0116) presa con `BEGIN IMMEDIATE` e indice unico parziale su `(profile_id,
   company_norm)` con `active`; l'azienda resta occupata 30 giorni da un claim, da una candidatura in corso o inviata
   (nome simile o stessa impronta dell'annuncio). Un invio che non parte libera il claim (`release`); `pace_wait` dà
   il ritmo per sito (lo usa il modulo da I4b). «Da solo» prende sempre l'anteprima (`quick_apply(auto=True)`).
-  Limiti di serie del clic manuale: 3 al giorno e minimo 75. Impostazioni › Candidature › «Da solo» mostra «Invio
+  Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
+  stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa

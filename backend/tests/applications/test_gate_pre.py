@@ -202,24 +202,42 @@ def test_expired_claim_is_switched_off(db: Session, all_pieces: None) -> None:
     assert {(c.application_id, c.active) for c in _claims(db, p)} == {(old.id, False), (app.id, True)}
 
 
-def test_two_processes_take_the_company_once(db: Session) -> None:
+@pytest.mark.parametrize("names", [("Ditta Finta Uno", "Ditta Finta Uno"),  # stesso nome: c'è anche l'indice unico
+                                   ("Ditta Finta Uno", "Ditta Fintta Uno")])  # simili, con un refuso: solo BEGIN IMMEDIATE
+def test_two_processes_take_the_company_once(db: Session, monkeypatch: pytest.MonkeyPatch,
+                                             names: tuple[str, str]) -> None:
+    """Due processi leggono «azienda libera» nello stesso istante: senza la scrittura presa prima di leggere,
+    con due nomi diversi ma simili passerebbero tutti e due (l'indice unico vede solo il nome uguale)."""
+    from searchjob.companies import normalize_name
+
     p = _profile(db)
-    apps = [_app(db, p, "Ditta Finta Uno", status="serve_intervento") for _ in range(2)]
-    ids, pid = [(a.id, a.job_id) for a in apps], p.id  # letti qui: i thread non toccano gli oggetti di `db`
+    apps = [_app(db, p, name, status="serve_intervento") for name in names]
+    ids, pid = [a.id for a in apps], p.id  # letti qui: i thread non toccano gli oggetti di `db`
     out: list[str | None] = []
+    both_read = threading.Barrier(2, timeout=2)
+    real = claims._occupied
 
-    def take(app_id: uuid.UUID) -> None:
+    def occupied_then_wait(*args, **kwargs):  # type: ignore[no-untyped-def]
+        busy = real(*args, **kwargs)
+        try:
+            both_read.wait()  # con BEGIN IMMEDIATE l'altro processo è fermo prima di leggere: l'attesa scade
+        except threading.BrokenBarrierError:
+            pass
+        return busy
+
+    monkeypatch.setattr(claims, "_occupied", occupied_then_wait)
+
+    def take(app_id: uuid.UUID, name: str) -> None:
         with Session(engine) as s:
-            out.append(claims.take(s, profile_id=pid, app_id=app_id, company="Ditta Finta Uno",
-                                   company_norm="ditta finta uno", fingerprint=None, host="ditta.example",
-                                   wait_days=30))
+            out.append(claims.take(s, profile_id=pid, app_id=app_id, company=name, company_norm=normalize_name(name),
+                                   fingerprint=None, host="ditta.example", wait_days=30))
 
-    threads = [threading.Thread(target=take, args=(app_id,)) for app_id, _ in ids]
+    threads = [threading.Thread(target=take, args=pair) for pair in zip(ids, names, strict=True)]
     for t in threads:
         t.start()
     for t in threads:
         t.join(timeout=60)
-    assert sorted(out, key=lambda r: r is not None)[0] is None and sum(r is None for r in out) == 1
+    assert sum(r is None for r in out) == 1 and len(out) == 2
     assert len(_claims(db, p)) == 1
 
 

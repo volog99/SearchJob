@@ -112,6 +112,9 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
             break
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
+        job = session.get(Job, match.job_id)
+        if job is None or gate.before_prepare(session, profile, job) is not None:
+            continue  # saltato prima di preparare: nessun token, nessun segno, il tetto resta intero
         try:
             with automatic():
                 # un sospetto di truffa o un documento d'identità richiesto fermano quick_apply in «Conferma»
@@ -156,7 +159,7 @@ def schedule(profile_id: Any) -> None:
         tasks.submit("autoapply.prepare", {"profile_id": str(profile_id)})
 
 
-_last_poll = 0.0
+_last_poll = float("-inf")  # `time.monotonic()` può partire vicino a 0 dopo l'avvio: il primo giro non aspetta
 
 
 def poll_send_due() -> None:

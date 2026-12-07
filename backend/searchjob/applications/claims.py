@@ -67,35 +67,49 @@ def _begin_immediate(session: Session) -> None:
         conn.exec_driver_sql("BEGIN IMMEDIATE")
 
 
-def _occupied(session: Session, profile_id: uuid.UUID, app_id: uuid.UUID, company_norm: str,
+def _occupied(session: Session, profile_id: uuid.UUID, app_id: uuid.UUID | None, company_norm: str,
               fingerprint: int | None, since: datetime) -> bool:
     claims = session.exec(select(SendClaim.company_norm).where(
         SendClaim.profile_id == profile_id, col(SendClaim.active).is_(True), SendClaim.created_at >= since)).all()
     if any(_like(c, company_norm) for c in claims):
         return True
-    rows = session.exec(select(Job.data, Job.fingerprint).join(Application, col(Application.job_id) == col(Job.id))
-                        .where(Application.profile_id == profile_id, Application.id != app_id,
-                               or_(and_(col(Application.status).in_(OCCUPYING), Application.updated_at >= since),
-                                   col(Application.sent_at) >= since))).all()
+    query = (select(Job.data, Job.fingerprint).join(Application, col(Application.job_id) == col(Job.id))
+             .where(Application.profile_id == profile_id,
+                    or_(and_(col(Application.status).in_(OCCUPYING), Application.updated_at >= since),
+                        col(Application.sent_at) >= since)))
+    if app_id is not None:  # la candidatura stessa non occupa la sua azienda
+        query = query.where(Application.id != app_id)
     return any(_like(normalize_name((data or {}).get("company") or ""), company_norm)
-               or _same_posting(fp, fingerprint) for data, fp in rows)
+               or _same_posting(fp, fingerprint) for data, fp in session.exec(query).all())
+
+
+def busy_reason(company: str, wait_days: int) -> str:
+    return (f"Già una candidatura a {company} negli ultimi {wait_days} giorni: «Da solo» non ne manda un'altra, "
+            "invia tu da «Conferma» se vuoi")
+
+
+def held(session: Session, *, profile_id: uuid.UUID, company_norm: str, fingerprint: int | None, wait_days: int,
+         now: datetime | None = None) -> bool:
+    """Solo lettura, prima di preparare (nessun token speso per un'azienda già occupata). Fa fede `take`."""
+    since = (now or datetime.now(UTC)) - timedelta(days=wait_days)
+    return _occupied(session, profile_id, None, company_norm, fingerprint, since)
 
 
 def take(session: Session, *, profile_id: uuid.UUID, app_id: uuid.UUID, company: str, company_norm: str,
          fingerprint: int | None, host: str, wait_days: int, now: datetime | None = None) -> str | None:
-    """Prende l'azienda per questa candidatura: `None` = presa, altrimenti il motivo (per il capo) per cui no."""
+    """Prende l'azienda per questa candidatura: `None` = presa, altrimenti il motivo (per il capo) per cui no.
+    La lettura viene prima di ogni scrittura: solo `BEGIN IMMEDIATE` impedisce a due processi di leggere insieme."""
     now = now or datetime.now(UTC)
     since = now - timedelta(days=wait_days)
     session.commit()  # BEGIN IMMEDIATE dev'essere il primo comando della transazione
     try:
         _begin_immediate(session)
+        if _occupied(session, profile_id, app_id, company_norm, fingerprint, since):
+            session.rollback()
+            return busy_reason(company, wait_days)
         session.execute(update(SendClaim).where(  # finestra scaduta: la riga non occupa più l'azienda
             col(SendClaim.profile_id) == profile_id, col(SendClaim.company_norm) == company_norm,
             col(SendClaim.active).is_(True), col(SendClaim.created_at) < since).values(active=False))
-        if _occupied(session, profile_id, app_id, company_norm, fingerprint, since):
-            session.rollback()
-            return (f"Già una candidatura a {company} negli ultimi {wait_days} giorni: «Da solo» non ne manda "
-                    "un'altra, invia tu da «Conferma» se vuoi")
         session.add(SendClaim(profile_id=profile_id, application_id=app_id, company_norm=company_norm, host=host,
                               created_at=now))
         session.commit()

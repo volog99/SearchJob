@@ -183,11 +183,12 @@ def test_profilo_vuoto_non_rompe(env):  # type: ignore[no-untyped-def]
 
 
 def test_documento_d_identita_chiesto_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
+    """Saltato prima di preparare (spec dell'invio §6.1, revisione I1a): nessuna candidatura, nessun token."""
     db, profile, mail = _ready(env)
     job = _job(db, profile, 95, "Inviare copia del documento d'identità a hr@azienda.it")
     out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
-    assert out[job.id].status == "serve_intervento" and out[job.id].reason
-    assert out[job.id].sent_at is None and len(mail.sent) <= 1  # al più l'altro annuncio, mai questo
+    assert job.id not in out and len(mail.sent) == 1  # parte solo l'altro annuncio, mai questo
+    assert db.exec(select(Application).where(Application.job_id == job.id)).first() is None
 
 
 def test_mai_documenti_d_identita_in_allegato(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -209,8 +210,31 @@ def test_sospetto_di_truffa_non_invia_e_resta_in_conferma(env):  # type: ignore[
     db.add(match)
     db.commit()
     out = auto_apply.send_due(db, profile)
-    assert [a.status for a in out] == ["serve_intervento"] and mail.sent == []
-    assert "truffa" in (out[0].reason or "")
+    assert out == [] and mail.sent == []  # saltato prima di preparare: nessuna candidatura, il tetto resta intero
+    assert db.exec(select(Application).where(Application.job_id == env["job"].id)).first() is None
+
+
+def test_skipped_before_preparing_without_mark_or_tokens(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """Azienda già occupata, esclusa, sospetto di truffa, identità chiesta: nessun `quick_apply` e nessun segno nel
+    tetto; il posto resta all'annuncio dopo (revisione I1a)."""
+    db, profile, mail = _ready(env, auto_apply_daily_cap=1)
+    busy = _job(db, profile, 99)
+    db.add(Application(profile_id=profile.id, job_id=_job(db, profile, 10).id, status=preview.KIND))  # stessa azienda
+    db.commit()
+    other = db.exec(select(Application).where(Application.profile_id == profile.id)).first()
+    job_of_other = db.get(Job, other.job_id)  # type: ignore[union-attr]
+    job_of_other.data = {**job_of_other.data, "company": busy.data["company"]}  # type: ignore[union-attr]
+    excluded = _job(db, profile, 98)
+    profile.preferences = {"companies_excluded": [excluded.data["company"]]}
+    db.add_all([job_of_other, profile])  # type: ignore[list-item]
+    db.commit()
+    asked: list[uuid.UUID] = []
+    real = auto_apply.quick_apply
+    monkeypatch.setattr(auto_apply, "quick_apply", lambda s, p, job_id, **kw: asked.append(job_id) or real(s, p, job_id, **kw))
+    out = auto_apply.send_due(db, profile)
+    assert asked == [env["job"].id] and [a.job_id for a in out] == [env["job"].id] and len(mail.sent) == 1
+    for skipped in (busy, excluded):
+        assert db.exec(select(Application).where(Application.job_id == skipped.id)).first() is None
 
 
 def test_fedelta_fallita_non_invia_quel_solo_annuncio(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -314,7 +338,8 @@ def test_same_company_twice_in_one_round_sends_once(env):  # type: ignore[no-unt
     db.commit()
     out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
     assert len(mail.sent) == 1 and out[twin.id].status == "inviata"  # la migliore delle due
-    assert out[env["job"].id].status == preview.KIND and "Già una candidatura" in (out[env["job"].id].reason or "")
+    assert env["job"].id not in out  # l'azienda è occupata: saltato prima di preparare
+    assert db.exec(select(Application).where(Application.job_id == env["job"].id)).first() is None
 
 
 def test_a_send_that_did_not_start_frees_the_company(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -373,3 +398,14 @@ def test_periodic_wakes_up_only_when_on_and_in_hours(env, monkeypatch):  # type:
     monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: True)
     auto_apply.poll_send_due()  # meno di un'ora dopo: non si ripete
     assert queued == []
+
+
+def test_first_poll_runs_even_right_after_boot(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """`time.monotonic()` può partire vicino a 0 dopo l'avvio del PC: il primo giro non aspetta un'ora."""
+    _ready(env)
+    queued: list[object] = []
+    monkeypatch.setattr(auto_apply, "schedule", queued.append)
+    monkeypatch.setattr(auto_apply.time, "monotonic", lambda: 10.0)
+    assert auto_apply._last_poll == float("-inf")
+    auto_apply.poll_send_due()
+    assert queued
