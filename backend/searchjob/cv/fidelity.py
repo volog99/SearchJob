@@ -158,6 +158,9 @@ def check_fidelity(master: Sheet, candidate: Sheet | str) -> list[Violation]:
 # Le voci come insiemi di fatti: adattato da applypilot/scoring/validator.py (_build_skills_set), AGPL-3.0, idea
 # riscritta (b).
 _MAIN = ("work", "education", "certificates", "attestati")  # al massimo una voce di lavoro o di studio per frase
+# riferimento a tutta la scheda: solo per i testi che SearchJob compone da sé unendo più voci (`seed_from_sheet`), mai
+# da un ruolo AI (il segno `[[…]]` del Copywriter non può contenere `*`)
+WHOLE_SHEET = "*"
 _LISTS = (*_MAIN, "skills", "languages", "patenti")
 _PHRASE_FIELDS = {"work": ("position",), "education": ("studyType", "area"), "skills": ("name", "keywords"),
                   "languages": ("language",), "certificates": ("name",), "attestati": ("nome",)}
@@ -201,8 +204,9 @@ class Cited:
 @dataclass(frozen=True)
 class AdWords:
     """Le parole dell'annuncio. `names` (azienda, fonte) non sono fatti sul capo; `title` è libero nelle frasi senza
-    riferimento («mi candido come magazziniere»). In una frase che cita una voce le parole di `title` e `asks` (il testo
-    dell'annuncio) devono stare nella voce: è così che si copia un requisito che il capo non ha."""
+    riferimento («mi candido come magazziniere»). Le parole chiave di `asks` (il testo dell'annuncio) sono fatti: in una
+    frase che cita una voce, con quelle del titolo, devono stare nella voce; senza riferimento bloccano. È così che si
+    copia un requisito che il capo non ha («mi occupavo di saldatura a filo»)."""
     names: tuple[str, ...] = ()
     title: str = ""
     asks: str = ""
@@ -322,7 +326,7 @@ class _Ad:
 
 def _marks(sentence: str, phrases: frozenset[str], ad: _Ad, cited: bool) -> dict[str, str]:
     """I fatti della frase (chiave confrontabile → come appaiono): numeri anche in lettere, nomi propri e sigle,
-    ruoli e competenze del profilo; in una frase che cita una voce anche le parole dell'annuncio."""
+    ruoli e competenze del profilo, parole chiave dell'annuncio (il titolo solo in una frase che cita una voce)."""
     for rx, full in _TITLE_FORMS:
         sentence = rx.sub(full, sentence)
     out: dict[str, str] = {}
@@ -340,7 +344,8 @@ def _marks(sentence: str, phrases: frozenset[str], ad: _Ad, cited: bool) -> dict
         elif (tok[0].isupper() and (i > 0 or (tok.isupper() and len(tok) > 1)) and low not in _COURTESY
               and stem not in ad.names):
             out[f"w:{stem}"] = tok
-        elif cited and len(low) >= 6 and low not in _GENERIC and _near(stem, ad.asks):
+        elif (len(low) >= 6 and low not in _GENERIC and _near(stem, ad.asks)
+              and (cited or not _near(stem, ad.title))):  # senza riferimento il titolo resta libero
             out[f"w:{stem}"] = tok
         after_title = False
     flat = _flat(sentence)
@@ -361,6 +366,8 @@ def _backed(key: str, entries: list[_Entry]) -> bool:
 
 def _cited(ref: str | None, entries: dict[str, _Entry]) -> list[_Entry] | None:
     """Le voci citate; `None` se manca il riferimento, se una voce non c'è o se si citano due voci di lavoro o studio."""
+    if ref == WHOLE_SHEET:
+        return list(entries.values())
     parts = [p.strip() for p in (ref or "").split("+") if p.strip()]
     if not parts or any(p not in entries for p in parts) or sum(p.startswith(_MAIN) for p in parts) > 1:
         return None

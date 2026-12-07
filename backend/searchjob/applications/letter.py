@@ -18,6 +18,8 @@ _LEFTOVER = re.compile(r"\s*<[A-Z]+_\d+>")
 _ATOM = r"[a-z_]+(?:\[\d+\]|\.[a-z]+)?"
 _TAG = re.compile(rf"\s*\[\[\s*({_ATOM}(?:\s*\+\s*{_ATOM})*)?\s*\]\]")  # [[work[0]]], [[work[0]+patenti[0]]], [[]]
 _LEAD = re.compile(r"^[.,;:!?…]+")
+# segni scritti male (`[[Work 0]]`, `[[work[0]` senza chiusura, `work[0]]]`): via dal testo, e la frase non ha voce
+_STRAY = re.compile(r"\s*\[\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]\]|\s*\[\[[^\s.,;:!?]*|(?<![\w\]])[a-z_\d\[\].+]*\]\]")
 
 
 class Letter(list[str]):
@@ -36,6 +38,9 @@ def _cite(paragraph: str) -> list[Cited]:
     out: list[Cited] = []
 
     def add(chunk: str, ref: str | None) -> None:
+        clean = _STRAY.sub("", chunk).replace("[[", "").replace("]]", "")
+        if clean != chunk:  # mai un segno nel testo che parte
+            chunk, ref = re.sub(r"\s+([.,;:!?…])", r"\1", clean), None
         chunk = chunk.strip()
         if out and (lead := _LEAD.match(chunk)):  # «… Nord [[work[0]]].»: il punto è della frase di prima
             out[-1] = Cited(out[-1].text + lead.group(), out[-1].ref)

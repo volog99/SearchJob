@@ -13,10 +13,18 @@ from sqlmodel import Session
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import redact, selector
 from searchjob.applications.stops import Block
-from searchjob.cv import AdWords, Cited, Provenance, provenance, sentences, unsupported
+from searchjob.cv import (
+    WHOLE_SHEET,
+    AdWords,
+    Cited,
+    Provenance,
+    provenance,
+    sentences,
+    unsupported,
+)
 from searchjob.jobs import posting_for_ai
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.profiles import Sheet, written_by_user
+from searchjob.profiles import Sheet, answer_origin, written_by_user
 
 if TYPE_CHECKING:
     from searchjob.applications.gate import Filled
@@ -65,6 +73,14 @@ def _by_the_boss(session: Session, profile: Any, item: Filled) -> bool:
     return item.source in ("banca", "somiglianza") and written_by_user(session, profile.id, item.ref)
 
 
+def _sheet_ref(session: Session, profile: Any, item: Filled) -> str | None:
+    """Le voci della scheda da cui nasce una risposta. Quelle di `seed_from_sheet` (patenti, lingue, titolo,
+    disponibilità) uniscono più voci: si verificano su tutta la scheda. Le altre non citano ancora voci (arrivano con
+    le risposte aperte del Copywriter, I7): ogni loro fatto è senza origine."""
+    from_sheet = item.source in ("banca", "somiglianza") and answer_origin(session, profile.id, item.ref) == "scheda"
+    return WHOLE_SHEET if from_sheet else None
+
+
 def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, auto: bool) -> Block | None:
     """Perché non cliccare (`None` = si clicca). `auto`: «Da solo»; il clic del capo accetta la somiglianza come
     testo libero (§6.1)."""
@@ -85,8 +101,8 @@ def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, aut
     for f in (f for f in free if not _by_the_boss(session, profile, f)):
         if leaks := selector.leaks(f.text):
             return Block("selezionatore", f"Risposta «{_label(f)}» da rivedere: " + _few(leaks))
-        # senza le voci citate (arrivano con le risposte aperte del Copywriter, I7) ogni fatto è senza origine
-        if invented := unsupported(provenance(sheet, [Cited(s) for s in sentences(f.text)], words)):
+        ref = _sheet_ref(session, profile, f)
+        if invented := unsupported(provenance(sheet, [Cited(s, ref) for s in sentences(f.text)], words)):
             return Block("fedelta", unfaithful(f"La risposta «{_label(f)}»", invented)[0])
     if not free:
         return None  # solo campi del profilo, già confrontati: niente da far leggere all'AI

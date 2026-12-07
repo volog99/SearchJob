@@ -299,6 +299,16 @@ GUARDS = [
     # I2: un requisito dell'annuncio in una frase che cita una voce deve stare in quella voce
     Guard("I2", "searchjob/cv/fidelity.py", "elif cited and len(low) >= 6", "elif False and len(low) >= 6",
           "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2 (revisione #241): senza riferimento le parole chiave dell'annuncio sono fatti, il titolo no
+    Guard("I2", "searchjob/cv/fidelity.py", "and (cited or not _near(stem, ad.title))):", "and cited):",
+          "tests/cv/test_provenance.py::test_a_fact_without_reference_is_a_fact_without_origin"),
+    # I2: un segno `[[…]]` scritto male non parte mai e la frase resta senza voce
+    Guard("I2", "searchjob/applications/letter.py", "if clean != chunk:  # mai", "if False:  # mai",
+          "tests/applications/test_letter.py::test_a_malformed_reference_never_reaches_the_text_and_counts_as_none"),
+    # I2: tutta la scheda vale solo per le risposte nate dalla scheda (`seed_from_sheet`)
+    Guard("I2", "searchjob/applications/final_check.py", "return WHOLE_SHEET if from_sheet else None",
+          "return WHOLE_SHEET",
+          "tests/applications/test_gate_final.py::test_only_answers_born_from_the_sheet_are_checked_on_the_whole_sheet"),
     # I2: ruoli e competenze del profilo sono fatti anche in minuscolo
     Guard("I2", "searchjob/cv/fidelity.py", "and (cited or not set(p.split()) <= ad.title)", "and False",
           "tests/cv/test_provenance.py"),

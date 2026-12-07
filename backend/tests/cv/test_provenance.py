@@ -74,10 +74,30 @@ def test_a_fact_missing_from_the_cited_entry_blocks(text: str, ref: str) -> None
     "So usare il carrello elevatore.",  # competenza del profilo
     "Ho la patente B.",  # categoria
     "Uso SAP ogni giorno.",  # sigla
+    "Mi occupavo di saldatura a filo.",  # requisito dell'annuncio (revisione #241)
+    "Conosco bene il gestionale.",
 ])
 def test_a_fact_without_reference_is_a_fact_without_origin(text: str) -> None:
     [p] = fidelity.provenance(MASTER, [Cited(text)], AD)
     assert (p.kind, p.ref) == ("fatto", None)
+
+
+def test_the_ad_title_stays_free_even_if_the_ad_names_its_root() -> None:
+    """Falso positivo: «magazzino» nell'annuncio non fa di «mi candido come magazziniere» un fatto."""
+    ad = AdWords(title="Magazziniere", asks="Gestione del magazzino e saldatura")
+    [p] = fidelity.provenance(MASTER, [Cited("Mi candido come magazziniere.")], ad)
+    assert p.kind == "libera", p.missing
+
+
+def test_answers_born_from_the_sheet_are_checked_on_the_whole_sheet() -> None:
+    """Le risposte della banca nate dalla scheda (`seed_from_sheet`) uniscono più voci: si verificano su tutta la
+    scheda (`WHOLE_SHEET`), un fatto che la scheda non ha blocca lo stesso."""
+    ok = fidelity.provenance(MASTER, [Cited("Inglese (B1)", fidelity.WHOLE_SHEET), Cited("B", fidelity.WHOLE_SHEET),
+                                      Cited("Diploma", fidelity.WHOLE_SHEET)], AD)
+    assert fidelity.unsupported(ok) == []
+    [p] = fidelity.provenance(MASTER, [Cited("Patente B, C e CQC", fidelity.WHOLE_SHEET)], AD)
+    assert p.ref is None and "C" in p.missing
+    assert fidelity.unsupported(fidelity.provenance(Sheet(), [Cited("Inglese, Francese", fidelity.WHOLE_SHEET)]))
 
 
 @pytest.mark.parametrize("text", [

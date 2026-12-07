@@ -237,6 +237,48 @@ def test_answers_not_written_by_the_boss_pass_the_fact_check(env: Any, monkeypat
         assert block is None and len(fake.calls) == 1
 
 
+@pytest.mark.parametrize("auto", [False, True])
+def test_true_answers_born_from_the_sheet_pass(env: Any, monkeypatch: pytest.MonkeyPatch, all_pieces: None,
+                                               auto: bool) -> None:
+    """Revisione #241: le risposte di `seed_from_sheet` (patenti, lingue, titolo, disponibilità) uniscono più voci
+    della scheda; vere, non fermano né il clic del capo né «Da solo»."""
+    from searchjob.profiles.answers import Answer, seed_from_sheet
+
+    db, p = env["db"], env["profile"]
+    p.sheet = {**SHEET, "patenti": [{"categorie": ["B", "C"], "cqc": True}],
+               "languages": [{"language": "Inglese", "fluency": "B1"}, {"language": "Francese"}],
+               "education": [{"institution": "Istituto Finto", "studyType": "Diploma"}],
+               "disponibilita": "Immediata, anche su turni"}
+    db.add(p)
+    db.commit()
+    seed_from_sheet(db, p)
+    seeded = db.exec(select(Answer).where(Answer.profile_id == p.id, Answer.origin == "scheda")).all()
+    assert len(seeded) == 4
+    fake = _provider(env, monkeypatch)
+    items = [Filled("aperta", a.answer, "banca", str(a.id), label=a.question) for a in seeded]
+    assert gate.final(db, env["app"], items, auto=auto) is None
+    assert len(fake.calls) == 1
+
+
+def test_only_answers_born_from_the_sheet_are_checked_on_the_whole_sheet(env: Any,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """Una risposta scritta altrove (lettera, AI) senza la voce citata: anche un fatto vero è senza origine (I7)."""
+    fake = _provider(env, monkeypatch)
+    item = Filled("aperta", "Ho lavorato presso Ditta Finta Srl.", "lettera", "lettera")
+    block = gate.final(env["db"], env["app"], [item], auto=False)
+    assert block is not None and block.code == "fedelta" and fake.calls == []
+
+
+def test_an_answer_born_from_the_sheet_that_the_sheet_no_longer_backs_blocks(env: Any,
+                                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.profiles.answers import upsert_answer
+
+    fake = _provider(env, monkeypatch)
+    answer = upsert_answer(env["db"], env["profile"].id, "Patenti possedute", "B, C + CQC", origin="scheda")
+    block = gate.final(env["db"], env["app"], [Filled("aperta", answer.answer, "banca", str(answer.id))], auto=False)
+    assert block is not None and block.code == "fedelta" and fake.calls == []
+
+
 def test_an_answer_of_unknown_origin_betraying_the_ai_blocks(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _provider(env, monkeypatch)
     block = gate.final(env["db"], env["app"], [Filled("aperta", "Ecco la versione corretta: sì.", "somiglianza", "")],

@@ -68,6 +68,19 @@ def test_the_letter_keeps_the_cited_entries_and_the_text_stays_clean(db: Session
     assert '"id": "work[0]"' in sent and '"riferimenti": true' in sent and "Marco" not in sent
 
 
+def test_a_malformed_reference_never_reaches_the_text_and_counts_as_none(db: Session, profile: Profile,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione #241: un segno `[[…]]` scritto male si toglie dal testo e la frase resta senza riferimento."""
+    _fake(monkeypatch, ["Gentili responsabili,",
+                        "Lavoro presso Logistica Nord [[Work 0]]. Ho la patente B [[patenti[0]. Uso il muletto "
+                        "work[0]]]. Resto a disposizione]] [[work[0]]]"])
+    letter = write_letter(db, profile, JOB)
+    text = "\n".join(letter)
+    assert "[[" not in text and "]]" not in text and "work" not in text and "Work" not in text, text
+    assert "Lavoro presso Logistica Nord." in text and "Ho la patente B." in text
+    assert [c.ref for c in letter.cited] == [None] * len(letter.cited)
+
+
 def test_a_letter_without_references_has_only_free_sentences(db: Session, profile: Profile,
                                                              monkeypatch: pytest.MonkeyPatch) -> None:
     """Un modello che non cita nulla: le frasi restano senza riferimento (in «Da solo» i fatti bloccano)."""

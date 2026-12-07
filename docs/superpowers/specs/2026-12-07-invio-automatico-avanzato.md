@@ -429,17 +429,21 @@ ogni frase; verificare un riferimento è facile e sicuro, indovinarlo no. Quindi
   nell'anteprima (`Preview.cited`). Al cloud vanno solo gli identificativi; i testi passano da `run_role` con
   `data=PERSONAL_TEXT` (pseudonimizzati);
 - in locale `provenance` cerca nomi propri e sigle, numeri (anche in lettere) e date, ruoli e competenze del profilo
-  e, nelle frasi con riferimento, le parole dell'annuncio (`AdWords.asks`, il requisito copiato) **solo nella voce
-  citata**. Azienda e fonte dell'annuncio e il nome dopo un titolo («Dott. Rossi») non sono fatti sul capo; titolo
-  e città dell'annuncio sono liberi solo nelle frasi senza riferimento («mi candido come magazziniere»);
+  e le parole chiave dell'annuncio (`AdWords.asks`, il requisito copiato) **solo nella voce citata**; senza
+  riferimento sono fatti anche loro («mi occupavo di saldatura a filo» blocca). Azienda e fonte dell'annuncio e il
+  nome dopo un titolo («Dott. Rossi») non sono fatti sul capo; titolo e città dell'annuncio sono liberi solo nelle
+  frasi senza riferimento («mi candido come magazziniere»). Un segno `[[…]]` scritto male si toglie dal testo e la
+  frase resta senza riferimento;
+- le risposte della banca nate dalla scheda (`seed_from_sheet`: patenti, lingue, titolo, disponibilità) uniscono più
+  voci: si verificano su tutta la scheda (`cv.WHOLE_SHEET`, mai scritto da un ruolo AI);
 - una frase senza riferimento che contiene un fatto, o con un fatto che la voce citata non ha, ferma `gate.pre`
   (`fedelta`): `send_due` fa riscrivere la lettera una volta con le frasi da correggere, poi blocca in «Conferma».
   Un testo modificato a mano tiene i riferimenti solo nelle frasi non toccate (`cv.align`);
 - profilo vuoto o voce mancante: il Copywriter scrive una lettera breve e generica senza fatti, che passa; un fatto
   con un riferimento a una voce che non c'è blocca con un messaggio chiaro, mai un errore;
 - limiti noti, in locale non si riconoscono: una competenza scritta in minuscolo che non compare né nel profilo né
-  nell'annuncio; in una frase senza riferimento, una competenza o il titolo presi dall'annuncio («ho esperienza nella
-  saldatura»); un nome inventato in apertura di frase. Li vede il Selezionatore, che riceve profilo e lettera.
+  nell'annuncio; in una frase senza riferimento, il titolo dell'annuncio dichiarato come esperienza («ho lavorato
+  come saldatore»); un nome inventato in apertura di frase. Li vede il Selezionatore, che riceve profilo e lettera.
 
 ### 6.6 Aziende preferite (decisione del capo del 07/12/2026)
 L'opposto delle aziende escluse. Per le aziende dell'elenco SearchJob prepara tutto (CV, lettera, risposte, controlli),
