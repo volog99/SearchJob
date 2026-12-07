@@ -504,10 +504,14 @@ Il mockup è l'artefatto dello spec principale e qui non si ridisegna.
   lì: in quel caso non si scrive e Impostazioni lo dice. Regola di Carlo del 07/12/2026 (`core/synced.py`): una
   cartella è sincronizzata solo se il suo percorso reale risolto sta sotto una radice vera: le variabili
   `%OneDrive%`, `%OneDriveConsumer%`, `%OneDriveCommercial%`; le radici di Dropbox (`info.json`), Google Drive
-  (`DriveFS/root_preference_sqlite.db`, vecchio `sync_config.db`) e Nextcloud (`nextcloud.cfg`) lette dai loro file
-  di configurazione; le cartelle OneDrive, Dropbox, Google Drive, iCloud, Nextcloud direttamente sotto il profilo.
-  Desktop e Documenti contano solo se reindirizzati dentro una di queste radici. Un file di configurazione
-  illeggibile si salta.
+  (`DriveFS/root_preference_sqlite.db`, vecchio `sync_config.db`) e Nextcloud (`nextcloud.cfg`, anche cartelle con
+  segnaposto e multiple) lette dai loro file di configurazione; l'unità virtuale di Google Drive in streaming (es.
+  `G:\`) dal registro (`HKCU\Software\Google\DriveFS`, `PerAccountPreferences`) e dalla tabella `media` del suo
+  database, formato verificato sul progetto Files (MIT); le cartelle OneDrive, Dropbox, Google Drive, iCloud,
+  Nextcloud direttamente sotto il profilo, con il nome intero o seguito da spazio, trattino o parentesi (mai «My
+  Drivers»). Il percorso reale segue symlink e junction. Desktop e Documenti contano solo se reindirizzati dentro
+  una di queste radici. Un file di configurazione illeggibile si salta.
+  Se la cartella dei dati diventa sincronizzata, al giro dopo il file automatico già scritto si cancella.
   Spegnendo l'opzione il file si cancella. Lo scaricamento da «Candidature › Esporta» non cambia.
 - **Esportazione** (Excel e CSV): annuncio, azienda, data, canale, stato, esito, voto, variante, risposte.
 

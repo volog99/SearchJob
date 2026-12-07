@@ -71,7 +71,10 @@ def after_run(session: Session, profile_id: uuid.UUID) -> None:
     cancella con lui). Un errore (file aperto in Excel, disco pieno) resta qui: il giro non si ferma."""
     try:
         profile = session.get(Profile, profile_id)
-        if profile is None or not get_settings(session).export_after_run or blocked():
+        if profile is None or not get_settings(session).export_after_run:
+            return
+        if blocked():  # cartella dei dati finita in una sincronizzata: via anche il file in chiaro già scritto
+            files.delete_file(f"{profile.id}/esportazioni/candidature.xlsx")
             return
         files.save_file(f"{profile.id}/esportazioni/candidature.xlsx", export_applications(session, profile, "xlsx"),
                         encrypted=False)

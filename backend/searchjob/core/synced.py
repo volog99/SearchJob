@@ -2,23 +2,28 @@
 
 Regola di Carlo del 07/12/2026: un percorso è sincronizzato solo se il suo percorso reale sta sotto una radice di
 sincronizzazione vera. Radici: le variabili di OneDrive; Dropbox, Google Drive e Nextcloud dai loro file di
-configurazione; le cartelle con quei nomi (e iCloud) direttamente sotto il profilo. Desktop e Documenti contano
-solo se sono reindirizzati dentro una di queste radici. Nessuna dipendenza: solo libreria standard.
+configurazione (Google Drive in streaming anche dal registro di Windows: unità virtuale come G:); le cartelle con
+quei nomi (e iCloud) direttamente sotto il profilo. Desktop e Documenti contano solo se sono reindirizzati dentro una
+di queste radici. Nessuna dipendenza: solo libreria standard.
 """
 
 import json
 import os
 import re
 import sqlite3
+import sys
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 
 _ENV_ROOTS = ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")
-# nomi delle cartelle di sincronizzazione direttamente sotto il profilo (confronto sull'inizio, senza maiuscole)
-_PROFILE_NAMES = ("onedrive", "dropbox", "google drive", "googledrive", "my drive", "il mio drive", "icloud",
-                  "nextcloud")
-_NEXTCLOUD_PATH = re.compile(r"^\s*\d+\\Folders\\\d+\\localPath\s*=\s*(.+?)\s*$", re.MULTILINE)
+# cartelle di sincronizzazione direttamente sotto il profilo: il nome intero, o seguito da spazio, trattino o
+# parentesi («OneDrive - Ditta», «Dropbox (Ditta)»), senza maiuscole; mai «My Drivers»
+_PROFILE_NAME = re.compile(r"(?:onedrive|dropbox|google ?drive|my drive|il mio drive|icloud(?: ?drive)?|nextcloud)"
+                           r"(?:[ \-(].*)?", re.IGNORECASE)
+# nextcloud.cfg: cartelle normali, con segnaposto (file virtuali) e multiple
+_NEXTCLOUD_PATH = re.compile(
+    r"^\s*\d+\\(?:Folders|FoldersWithPlaceholders|Multifolders)\\\d+\\localPath\s*=\s*(.+?)\s*$", re.MULTILINE)
 
 
 def is_synced(path: Path) -> bool:
@@ -31,10 +36,10 @@ def sync_roots() -> list[Path]:
     """Le radici di sincronizzazione di questo utente, risolte. Un file illeggibile si salta, mai un errore."""
     home = _home()
     found = [os.environ.get(k, "") for k in _ENV_ROOTS]
-    found += _dropbox(home) + _google_drive(home) + _nextcloud(home)
+    found += _dropbox(home) + _google_drive(home) + _nextcloud(home) + _drivefs_mounts()
     roots = [Path(p).resolve() for p in found if p.strip() and Path(p).is_absolute()]  # mai la cartella corrente
     try:
-        roots += [d.resolve() for d in home.iterdir() if d.is_dir() and d.name.casefold().startswith(_PROFILE_NAMES)]
+        roots += [d.resolve() for d in home.iterdir() if d.is_dir() and _PROFILE_NAME.fullmatch(d.name)]
     except OSError:
         pass
     mac_icloud = home / "Library" / "Mobile Documents"
@@ -72,7 +77,10 @@ def _google_drive(home: Path) -> list[str]:
     """Google Drive per desktop (`DriveFS/root_preference_sqlite.db`) e il vecchio Backup e sincronizzazione."""
     paths: list[str] = []
     for base in _config_dirs(home):
-        paths += _sqlite_paths(base / "Google" / "DriveFS" / "root_preference_sqlite.db", None)
+        drivefs = base / "Google" / "DriveFS" / "root_preference_sqlite.db"
+        paths += _sqlite_paths(drivefs, None)
+        # unità virtuale dello streaming (Files, src/Files.App.Server/Cloud/GoogleDriveCloudDetector.cs)
+        paths += _sqlite_paths(drivefs, "SELECT last_mount_point FROM media WHERE fs_type = 10")
         paths += _sqlite_paths(base / "Google" / "Drive" / "user_default" / "sync_config.db",
                                "SELECT data_value FROM data WHERE entry_key = 'local_sync_root_path'")
     return [p.removeprefix("\\\\?\\") for p in paths]
@@ -105,3 +113,37 @@ def _nextcloud(home: Path) -> list[str]:
         except OSError:
             continue
     return paths
+
+
+def _drivefs_registry() -> str | None:
+    """Valore `PerAccountPreferences` della chiave HKCU `Software\\Google\\DriveFS` (solo Windows); assente: None."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Google\DriveFS") as key:
+            value, _ = winreg.QueryValueEx(key, "PerAccountPreferences")
+    except OSError:
+        return None
+    return value if isinstance(value, str) else None
+
+
+def _drivefs_mounts() -> list[str]:
+    """Punti di montaggio di Google Drive in streaming, dal registro. Un valore illeggibile si salta.
+
+    Formato verificato su Files (files-community/Files, src/Files.App.Server/Cloud/GoogleDriveCloudDetector.cs, MIT):
+    `{"per_account_preferences": [{"key": "...", "value": {"mount_point_path": "G"}}]}`; una lettera sola è un'unità.
+    """
+    try:
+        data = json.loads(_drivefs_registry() or "")
+    except ValueError:
+        return []
+    mounts: list[str] = []
+    for accounts in data.values() if isinstance(data, dict) else []:
+        for account in accounts if isinstance(accounts, list) else []:
+            value = account.get("value") if isinstance(account, dict) else None
+            mount = value.get("mount_point_path") if isinstance(value, dict) else None
+            if isinstance(mount, str) and mount.strip():
+                mounts.append(f"{mount}:\\" if len(mount) == 1 else mount)
+    return mounts

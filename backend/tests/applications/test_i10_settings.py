@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+import sys
 import uuid
 from collections.abc import Generator
 from contextlib import closing
@@ -14,7 +15,7 @@ from sqlmodel import Session, select
 from searchjob.applications import export, gate, sent_outcome
 from searchjob.applications.forms.outcome import Evidence
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.core import files
+from searchjob.core import files, synced
 from searchjob.core.config import settings
 from searchjob.core.synced import is_synced
 from searchjob.jobs.models import Job
@@ -37,6 +38,7 @@ def _clean(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Gene
                      ("LOCALAPPDATA", "local"), ("XDG_CONFIG_HOME", "config")):
         (tmp_path / sub).mkdir(exist_ok=True)
         monkeypatch.setenv(key, str(tmp_path / sub))
+    monkeypatch.setattr(synced, "_drivefs_registry", lambda: None)  # mai il registro vero di Windows
     yield
     update_settings(db, dict.fromkeys(FIELDS), log=False)
 
@@ -204,3 +206,103 @@ def test_unreadable_configuration_is_skipped(tmp_path: Path) -> None:
     (tmp_path / "local" / "Dropbox" / "info.json").write_text('{"personal": {"path": "."}}', encoding="utf-8")
     assert not is_synced(tmp_path / "utente" / "Desktop" / "data")
     assert not is_synced(Path("data"))
+
+
+def test_a_synced_data_folder_removes_the_automatic_file_already_written(db: Session, tmp_path: Path,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """La cartella dei dati finisce sotto OneDrive dopo un'esportazione: il file in chiaro già scritto si cancella."""
+    app = _app(db)
+    path = files.FILES_DIR / f"{app.profile_id}/esportazioni/candidature.xlsx"
+    update_settings(db, {"export_after_run": True}, log=False)
+    export.after_run(db, app.profile_id)
+    assert path.exists()
+    monkeypatch.setenv("OneDrive", str(tmp_path))
+    export.after_run(db, app.profile_id)
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("group", ["Folders", "FoldersWithPlaceholders", "Multifolders"])
+def test_nextcloud_root_in_every_folder_group(tmp_path: Path, group: str) -> None:
+    (tmp_path / "roaming" / "Nextcloud").mkdir()
+    root = (tmp_path / "F" / group).as_posix()
+    (tmp_path / "roaming" / "Nextcloud" / "nextcloud.cfg").write_text(
+        f"[Accounts]\n0\\{group}\\2\\localPath={root}/\n", encoding="utf-8")
+    assert is_synced(tmp_path / "F" / group / "data")
+    assert not is_synced(tmp_path / "F" / "data")
+
+
+def test_google_drive_streaming_drive_from_the_registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Google Drive in streaming monta un'unità virtuale (G:\\): il punto di montaggio sta nel registro."""
+    mount = tmp_path / "G"
+    prefs = {"per_account_preferences": [{"key": "1", "value": {"mount_point_path": str(mount)}}]}
+    monkeypatch.setattr(synced, "_drivefs_registry", lambda: json.dumps(prefs))
+    assert is_synced(mount / "Il mio Drive" / "data")
+    assert not is_synced(tmp_path / "H" / "data")
+
+
+@pytest.mark.parametrize("raw", [None, "", "{rotto", "[]", "{}", '{"per_account_preferences": [{"value": 3}]}',
+                                 '{"per_account_preferences": [{"value": {"mount_point_path": ""}}]}'])
+def test_unreadable_google_drive_registry_is_skipped(monkeypatch: pytest.MonkeyPatch, raw: str | None) -> None:
+    monkeypatch.setattr(synced, "_drivefs_registry", lambda: raw)
+    assert synced._drivefs_mounts() == []
+
+
+def test_google_drive_bare_letter_becomes_a_drive(monkeypatch: pytest.MonkeyPatch) -> None:
+    prefs = {"per_account_preferences": [{"key": "1", "value": {"mount_point_path": "G"}},
+                                         {"key": "2", "value": {"mount_point_path": "H:\\"}}]}
+    monkeypatch.setattr(synced, "_drivefs_registry", lambda: json.dumps(prefs))
+    assert synced._drivefs_mounts() == ["G:\\", "H:\\"]
+
+
+def test_google_drive_streaming_drive_from_its_database(tmp_path: Path) -> None:
+    folder = tmp_path / "local" / "Google" / "DriveFS"
+    folder.mkdir(parents=True)
+    with closing(sqlite3.connect(folder / "root_preference_sqlite.db")) as db:
+        db.execute("CREATE TABLE media (name TEXT, fs_type INTEGER, last_mount_point TEXT)")
+        db.execute("INSERT INTO media VALUES ('Google Drive', 10, ?)", (str(tmp_path / "G"),))
+        db.execute("INSERT INTO media VALUES ('Chiavetta', 2, ?)", (str(tmp_path / "U"),))
+        db.commit()
+    assert is_synced(tmp_path / "G" / "Il mio Drive" / "data")
+    assert not is_synced(tmp_path / "U" / "data")
+
+
+@pytest.mark.parametrize("name", ["My Drivers", "Dropboxes", "OneDriveBackup", "Nextcloudy", "icloudfoto"])
+def test_a_profile_folder_that_only_starts_like_a_cloud_is_not_synced(tmp_path: Path, name: str) -> None:
+    """Falso positivo: «My Drivers» non è «My Drive»; vale il nome intero o seguito da spazio, trattino, parentesi."""
+    (tmp_path / "utente" / name).mkdir()
+    assert not is_synced(tmp_path / "utente" / name / "data")
+
+
+@pytest.mark.parametrize("name", ["OneDrive-Ditta", "iCloud Drive", "Il mio Drive"])
+def test_profile_folder_names_with_a_separator(tmp_path: Path, name: str) -> None:
+    (tmp_path / "utente" / name).mkdir()
+    assert is_synced(tmp_path / "utente" / name / "data")
+
+
+def _link(link: Path, target: Path) -> None:
+    """Symlink, o junction su Windows senza i permessi per i symlink."""
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        if sys.platform != "win32":
+            raise
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+
+
+def test_a_link_into_a_sync_root_is_synced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un collegamento (symlink o junction) fuori dalla radice che porta dentro: conta il percorso reale."""
+    inside = tmp_path / "D" / "nuvola" / "Desktop"
+    (inside / "data").mkdir(parents=True)
+    monkeypatch.setenv("OneDrive", str(tmp_path / "D" / "nuvola"))
+    _link(tmp_path / "scorciatoia", inside)
+    assert is_synced(tmp_path / "scorciatoia" / "data")
+    assert not is_synced(tmp_path / "D" / "data")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="maiuscole e minuscole contano solo su Windows")
+def test_case_does_not_matter_on_windows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "D" / "Nuvola" / "Data").mkdir(parents=True)
+    monkeypatch.setenv("OneDrive", str(tmp_path / "D" / "NUVOLA"))
+    assert is_synced(tmp_path / "D" / "nuvola" / "DATA")
