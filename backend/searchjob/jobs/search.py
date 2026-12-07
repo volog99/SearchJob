@@ -489,7 +489,8 @@ def run_search_task(payload: dict[str, Any]) -> dict[str, Any]:
         if run.status == "completata" and settings.SCHEDULE_SEARCH:
             _precompute_commute(session, profile)
         if run.status == "completata" and get_settings(session).auto_apply:
-            from searchjob.applications import auto_apply  # «Da solo»: prepara le anteprime, mai un invio
+            # «Da solo»: prepara le anteprime, mai un invio
+            from searchjob.applications import auto_apply
 
             auto_apply.schedule(profile.id)
         return {"search_run_id": str(run.id), "status": run.status}

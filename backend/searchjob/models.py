@@ -95,6 +95,7 @@ from searchjob.ai.models import (  # noqa: E402,F401
     RoleConfig,
     RoleSetting,
 )
+from searchjob.applications import auto_apply as _auto_apply  # noqa: E402,F401  (registra «autoapply.prepare»)
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,
@@ -102,7 +103,6 @@ from searchjob.applications.models import (  # noqa: E402,F401
     InterviewPrep,
     MailAccount,
 )
-from searchjob.applications import auto_apply as _auto_apply  # noqa: E402,F401  (registra «autoapply.prepare»)
 from searchjob.applications.profile_letter import ProfileLetter  # noqa: E402,F401
 from searchjob.assistant.devmode.models import DevChange  # noqa: E402,F401
 from searchjob.assistant.feedback import Feedback  # noqa: E402,F401

@@ -13,7 +13,10 @@ from searchjob.cv import FidelityError
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import update_settings
-from tests.applications.test_quick_apply import _account, env  # noqa: F401
+from tests.applications import test_quick_apply as _quick
+
+env =_quick.env  # la stessa preparazione di «Candidatura veloce»
+_account = _quick._account
 
 
 @pytest.fixture(autouse=True)
