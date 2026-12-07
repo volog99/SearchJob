@@ -359,10 +359,15 @@ Ricerca di riuso: `docs/riuso/2026-12-07-ricerca-andamento.md`. Si estende `/sta
 - **Dati e privacy:** tutto in locale. Verso l'AI parte solo una **lista consentita** di campi del `Report` (`funnel`,
   `groups`, `consigli`), costruita per nome in `insights/advice.py`; `pay`, `skills`, `concorsi`, `capo_minutes`
   non partono mai. `pseudonymize` non basta (non maschera la RAL né un elenco di competenze): conta la lista. Il
-  tempo attivo resta nel database locale. Righe in §5bis.
+  tempo attivo resta nel database locale. Righe in §5bis. **I numeri nei consigli** (approvato da Carlo, 07/12/2026):
+  RAL, competenze e concorsi compaiono nel testo del consiglio solo come segnaposto tipizzati (`{ral}`,
+  `{competenze}`, `{concorsi}`) che l'AI lascia intatti e che `advice.py` riempie **in locale, dopo** la risposta
+  dell'AI; test: il payload verso il provider finto non contiene i valori, il testo mostrato sì.
 - **Interfaccia** (scheda «Andamento» in `/statistiche`, da aggiungere al mockup dello spec principale prima di
   T10b): in alto confronto 14 giorni (frecce e differenze); imbuto a barre con le percentuali; tabelle per fonte,
-  canale, voto, variante con mediana; riquadro «Da solo» (partite, fermate per motivo, minuti tuoi per candidatura);
+  canale, voto, variante con mediana; riquadro «Da solo» (partite, fermate per motivo, minuti tuoi per candidatura;
+  le candidature precedenti a T10 sono «non noto», con una riga che spiega perché: «inviate prima che SearchJob
+  registrasse chi invia»);
   costo AI per settimana; «Stipendio offerto e riferimento»; «Competenze che mancano» con i corsi; «Concorsi
   compatibili»; consigli in testo con Applica/Annulla per quelli che cambiano un'impostazione (scelta 6b). Ogni
   riquadro senza dati dice perché, mai vuoto.
@@ -469,7 +474,7 @@ la colonna dice in quale tappa diventa vero.
 | Pagine dei corsi | `courses/summary.py:41` (`never_read`) e :46 (`safe_get`), `courses/search.py:81` | Oggi `never_read` ferma solo i portali in `blocked_portals.yaml`; Coursera ed edX non ci sono: **T8** |
 | Testi delle notifiche di sistema | `notifications/system.py` | **Non esiste in `main`** (la cartella ha `models.py` e `service.py`, nessun `powershell`/`osascript`/`notify-send` nel codice): nessun difetto oggi; regola e test del titolo malevolo in **T5** |
 | Feed ICS | `applications/ics.py`, nuovo `calendar_feed.py` | Su `localhost`, token per profilo, solo titolo, azienda, luogo, link (**T6**) |
-| Aggregati di «Andamento» (RAL offerta `OfferDetails.ral`, competenze che mancano, concorsi compatibili, minuti del capo dentro il `Report`) | `insights/report.py` → `insights/advice.py` (nuovi) → `run_role("assistente", skills=["andamento"])`; al cloud `ai/runner.py:533` maschera, ma `pseudonymize` non tocca numeri né elenchi di competenze | **T10b:** lista consentita dei campi del payload per nome (`funnel`, `groups`, `consigli`); `pay`, `skills`, `concorsi`, `capo_minutes` esclusi per nome. Test: provider finto che non riceve RAL, nomi di competenze, titoli di concorsi |
+| Aggregati di «Andamento» (RAL offerta `OfferDetails.ral`, competenze che mancano, concorsi compatibili, minuti del capo dentro il `Report`) | `insights/report.py` → `insights/advice.py` (nuovi) → `run_role("assistente", skills=["andamento"])`; al cloud `ai/runner.py:533` maschera, ma `pseudonymize` non tocca numeri né elenchi di competenze | **T10b:** lista consentita dei campi del payload per nome (`funnel`, `groups`, `consigli`); `pay`, `skills`, `concorsi`, `capo_minutes` esclusi per nome; i numeri entrano nel consiglio come segnaposto riempiti in locale dopo la risposta dell'AI. Test: provider finto che non riceve RAL, nomi di competenze, titoli di concorsi, e testo finale che li contiene |
 | Commento settimanale | `insights/weekly.py:20-31` (`_payload`: `gruppi` da `group_rates`, esperimenti) → `run_role` r.41 | Oggi solo aggregati. **T10b:** stesso filtro a lista consentita di `advice.py`, stesso test |
 | Chiave `fonte` delle spontanee | `insights/metrics.py:111`: «spontanea · `Company.found_by[0]`» | `found_by` contiene solo il nome del cercatore (`manual`, `osm`, `places`, `web`: `companies/finders/manual.py:22`, `osm.py:47`, `places.py:66`, `websearch.py:29`; unione in `companies/dedup.py:39` e `exclusions.py:47`), mai il nome dell'azienda: oggi vero. **T10b:** nel payload AI passa solo se è uno di questi quattro, altrimenti «spontanea»; test |
 | Tempo attivo del capo | `POST /applications/{id}/active-time` → `Application.capo_seconds` | Solo database locale, nessun ruolo AI; 404 su candidature di altri profili (**T10a**) |
