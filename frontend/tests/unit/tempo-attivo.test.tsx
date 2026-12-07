@@ -49,6 +49,11 @@ function Probe({ id }: { id: string | null }) {
   return null
 }
 
+function Real() {
+  useActiveTime("candidatura", "profilo")
+  return null
+}
+
 describe("useActiveTime", () => {
   const realInterval = globalThis.setInterval
   const realClear = globalThis.clearInterval
@@ -105,5 +110,35 @@ describe("useActiveTime", () => {
     none.unmount()
     mount(<Probe id="ferma" />).unmount()
     expect(sent).toEqual([])
+  })
+
+  // la scheda chiusa o ricaricata interrompe XHR: serve fetch con keepalive
+  test("la richiesta sopravvive alla chiusura e porta il token", () => {
+    const realFetch = globalThis.fetch
+    const calls: [string, RequestInit][] = []
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push([url, init])
+      return new Response(null, { status: 204 })
+    }) as unknown as typeof fetch
+    localStorage.setItem("access_token", "finto")
+    const view = mount(<Real />)
+    input()
+    second()
+    window.dispatchEvent(new Event("pagehide"))
+    view.unmount()
+    globalThis.fetch = realFetch
+    expect(calls.length).toBe(1)
+    const [url, init] = calls[0]
+    expect(url).toEndWith("/api/v1/applications/candidatura/active-time")
+    expect(init.method).toBe("POST")
+    expect(init.keepalive).toBe(true)
+    expect(init.headers).toEqual({
+      Authorization: "Bearer finto",
+      "Content-Type": "application/json",
+    })
+    expect(JSON.parse(init.body as string)).toEqual({
+      profile_id: "profilo",
+      seconds: 1,
+    })
   })
 })

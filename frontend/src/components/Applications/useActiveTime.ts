@@ -3,8 +3,6 @@
 // all'uscita (o quando la scheda va in secondo piano) e restano nel database locale.
 import { useEffect } from "react"
 
-import { ApplicationsService } from "@/client"
-
 const IDLE_MS = 60_000
 const INPUTS = ["pointerdown", "pointermove", "keydown", "wheel", "scroll"]
 const open: symbol[] = [] // dettaglio e anteprima aperti insieme: conta solo l'ultimo aperto
@@ -29,9 +27,18 @@ export function createActiveTimer(now: () => number, visible: () => boolean) {
 
 function post(applicationId: string, profileId: string, seconds: number) {
   // è una stima: se il salvataggio non riesce non si disturba chi sta lavorando
-  void ApplicationsService.addActiveTime({
-    path: { application_id: applicationId },
-    body: { profile_id: profileId, seconds },
+  // axios usa XHR, che alla chiusura o ricarica della scheda si interrompe: fetch con keepalive no
+  const base =
+    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? ""
+  const token = localStorage.getItem("access_token") ?? ""
+  void fetch(`${base}/api/v1/applications/${applicationId}/active-time`, {
+    method: "POST",
+    keepalive: true,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ profile_id: profileId, seconds }),
   }).catch(() => {})
 }
 

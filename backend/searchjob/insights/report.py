@@ -71,7 +71,8 @@ class AiCost(Section):
     weeks: list[Week] = []
     by_role: dict[str, float] = {}
     per_sent: float | None = None
-    unassigned_eur: float = 0.0  # chiamate senza profilo, a parte
+    # chiamate senza profilo, a parte. `AiCall` non ne registra il proprietario: è il totale dell'installazione
+    unassigned_eur: float = 0.0
 
 
 class PayRow(BaseModel):
