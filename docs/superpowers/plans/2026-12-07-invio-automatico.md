@@ -53,6 +53,26 @@ disgiunti) scende a circa **42 ore**. Le attese di #212, #206 e #217 non sono co
 **Fine prevista: 09/12/2026 alle 12:00**, se #206, #212 e #217 si uniscono entro il 07/12 alle 18:00 e gli agenti
 lavorano senza pause (stima del 07/12; si aggiorna a ogni unione).
 
+## Contratti e nuovo cammino critico (Carlo, 07/12)
+Questa sezione sostituisce le onde e le stime sopra per lo **sviluppo**; le unioni restano nell'ordine del §11.
+
+**C0 «Contratti dell'invio»** (2,5 ore): tipi, firme senza logica e test di contratto di gate, canale, esito,
+riesecuzione, widget, banca delle risposte e provenienza. La ricetta è il contratto di I4a.
+
+| Dipendenza | Tipo | Effetto |
+|---|---|---|
+| I1b su I1a; I2 su I1b; I3 su I1a; I7 su I2; I4b su I1b; I5, I6, I8 su I4b; I9 su I3 e I8 | interfaccia | si sviluppa su C0 |
+| I4b, I5 su I4a (tabelle e impronta) | codice | si parte dal branch di I4a |
+| I1a su #212 e #206 (file); I11 su tutte | codice | si aspetta |
+| `forms/run.py` (I1b, I3, I4b, I8), `forms/fields.py` (I6, I7), `auto_apply.py` (I1a, I9) | stessi file | si riallinea all'unione |
+
+Modello: opus per C0, I0, I1a, I1b, I3, I4a, I4b, I8, I11 (privacy, invio, sicurezza); sonnet per I2, I5, I6, I7,
+I9, I10 (I5 e I7 restano sotto revisore opus).
+
+**Cammino critico: circa 22 ore** = C0 2,5 + tappa più lunga (I2) 9,5 + unioni in serie su `forms/run.py` 5 + coda di
+I9 e I10 3,5 + I11 1,5. **Fine prevista: 08/12/2026 alle 18:00**, se #206, #212 e #217 sono unite entro il 07/12 alle
+18:00. Rischio: un contratto sbagliato costa rifacimenti nelle tappe che lo usano.
+
 ## Dipendenze verso altre spec e PR
 - **Spec #216** (funzioni prima del collaudo) dipende da I0: a unione avvenuta, avviso a «funzioni» e a Carlo.
 - #217 tocca `quick_apply.py`, `forms/run.py`, `models.py`, `profiles/delete.py` e `mail/replies.py`: non è nel §11,
