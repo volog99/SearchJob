@@ -7,6 +7,9 @@ import {
   mailtoLink,
   marketPosition,
   marketSentence,
+  referenceCompare,
+  referenceLine,
+  referenceNote,
   replyText,
 } from "../../src/components/Offers/offerReply"
 
@@ -91,6 +94,46 @@ describe("rispetto al mercato", () => {
     expect(
       marketSentence({ ...market, offer_net: null } as never, "Coop"),
     ).toContain("Scrivi la RAL")
+  })
+})
+
+describe("media ufficiale Eurostat", () => {
+  const ref = {
+    group: "OC2",
+    label: "professioni intellettuali e scientifiche",
+    gross_year: 44773,
+    year: 2022,
+    updated: "2026-02-09",
+    source_url: "https://example.org",
+    net_month: 2210,
+  }
+
+  test("cifra e netto su una riga, l'anno una volta sola", () => {
+    const line = referenceLine(ref)
+    expect(line).toContain("professioni intellettuali e scientifiche")
+    expect(line).toMatch(/44\.773 € lordi l'anno/)
+    expect(line).toMatch(/netto stimato 2\.?210 € al mese/)
+    const all = `${line} ${referenceNote("titolo")}`
+    expect(all.split("2022").length).toBe(2)
+  })
+
+  test("la nota dice da dove viene il gruppo e che il netto è nostro", () => {
+    expect(referenceNote("titolo")).toContain("Gruppo dedotto dal titolo")
+    expect(referenceNote("scelto")).toContain("Gruppo scelto da te")
+    expect(referenceNote("titolo")).toContain("13 mensilità")
+    expect(referenceNote("titolo")).toContain("Eurostat non ne risponde")
+    expect(referenceNote("titolo")).toContain("non rivalutato")
+  })
+
+  test("senza netto non inventa la cifra", () => {
+    expect(referenceLine({ ...ref, net_month: null })).not.toContain("netto")
+  })
+
+  test("l'offerta si confronta come RAL annua", () => {
+    expect(referenceCompare(ref, 30000)).toContain("33% sotto la media")
+    expect(referenceCompare(ref, 60000)).toContain("34% sopra la media")
+    expect(referenceCompare(ref, 45000)).toContain("in linea con la media")
+    expect(referenceCompare(ref, null)).toBeNull()
   })
 })
 

@@ -4663,6 +4663,20 @@ export type GeneratedCV = {
 };
 
 /**
+ * Group
+ */
+export type Group = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -8276,6 +8290,59 @@ export type Recommendation = {
 };
 
 /**
+ * ReferenceOut
+ */
+export type ReferenceOut = {
+    reference?: ReferencePay | null;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Groups
+     */
+    groups?: Array<Group>;
+};
+
+/**
+ * ReferencePay
+ */
+export type ReferencePay = {
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Gross Year
+     */
+    gross_year: number;
+    /**
+     * Year
+     */
+    year: number;
+    /**
+     * Updated
+     */
+    updated: string;
+    /**
+     * Source Url
+     */
+    source_url?: string;
+    /**
+     * Net Month
+     */
+    net_month?: number | null;
+};
+
+/**
  * ReferralDraftIn
  */
 export type ReferralDraftIn = {
@@ -10252,6 +10319,10 @@ export type UserPublic = {
      * Created At
      */
     created_at?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: string;
 };
 
 /**
@@ -10362,6 +10433,10 @@ export type UserUpdateMe = {
      * Email
      */
     email?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: 'numerico' | 'esteso' | 'iso' | null;
 };
 
 /**
@@ -10422,6 +10497,10 @@ export type VaultStatus = {
      * Keys Readable
      */
     keys_readable?: boolean;
+    /**
+     * Unlocked At
+     */
+    unlocked_at?: string | null;
 };
 
 /**
@@ -18539,6 +18618,41 @@ export type offersOfferMarketResponses = {
 };
 
 export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
+
+export type offersOfferReferenceData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: {
+        /**
+         * Group
+         */
+        group?: string | null;
+    };
+    url: '/api/v1/applications/{application_id}/offer/reference';
+};
+
+export type offersOfferReferenceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferReferenceError = offersOfferReferenceErrors[keyof offersOfferReferenceErrors];
+
+export type offersOfferReferenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReferenceOut;
+};
+
+export type offersOfferReferenceResponse = offersOfferReferenceResponses[keyof offersOfferReferenceResponses];
 
 export type insightsInsightsData = {
     body?: never;
