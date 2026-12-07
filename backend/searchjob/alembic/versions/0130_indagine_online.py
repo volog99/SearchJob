@@ -11,7 +11,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '0130'
-down_revision = '0120'
+down_revision = '0117'
 branch_labels = None
 depends_on = None
 
