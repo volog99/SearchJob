@@ -6,6 +6,7 @@ Senza chiave, o con la quota finita: `saltata` con il link alla ricerca su Googl
 Nota di costo: il campo `reviews` fa scattare lo SKU «Enterprise + Atmosphere» (soglia gratuita più bassa della
 ricerca semplice); il numero esatto si controlla nella console di Google prima della prova reale (N4)."""
 
+import threading
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any, Protocol
@@ -40,13 +41,16 @@ class Quota(Protocol):
 
 class SettingsQuota:
     """Quota mensile di Places nelle impostazioni: una richiesta si conta prima di partire, come le altre letture
-    di Places; quota finita = nessuna richiesta."""
+    di Places; quota finita = nessuna richiesta. Il lucchetto rende lettura e scrittura un passo solo: azienda e
+    agenzia in parallelo non leggono lo stesso conteggio."""
+
+    _lock = threading.Lock()
 
     def take(self, key_id: str | None) -> bool:
         from searchjob.core import db
 
         month = datetime.now(UTC).strftime("%Y-%m")
-        with Session(db.engine) as session:
+        with self._lock, Session(db.engine) as session:
             cfg = get_settings(session)
             usage = cfg.places_usage or {}
             used = int(usage.get("richieste", 0)) if usage.get("mese") == month else 0
@@ -139,21 +143,21 @@ class PlacesCollector:
                 return [], [SourceStatus(site=SITE, status="bloccata", url=link, detail=ctx.blocked.reason(API))]
             if ctx.expired():
                 return [], [SourceStatus(site=SITE, status="saltata", url=link, detail="tempo finito")]
-            if not self._quota.take(found.get("_id")):
-                return [], [SourceStatus(site=SITE, status="saltata", url=link,
-                                         detail="quota mensile di Google Places finita: apri il link")]
-            return self._ask(ctx, found["api_key"], f"{name} {subject.city or ''}".strip(), name, link)
+            return self._ask(ctx, found, f"{name} {subject.city or ''}".strip(), name, link)
         except Exception:  # noqa: BLE001 - contratto: mai eccezioni fuori dal raccoglitore
             return [], [SourceStatus(site=SITE, status="errore", url=link, detail="lettura non riuscita")]
 
-    def _ask(self, ctx: CollectContext, key: str, query: str, name: str,
+    def _ask(self, ctx: CollectContext, key: dict[str, str], query: str, name: str,
              link: str) -> tuple[list[Evidence], list[SourceStatus]]:
         try:
             with ctx.limiter.slot(API, ctx.deadline) as ok:
                 if not ok:
                     return [], [SourceStatus(site=SITE, status="saltata", url=link, detail="tempo finito")]
+                if not self._quota.take(key.get("_id")):  # dentro lo slot: una richiesta che non parte non conta
+                    return [], [SourceStatus(site=SITE, status="saltata", url=link,
+                                             detail="quota mensile di Google Places finita: apri il link")]
                 response = ctx.client.post(API, json={"textQuery": query, "languageCode": "it", "pageSize": 1},
-                                           headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": FIELD_MASK},
+                                           headers={"X-Goog-Api-Key": key["api_key"], "X-Goog-FieldMask": FIELD_MASK},
                                            timeout=request_timeout(ctx))
         except httpx.HTTPError:
             return [], [SourceStatus(site=SITE, status="errore", url=link, detail="servizio non raggiungibile")]

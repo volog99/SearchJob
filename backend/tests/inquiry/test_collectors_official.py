@@ -2,6 +2,7 @@
 nome della persona; senza chiave o quota `saltata` con il link; VIES mai chiamato senza T7."""
 
 import json
+import threading
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
@@ -11,6 +12,7 @@ import pytest
 from sqlmodel import Session
 
 from searchjob import jobs
+from searchjob.inquiry.collectors import places as places_module
 from searchjob.inquiry.collectors.official import OfficialCollector
 from searchjob.inquiry.collectors.places import PlacesCollector, SettingsQuota
 from searchjob.inquiry.types import Subject
@@ -99,6 +101,44 @@ def test_places_quota_over_or_key_refused() -> None:
     assert statuses[0].status == "saltata" and "quota" in statuses[0].detail and api.requests == []
     _evidence, statuses = PlacesCollector(key=lambda: KEY, quota=Quota()).collect(COMPANY, ctx)
     assert statuses[0].status == "errore" and "chiave" in statuses[0].detail
+
+
+def test_places_quota_is_taken_only_when_the_request_leaves() -> None:
+    api, quota = Api({"places.googleapis.com": (200, PLACE)}), Quota()
+    ctx, _world = _ctx(api)
+    for _ in range(3):  # tetto di pagine del servizio già pieno: la richiesta non parte
+        with ctx.limiter.slot("https://places.googleapis.com/v1/places:searchText"):
+            pass
+    _evidence, statuses = PlacesCollector(key=lambda: KEY, quota=quota).collect(COMPANY, ctx)
+    assert statuses[0].status == "saltata" and quota.taken == [] and api.requests == []
+
+
+def test_places_quota_is_one_step_for_parallel_subjects(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    month = datetime.now(UTC).strftime("%Y-%m")
+    before = get_settings(db).places_usage
+    update_settings(db, {"places_monthly_cap": 1, "places_usage": {"mese": month, "richieste": 0}}, log=False)
+    barrier = threading.Barrier(2, timeout=5)
+    real = places_module.get_settings
+
+    def slow_get(session: Session) -> Any:  # entrambi leggono prima di scrivere, se nulla li mette in fila
+        found = real(session)
+        try:
+            barrier.wait(timeout=0.5)
+        except threading.BrokenBarrierError:
+            pass
+        return found
+
+    monkeypatch.setattr(places_module, "get_settings", slow_get)
+    results: list[bool] = []
+    threads = [threading.Thread(target=lambda: results.append(SettingsQuota().take(None))) for _ in range(2)]
+    try:
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        assert sorted(results) == [False, True]
+    finally:
+        update_settings(db, {"places_monthly_cap": None, "places_usage": before or {}}, log=False)
 
 
 def test_places_quota_lives_in_the_settings(db: Session) -> None:

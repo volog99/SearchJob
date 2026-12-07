@@ -6,7 +6,9 @@ nessun cookie, profilo o account del capo. Il capo risolve lui il controllo; l'a
 pagina (nessun clic, tasto o script): ogni 2 s rilegge solo l'HTML e richiama `policy.blocked`. Quando il blocco
 sparisce la lettura continua da sola nella stessa finestra (stesso ritmo e tetto di pagine), poi la finestra si
 chiude. Dopo 3 minuti senza esito, o se il capo chiude la finestra: `bloccata` con il link e «Incolla il testo».
-Un sito alla volta in attesa (`ONE_AT_A_TIME`); le altre fonti intanto vanno avanti nei loro thread.
+I passaggi partono **dopo** la raccolta automatica (`run_pending`, chiamato dal servizio), uno alla volta: l'attesa
+del capo non ferma un raccoglitore e non consuma la scadenza delle altre fonti. Con un'altra finestra già aperta
+(un'altra indagine) il turno non si aspetta: la fonte resta `bloccata` subito.
 Nessuno strumento di evasione: il controllo lo risolve solo il capo."""
 
 import logging
@@ -18,12 +20,11 @@ from typing import Any
 
 from searchjob.inquiry.collectors.pages import EMPTY_CONTEXT, PAGE_TIMEOUT_MS, Outcome
 from searchjob.inquiry.policy import HANDOFF_POLL_SECONDS, HANDOFF_SECONDS, blocked
-from searchjob.inquiry.types import CollectContext, SourceStatus
+from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus
 
 log = logging.getLogger(__name__)
 
 ONE_AT_A_TIME = threading.Lock()  # una sola finestra visibile in attesa del capo, in tutto il processo
-QUEUE_SECONDS = 2 * HANDOFF_SECONDS  # attesa del turno: al massimo altri due siti prima di questo
 
 WAITING = "Risolvi il controllo nella finestra del browser che si è aperta: poi la lettura riprende da sola"
 PASTE = "apri il link o usa «Incolla il testo»"
@@ -62,21 +63,22 @@ def open_window(ctx: CollectContext) -> tuple[Any, Callable[[], None]]:
 
 
 class Handoff:
-    """La finestra visibile di un sito bloccato. Stessa interfaccia di `pages.BrowserReader` (`read`, `close`),
-    così il raccoglitore continua la lettura qui dopo lo sblocco; `start` apre la finestra sulla pagina bloccata."""
+    """La finestra visibile di un sito bloccato. Stessa interfaccia di `pages.BrowserReader` (`read`, `close`):
+    la prima `read` apre la finestra sulla pagina bloccata e aspetta il capo, le altre continuano la lettura."""
 
     def __init__(self, ctx: CollectContext, *, site: str, link: str, reason: str) -> None:
         self.ctx, self.site, self.link, self.reason = ctx, site, link, reason
         self.until = 0.0
         self._page: Any = None
         self._close: Callable[[], None] | None = None
-        self._held = self._announced = False
+        self._held = self._announced = self._started = False
 
     def _blocked(self, url: str, why: str) -> Outcome:
         return Outcome("blocked", url, reason=f"{self.reason}; {why}" if self.reason else why)
 
     def start(self, url: str) -> Outcome:
-        if not ONE_AT_A_TIME.acquire(timeout=QUEUE_SECONDS):
+        self._started = True
+        if not ONE_AT_A_TIME.acquire(blocking=False):  # un'altra finestra è aperta: nessuna attesa del turno
             return self._blocked(url, BUSY)
         self._held = True
         try:
@@ -88,7 +90,7 @@ class Handoff:
             log.info("Indagine: finestra visibile non aperta per %s", self.site, exc_info=True)
             self.close()
             return self._blocked(url, NO_WINDOW)
-        self.until = self.ctx.clock() + HANDOFF_SECONDS
+        self.until = self.ctx.clock() + HANDOFF_SECONDS  # tempo proprio: non quello della raccolta automatica
         self._announced = True
         self.ctx.on_status(SourceStatus(site=self.site, status="attesa_capo", url=url, detail=WAITING))
         self.ctx.report(f"Aspetto il tuo controllo su {self.site}")
@@ -96,7 +98,10 @@ class Handoff:
         return self._visit(url)
 
     def read(self, url: str) -> Outcome:
-        """Pagina successiva nella stessa finestra: tetto di pagine e ritmo del sito, entro l'attesa del capo."""
+        """Prima pagina: la finestra sulla pagina bloccata. Le altre: stessa finestra, tetto di pagine e ritmo del
+        sito, entro il tempo dell'attesa del capo."""
+        if not self._started:
+            return self.start(url)
         if self._page is None:
             return Outcome("skipped", url, reason="tempo finito")
         with self.ctx.limiter.slot(url, self.until) as ok:
@@ -105,11 +110,13 @@ class Handoff:
             return self._visit(url)
 
     def _visit(self, url: str) -> Outcome:
+        status = None
         try:
-            self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
+            response = self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
+            status = getattr(response, "status", None)
         except Exception:  # noqa: BLE001 - pagina lenta o in verifica: si aspetta lo stesso, rileggendo l'HTML
             log.debug("Indagine: caricamento lento nella finestra visibile", exc_info=True)
-        return self._wait(url)
+        return self._wait(url, status)
 
     def _closed(self) -> bool:
         try:
@@ -123,23 +130,27 @@ class Handoff:
         except Exception:  # noqa: BLE001 - pagina in navigazione: si riprova al giro dopo
             return ""
 
-    def _wait(self, url: str) -> Outcome:
+    def _wait(self, url: str, status: int | None) -> Outcome:
         """Ogni 2 s rilegge solo l'HTML (nessuna azione sulla pagina) finché il blocco sparisce, il capo chiude la
-        finestra o finiscono i 3 minuti."""
+        finestra o finiscono i 3 minuti. Lo stato HTTP del caricamento (403, 429, 401…) vale finché la pagina non
+        cambia: una pagina di errore che resta uguale non è mai «sbloccata»."""
+        first: str | None = None
         while True:
             if self._closed():
                 return self._blocked(url, CLOSED)
-            hit, _why = blocked(None, "", page=self._page)
-            if not hit:
-                html = self._html()  # pagina leggibile e non più di blocco: si prosegue
-                if html and not blocked(None, html)[0]:
-                    return Outcome("page", url, html=html)
+            html = self._html()
+            if html:
+                first = html if first is None else first
+                current = status if html == first else None
+                hit, _why = blocked(current, html, page=self._page)
+                if not hit:
+                    return Outcome("page", url, html=html, status=current)
             if self.ctx.clock() >= self.until:
                 return self._blocked(url, TIMEOUT)
             self.ctx.limiter.sleep(HANDOFF_POLL_SECONDS)
 
     def close(self) -> None:
-        """Chiude la finestra e lascia il turno al sito dopo. Si può chiamare più volte."""
+        """Chiude la finestra e lascia il turno. Si può chiamare più volte."""
         if self._close is not None:
             _quiet(self._close)
         self._close = self._page = None
@@ -151,3 +162,22 @@ class Handoff:
         """Stato finale della fonte per la finestra dell'app (dopo `attesa_capo`)."""
         if self._announced:
             self.ctx.on_status(status)
+
+
+def run_pending(ctx: CollectContext) -> list[tuple[str, list[Evidence], SourceStatus]]:
+    """I passaggi al capo rinviati (`ctx.handoffs`), uno alla volta, dopo la raccolta automatica. Ritorna per ognuno
+    (chiave del soggetto, prove nuove, stato finale); un sito si passa al capo una volta sola per indagine."""
+    done: list[tuple[str, list[Evidence], SourceStatus]] = []
+    sites: set[str] = set()
+    while ctx.handoffs:
+        item = ctx.handoffs.pop(0)
+        if item.site in sites:
+            continue
+        sites.add(item.site)
+        try:
+            evidence, status = item.resume()
+        except Exception:  # noqa: BLE001 - un passaggio rotto resta su quel sito
+            log.info("Indagine: passaggio al capo non riuscito per %s", item.site, exc_info=True)
+            evidence, status = [], SourceStatus(site=item.site, status="errore", detail="lettura non riuscita")
+        done.append((item.subject_key, evidence, status))
+    return done

@@ -34,13 +34,12 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
 from searchjob.core.clock import today_rome
 from searchjob.core.tasks import Task
-from searchjob.inquiry import collectors, relevance, subjects, synthesis
+from searchjob.inquiry import collectors, handoff, relevance, subjects, synthesis
 from searchjob.inquiry.collectors import local
 from searchjob.inquiry.models import Inquiry, InquiryEvidence, InquirySubject
 from searchjob.inquiry.policy import (
     COLLECT_SECONDS,
     EXCERPT_MAX,
-    HANDOFF_SECONDS,
     BlockedSites,
     InquiryLimiter,
     estimate,
@@ -69,7 +68,7 @@ log = logging.getLogger(__name__)
 TASK_KIND = "inquiry.run"  # corsia `interactive`
 CACHE_DAYS = 30
 PARALLEL = 4  # raccoglitori insieme (il ritmo per sito lo tiene `InquiryLimiter`)
-WAIT_SECONDS = COLLECT_SECONDS + 3 * HANDOFF_SECONDS + 60  # tetto duro: raccolta + attesa del capo su 3 siti
+WAIT_SECONDS = COLLECT_SECONDS + 60  # tetto duro della raccolta: l'attesa del capo viene dopo (`handoff.run_pending`)
 PASTE_MAX = 4000
 NO_SUBJECT = "L'annuncio non dice chi assume: scrivi il nome dell'azienda nell'annuncio e riprova"
 STOPPED = "L'indagine si è fermata per un errore imprevisto: riprova con «Aggiorna»"
@@ -391,6 +390,7 @@ def _collect(stale: list[Subject], make_context: ContextFactory, live: _Live) ->
             for i, (_subject, collector) in enumerate(pairs):
                 if i not in results:
                     results[i] = ([], [SourceStatus(site=collector.name, status="errore", detail="tempo scaduto")])
+        handed = _hand_over(run, progress)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
         run.close()
@@ -398,7 +398,26 @@ def _collect(stale: list[Subject], make_context: ContextFactory, live: _Live) ->
     for i, (subject, _collector) in enumerate(pairs):  # nell'ordine dei raccoglitori, non di arrivo
         out[subject.key()][0].extend(results[i][0])
         out[subject.key()][1].extend(results[i][1])
+    for key, evidence, status in handed:  # lo stato dopo il capo sostituisce il `bloccata` di quel sito
+        if key in out:
+            out[key][0].extend(evidence)
+            statuses = out[key][1]
+            statuses[:] = [status if s.site == status.site else s for s in statuses]
+            if status not in statuses:
+                statuses.append(status)
     return out
+
+
+def _hand_over(run: CollectRun, progress: _Progress) -> list[tuple[str, list[Evidence], SourceStatus]]:
+    """Passaggi al capo (scelta 3B) dopo la raccolta automatica, uno alla volta in questo thread: l'attesa del capo
+    non tiene fermo un raccoglitore e non consuma la scadenza delle altre fonti."""
+    if not run.ctx.handoffs:
+        return []
+    progress.set(80, "Aspetto il tuo controllo sui siti che bloccano la lettura")
+    try:
+        return handoff.run_pending(run.ctx)
+    finally:
+        run.after_each()  # il Chromium aperto in questo thread
 
 
 def _dedup(items: list[Evidence]) -> list[Evidence]:

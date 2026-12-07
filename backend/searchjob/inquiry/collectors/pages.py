@@ -14,6 +14,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from functools import partial
 from html.parser import HTMLParser
 from typing import Any, Literal
 
@@ -25,7 +26,13 @@ from searchjob.inquiry.collectors.common import (
 )
 from searchjob.inquiry.policy import blocked, direct_read_allowed
 from searchjob.inquiry.relevance import fold, name_words
-from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus, Subject
+from searchjob.inquiry.types import (
+    CollectContext,
+    Evidence,
+    PendingHandoff,
+    SourceStatus,
+    Subject,
+)
 
 EMPTY_CONTEXT: dict[str, Any] = {"service_workers": "block", "accept_downloads": False}  # nient'altro, di proposito
 PAGE_TIMEOUT_MS = 30_000
@@ -43,6 +50,7 @@ class Outcome:
     html: str = ""
     status: int | None = None
     reason: str = ""
+    fresh: bool = False  # blocco visto adesso da questa lettura (non un sito già bloccato da un'altra)
 
 
 class BrowserReader:
@@ -64,7 +72,13 @@ class BrowserReader:
         return self._page
 
     def read(self, url: str) -> Outcome:
+        """Il controllo di `ctx.blocked` e la registrazione del blocco stanno dentro lo `slot` (un solo lettore per
+        sito alla volta): due soggetti in parallelo non riprovano mai un sito appena bloccato."""
+        if url in self.ctx.blocked:
+            return Outcome("blocked", url, reason=self.ctx.blocked.reason(url))
         with self.ctx.limiter.slot(url, self.ctx.deadline) as ok:
+            if url in self.ctx.blocked:
+                return Outcome("blocked", url, reason=self.ctx.blocked.reason(url))
             if not ok:
                 return Outcome("skipped", url, reason="tempo finito")
             try:
@@ -73,10 +87,11 @@ class BrowserReader:
                 html = page.content() or ""
             except Exception:  # noqa: BLE001 - Chromium assente, rete o pagina in crash: resta su questo sito
                 return Outcome("failed", url, reason="pagina non raggiungibile")
-        status = getattr(response, "status", None)
-        hit, why = blocked(status, html, dict(getattr(response, "headers", None) or {}))
-        if hit:
-            return Outcome("blocked", url, status=status, reason=why)
+            status = getattr(response, "status", None)
+            hit, why = blocked(status, html, dict(getattr(response, "headers", None) or {}))
+            if hit:
+                self.ctx.blocked.add(url, why)  # niente nuovi tentativi automatici su questo sito
+                return Outcome("blocked", url, status=status, reason=why, fresh=True)
         return Outcome("page", url, html=html, status=status)
 
     def close(self) -> None:
@@ -274,18 +289,38 @@ def name_in(text: str, subject: Subject) -> bool:
     return bool(core) and name_words(fold(text)).replace(" ", "") == core
 
 
-def robots_allow(url: str, ctx: CollectContext, cache: dict[str, Any]) -> bool:
-    """robots.txt conta solo con l'interruttore «Rispetto di robots.txt» acceso (spento di serie, §4.3)."""
+ROBOTS_DENIED = "robots.txt vieta la lettura automatica: apri il link"
+LATER = "aspetta il tuo controllo, dopo le altre fonti"
+
+
+def robots_allow(url: str, ctx: CollectContext) -> bool:
+    """robots.txt conta solo con l'interruttore «Rispetto di robots.txt» acceso (spento di serie, §4.3). Vale per
+    ogni pagina, non solo la prima; un robots.txt per sito in tutta l'indagine (`ctx.robots`)."""
     from searchjob.jobs import respects_robots, robots_for
 
     if not respects_robots():
         return True
-    return bool(robots_for(url, ctx.client, cache).can_fetch("*", url))
+    try:
+        return bool(robots_for(url, ctx.client, ctx.robots).can_fetch("*", url))
+    except Exception:  # noqa: BLE001 - robots.txt illeggibile: come assente (`robots_for`)
+        return True
+
+
+@dataclass
+class _Walk:
+    """Lettura di un sito per un soggetto: pagine da leggere, già viste e prove trovate. Sopravvive al rinvio del
+    passaggio al capo, così la lettura riprende da dove si era fermata."""
+
+    queue: list[str]
+    seen: set[str] = field(default_factory=set)
+    found: list[Evidence] = field(default_factory=list)
 
 
 class SiteCollector:
     """Un sito di recensioni letto col browser. Una sottoclasse dice dove cominciare (`start`), dove andare dopo
-    una pagina (`follow`, es. dalla ricerca alla scheda) e il link da aprire a mano (`link`)."""
+    una pagina (`follow`, es. dalla ricerca alla scheda) e il link da aprire a mano (`link`).
+    Un blocco non fa aspettare nessuno: la fonte esce `bloccata` e il passaggio al capo va in `ctx.handoffs`, che
+    il servizio esegue dopo la raccolta automatica (`handoff.run_pending`)."""
 
     name = "pagine"
     site = ""  # host per lo stato della fonte
@@ -306,6 +341,9 @@ class SiteCollector:
     def _status(self, state: str, url: str | None, detail: str = "") -> SourceStatus:
         return SourceStatus(site=self.site, status=state, url=url, detail=detail)  # type: ignore[arg-type]
 
+    def _final(self, final: SourceStatus, walk: _Walk, link: str | None) -> SourceStatus:
+        return self._status("letta", link) if walk.found and final.status != "errore" else final
+
     def collect(self, subject: Subject, ctx: CollectContext) -> tuple[list[Evidence], list[SourceStatus]]:
         if not wants_company(subject):
             return [], []
@@ -321,52 +359,63 @@ class SiteCollector:
             return [], [self._status("bloccata", link, ctx.blocked.reason(first))]
         if ctx.expired():
             return [], [self._status("saltata", link, "tempo finito")]
+        if not robots_allow(first, ctx):
+            return [], [self._status("saltata", link, ROBOTS_DENIED)]
+        walk, reader = _Walk([first]), BrowserReader(ctx)
         try:
-            if not robots_allow(first, ctx, {}):
-                return [], [self._status("saltata", link, "robots.txt vieta la lettura automatica: apri il link")]
-        except Exception:  # noqa: BLE001 - robots.txt illeggibile: come assente (`robots_for`)
-            pass
-        return self._read(subject, ctx, first, link)
+            final, stopped = self._walk(subject, ctx, reader, walk, link, visible=False)
+        except Exception:  # noqa: BLE001 - contratto: mai eccezioni fuori dal raccoglitore
+            final, stopped = self._status("errore", link, "lettura non riuscita"), None
+        finally:
+            reader.close()
+        if stopped is not None:
+            ctx.handoffs.append(PendingHandoff(subject.key(), self.site,
+                                               partial(self._resume, subject, ctx, walk, link, stopped)))
+        return list(walk.found), [self._final(final, walk, link)]
 
-    def _read(self, subject: Subject, ctx: CollectContext, first: str,
-              link: str | None) -> tuple[list[Evidence], list[SourceStatus]]:
+    def _walk(self, subject: Subject, ctx: CollectContext, reader: Any, walk: _Walk, link: str | None, *,
+              visible: bool) -> tuple[SourceStatus, str | None]:
+        """Legge la coda con `reader` (nascosto o la finestra del capo). Ritorna lo stato e, per un blocco appena
+        visto dalla lettura automatica, il motivo da passare al capo (la pagina resta in testa alla coda)."""
+        final = self._status("vuota", link, "nessuna recensione trovata")
+        while walk.queue:
+            url = walk.queue.pop(0)
+            if url in walk.seen or not direct_read_allowed(url):
+                continue
+            walk.seen.add(url)
+            if not robots_allow(url, ctx):
+                final = self._status("saltata", link or url, ROBOTS_DENIED)
+                continue
+            outcome = reader.read(url)
+            if outcome.kind == "blocked":
+                if not visible and outcome.fresh:
+                    walk.queue.insert(0, url)
+                    walk.seen.discard(url)
+                    return self._status("bloccata", link or url, f"{outcome.reason}; {LATER}"), outcome.reason
+                return self._status("bloccata", link or url, outcome.reason), None
+            if outcome.kind == "failed":
+                return self._status("errore", link or url, outcome.reason), None
+            if outcome.kind == "skipped":
+                return (final if walk.found else self._status("saltata", link or url, outcome.reason)), None
+            if outcome.status is None or outcome.status < 400:
+                walk.found += page_evidence(url, self.about(subject), self.label, reviews_in(outcome.html))
+            walk.queue += self.follow(outcome, subject)
+        return final, None
+
+    def _resume(self, subject: Subject, ctx: CollectContext, walk: _Walk, link: str | None,
+                reason: str) -> tuple[list[Evidence], SourceStatus]:
+        """Dopo la raccolta automatica: la finestra visibile sulla pagina bloccata, poi la lettura continua da sola.
+        Ritorna solo le prove nuove e lo stato finale della fonte."""
         from searchjob.inquiry.handoff import Handoff
 
-        reader: Any = BrowserReader(ctx)
-        visible: Handoff | None = None
-        found: list[Evidence] = []
-        queue, seen, final = [first], set(), self._status("vuota", link, "nessuna recensione trovata")
+        before = len(walk.found)
+        visible = Handoff(ctx, site=self.site, link=link or walk.queue[0], reason=reason)
         try:
-            while queue:
-                url = queue.pop(0)
-                if url in seen or not direct_read_allowed(url):
-                    continue
-                seen.add(url)
-                outcome = reader.read(url)
-                if outcome.kind == "blocked" and visible is None:
-                    ctx.blocked.add(url, outcome.reason)  # niente nuovi tentativi automatici su questo sito
-                    reader.close()
-                    visible = reader = Handoff(ctx, site=self.site, link=link or url, reason=outcome.reason)
-                    outcome = visible.start(url)
-                if outcome.kind == "blocked":
-                    final = self._status("bloccata", link or url, outcome.reason)
-                    break
-                if outcome.kind == "failed":
-                    final = self._status("errore", link or url, outcome.reason)
-                    break
-                if outcome.kind == "skipped":
-                    if not found:
-                        final = self._status("saltata", link or url, outcome.reason)
-                    break
-                if outcome.status is None or outcome.status < 400:
-                    found += page_evidence(url, self.about(subject), self.label, reviews_in(outcome.html))
-                queue += self.follow(outcome, subject)
+            final, _ = self._walk(subject, ctx, visible, walk, link, visible=True)
         except Exception:  # noqa: BLE001 - contratto: mai eccezioni fuori dal raccoglitore
             final = self._status("errore", link, "lettura non riuscita")
         finally:
-            reader.close()
-        if found and final.status != "errore":
-            final = self._status("letta", link)
-        if visible is not None:
-            visible.finish(final)
-        return found, [final]
+            visible.close()
+        final = self._final(final, walk, link)
+        visible.finish(final)
+        return walk.found[before:], final

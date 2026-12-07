@@ -2,6 +2,9 @@
 nessuna rete vera; contesto nuovo e vuoto; blocco → `bloccata` senza secondo tentativo; robots.txt solo con
 l'interruttore acceso; mai la persona, mai LinkedIn."""
 
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import pytest
@@ -9,7 +12,7 @@ import pytest
 from searchjob.inquiry.collectors import COLLECTORS
 from searchjob.inquiry.collectors.glassdoor import GlassdoorCollector
 from searchjob.inquiry.collectors.indeed import IndeedCollector
-from searchjob.inquiry.collectors.pages import SiteCollector, reviews_in
+from searchjob.inquiry.collectors.pages import BrowserReader, SiteCollector, reviews_in
 from searchjob.inquiry.collectors.trustpilot import TrustpilotCollector
 from searchjob.inquiry.types import Subject
 from tests.inquiry import pages
@@ -96,7 +99,7 @@ def test_a_block_stops_the_site_and_the_other_sites_go_on(status: int, html: str
                     pages.GLASSDOOR_REVIEWS)
     evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
     assert evidence == [] and statuses[0].status == "bloccata" and statuses[0].url == TP_REVIEW
-    assert TP_REVIEW in ctx.blocked and statuses[0].detail
+    assert TP_REVIEW in ctx.blocked and statuses[0].detail and len(ctx.handoffs) == 1
     again, _ = TrustpilotCollector().collect(Subject(kind="agenzia", name="Agenzia Finta"), ctx)
     assert again == [] and world.web.hosts().count("it.trustpilot.com") == 1, "nessun secondo tentativo"
     other, other_statuses = GlassdoorCollector().collect(COMPANY, ctx)
@@ -109,6 +112,51 @@ def test_robots_switch_on_skips_a_forbidding_site(robots_on: None) -> None:
     evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
     assert evidence == [] and statuses[0].status == "saltata" and "robots.txt" in statuses[0].detail
     assert world.web.requests == ["https://it.trustpilot.com/robots.txt"] and world.browser.contexts == []
+
+
+def test_robots_counts_for_every_page_not_only_the_first(robots_on: None) -> None:
+    ctx, world = make_ctx()
+    world.web.route("https://it.trustpilot.com/robots.txt", 200, "User-agent: *\nDisallow: /review/\n")
+    world.web.route("https://it.trustpilot.com/search?query=Acme+Finta", 200, pages.TRUSTPILOT_SEARCH)
+    world.web.route(TP_REVIEW, 200, pages.TRUSTPILOT_REVIEWS)
+    evidence, statuses = TrustpilotCollector().collect(NO_DOMAIN, ctx)
+    assert evidence == [] and statuses[0].status == "saltata" and "robots.txt" in statuses[0].detail
+    assert TP_REVIEW not in world.web.requests
+    assert world.web.requests.count("https://it.trustpilot.com/robots.txt") == 1, "un robots.txt per sito"
+    TrustpilotCollector().collect(Subject(kind="agenzia", name="Agenzia Finta"), ctx)
+    assert world.web.requests.count("https://it.trustpilot.com/robots.txt") == 1, "letto una volta per indagine"
+
+
+def test_two_subjects_in_parallel_never_retry_a_site_just_blocked() -> None:
+    ctx, world = make_ctx()
+    world.web.route("it.trustpilot.com", 200, CLOUDFLARE)
+    subjects = [NO_DOMAIN, Subject(kind="agenzia", name="Agenzia Finta")]
+    threads = [threading.Thread(target=TrustpilotCollector().collect, args=(s, ctx)) for s in subjects]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    assert world.web.hosts().count("it.trustpilot.com") == 1 and len(ctx.handoffs) == 1
+
+
+def test_the_reader_checks_the_blocked_sites_inside_the_slot() -> None:
+    ctx, world = make_ctx()
+    ctx.blocked.add(TP_REVIEW, "CAPTCHA")
+    outcome = BrowserReader(ctx).read(TP_REVIEW)
+    assert outcome.kind == "blocked" and not outcome.fresh and world.web.requests == []
+
+    ctx, world = make_ctx()
+    real_slot = ctx.limiter.slot
+
+    @contextmanager
+    def slot_after_a_block(url: str, deadline: float | None = None) -> Iterator[bool]:
+        ctx.blocked.add(url, "CAPTCHA")  # un altro soggetto ha trovato il blocco mentre questo aspettava il turno
+        with real_slot(url, deadline) as ok:
+            yield ok
+
+    ctx.limiter.slot = slot_after_a_block  # type: ignore[method-assign]
+    outcome = BrowserReader(ctx).read(TP_REVIEW)
+    assert outcome.kind == "blocked" and not outcome.fresh and world.web.requests == []
 
 
 def test_robots_switch_off_reads_even_if_robots_forbids() -> None:

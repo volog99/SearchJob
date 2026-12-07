@@ -1,18 +1,19 @@
 """Passaggio al capo nel browser visibile (spec §4.3, §10 scelta 3B, §12): la pagina bloccata si apre in una finestra
 visibile con un contesto nuovo e vuoto; durante l'attesa l'automazione rilegge solo l'HTML ogni 2 s (nessun clic,
 tasto o script); sbloccata, la lettura continua da sola; dopo 3 minuti o con la finestra chiusa: `bloccata` con il
-link e «Incolla il testo». Un sito alla volta in attesa; le altre fonti intanto finiscono."""
+link e «Incolla il testo». I passaggi partono dopo la raccolta automatica, uno alla volta."""
 
-import threading
+import time
 from typing import Any
 
 import pytest
 
 from searchjob.inquiry import handoff
 from searchjob.inquiry.collectors.indeed import IndeedCollector
+from searchjob.inquiry.collectors.pages import LATER
 from searchjob.inquiry.collectors.trustpilot import TrustpilotCollector
 from searchjob.inquiry.policy import HANDOFF_POLL_SECONDS, HANDOFF_SECONDS
-from searchjob.inquiry.types import Subject
+from searchjob.inquiry.types import PendingHandoff, Subject
 from tests.inquiry import pages
 from tests.inquiry.fakes import (
     CLOUDFLARE,
@@ -80,92 +81,123 @@ class HeadlessWithDriver(FakeBrowser):
 
 
 def _setup(blocked_reads: int, solved: dict[str, str] | None = None, close_after: int | None = None,
-           ) -> tuple[Any, FakeWorld, VisibleBrowser, ScriptedPage]:
+           status: int = 200, html: str = CLOUDFLARE) -> tuple[Any, FakeWorld, VisibleBrowser, ScriptedPage]:
     ctx, world = make_ctx()
     page = ScriptedPage(world.web, [], blocked_reads, solved or {}, close_after)
     visible = VisibleBrowser(page)
     headless = HeadlessWithDriver(world.web, visible)
     ctx.browser = lambda: headless
-    world.web.route("it.trustpilot.com", 200, CLOUDFLARE)
+    world.web.route("it.trustpilot.com", status, html)
     return ctx, world, visible, page
+
+
+def _collect_then_boss(ctx: Any, subject: Subject) -> tuple[list[Any], Any, list[Any]]:
+    """La raccolta automatica finisce senza aspettare il capo; il passaggio parte dopo, come nel servizio."""
+    evidence, statuses = TrustpilotCollector().collect(subject, ctx)
+    assert statuses[-1].status == "bloccata" and LATER in statuses[-1].detail and len(ctx.handoffs) == 1
+    return evidence, statuses[-1], handoff.run_pending(ctx)
+
+
+def test_the_automatic_collection_never_waits_for_the_boss() -> None:
+    ctx, world, visible, _page = _setup(blocked_reads=10_000)
+    start = world.clock()
+    _evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
+    assert visible.launches == [] and world.clock() == start, "nessuna finestra né attesa durante la raccolta"
+    assert statuses[-1].status == "bloccata" and len(ctx.handoffs) == 1 and world.statuses == []
+    assert IndeedCollector().collect(COMPANY, ctx)[1][0].status in ("vuota", "letta"), "le altre fonti proseguono"
 
 
 def test_once_the_boss_solves_it_the_reading_goes_on_alone() -> None:
     ctx, world, visible, page = _setup(blocked_reads=3, solved={TP_SEARCH: pages.TRUSTPILOT_SEARCH})
     world.web.route(TP_REVIEW, 200, pages.TRUSTPILOT_REVIEWS)
-    evidence, statuses = TrustpilotCollector().collect(NO_DOMAIN, ctx)
-    assert [ev.rating for ev in evidence] == [3.4] and statuses[-1].status == "letta"
+    _evidence, _status, done = _collect_then_boss(ctx, NO_DOMAIN)
+    [(key, evidence, final)] = done
+    assert key == NO_DOMAIN.key() and [ev.rating for ev in evidence] == [3.4] and final.status == "letta"
     assert [s.status for s in world.statuses] == ["attesa_capo", "letta"] and world.statuses[0].url == TP_SEARCH
     assert world.web.requests == [TP_SEARCH, TP_SEARCH, TP_REVIEW], "il capo vede la pagina, poi la lettura va avanti"
-    assert visible.launches == [{"headless": False}] or all(not o.get("headless", True) for o in visible.launches)
+    assert visible.launches and all(o.get("headless") is False for o in visible.launches)
     assert all(set(c) <= {"service_workers", "accept_downloads"} for c in visible.contexts), "contesto vuoto"
     assert set(page.actions) <= ALLOWED_ACTIONS, "durante l'attesa nessun clic, tasto o script"
     assert world.clock.slept.count(HANDOFF_POLL_SECONDS) == 3 and 5.0 in world.clock.slept
-    assert visible.closed and "close" in page.actions
+    assert visible.closed and "close" in page.actions and ctx.handoffs == []
     assert TP_SEARCH in ctx.blocked, "la lettura automatica di quel sito resta ferma per l'indagine"
 
 
 def test_after_three_minutes_the_site_is_blocked_with_the_link() -> None:
     ctx, world, visible, page = _setup(blocked_reads=10_000)
-    start = world.clock()
-    evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
-    assert evidence == [] and statuses[-1].status == "bloccata" and statuses[-1].url == TP_REVIEW
-    assert "Incolla il testo" in statuses[-1].detail
-    assert HANDOFF_SECONDS <= world.clock() - start <= HANDOFF_SECONDS + 2 * HANDOFF_POLL_SECONDS
+    _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert evidence == [] and final.status == "bloccata" and final.url == TP_REVIEW and "Incolla il testo" in final.detail
+    assert HANDOFF_SECONDS <= sum(world.clock.slept) <= HANDOFF_SECONDS + 5 + 2 * HANDOFF_POLL_SECONDS
     assert set(world.clock.slept) <= {HANDOFF_POLL_SECONDS, 5.0}, "solo le riletture e il ritmo del sito"
     assert [s.status for s in world.statuses] == ["attesa_capo", "bloccata"]
     assert set(page.actions) <= ALLOWED_ACTIONS and visible.closed
 
 
+@pytest.mark.parametrize("status", [401, 403, 429])
+def test_a_plain_error_page_that_never_changes_is_never_unblocked(status: int) -> None:
+    plain = "<html><body>" + "<p>Pagina del sito.</p>" * 300 + "</body></html>"
+    ctx, _world, _visible, _page = _setup(blocked_reads=0, status=status, html=plain)
+    _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert evidence == [] and final.status == "bloccata" and "3 minuti" in final.detail
+
+
+def test_an_error_page_that_changes_after_the_boss_is_read() -> None:
+    plain = "<html><body>" + "<p>Pagina del sito.</p>" * 300 + "</body></html>"
+    ctx, world, _visible, page = _setup(blocked_reads=0, status=403, html=plain)
+    page.solved = {}
+    reads = {"n": 0}
+    original = page.content
+
+    def changing() -> str:
+        reads["n"] += 1
+        return original() if reads["n"] <= 2 else pages.TRUSTPILOT_REVIEWS
+
+    page.content = changing  # type: ignore[method-assign]
+    _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert [ev.rating for ev in evidence] == [3.4] and final.status == "letta"
+    assert world.clock.slept.count(HANDOFF_POLL_SECONDS) == 2
+
+
 def test_closing_the_window_ends_the_wait() -> None:
-    ctx, world, visible, _page = _setup(blocked_reads=10_000, close_after=2)
-    evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
-    assert evidence == [] and statuses[-1].status == "bloccata" and "chius" in statuses[-1].detail
+    ctx, world, _visible, _page = _setup(blocked_reads=10_000, close_after=2)
+    _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert evidence == [] and final.status == "bloccata" and "chius" in final.detail
     assert world.clock.slept.count(HANDOFF_POLL_SECONDS) <= 2
 
 
 def test_without_a_visible_browser_the_site_is_simply_blocked() -> None:
     ctx, world = make_ctx()
     world.web.route("it.trustpilot.com", 200, CLOUDFLARE)
-    evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
-    assert evidence == [] and statuses[-1].status == "bloccata" and statuses[-1].url == TP_REVIEW
+    _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert evidence == [] and final.status == "bloccata" and final.url == TP_REVIEW
     assert world.web.requests == [TP_REVIEW] and "attesa_capo" not in [s.status for s in world.statuses]
 
 
-def test_one_site_at_a_time_waits_for_the_boss(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(handoff, "QUEUE_SECONDS", 0.01)
+def test_another_open_window_means_busy_at_once() -> None:
     ctx, world, visible, _page = _setup(blocked_reads=0, solved={TP_REVIEW: pages.TRUSTPILOT_REVIEWS})
+    began = time.monotonic()
     with handoff.ONE_AT_A_TIME:
-        evidence, statuses = TrustpilotCollector().collect(COMPANY, ctx)
-    assert evidence == [] and statuses[-1].status == "bloccata" and "un altro sito" in statuses[-1].detail
-    assert visible.launches == []
+        _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert evidence == [] and final.status == "bloccata" and "un altro sito" in final.detail
+    assert visible.launches == [] and world.clock.slept == []
+    assert time.monotonic() - began < 1, "il turno non si aspetta: nessun lavoro resta fermo"
 
 
-def test_the_other_sources_finish_while_the_boss_is_awaited() -> None:
-    ctx, world, _visible, _page = _setup(blocked_reads=10_000)
-    world.web.route("https://it.indeed.com/cmp/Acme-Finta/reviews", 200, pages.INDEED_REVIEWS)
-    gate, real_sleep = threading.Event(), ctx.limiter.sleep
-
-    def slow_sleep(seconds: float) -> None:
-        gate.wait(timeout=10)
-        real_sleep(seconds)
-
-    ctx.limiter.sleep = slow_sleep
-    result: list[Any] = []
-    waiting = threading.Thread(target=lambda: result.append(TrustpilotCollector().collect(COMPANY, ctx)))
-    waiting.start()
-    try:
-        for _ in range(200):
-            if world.statuses:
-                break
-            threading.Event().wait(0.01)
-        other, other_statuses = IndeedCollector().collect(COMPANY, ctx)
-        assert other and other_statuses[0].status == "letta" and waiting.is_alive()
-        assert world.statuses[0].status == "attesa_capo"
-    finally:
-        gate.set()
-        waiting.join(timeout=10)
-    assert result and result[0][1][-1].status == "bloccata"
+def test_one_handoff_per_site_even_if_two_subjects_were_blocked() -> None:
+    ctx, _world, _visible, _page = _setup(blocked_reads=10_000)
+    TrustpilotCollector().collect(COMPANY, ctx)
+    TrustpilotCollector().collect(Subject(kind="agenzia", name="Agenzia Finta"), ctx)
+    calls: list[str] = []
+    assert len(ctx.handoffs) == 1, "il secondo soggetto trova il sito già bloccato: nessun nuovo tentativo"
+    ctx.handoffs.append(PendingHandoff("altra", "it.trustpilot.com", lambda: (calls.append("x"), ([], None))[1]))
+    done = handoff.run_pending(ctx)
+    assert len(done) == 1 and calls == []
 
 
 def test_no_evasion_tool_in_the_inquiry_code() -> None:
@@ -181,3 +213,5 @@ def test_no_evasion_tool_in_the_inquiry_code() -> None:
                            re.I)
     hits = [f"{p.name}:{m.group(0)}" for p in root.rglob("*.py") for m in forbidden.finditer(p.read_text("utf-8"))]
     assert hits == []
+
+
