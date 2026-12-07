@@ -33,7 +33,7 @@ class Element(NamedTuple):
     required: bool
 
 
-def _known_patterns(known: Iterable[str | None]) -> list[re.Pattern[str]]:
+def known_patterns(known: Iterable[str | None]) -> list[re.Pattern[str]]:
     # i più lunghi prima («Lucia Verdi» prima di «Lucia»); parole intere, mai dentro un'altra parola
     values = sorted({v.strip() for v in known if v and len(v.strip()) >= 2}, key=len, reverse=True)
     return [re.compile(rf"(?<!\w){re.escape(v)}(?!\w)", re.I) for v in values]
@@ -49,7 +49,7 @@ def _normalize(name: str, patterns: Sequence[re.Pattern[str]]) -> str:
 
 def normalize_name(name: str, known: Iterable[str | None] = ()) -> str:
     """Nome confrontabile: senza asterischi, spazi in più, maiuscole, contatti e valori noti del profilo."""
-    return _normalize(name, _known_patterns(known))
+    return _normalize(name, known_patterns(known))
 
 
 def elements(snap: Snapshot) -> list[Element]:
@@ -62,7 +62,7 @@ def elements(snap: Snapshot) -> list[Element]:
 
 def fingerprint(items: Iterable[Element], known: Iterable[str | None] = ()) -> tuple[str, list[str]]:
     """(`fp_strict`, `fp_seq`): la sequenza `ruolo|nome|tipo|obbligatorio` e il suo hash."""
-    patterns = _known_patterns(known)
+    patterns = known_patterns(known)
     seq = [f"{e.role}|{_normalize(e.name, patterns)}|{e.kind}|{int(e.required)}" for e in items]
     return hashlib.sha256(json.dumps(seq).encode()).hexdigest(), seq
 

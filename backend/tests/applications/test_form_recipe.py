@@ -1,0 +1,150 @@
+"""Ricetta del modulo e stato dell'apprendimento (spec invio automatico §4.3, §5 «Chiave»): niente browser."""
+
+import json
+import uuid
+
+import pytest
+from pydantic import ValidationError
+from sqlmodel import Session, select
+
+from searchjob.applications.forms import learning, recipe
+from searchjob.applications.forms.drift import Element
+from searchjob.applications.forms.recipe import (
+    FieldRule,
+    FormRecipe,
+    Locator,
+    RecipeStep,
+)
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from tests.utils.user import create_random_user
+
+
+@pytest.fixture()
+def owner(db: Session) -> User:
+    return create_random_user(db)
+
+
+def rule(canonical: str = "email", mapped_by: str = "regole") -> FieldRule:
+    return FieldRule(canonical=canonical, role="textbox", name="Email", kind="email", required=True,
+                     locators=[Locator(by="role", value="textbox", name="Email"),
+                               Locator(by="css", value='input[name="email"]')],
+                     mapped_by=mapped_by)  # type: ignore[arg-type]
+
+
+def step(commits: bool = True) -> RecipeStep:
+    fp_strict, fp_seq = recipe.step_fingerprint([Element("textbox", "Email *", "email", True)])
+    return RecipeStep(fields=[rule()], advance=Locator(by="role", value="button", name="Avanti"),
+                      end_signal="Passo 2", fp_strict=fp_strict, fp_seq=fp_seq, commits_on_advance=commits)
+
+
+@pytest.mark.parametrize(("url", "key"), [
+    ("https://job-boards.greenhouse.io/acmefinta/jobs/123", ("greenhouse", "acmefinta")),
+    ("https://jobs.lever.co/acmefinta/0000-1111/apply", ("lever", "acmefinta")),
+    ("https://Lavora.Example.it/candidati?id=4", ("sito", "lavora.example.it")),
+    ("", None), (None, None), ("mailto:hr@example.com", None),
+])
+def test_key_comes_from_detect_ats_or_the_host(url: str | None, key: tuple[str, str] | None) -> None:
+    assert recipe.recipe_key(url) == key
+
+
+@pytest.mark.parametrize("value", ["[ref=e12]", "aria-ref=e3", "#x [ref=e4]"])
+def test_snapshot_refs_are_never_saved(value: str) -> None:
+    with pytest.raises(ValidationError):
+        Locator(by="css", value=value)
+
+
+def test_a_ref_lookalike_in_a_real_label_is_allowed() -> None:
+    # falso positivo: un'etichetta che parla di «referenze» non è un riferimento dello snapshot
+    assert Locator(by="label", value="Referenze (ref. e-mail del responsabile)").value.startswith("Referenze")
+
+
+def test_role_locator_needs_a_name_and_other_kinds_need_a_value() -> None:
+    with pytest.raises(ValidationError):
+        Locator(by="label", value="  ")
+    with pytest.raises(ValidationError):
+        FieldRule(canonical="email", role="textbox", name="Email", kind="email", required=True, locators=[],
+                  mapped_by="regole")
+
+
+def test_new_version_starts_new_and_every_step_may_commit(db: Session, owner: User) -> None:
+    first = recipe.save_version(db, owner.id, "greenhouse", "acmefinta", [step(commits=False)])
+    assert (first.version, first.previous_id, first.status, first.ok_runs) == (1, None, "nuova", 0)
+    assert [s.commits_on_advance for s in recipe.steps_of(first)] == [True]  # prudente su una ricetta nuova
+    second = recipe.save_version(db, owner.id, "greenhouse", "acmefinta", [step(), step()])
+    assert (second.version, second.previous_id, second.status) == (2, first.id, "nuova")
+    assert recipe.current(db, owner.id, "greenhouse", "acmefinta").id == second.id  # type: ignore[union-attr]
+
+
+def test_current_falls_back_to_the_base_recipe_of_the_ats(db: Session, owner: User) -> None:
+    assert recipe.current(db, owner.id, "lever", "nuova-azienda") is None  # niente ricetta: nessun errore
+    base = recipe.save_version(db, owner.id, "lever", "", [step()])
+    assert recipe.current(db, owner.id, "lever", "nuova-azienda") is None
+    assert recipe.current(db, owner.id, "lever", "nuova-azienda", base=True).id == base.id  # type: ignore[union-attr]
+    other = create_random_user(db)
+    assert recipe.current(db, other.id, "lever", "", base=True) is None  # mai la ricetta di un altro utente
+
+
+def test_two_confirmed_runs_make_it_trusted_and_a_failure_sends_it_back(db: Session, owner: User) -> None:
+    r = recipe.save_version(db, owner.id, "greenhouse", "fiducia", [step()])
+    assert recipe.record_confirmed(db, r.id).status == "nuova"
+    trusted = recipe.record_confirmed(db, r.id)
+    assert (trusted.status, trusted.ok_runs) == ("fidata", 2) and trusted.last_ok_at is not None
+    trusted.steps = [step(commits=False).model_dump()]
+    db.add(trusted)
+    db.commit()
+    failed = recipe.mark_relearn(db, r.id)
+    assert (failed.status, failed.ok_runs) == ("da_reimparare", 0)
+    assert [s.commits_on_advance for s in recipe.steps_of(failed)] == [True]  # torna prudente a ogni deriva
+
+
+def test_missing_recipe_raises_a_lookup_error(db: Session) -> None:
+    with pytest.raises(LookupError):
+        recipe.record_confirmed(db, uuid.uuid4())
+
+
+def test_values_and_refs_of_the_profile_never_enter_the_recipe_json(db: Session, owner: User) -> None:
+    known = ["Lucia Verdi", "lucia.verdi@example.com", "+39 333 000 0000"]
+    leaky = [Locator(by="role", value="button", name="Continua come Lucia Verdi"),
+             Locator(by="text", value="lucia.verdi@example.com"), Locator(by="css", value='input[name="email"]')]
+    clean = recipe.drop_values(leaky, known)
+    assert clean == [Locator(by="css", value='input[name="email"]')]
+    assert recipe.drop_values(leaky, ["", None]) == leaky  # type: ignore[list-item]  # profilo vuoto
+    word = [Locator(by="label", value="Adatto al ruolo?")]
+    assert recipe.drop_values(word, ["Ada"]) == word  # falso positivo: il nome dentro un'altra parola resta
+    r = recipe.save_version(db, owner.id, "sito", "lavora.example.it", [step()])
+    text = json.dumps(db.get(FormRecipe, r.id).steps).lower()  # type: ignore[union-attr]
+    assert "lucia" not in text and "333" not in text and "ref=" not in text
+
+
+def test_learning_is_one_row_per_ats_and_tenant_with_clean_capped_events(db: Session, owner: User) -> None:
+    profile = Profile(owner_id=owner.id, name=f"Ricette {uuid.uuid4().hex[:8]}")
+    db.add(profile)
+    db.commit()
+    row = learning.start(db, owner.id, profile.id, "greenhouse", "acmefinta")
+    assert learning.start(db, owner.id, profile.id, "greenhouse", "acmefinta").id == row.id
+    assert learning.for_key(db, owner.id, "greenhouse", "acmefinta").id == row.id  # type: ignore[union-attr]
+    assert learning.for_key(db, owner.id, "greenhouse", "altra") is None
+    for i in range(learning.MAX_EVENTS + 5):
+        row = learning.update(db, row.id, event=f"passo {i} https://example.com/a?token=segreto", step=1)
+    assert len(row.events) == learning.MAX_EVENTS and row.events[-1]["n"] == learning.MAX_EVENTS + 5
+    assert "segreto" not in json.dumps(row.events) and row.step == 1
+    with pytest.raises(LookupError):
+        learning.update(db, uuid.uuid4(), status="finita")
+
+
+def test_recipes_and_learning_go_away_with_the_user_and_the_profile(db: Session, owner: User) -> None:
+    profile = Profile(owner_id=owner.id, name=f"Via {uuid.uuid4().hex[:8]}")
+    db.add(profile)
+    db.commit()
+    recipe_id = recipe.save_version(db, owner.id, "greenhouse", "da-cancellare", [step()]).id
+    row_id, owner_id = learning.start(db, owner.id, profile.id, "greenhouse", "da-cancellare").id, owner.id
+    db.delete(db.get(Profile, profile.id))
+    db.commit()
+    db.expunge_all()  # le righe vanno via in CASCADE nel database: niente copie rimaste nella sessione
+    assert db.exec(select(learning.FormLearning).where(learning.FormLearning.id == row_id)).first() is None
+    assert recipe.current(db, owner_id, "greenhouse", "da-cancellare") is not None  # la ricetta è dell'utente
+    db.delete(db.get(User, owner_id))
+    db.commit()
+    db.expunge_all()
+    assert db.exec(select(FormRecipe).where(FormRecipe.id == recipe_id)).first() is None

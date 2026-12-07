@@ -1,6 +1,12 @@
 """Impronta del passo e metrica della deriva (spec invio automatico §5): i cinque esempi e i casi limite."""
 
-from searchjob.applications.forms.drift import Element, compare, elements, fingerprint, normalize_name
+from searchjob.applications.forms.drift import (
+    Element,
+    compare,
+    elements,
+    fingerprint,
+    normalize_name,
+)
 from searchjob.applications.forms.fields import FormField
 from searchjob.applications.forms.snapshot import Snapshot, _parse
 

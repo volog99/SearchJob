@@ -95,6 +95,7 @@ from searchjob.ai.models import (  # noqa: E402,F401
     RoleConfig,
     RoleSetting,
 )
+from searchjob.applications.forms.models import FormLearning, FormRecipe  # noqa: E402,F401
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,
