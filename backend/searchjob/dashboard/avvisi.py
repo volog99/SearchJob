@@ -15,6 +15,7 @@ from searchjob.applications.models import Application
 from searchjob.connectors.models import Connector
 from searchjob.dashboard.service import TodoItem, _todo
 from searchjob.notifications.models import Notification
+from searchjob.notifications.service import outside_title, shown_by_system
 from searchjob.profiles import pending_proposals
 
 log = logging.getLogger("searchjob")
@@ -42,6 +43,8 @@ class Notizia(BaseModel):
     link: str | None = None
     read: bool
     created_at: datetime
+    system: bool = False  # già mostrata dal sistema operativo: il browser non la ripete (T5)
+    outside_title: str = ""  # titolo per le notifiche del browser: vero solo per i tipi sicuri
 
 
 class AvvisiOut(BaseModel):
@@ -87,7 +90,8 @@ def _news(session: Session, profile: Any) -> tuple[list[Notizia], int]:
     unread = len(session.exec(select(Notification.id).where(Notification.profile_id == profile.id,
                                                              Notification.read == False)).all())  # noqa: E712
     return [Notizia(id=str(n.id), kind=n.kind, title=n.title, body=n.body, link=n.link, read=n.read,
-                    created_at=n.created_at) for n in rows], unread
+                    created_at=n.created_at, system=shown_by_system(n.id), outside_title=outside_title(n.kind, n.title))
+            for n in rows], unread
 
 
 def avvisi(session: Session, profile: Any, *, admin: bool, now: datetime | None = None) -> AvvisiOut:

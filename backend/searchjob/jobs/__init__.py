@@ -11,9 +11,11 @@ from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from
 
 __all__ = [
     "default_criteria_levels",
+    "deadline_text",
     "default_reliability_levels",
     "delete_raw_data",
     "detect_ats",
+    "due_jobs",
     "distance_km",
     "min_score_for_vote",
     "net_monthly",
@@ -86,3 +88,17 @@ def posting_for_ai(posting: Any, *, max_description: int | None = None) -> dict[
     from searchjob.jobs import clean
 
     return clean.posting_for_ai(posting, max_description=max_description)
+
+
+def due_jobs(session: Any, profile: Any, now: Any, days: int | None) -> list[Any]:
+    """Annunci salvati o con una bozza in scadenza entro `days` giorni: (giorni mancanti, fine, nome, annuncio)."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.due_jobs(session, profile, now, days)
+
+
+def deadline_text(days: int) -> str:
+    """«Scade oggi», «Scade domani», «Scade tra N giorni»."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.when(days)
