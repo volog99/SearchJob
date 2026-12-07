@@ -58,6 +58,7 @@ export const K = {
   chat: "chat",
   commute: "commute",
   companies: "companies",
+  companyOverview: "company-overview", // R10a: panoramica per azienda (annunci, candidature, contatti)
   completeness: "completeness",
   connectors: "connectors",
   contact: "contact",
@@ -103,6 +104,7 @@ export const K = {
   signupOpen: "signup-open",
   simulation: "simulation",
   atsCompanies: "ats-companies",
+  learning: "learning",
   sources: "sources",
   sourcesLimits: "sources-limits",
   sourcesRaw: "sources-raw",

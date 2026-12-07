@@ -23,6 +23,12 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
+    Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
+          "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
+    Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
+          "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
     # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
     Guard("R10i", "searchjob/applications/auto_apply.py",
           "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
@@ -259,6 +265,59 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # «Impara un sito» PR3, correzione a mano: login su un altro dominio solo https e solo con l'indirizzo visto
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not same_site(body.login_url, source.config.get("url") or ""):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_url_other_domain_asks_with_the_full_address"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          "if not (body.confirm_login and body.confirm_login_url == body.login_url):",
+          "if not body.confirm_login:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_confirmation_is_for_the_address_the_user_saw"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not body.login_url.lower().startswith("https://"):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_on_another_site_must_be_https"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'model_config = ConfigDict(extra="forbid")\n    list_item: str | None',
+          'model_config = ConfigDict(extra="ignore")\n    list_item: str | None',
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_refuses_the_start_url_even_next_to_valid_fields"),
+    # «Rivedi da capo» usa l'AI: il «sì» al costo del primo giro non si riusa
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py", "confirmed=bool(body and body.confirmed))",
+          "confirmed=True)", "tests/api/routes/test_sources_learn_ctl.py::test_review_never_reuses_the_old_cost_yes"),
+    # R10a Aziende e CV: referente dalla propria rubrica; agenzia, CV inviato e blocco azienda solo del proprio profilo
+    Guard("R10a", "searchjob/api/routes/agencies.py", "if contact is None or contact.profile_id != profile_id:",
+          "if contact is None:", "tests/companies/test_agencies.py::test_referent_of_another_profile_is_refused"),
+    Guard("R10a", "searchjob/api/routes/agencies.py", "    get_owned_profile(session, user, row.profile_id)\n    return row\n",
+          "    return row\n", "tests/companies/test_agencies.py::test_other_users_get_404"),
+    Guard("R10a", "searchjob/api/routes/applications.py",
+          "    get_owned_profile(session, user, app.profile_id)\n    return app\n", "    return app\n",
+          "tests/applications/test_r10_snapshot.py::test_cv_of_another_user_is_404"),
+    Guard("R10a", "searchjob/api/routes/companies.py",
+          "    return get_owned_profile(session, user, company.profile_id), company\n", "    return None, company\n",
+          "tests/companies/test_overview.py::test_other_users_get_404_and_empty_note_clears"),
+    # «Rivedi» rilegge il sito per l'AI: il referente della pagina non arriva mai al cloud
+    Guard("R10a", "searchjob/jobs/recipe_learn.py", '"html": strip_people(reduced)', '"html": reduced',
+          "tests/jobs/test_site_learn.py::test_review_never_sends_third_party_people_to_the_cloud"),
+    # T5: avvisi del sistema operativo, testo mai nello script e mai dati di altri utenti o riservati fuori dall'app
+    Guard("T5", "searchjob/notifications/system.py", "([exe, *_POWERSHELL_ARGS], {**env, **texts})",
+          "([exe, *_POWERSHELL_ARGS, title], {**env, **texts})",
+          "tests/notifications/test_system.py::test_malicious_title_never_enters_the_script"),
+    Guard("T5", "searchjob/notifications/system.py",
+          "return {k: v for k in ENV_ALLOWED if (v := os.environ.get(k)) is not None}", "return dict(os.environ)",
+          "tests/notifications/test_system.py::test_environment_is_an_allow_list"),
+    Guard("T5", "searchjob/notifications/system.py", '"--app-name=SearchJob", "--", title, body]',
+          '"--app-name=SearchJob", title, body]',
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", 'f" {out[: limit - 1]}" if out.startswith("-") else out', "out",
+          "tests/notifications/test_system.py::test_option_like_text_is_never_read_as_an_option"),
+    Guard("T5", "searchjob/notifications/system.py", '_LOCAL_PATH = re.compile(r"/(?!/)[A-Za-z0-9/_.\\-?=&#]*")',
+          '_LOCAL_PATH = re.compile(r".*")', "tests/notifications/test_system.py::test_link_only_a_local_path"),
+    Guard("T5", "searchjob/notifications/service.py",
+          "return owner is not None and owner.email.lower() == settings.FIRST_SUPERUSER.lower()", "return True",
+          "tests/notifications/test_reminders.py::test_other_users_never_reach_the_pc"),
+    Guard("T5", "searchjob/notifications/service.py", "return title if kind in SAFE_TITLE else",
+          "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
+    Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
+          "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
 ]
 
 
