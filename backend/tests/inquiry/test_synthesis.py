@@ -26,7 +26,7 @@ EMPTY = {"giudizio": [], "allarmi": [], "sezioni": {}}
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Sintesi {uuid.uuid4().hex[:8]}")  # profilo vuoto: nessun campo
+    p = Profile(owner_id=owner.id, name=f"Sintesi {uuid.uuid4().hex[:12]}")  # profilo vuoto: nessun campo
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p
