@@ -454,6 +454,15 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         segno `invio_in_corso` (nessun clic su «Invia»)."""
         return gated(filled)
 
+    def agent_advance(filled: list[gate.Filled]) -> Block | None:
+        """Prima di un «Avanti» di `fill_form`, che senza ricetta può sempre registrare la candidatura: il cancello e,
+        se dice sì, il segno `percorso_avviato` prima del clic. Da lì mai un'altra corsa, neanche dopo un crash."""
+        block = gated(filled)
+        if block is None:
+            _event(session, app, "percorso_avviato", "Passo senza ricetta")
+            session.commit()
+        return block
+
     def on_advance(index: int, commits: bool) -> None:
         """Prima del clic su un «Avanti» che può registrare la candidatura: da qui mai un'altra corsa (§4.4)."""
         if commits:
@@ -481,7 +490,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                         answer=lambda q, kind: resolve(session, profile, q, kind, auto=True))
                 else:
                     result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                           before_submit=before_submit, before_advance=before_advance)
+                                           before_submit=before_submit, before_advance=agent_advance)
             finally:
                 browser.close()  # sempre chiuso, anche dopo un errore
         if result is not None and result.status == "pronta":
@@ -510,9 +519,12 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)
         return app
     if result.status == "pronta":
-        return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")
+        return _set(session, app, "pronta", result.reason or "Modulo compilato: controlla e conferma l'invio")
+    reason = result.reason or "Invio fermato prima del clic"
+    if _submit_started(session, app):  # un «Avanti» superato può aver registrato la candidatura: decide il capo
+        return stop(session, app, result.code or "esito_incerto", f"{reason}. {HALFWAY}")
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
-        return stop(session, app, result.code, result.reason or "Invio fermato prima del clic")
+        return stop(session, app, result.code, reason)
     return _set(session, app, "serve_intervento", result.reason)
 
 

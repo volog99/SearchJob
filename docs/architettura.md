@@ -296,7 +296,9 @@ comportarsi come le altre.
   `confermata` consecutive con tutti i segnali (`quiet_steps`, `record_confirmed`; un esito diverso:
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
   è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
-  (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
+  (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`. Senza ricetta ogni «Avanti» di `fill_form` può registrare la candidatura:
+  con l'invio lascia `percorso_avviato` dopo il sì del cancello (`run.agent_advance`), e l'anteprima (`submit=False`)
+  si ferma prima del primo «Avanti» (`agent.MORE_STEPS`), perché la conferma ricompila da capo e lo cliccherebbe di nuovo.
 - **Esito dell'invio (tappa I8):** `forms/outcome.py` con `verdict` a tre segnali, `page_signal` e `RequestWatch` (la
   prima POST/PUT d'invio allo stesso sito o all'ATS, analytics esclusi) e `wait_signals` (dopo il clic, fino a 15 s;
   visto un segnale, l'altro ancora per 1 s); `forms/captcha.py::detect`, usato da `forms/agent._blocker` prima e

@@ -26,6 +26,10 @@ from searchjob.applications.stops import StopCode
 
 CAPTCHA_REASON = "Il modulo ha un CAPTCHA: completalo tu"
 ROBOT_CHECK_REASON = "Il sito fa un controllo anti-robot (CAPTCHA): completa tu la candidatura"
+# anteprima ferma prima del primo «Avanti»: senza ricetta può già registrare la candidatura, e la conferma ricompila
+# da capo (mai due invii, spec dell'invio §1)
+MORE_STEPS = ("Prima pagina del modulo compilata: dopo «Avanti» il resto si compila alla conferma, con il controllo "
+              "prima di ogni passo")
 
 
 @dataclass
@@ -144,6 +148,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
         submit_ref = snap.submit_ref()
         if next_ref:
+            if not submit:  # anteprima: nessun «Avanti», che la conferma ripeterebbe (mai due invii, §1)
+                return FormResult("pronta", MORE_STEPS, shots, filled)
             if before_advance and (block := before_advance(list(items.values()))) is not None:
                 result = stop(block.reason)  # il cancello dice di no: nessun «Avanti»
                 result.code = block.code

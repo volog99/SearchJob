@@ -17,7 +17,7 @@ from searchjob.applications import claims, gate
 from searchjob.applications.claims import SendClaim
 from searchjob.applications.forms import network, outcome, recipe
 from searchjob.applications.forms import run as form_run
-from searchjob.applications.forms.agent import FormResult
+from searchjob.applications.forms.agent import MORE_STEPS, FormResult
 from searchjob.applications.forms.drift import Element
 from searchjob.applications.forms.fields import profile_answers
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
@@ -428,6 +428,36 @@ def test_the_agent_asks_the_gate_before_next_too(env: dict[str, Any], monkeypatc
     monkeypatch.setattr(form_run, "open_and_fill", fill)
     app = form_run.run_form(db, _app(env), True, auto=False)
     assert seen == [None] and "invio_in_corso" not in _kinds(db, app)
+
+
+def test_a_next_passed_by_the_agent_is_never_run_again(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza ricetta ogni «Avanti» può registrare la candidatura: dopo il sì del cancello resta `percorso_avviato`,
+    il passo dopo che fallisce dà «esito incerto» e il task rilanciato non ricompila (mai due invii, §4.4)."""
+    db, fake = env["db"], env["fake"]
+
+    def fill(*_a: Any, before_advance: Any, **_k: Any) -> FormResult:
+        fake.fills += 1
+        assert before_advance([]) is None  # il cancello dice sì: l'«Avanti» parte
+        return FormResult("serve_intervento", "Campi da compilare a mano: Patente")
+
+    monkeypatch.setattr(form_run, "open_and_fill", fill)
+    app = form_run.run_form(db, _app(env), True, auto=False)
+    assert "percorso_avviato" in _kinds(db, app) and "invio_in_corso" not in _kinds(db, app)
+    assert app.status == "serve_intervento" and "verifica sul sito" in (app.reason or "") and _claim_active(db, app)
+    app.status = "in_compilazione"  # il task riparte o il capo conferma di nuovo: nessuna corsa nuova
+    db.add(app)
+    db.commit()
+    again = form_run.run_form(db, app, True, auto=False)
+    assert again.status == "serve_intervento" and fake.fills == 1 and fake.launched == 1
+
+
+def test_a_preview_that_stops_before_next_says_so(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    monkeypatch.setattr(form_run, "open_and_fill", lambda *a, **k: FormResult("pronta", MORE_STEPS))
+    monkeypatch.setattr(form_run, "_keep_approved", lambda *a: None)  # CV e lettera cifrati: qui senza cassaforte
+    app = form_run.run_form(db, _app(env), False, auto=False)
+    assert app.status == "pronta" and app.reason == MORE_STEPS
+    assert "percorso_avviato" not in _kinds(db, app)
 
 
 def test_the_final_phase_starts_only_after_the_gate_says_yes(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -531,6 +531,12 @@ GUARDS = [
     # I8: l'email di conferma vale solo se arrivata dopo il clic
     Guard("I8", "searchjob/applications/sent_outcome.py", "return any(_aware(r) >= since for r in replies)",
           "return bool(replies)", "tests/applications/test_sent_outcome.py"),
+    # I8 (chiusura della pila): un «Avanti» di `fill_form` lascia `percorso_avviato`, l'anteprima non lo clicca
+    Guard("I8", "searchjob/applications/forms/agent.py", "            if not submit:  # anteprima",
+          "            if False:  # anteprima", "tests/applications/test_before_submit.py::test_a_preview_never_clicks_next"),
+    Guard("I8", "searchjob/applications/forms/run.py",
+          '            _event(session, app, "percorso_avviato", "Passo senza ricetta")\n', "",
+          "tests/applications/test_form_run_replay.py::test_a_next_passed_by_the_agent_is_never_run_again"),
 ]
 
 
