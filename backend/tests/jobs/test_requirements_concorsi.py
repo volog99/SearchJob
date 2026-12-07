@@ -80,6 +80,11 @@ def test_ordinary_ads_unchanged() -> None:
     ({"tipo": "albo", "valore": "Albo dei Periti Finti"}, FULL, "ok"),
     ({"tipo": "albo", "valore": "Ordine degli Ingegneri"}, FULL, "missing"),
     ({"tipo": "albo", "valore": "albo professionale"}, FULL, "unknown"),  # quale albo non si sa
+    # sovrapposizione parziale («Periti Industriali» contro «Periti Finti»): non si esclude
+    ({"tipo": "albo", "valore": "Albo dei Periti Industriali"}, FULL, "unknown"),
+    ({"tipo": "cittadinanza", "valore": "Unione europea"}, FULL, "ok"),
+    ({"tipo": "cittadinanza", "valore": "comunitaria"}, Sheet.model_validate({"basics": {"citizenship": "Utopiana"}}),
+     "unknown"),
 ])
 def test_check_new_kinds(req: dict, sheet: Sheet, expected: str) -> None:
     assert check_requirement(req, sheet, today=TODAY) == expected

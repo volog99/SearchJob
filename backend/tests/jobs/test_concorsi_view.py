@@ -134,11 +134,31 @@ def test_pdf_read_with_rules_and_saved(db: Session) -> None:
     assert {r.tipo for r in again.requisiti} == {"titolo", "eta"}
 
 
+def test_age_checked_at_the_deadline(db: Session) -> None:
+    """Il limite vale alla scadenza del bando: chi compie gli anni prima della scadenza lo supera."""
+    birth = (TODAY.replace(year=TODAY.year - 35) + timedelta(days=5)).isoformat()  # 35 anni tra 5 giorni
+    profile = _profile(db, {"basics": {"birthDate": birth}})
+    _job(db, profile, days=10, description="Età non superiore a 34 anni.")
+    _job(db, profile, days=None, description="Età massima 34 anni, senza scadenza: vale oggi.")
+    states = sorted(r.requisiti[0].stato for r in _rows(db, profile))
+    assert states == ["missing", "ok"]
+
+
+def test_new_pdf_resets_the_ai_reading(db: Session) -> None:
+    profile = _profile(db, SHEET)
+    job = _job(db, profile, description="Bando su inPA: dettagli sul sito inPA.")
+    job.data = {**job.data, "concorso": {"requisiti_ai": [{"tipo": "titolo", "valore": "laurea"}]}}
+    db.add(job)
+    db.commit()
+    row = concorsi.read_pdf(db, profile, job.id, make_pdf(["Requisito: diploma di perito industriale."]))
+    assert [(r.tipo, r.fonte) for r in row.requisiti] == [("titolo", "pdf")] and not row.ai_letto
+
+
 @pytest.mark.parametrize("data", [b"non un pdf", make_pdf([])])
 def test_unreadable_pdf_gives_a_message(db: Session, data: bytes) -> None:
     profile = _profile(db, SHEET)
     job = _job(db, profile)
-    with pytest.raises(ValueError, match="PDF"):
+    with pytest.raises(concorsi.ConcorsoError, match="PDF"):
         concorsi.read_pdf(db, profile, job.id, data)
 
 
@@ -187,7 +207,7 @@ def test_read_with_ai_uses_the_pdf_text(db: Session, cloud: FakeProvider) -> Non
 def test_read_with_ai_needs_some_text(db: Session, cloud: FakeProvider) -> None:
     profile = _profile(db, SHEET)
     job = _job(db, profile, description="Breve.")
-    with pytest.raises(ValueError, match="PDF"):
+    with pytest.raises(concorsi.ConcorsoError, match="PDF"):
         concorsi.read_with_ai(db, profile, job.id)
     assert cloud.calls == []
 

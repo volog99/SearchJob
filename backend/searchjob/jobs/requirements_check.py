@@ -67,7 +67,7 @@ def _citizenship(value: str, sheet: Sheet) -> Status:
     words = re.findall(r"[a-z]+", held)
     italian = any(w.startswith("ital") for w in words)
     european = italian or any(w.startswith(s) or (" " in s and s in held) for w in words for s in _EU)
-    if _fold(value) == "ue":
+    if re.search(r"\bue\b|unione europea|comunitari", _fold(value)):  # «UE», «Unione europea», «comunitaria»
         return "ok" if european else "unknown"
     return "ok" if italian else "missing"
 
@@ -78,7 +78,10 @@ def _albo(value: str, sheet: Sheet) -> Status:
     names = [{w[:6] for w in re.findall(r"[a-z]+", _fold(a.nome))} for a in sheet.albi if (a.nome or "").strip()]
     if not wanted or not names:
         return "unknown"
-    return "ok" if any(set(wanted) <= have for have in names) else "missing"
+    if any(set(wanted) <= have for have in names):
+        return "ok"
+    # in parte uguale («Periti Industriali» contro «Periti Finti»): forse lo stesso albo scritto diverso
+    return "unknown" if any(set(wanted) & have for have in names) else "missing"
 
 
 def check_requirement(req: dict[str, Any], sheet: Sheet, *, today: date | None = None) -> Status:

@@ -32,6 +32,10 @@ TOO_SHORT = "Il testo del bando è troppo breve: carica il PDF del bando e ripro
 Fonte = Literal["pagina", "pdf", "ai"]
 
 
+class ConcorsoError(Exception):
+    """Un bando che non si può leggere: il messaggio è già in italiano per l'utente (regola 165)."""
+
+
 class ConcorsoRequisito(BaseModel):
     tipo: str
     valore: str
@@ -71,8 +75,17 @@ def _page_text(posting: JobPosting) -> str:
     return "\n".join(x for x in (posting.title, posting.description, *posting.requirements) if x)
 
 
+def _deadline(raw: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(raw)[:10]) if raw else None
+    except ValueError:
+        return None
+
+
 def _requirements(job: Job, sheet: Sheet, today: date) -> list[ConcorsoRequisito]:
     saved = (job.data or {}).get("concorso") or {}
+    deadline = _deadline((job.data or {}).get("expires_at"))
+    on = max(today, deadline) if deadline else today  # i requisiti valgono alla scadenza delle domande
     found: dict[tuple[str, str], ConcorsoRequisito] = {}
     groups: list[tuple[Fonte, list[dict[str, Any]]]] = [
         ("pagina", extract_concorso_requirements(_page_text(JobPosting(**(job.data or {}))))),
@@ -82,7 +95,7 @@ def _requirements(job: Job, sheet: Sheet, today: date) -> list[ConcorsoRequisito
             key = (str(req.get("tipo")), str(req.get("valore") or "").lower())
             if key[0] in KINDS and key[1] and key not in found:
                 found[key] = ConcorsoRequisito(tipo=key[0], valore=str(req["valore"]), fonte=fonte,
-                                               stato=check_requirement(req, sheet, today=today))
+                                               stato=check_requirement(req, sheet, today=on))
     return list(found.values())
 
 
@@ -101,12 +114,9 @@ def _row(job: Job, match: JobMatch | None, sheet: Sheet, today: date) -> Concors
 def _in_window(deadline: str | None, which: str, today: date) -> bool:
     if which == "tutte":
         return True
-    if not deadline:
-        return which == "aperte"  # senza scadenza scritta: resta fra le aperte
-    try:
-        day = date.fromisoformat(deadline[:10])
-    except ValueError:
-        return which == "aperte"
+    day = _deadline(deadline)
+    if day is None:
+        return which == "aperte"  # senza scadenza scritta (o illeggibile): resta fra le aperte
     if day < today:
         return False
     return which == "aperte" or day <= today + timedelta(days=int(which))
@@ -115,13 +125,13 @@ def _in_window(deadline: str | None, which: str, today: date) -> bool:
 def list_concorsi(session: Session, profile: Any, filters: ConcorsiFilters) -> list[ConcorsoRow]:
     today = clock.today_rome()
     sheet = Sheet.model_validate(profile.sheet or {})
-    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, col(Job.source).in_(SOURCES))).all()
+    jobs = [j for j in session.exec(select(Job).where(Job.profile_id == profile.id, col(Job.source).in_(SOURCES)))
+            if _in_window((j.data or {}).get("expires_at"), filters.scadenza, today)]  # prima delle righe: costano
     matches = {m.job_id: m for m in session.exec(select(JobMatch).where(JobMatch.profile_id == profile.id,
                                                                          col(JobMatch.job_id).in_([j.id for j in jobs])))}
     rows = [_row(j, matches.get(j.id), sheet, today) for j in jobs
             if (m := matches.get(j.id)) is None or m.status != "scartato"]
-    rows = [r for r in rows if _in_window(r.scadenza, filters.scadenza, today)
-            and (filters.esito is None or r.esito == filters.esito)]
+    rows = [r for r in rows if filters.esito is None or r.esito == filters.esito]
     return sorted(rows, key=lambda r: (r.scadenza is None, r.scadenza or ""))
 
 
@@ -136,9 +146,10 @@ def _one_row(session: Session, profile: Any, job: Job) -> ConcorsoRow:
     return _row(job, session.get(JobMatch, job.id), Sheet.model_validate(profile.sheet or {}), clock.today_rome())
 
 
-def _save(session: Session, job: Job, **values: Any) -> None:
+def _save(session: Session, job: Job, *, drop: tuple[str, ...] = (), **values: Any) -> None:
     data = dict(job.data or {})
-    data["concorso"] = {**(data.get("concorso") or {}), **values}
+    kept = {k: v for k, v in (data.get("concorso") or {}).items() if k not in drop}
+    data["concorso"] = {**kept, **values}
     job.data = data  # un dizionario nuovo: la colonna JSON si salva solo se cambia l'oggetto
     session.add(job)
     session.commit()
@@ -152,9 +163,9 @@ def _pdf_text(data: bytes) -> str:
         reader = PdfReader(io.BytesIO(data))
         text = "\n".join((page.extract_text() or "") for page in reader.pages[:MAX_PDF_PAGES])
     except Exception:  # noqa: BLE001 - PDF rotto, cifrato o non PDF: un messaggio per l'utente
-        raise ValueError(NOT_READABLE) from None
+        raise ConcorsoError(NOT_READABLE) from None
     if not text.strip():
-        raise ValueError(NO_TEXT)
+        raise ConcorsoError(NO_TEXT)
     return text
 
 
@@ -163,7 +174,8 @@ def read_pdf(session: Session, profile: Any, job_id: uuid.UUID, data: bytes) -> 
     job = _own_job(session, profile, job_id)
     text = _pdf_text(data)
     clean = sanitize_external(text)[0][:MAX_TEXT]
-    _save(session, job, requisiti_pdf=extract_concorso_requirements(text), testo_pdf=clean)
+    # un PDF nuovo è un altro testo: la lettura con l'AI del testo di prima non vale più
+    _save(session, job, drop=("requisiti_ai",), requisiti_pdf=extract_concorso_requirements(text), testo_pdf=clean)
     return _one_row(session, profile, job)
 
 
@@ -180,7 +192,7 @@ def read_with_ai(session: Session, profile: Any, job_id: uuid.UUID) -> ConcorsoR
     raw = saved.get("testo_pdf") or _page_text(posting)
     text = strip_people(sanitize_external(raw)[0])[:MAX_TEXT]
     if len(text.strip()) < MIN_TEXT:
-        raise ValueError(TOO_SHORT)
+        raise ConcorsoError(TOO_SHORT)
     out = run_role("estrattore", {"compito": "requisiti_bando", "titolo": posting.title or "", "testo": text},
                    profile_id=profile.id, session=session, skills=["requisiti_bando"],
                    # il PDF l'ha caricato l'utente (potrebbe essere una domanda compilata): testo personale

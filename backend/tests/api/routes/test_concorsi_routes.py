@@ -3,6 +3,7 @@
 import uuid
 from datetime import timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -50,6 +51,20 @@ def test_list_upload_and_other_user(client: TestClient, normal_user_token_header
     assert client.post(f"{API}/profiles/{pid}/concorsi/{job.id}/requisiti-ai", headers=other).status_code == 404
     assert client.post(f"{API}/profiles/{pid}/concorsi/{job.id}/bando", headers=other,
                        files={"file": ("bando.pdf", pdf, "application/pdf")}).status_code == 404
+
+
+def test_pdf_too_large_is_refused(client: TestClient, superuser_token_headers: dict[str, str], db: Session,
+                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.api.routes import concorsi as routes
+
+    h = superuser_token_headers
+    pid, job = _setup(client, h, db)
+    monkeypatch.setattr(routes, "MAX_PDF", 100)
+    r = client.post(f"{API}/profiles/{pid}/concorsi/{job.id}/bando", headers=h,
+                    files={"file": ("bando.pdf", b"%PDF-" + b"x" * 200, "application/pdf")})
+    assert r.status_code == 413 and "troppo grande" in r.json()["detail"]
+    db.refresh(job)
+    assert "concorso" not in (job.data or {})  # nulla letto né salvato
 
 
 def test_job_of_another_profile_is_not_found(client: TestClient, normal_user_token_headers: dict[str, str],

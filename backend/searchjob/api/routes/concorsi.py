@@ -35,7 +35,7 @@ def upload_bando(profile_id: uuid.UUID, job_id: uuid.UUID, file: UploadFile, ses
         return concorsi.read_pdf(session, profile, job_id, data)
     except LookupError:
         raise HTTPException(404, NOT_FOUND) from None
-    except ValueError as exc:
+    except concorsi.ConcorsoError as exc:
         raise HTTPException(422, str(exc)) from None
 
 
@@ -48,7 +48,7 @@ def read_requirements_with_ai(profile_id: uuid.UUID, job_id: uuid.UUID, session:
         return concorsi.read_with_ai(session, profile, job_id)
     except LookupError:
         raise HTTPException(404, NOT_FOUND) from None
-    except ValueError as exc:
+    except concorsi.ConcorsoError as exc:
         raise HTTPException(422, str(exc)) from None
     except AllModelsFailed:
         raise HTTPException(502, "AI non disponibile: leggi i requisiti sul bando o carica il PDF") from None

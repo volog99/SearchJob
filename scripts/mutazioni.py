@@ -29,6 +29,13 @@ GUARDS = [
     # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
     Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
           "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
+    # Concorsi T9: numero d'albo nei valori noti (seconda difesa), bandi di altri profili, PDF oltre il tetto
+    Guard("T9-1", "searchjob/ai/runner.py", 'forms[f"albo_numero_{i}"] = numero', "pass",
+          "tests/privacy/test_concorsi_privacy.py::test_known_values_have_albo_number_and_name_with_province"),
+    Guard("T9", "searchjob/jobs/concorsi.py", "if job is None or job.profile_id != profile.id or",
+          "if job is None or", "tests/jobs/test_concorsi_view.py::test_other_profile_job_not_found"),
+    Guard("T9", "searchjob/api/routes/concorsi.py", "if len(data) > MAX_PDF:", "if False:",
+          "tests/api/routes/test_concorsi_routes.py::test_pdf_too_large_is_refused"),
     # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
     Guard("R10i", "searchjob/applications/auto_apply.py",
           "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
