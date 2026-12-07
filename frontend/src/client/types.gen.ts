@@ -1468,6 +1468,20 @@ export type AtsReport = {
 };
 
 /**
+ * AutoSendOut
+ */
+export type AutoSendOut = {
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+};
+
+/**
  * AvvisiOut
  */
 export type AvvisiOut = {
@@ -11882,6 +11896,22 @@ export type appSettingsPutAppSettingsResponses = {
 };
 
 export type appSettingsPutAppSettingsResponse = appSettingsPutAppSettingsResponses[keyof appSettingsPutAppSettingsResponses];
+
+export type appSettingsReadAutoSendData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/app/auto-send';
+};
+
+export type appSettingsReadAutoSendResponses = {
+    /**
+     * Successful Response
+     */
+    200: AutoSendOut;
+};
+
+export type appSettingsReadAutoSendResponse = appSettingsReadAutoSendResponses[keyof appSettingsReadAutoSendResponses];
 
 export type appSettingsResetAppSettingsData = {
     body: AppSettingsResetIn;
