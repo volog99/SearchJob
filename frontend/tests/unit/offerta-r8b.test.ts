@@ -7,6 +7,7 @@ import {
   mailtoLink,
   marketPosition,
   marketSentence,
+  referenceSentence,
   replyText,
 } from "../../src/components/Offers/offerReply"
 
@@ -91,6 +92,36 @@ describe("rispetto al mercato", () => {
     expect(
       marketSentence({ ...market, offer_net: null } as never, "Coop"),
     ).toContain("Scrivi la RAL")
+  })
+})
+
+describe("media ufficiale Eurostat", () => {
+  const ref = {
+    group: "OC2",
+    label: "professioni intellettuali e scientifiche",
+    gross_month: 3172,
+    year: 2022,
+    updated: "2026-02-09",
+    source_url: "https://example.org",
+    net_month: 2210,
+  }
+
+  test("cita anno, gruppo, fonte e dice che il netto è una nostra stima", () => {
+    const text = referenceSentence(ref)
+    expect(text).toContain(
+      "Media ufficiale 2022 in Italia, professioni intellettuali e scientifiche",
+    )
+    expect(text).toMatch(/3\.?172 € lordi al mese \(Eurostat\)/)
+    expect(text).toMatch(/Netto stimato da SearchJob: 2\.?210 €/)
+    expect(text).toContain("lordo del mese × 12")
+    expect(text).toContain("Eurostat non ne risponde")
+    expect(text).toContain("non rivalutato")
+  })
+
+  test("senza netto non inventa la cifra", () => {
+    expect(referenceSentence({ ...ref, net_month: null })).not.toContain(
+      "Netto stimato",
+    )
   })
 })
 

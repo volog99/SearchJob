@@ -6500,6 +6500,7 @@ export type Market = {
      * Enough
      */
     enough?: boolean;
+    reference?: ReferencePay | null;
     /**
      * Note
      */
@@ -8074,6 +8075,40 @@ export type Recommendation = {
      * Reason
      */
     reason: string;
+};
+
+/**
+ * ReferencePay
+ */
+export type ReferencePay = {
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Gross Month
+     */
+    gross_month: number;
+    /**
+     * Year
+     */
+    year: number;
+    /**
+     * Updated
+     */
+    updated: string;
+    /**
+     * Source Url
+     */
+    source_url?: string;
+    /**
+     * Net Month
+     */
+    net_month?: number | null;
 };
 
 /**

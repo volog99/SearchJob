@@ -40,6 +40,15 @@ def delete_raw_data(source_ids: Iterable[Any]) -> None:
         site_session.forget(source_id)  # accesso di «Impara un sito»: esce dalla cassaforte con la fonte
 
 
+def isco_of_title(title: str | None) -> str | None:
+    """Codice ISCO-08 della mansione dal titolo (professione ESCO); `None` senza i file ESCO o se non si riconosce."""
+    from searchjob.jobs import esco
+    from searchjob.jobs.occupation import occupation
+
+    uri = occupation(title)[0]
+    return next((o.isco or None for o in esco.occupations() if o.uri == uri), None) if uri else None
+
+
 def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
     from searchjob.jobs import geo
 
