@@ -22,7 +22,9 @@ NAME_CHARS = 120
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
 _PHONE = re.compile(r"\+?\d[\d\s./-]{5,}\d")
-_EMPTY_BRACKETS = re.compile(r"\(\s*\)|\[\s*\]")
+CONTACTS = (_EMAIL, _PHONE)  # contatti riconoscibili dalla forma, anche se non sono tra i valori noti
+SHAPES = (_EMAIL, _URL, _PHONE)  # i contatti e gli indirizzi web (un profilo LinkedIn…)
+_EMPTY_BRACKETS =re.compile(r"\(\s*\)|\[\s*\]")
 _SPACES = re.compile(r"\s+")
 
 

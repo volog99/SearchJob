@@ -139,9 +139,32 @@ def test_values_and_refs_of_the_profile_never_enter_the_recipe_json(db: Session,
              Locator(by="text", value="lucia.verdi@example.com"), Locator(by="css", value='input[name="email"]')]
     clean = recipe.drop_values(leaky, known)
     assert clean == [Locator(by="css", value='input[name="email"]')]
-    assert recipe.drop_values(leaky, ["", None]) == leaky  # type: ignore[list-item]  # profilo vuoto
+    # profilo vuoto: il nome resta (non ha una forma riconoscibile), l'email si toglie lo stesso per la sua forma
+    assert recipe.drop_values(leaky, ["", None]) == [leaky[0], leaky[2]]  # type: ignore[list-item]
     word = [Locator(by="label", value="Adatto al ruolo?")]
     assert recipe.drop_values(word, ["Ada"]) == word  # falso positivo: il nome dentro un'altra parola resta
+    # telefono in un altro formato, email dell'account, indirizzo del profilo: fuori anche se non sono in `known`
+    shaped = [Locator(by="text", value="Chiamami al 347 111 2222"), Locator(by="label", value="account@example.com"),
+              Locator(by="text", value="https://www.linkedin.com/in/finta"), Locator(by="label", value="Telefono *")]
+    assert recipe.drop_values(shaped, known) == [shaped[3]]
+
+
+def test_save_version_cleans_contacts_by_their_shape_even_without_known_values(db: Session, owner: User) -> None:
+    shaped_rule = FieldRule(
+        canonical="Telefono (+39 347 111 2222)", role="textbox", name="Email account@example.com", kind="tel",
+        required=True, options=["0347 1112222", "Altro"],
+        locators=[Locator(by="label", value="account@example.com"), Locator(by="css", value='input[name="tel"]')],
+        mapped_by="regole")
+    shaped = RecipeStep(fields=[shaped_rule], advance=Locator(by="role", value="button", name="Avanti"),
+                        end_signal="Ti scriveremo a account@example.com o su https://www.linkedin.com/in/finta",
+                        fp_strict="x", fp_seq=[],
+                        submit_request="https://ats.example.com/apply?tel=3471112222&email=account@example.com")
+    r = recipe.save_version(db, owner.id, "sito", "forma.example.it", [shaped], known=[])
+    text = json.dumps(db.get(FormRecipe, r.id).steps).lower()  # type: ignore[union-attr]
+    assert "account@" not in text and "347" not in text and "linkedin.com/in" not in text
+    saved = recipe.steps_of(r)[0]
+    assert saved.fields[0].options == ["Altro"] and saved.fields[0].locators == [shaped_rule.locators[1]]
+    assert saved.submit_request is not None and saved.submit_request.startswith("https://ats.example.com/apply")
 
 
 

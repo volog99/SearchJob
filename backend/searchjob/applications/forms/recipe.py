@@ -18,6 +18,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from searchjob.applications.forms.drift import (
+    CONTACTS,
+    SHAPES,
     Element,
     fingerprint,
     known_patterns,
@@ -100,8 +102,9 @@ def steps_of(row: FormRecipe) -> list[RecipeStep]:
 
 
 def drop_values(locators: Sequence[Locator], known: Iterable[str | None]) -> list[Locator]:
-    """Scarta i localizzatori che contengono un valore del profilo («Continua come Lucia Verdi», l'email…)."""
-    patterns = known_patterns(known)
+    """Scarta i localizzatori che contengono un valore del profilo («Continua come Lucia Verdi») o un contatto
+    riconoscibile dalla forma (email, telefono, indirizzo web), anche se non è tra i valori noti."""
+    patterns = _patterns(known)
     return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]
 
 
@@ -118,14 +121,17 @@ def step_for(row: FormRecipe, fp_strict: str, index: int | None = None) -> Recip
 def _without_values(step: RecipeStep, known: Iterable[str | None]) -> RecipeStep:
     """Il passo senza valori del profilo; `ValueError` se un campo o l'«Avanti» si ritrovano solo grazie a loro."""
     known = list(known)
-    patterns = known_patterns(known)
-    if not patterns:
-        return step
+    patterns = _patterns(known)  # mai vuoto: anche senza valori noti si tolgono i contatti per la loro forma
 
-    def text(value: str) -> str:
-        for rx in patterns:
+    def text(value: str, rxs: Sequence[re.Pattern[str]] = patterns) -> str:
+        for rx in rxs:
             value = rx.sub(" ", value)
         return " ".join(value.split())
+
+    def request(url: str) -> str:  # il modello dell'URL resta un URL: via solo email, telefoni e valori noti
+        for rx in (*known_patterns(known), *CONTACTS):
+            url = rx.sub("", url)
+        return url
 
     refused = "Il modulo si ritrova solo con un dato del profilo: la ricetta non si salva"
     rules = []
@@ -144,7 +150,11 @@ def _without_values(step: RecipeStep, known: Iterable[str | None]) -> RecipeStep
     return step.model_copy(update={
         "fields": rules, "end_signal": text(step.end_signal), "fp_seq": fp_seq,
         "fp_strict": seq_hash(fp_seq) if fp_seq != step.fp_seq else step.fp_strict,
-        "submit_request": text(step.submit_request) if step.submit_request else step.submit_request})
+        "submit_request": request(step.submit_request) if step.submit_request else step.submit_request})
+
+
+def _patterns(known: Iterable[str | None]) -> list[re.Pattern[str]]:
+    return [*known_patterns(known), *SHAPES]
 
 
 def _prudent(steps: Iterable[RecipeStep]) -> list[dict[str, Any]]:
