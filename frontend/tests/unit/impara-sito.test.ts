@@ -181,7 +181,10 @@ describe("istruzioni imparate", () => {
 describe("correggi a mano e anteprima", () => {
   const recipe = {
     list_item: "li.job",
-    fields: { title: { css: "a", attr: "text" }, url: { css: "a", attr: "href" } },
+    fields: {
+      title: { css: "a", attr: "text" },
+      url: { css: "a", attr: "href" },
+    },
     login: { url: "https://x.example/entra", logged_in: "a.esci" },
   }
   const same = {
@@ -193,7 +196,12 @@ describe("correggi a mano e anteprima", () => {
   }
   test("si manda solo ciò che è cambiato", () => {
     expect(
-      diffCorrection(recipe, same, "https://x.example/entra", "https://x.example/entra"),
+      diffCorrection(
+        recipe,
+        same,
+        "https://x.example/entra",
+        "https://x.example/entra",
+      ),
     ).toEqual({})
     expect(
       diffCorrection(
@@ -210,7 +218,12 @@ describe("correggi a mano e anteprima", () => {
     })
   })
   test("l'indirizzo di partenza non è un campo: nessuna chiave lo porta", () => {
-    const out = diffCorrection(recipe, same, "https://altro.example/x", "https://x.example/entra")
+    const out = diffCorrection(
+      recipe,
+      same,
+      "https://altro.example/x",
+      "https://x.example/entra",
+    )
     expect(Object.keys(out)).toEqual(["login_url"])
     expect("start_url" in out).toBe(false)
   })

@@ -8,7 +8,7 @@ export type Call = { method: string; sub: string; body: unknown }
 
 const EVENT = (n: number, text: string) => ({
   n,
-  at: "2026-12-07T10:00:0" + n + "Z",
+  at: `2026-12-07T10:00:0${n}Z`,
   text,
 })
 
