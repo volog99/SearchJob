@@ -1,6 +1,7 @@
 // Connessioni di LinkedIn (Connections.csv) nell'anteprima dell'importazione (spec funzioni §2.1, scelta 2b):
 // riepilogo, prime righe e scelta di quali portare nella rubrica, segnate «Rete LinkedIn» e nascoste di serie.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useRef, useState } from "react"
 
 import {
@@ -9,8 +10,8 @@ import {
   type NetworkImportSummary,
   ProfilesService,
 } from "@/client"
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K, refetchAfterWrite } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -41,11 +42,32 @@ export function connectionsText(c: ConnectionsPreview): string {
   return parts.join(" · ")
 }
 
-/** Colonne che l'export non ha più (dopo un cambio di LinkedIn si tengono nome e profilo). */
+/** Colonne che l'export non ha più, o ha vuote (dopo un cambio di LinkedIn si tengono nome e profilo). */
 export function missingText(missing: string[] = []): string | null {
   const names = missing.map((m) => MISSING[m] ?? m)
-  return names.length
-    ? `Il file non ha: ${names.join(", ")}. Si tengono nome e profilo.`
+  if (!names.length) return null
+  const kept = missing.some((m) => m === "Company" || m === "Position")
+    ? " Si tengono nome e profilo."
+    : ""
+  return `Il file non ha: ${names.join(", ")}.${kept}`
+}
+
+/** Le scelte con quante connessioni porta ciascuna. */
+export function scopeLabels(c: ConnectionsPreview): string[] {
+  const count = {
+    all: c.importable,
+    known_companies: c.in_known_companies ?? 0,
+  }
+  return SCOPES.map((s) => `${s.label} (${count[s.value]})`)
+}
+
+/** Chiudendo l'importazione senza aver aggiunto le connessioni che c'erano, lo si dice. */
+export function leftBehind(
+  c: ConnectionsPreview | null | undefined,
+  added: boolean,
+): string | null {
+  return c && c.importable > 0 && !added
+    ? "Connessioni di LinkedIn non aggiunte alla rubrica: puoi farlo quando vuoi da «Importa da LinkedIn o Europass»."
     : null
 }
 
@@ -56,19 +78,24 @@ export function personText(r: LinkedInConnection): string {
     .join(" · ")
 }
 
-/** Esito dalla risposta del server, con i numeri veri (nuovi, uniti, scartati). */
+/** Esito dalla risposta del server, con i numeri veri (nuovi, uniti, scartati, fuori dalla scelta). */
 export function summaryText(s: NetworkImportSummary): string {
-  return `Rete LinkedIn: ${s.created ?? 0} nuovi, ${s.merged ?? 0} già in rubrica, ${s.skipped ?? 0} scartati`
+  const out = s.out_of_scope ? `, ${s.out_of_scope} fuori dalla scelta` : ""
+  return `Rete LinkedIn: ${s.created ?? 0} nuovi, ${s.merged ?? 0} già in rubrica, ${s.skipped ?? 0} scartati${out}`
 }
 
 export default function ConnectionsImport({
   profileId,
   file,
   connections,
+  onAdded,
+  onClose,
 }: {
   profileId: string
   file: File
   connections: ConnectionsPreview
+  onAdded?: () => void // aggiunte: chiudendo la finestra non si avvisa più
+  onClose?: () => void // «Vedi la rete in Contatti» chiude la finestra
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -83,6 +110,7 @@ export default function ConnectionsImport({
       }),
     onSuccess: async ({ data }) => {
       setDone(data.summary)
+      onAdded?.()
       showSuccessToast(summaryText(data.summary))
       await refetchAfterWrite(queryClient, [K.contacts])
       await refetchAfterWrite(queryClient, [K.knownContacts])
@@ -93,6 +121,7 @@ export default function ConnectionsImport({
     },
   })
   const missing = missingText(connections.missing ?? [])
+  const labels = scopeLabels(connections)
   const sample = connections.sample ?? []
   return (
     <section
@@ -120,14 +149,22 @@ export default function ConnectionsImport({
         </ul>
       )}
       {done ? (
-        <p className="text-sm" role="status">
-          {summaryText(done)}
+        <p className="flex flex-wrap gap-x-2 text-sm" role="status">
+          <span>{summaryText(done)}</span>
+          <Link
+            to="/contatti"
+            search={{ rete: true }}
+            className="underline"
+            onClick={onClose}
+          >
+            Vedi la rete in Contatti
+          </Link>
         </p>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
           <fieldset className="flex flex-col gap-1">
             <legend className="text-sm">Quali aggiungere</legend>
-            {SCOPES.map((s) => (
+            {SCOPES.map((s, i) => (
               <div key={s.value} className="flex items-center gap-2">
                 <input
                   type="radio"
@@ -136,14 +173,16 @@ export default function ConnectionsImport({
                   checked={scope === s.value}
                   onChange={() => setScope(s.value)}
                 />
-                <Label htmlFor={`ambito-${s.value}`}>{s.label}</Label>
+                <Label htmlFor={`ambito-${s.value}`}>{labels[i]}</Label>
               </div>
             ))}
           </fieldset>
-          <Button
+          <LoadingButton
             variant="outline"
             className="ml-auto"
-            disabled={connections.importable === 0 || save.isPending}
+            loading={save.isPending}
+            pendingLabel="Aggiungo…"
+            disabled={connections.importable === 0}
             onClick={() => {
               if (sending.current) return
               sending.current = true
@@ -151,7 +190,7 @@ export default function ConnectionsImport({
             }}
           >
             Aggiungi alla rubrica
-          </Button>
+          </LoadingButton>
         </div>
       )}
     </section>

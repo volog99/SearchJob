@@ -2972,6 +2972,10 @@ export type ConnectionsPreview = {
      */
     importable: number;
     /**
+     * In Known Companies
+     */
+    in_known_companies?: number;
+    /**
      * With Email
      */
     with_email: number;
@@ -7104,6 +7108,20 @@ export type NetworkImportSummary = {
      * Skipped
      */
     skipped?: number;
+    /**
+     * Out Of Scope
+     */
+    out_of_scope?: number;
+};
+
+/**
+ * NetworkSize
+ */
+export type NetworkSize = {
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -18016,6 +18034,36 @@ export type contactsRemoveLinkedinNetworkResponses = {
 };
 
 export type contactsRemoveLinkedinNetworkResponse = contactsRemoveLinkedinNetworkResponses[keyof contactsRemoveLinkedinNetworkResponses];
+
+export type contactsLinkedinNetworkSizeData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsLinkedinNetworkSizeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsLinkedinNetworkSizeError = contactsLinkedinNetworkSizeErrors[keyof contactsLinkedinNetworkSizeErrors];
+
+export type contactsLinkedinNetworkSizeResponses = {
+    /**
+     * Successful Response
+     */
+    200: NetworkSize;
+};
+
+export type contactsLinkedinNetworkSizeResponse = contactsLinkedinNetworkSizeResponses[keyof contactsLinkedinNetworkSizeResponses];
 
 export type contactsListMergeProposalsData = {
     body?: never;

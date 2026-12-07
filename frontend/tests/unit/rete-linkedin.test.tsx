@@ -1,12 +1,12 @@
 // Rete LinkedIn (spec funzioni §2.1, scelta 2b): anteprima delle connessioni, scelta, esito dal server, segno
 // nella rubrica e link del profilo solo http(s). Solo dati finti.
 import { describe, expect, test } from "bun:test"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, type ReactNode } from "react"
+import { act } from "react"
 
 import {
   type ConnectionsPreview,
   type ContactRow,
+  ContactsService,
   ProfilesService,
 } from "../../src/client"
 import { Marks } from "../../src/components/Contacts/ContactsTable"
@@ -14,21 +14,18 @@ import {
   isNetwork,
   profileLink,
 } from "../../src/components/Contacts/contactRows"
+import LinkedInNetwork from "../../src/components/Contacts/LinkedInNetwork"
 import ConnectionsImport, {
   connectionsText,
+  leftBehind,
   missingText,
   personText,
+  scopeLabels,
   summaryText,
 } from "../../src/components/Profile/ConnectionsImport"
 import { mount } from "./dom"
+import { mountInRouter } from "./router"
 
-const client = () =>
-  new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  })
-const wrap = (qc: QueryClient, node: ReactNode) => (
-  <QueryClientProvider client={qc}>{node}</QueryClientProvider>
-)
 const flush = () =>
   act(async () => {
     await new Promise((r) => setTimeout(r, 0))
@@ -59,6 +56,7 @@ describe("anteprima delle connessioni", () => {
     expect(missingText(["Company", "Position"])).toBe(
       "Il file non ha: azienda, ruolo. Si tengono nome e profilo.",
     )
+    expect(missingText(["Email Address"])).toBe("Il file non ha: email.")
     expect(personText({})).toBe("Senza nome") // riga vuota: niente «undefined»
     expect(personText(PREVIEW.sample[1])).toBe("Paolo Neri · Autista")
     expect(summaryText({ created: 2, merged: 1, skipped: 0 })).toBe(
@@ -67,23 +65,37 @@ describe("anteprima delle connessioni", () => {
     expect(summaryText({})).toBe(
       "Rete LinkedIn: 0 nuovi, 0 già in rubrica, 0 scartati",
     )
+    // fuori ambito: contate a parte, mai tra le «scartate»
+    expect(
+      summaryText({ created: 1, merged: 0, skipped: 0, out_of_scope: 4 }),
+    ).toBe(
+      "Rete LinkedIn: 1 nuovi, 0 già in rubrica, 0 scartati, 4 fuori dalla scelta",
+    )
+    expect(scopeLabels({ ...PREVIEW, in_known_companies: 1 })).toEqual([
+      "Tutte (2)",
+      "Solo chi lavora in aziende dei tuoi annunci (1)",
+    ])
   })
 
   test("si aggiunge con la scelta fatta, una volta sola, e l'esito viene dal server", async () => {
     const original = { applyConnections: ProfilesService.applyConnections }
     const sent: string[] = []
+    let finish = (_v: unknown) => {}
     ProfilesService.applyConnections = ((o: { body: { scope?: string } }) => {
       sent.push(o.body.scope ?? "")
-      return Promise.resolve({
-        data: { summary: { created: 1, merged: 0, skipped: 2 } },
+      return new Promise((resolve) => {
+        finish = resolve
       })
     }) as unknown as typeof original.applyConnections
+    const added: number[] = []
     const file = new File(["x"], "Connections.csv")
-    const view = mount(
-      wrap(
-        client(),
-        <ConnectionsImport profileId="p" file={file} connections={PREVIEW} />,
-      ),
+    const view = await mountInRouter(
+      <ConnectionsImport
+        profileId="p"
+        file={file}
+        connections={PREVIEW}
+        onAdded={() => added.push(1)}
+      />,
     )
     try {
       const text = view.container.textContent ?? ""
@@ -99,29 +111,104 @@ describe("anteprima delle connessioni", () => {
         add.click() // doppio clic
       })
       await flush()
+      // in attesa: «Aggiungo…» e pulsante occupato
+      const busy = view.container.querySelector("[aria-busy=true]")
+      expect(busy?.textContent).toContain("Aggiungo…")
+      await act(async () =>
+        finish({
+          data: {
+            summary: { created: 1, merged: 0, skipped: 0, out_of_scope: 2 },
+          },
+        }),
+      )
+      await flush()
     } finally {
       Object.assign(ProfilesService, original)
     }
     expect(sent).toEqual(["known_companies"])
-    expect(view.container.querySelector("[role=status]")?.textContent).toBe(
-      "Rete LinkedIn: 1 nuovi, 0 già in rubrica, 2 scartati",
+    expect(added).toEqual([1])
+    expect(
+      view.container.querySelector("[role=status]")?.textContent,
+    ).toContain(
+      "Rete LinkedIn: 1 nuovi, 0 già in rubrica, 0 scartati, 2 fuori dalla scelta",
     )
+    const link = [...view.container.querySelectorAll("a")].find(
+      (a) => a.textContent === "Vedi la rete in Contatti",
+    )
+    expect(link?.getAttribute("href")).toBe("/contatti?rete=true")
     view.unmount()
   })
 
-  test("niente da aggiungere: il pulsante è spento", () => {
-    const view = mount(
-      wrap(
-        client(),
-        <ConnectionsImport
-          profileId="p"
-          file={new File([""], "Connections.csv")}
-          connections={{ ...PREVIEW, importable: 0, sample: [] }}
-        />,
-      ),
+  test("niente da aggiungere: il pulsante è spento", async () => {
+    const view = await mountInRouter(
+      <ConnectionsImport
+        profileId="p"
+        file={new File([""], "Connections.csv")}
+        connections={{ ...PREVIEW, importable: 0, sample: [] }}
+      />,
     )
     expect(button(view.container, "Aggiungi alla rubrica").disabled).toBe(true)
     view.unmount()
+  })
+
+  test("chiudere senza aggiungere le connessioni lo dice", () => {
+    expect(leftBehind(PREVIEW, false)).toBe(
+      "Connessioni di LinkedIn non aggiunte alla rubrica: puoi farlo quando vuoi da «Importa da LinkedIn o Europass».",
+    )
+    expect(leftBehind(PREVIEW, true)).toBeNull() // aggiunte
+    expect(leftBehind({ ...PREVIEW, importable: 0 }, false)).toBeNull() // niente da aggiungere
+    expect(leftBehind(undefined, false)).toBeNull() // file senza connessioni
+  })
+})
+
+describe("interruttore della rete nei Contatti", () => {
+  const withSize = async (count: number, props: Record<string, unknown>) => {
+    const original = {
+      linkedinNetworkSize: ContactsService.linkedinNetworkSize,
+    }
+    ContactsService.linkedinNetworkSize = (() =>
+      Promise.resolve({
+        data: { count },
+      })) as unknown as typeof original.linkedinNetworkSize
+    const shown: boolean[] = []
+    const view = await mountInRouter(
+      <LinkedInNetwork
+        profileId="p"
+        shown={false}
+        empty={false}
+        onShow={(on) => shown.push(on)}
+        {...props}
+      />,
+    )
+    await flush()
+    Object.assign(ContactsService, original)
+    return { view, shown }
+  }
+
+  test("senza rete: niente interruttore, solo il rimando all'importazione", async () => {
+    const { view } = await withSize(0, {})
+    expect(view.container.querySelector("#mostra-rete-linkedin")).toBeNull()
+    const link = view.container.querySelector("a")
+    expect(view.container.textContent).toContain("Importa le connessioni")
+    expect(link?.getAttribute("href")).toBe("/profilo")
+    view.unmount()
+  })
+
+  test("con la rete: interruttore; a elenco vuoto il numero dei nascosti e «mostrala»", async () => {
+    const { view, shown } = await withSize(3, { empty: true })
+    expect(view.container.querySelector("#mostra-rete-linkedin")).not.toBeNull()
+    expect(view.container.textContent).toContain(
+      "3 contatti nella rete LinkedIn nascosta",
+    )
+    await act(async () => button(view.container, "mostrala").click())
+    expect(shown).toEqual([true])
+    view.unmount()
+    const open = await withSize(3, { shown: true })
+    expect(
+      button(open.view.container, "Rimuovi la rete LinkedIn"),
+    ).toBeDefined()
+    expect(open.view.container.textContent).not.toContain("nascosta")
+    open.view.unmount()
   })
 })
 

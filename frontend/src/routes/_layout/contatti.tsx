@@ -147,6 +147,7 @@ function Contatti() {
       <LinkedInNetwork
         profileId={id}
         shown={Boolean(rete)}
+        empty={rows.isSuccess && listed.length === 0 && !query && !filter}
         onShow={(on) =>
           navigate({ search: (s) => ({ ...s, rete: on || undefined }) })
         }
