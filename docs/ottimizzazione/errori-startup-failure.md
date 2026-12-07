@@ -1,3 +1,0 @@
-| # | Errore | Gravità | Fase/Task | Regola applicata |
-|---|---|---|---|---|
-| 1 | Durante un guasto di GitHub (07/12/2026) i run di «Verifica» sono finiti in `startup_failure` con 0 lavori: `attendi-ci.sh` e `pr-stato.sh` guardavano solo i controlli della PR, rimasti vuoti o in attesa, e hanno aspettato per ore (la #244 ne ha perse 3) | Grave | Attese CI | Chi aspetta la CI legge anche l'ultimo run di «Verifica» sulla head: `startup_failure` o run completato con 0 lavori escono con 3 e «rilancia con gh run rerun <id>»; nessun run dopo 20 minuti esce con 4 (controllo: `backend/tests/scripts/test_run_avvio.py`) |

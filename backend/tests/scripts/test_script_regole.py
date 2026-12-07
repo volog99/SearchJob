@@ -81,6 +81,24 @@ def test_commit_sh_refuses_a_leftover_mutation_copy(tmp_path: Path, monkeypatch:
     assert git(work, "rev-parse", "HEAD") == head
 
 
+def test_commit_sh_refuses_an_error_entry_without_a_control(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il controllo del registro gira già al commit, non solo nella CI «Documenti»."""
+    monkeypatch.setenv("NO_TRAILER", "1")
+    _, work = make_repos(tmp_path)
+    (work / "scripts").mkdir()
+    for name in ("commit.sh", "controlla_errori.py", "copertura_errori.py"):
+        shutil.copy(ROOT / "scripts" / name, work / "scripts" / name)
+    folder = work / "docs" / "ottimizzazione"
+    folder.mkdir(parents=True)
+    row = "| 1 | Voce senza controllo | Banale | x | Stare attenti |\n"
+    (folder / "errori-x.md").write_text(row, encoding="utf-8", newline="\n")
+    (tmp_path / "bin").mkdir()
+    head = git(work, "rev-parse", "HEAD")
+    out = _run(work / "scripts" / "commit.sh", work, tmp_path / "bin", "prova")
+    assert out.returncode == 1 and "senza controllo" in out.stderr, out.stderr
+    assert git(work, "rev-parse", "HEAD") == head
+
+
 # Gli schemi E2E degli errori originali, uno per riga: `e2e-schemi.sh` li deve trovare tutti.
 FRAGILE = """test("x", async ({ page }) => {
   await page.mouse.down()

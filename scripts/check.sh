@@ -30,7 +30,7 @@ if [ -z "${SKIP_MUTAZIONI:-}" ]; then
 fi
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
 scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
-node scripts/design/colori.mjs --conta  # colori scritti nei componenti: il numero non cresce (spec ridisegno §2.5)
+node scripts/design/colori.mjs  # nessun colore scritto nei componenti (spec ridisegno §2.5)
 node scripts/design/contrasti.mjs >/dev/null  # contrasti delle coppie di tokens.css
 (cd frontend && bun run lint >/dev/null && bun run typecheck >/dev/null && bun run test:unit 2>&1 | grep -E "^ *[0-9]+ (pass|fail)|seed|^\(fail\)" && bun run build >/dev/null && echo "frontend: lint, tipi, test unitari e build ok")
 if [ -z "${SKIP_E2E:-}" ]; then

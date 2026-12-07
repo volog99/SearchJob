@@ -242,6 +242,12 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Admin a linguette (R10(b)):** `/admin` ha Utenti (amministratore con `multi_user`) ed Errori (tutti); `/errori`
+  rinvia a `/admin?tab=errori` tenendo `azione`. Pannelli in `components/Admin/` e `components/AgentErrors/`.
+- **Agenzie per azienda (R10(a)):** tabella `agency_enrollment` (iscrizione, referente, richiamo) legata a profilo e
+  azienda; panoramica con `GET .../companies/overview`.
+- **Grafica:** i colori stanno solo in `frontend/src/styles/tokens.css` (`scripts/design/colori.mjs` in `check.sh`);
+  `scripts/design/confronta.mjs` misura la differenza di ogni pagina dal prototipo (solo indicatore).
 - **«Da solo» (R10(a), decisione del capo del 07/12/2026: invio diretto):** `applications/auto_apply.py`, accodato
   da `jobs/search.py` dopo ogni ricerca riuscita solo se `auto_apply` è acceso (spento di serie; voto minimo 8 e tetto
   2 al giorno obbligatori). Per ogni annuncio sopra il voto prepara con `quick_apply` (fedeltà, pseudonimizzazione,

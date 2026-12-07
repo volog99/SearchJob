@@ -192,18 +192,12 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   che vuole.
 - [x] **Riordino del layout (PR 96, 05/12/2026):** riordino grafico in variante F e prototipo cliccabile completati
   in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni.
-- [ ] **Ridisegno variante F nell'app vera (06/12/2026):** spec R0 approvato dal capo (PR #141,
-  [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md)); [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
-  con le tappe R1→R2→R3→R4, poi R5/R6/R7 in parallelo, poi R8/R9 in parallelo, infine R10. Prossimo passo: R1.
-  - R9b (#172, in revisione): dieci sezioni di Impostazioni con cornice a menu in colonna, Valutazione a 4 livelli,
-    Registro delle modifiche (F51), registro degli invii al cloud (F55), Profilo attivo e «Chiedi prima di chiudere»
-    in Generale, Documenti d'identità in Sicurezza.
-  - **R9d, da fare prima del collaudo:** F56 Impara un sito, F57 Indeed, F58 motivi di scarto (spec
-    [`2026-12-05-ridisegno-variante-f.md`](superpowers/specs/2026-12-05-ridisegno-variante-f.md), prototipo
-    [`design/prototipo/`](design/prototipo/README.md)).
-  - R9c (prossima, riga di registro nella PR #172): tabella Fonti per fonte, C34 con i riquadri di Collegamenti,
-    «Quando una fonte non risponde», «Siti da imparare» solo con ciò che funziona; poi zona pericolosa (F52), blocco
-    automatico della cassaforte, Accessi e Avvio con Windows, che hanno bisogno di backend nuovo.
+- [ ] **Ridisegno variante F nell'app vera (06–07/12/2026):**
+  [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md), [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
+  con il registro. R0–R10 unite (di R10: #206, #209, #212, #217 con la #211, #244); chiusura con
+  [migliorie per pagina](design/migliorie.md) e [retrospettiva](ottimizzazione/ridisegno.md).
+  **Prossimo passo:** immagini a 1366×768 e confronto con il prototipo ([comandi](prove/ridisegno/R10.md)), voto
+  del critico e prova reale del capo sulla sua copia.
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 - [ ] **Concorsi, tappa dopo il collaudo (decisione del capo, 07/12/2026):** dal bando (pagina, PDF caricato o
@@ -230,6 +224,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 
 ## Debiti noti
+Rinviati dal ridisegno (07/12/2026, funzioni nuove o backend nuovo): mappe ATS per sistema e Zucchetti; «Riprova adesso», frequenza e limite di
+richieste per fonte; «Molto grande» come ridisposizione e non come zoom (F50).
+
 Nessun debito aperto in `errori.md`. Rimandati per decisione dell'utente (03/12/2026), con costo e raccomandazione
 nella proposta: rossi E2E casuali su Windows (`settings.spec.ts`, `admin.spec.ts:168`, `notes.spec.ts:191`,
 `user-settings.spec.ts:87`) ed email codificata `%40` nei link degli annunci non mascherata dall'MCP (rischio basso).
