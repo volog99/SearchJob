@@ -17,13 +17,14 @@ from searchjob.core import clock
 from searchjob.jobs.deadlines import due_jobs, when
 from searchjob.jobs.models import Job
 from searchjob.notifications.models import Notification
-from searchjob.notifications.service import notify
+from searchjob.notifications.service import notify, system_summary
 from searchjob.settings.service import get_settings
 
 log = logging.getLogger("searchjob")
 AHEAD = timedelta(hours=24)
 CLOSED = ("rifiutata", "ritirata", "archiviata")  # un colloquio di una candidatura chiusa non si ricorda
 EVERY = 3600.0
+DEADLINE_TOASTS = 2  # avvisi del sistema per scadenza in un giro; le altre in uno solo «Altri N»
 
 
 def _aware(value: datetime) -> datetime:
@@ -72,8 +73,10 @@ def deadline_reminders(session: Session, profile: Any, now: datetime) -> int:
         if _sent(session, profile.id, "scadenza", link):
             continue
         if notify(session, profile.id, "scadenza", f"{when(left)}: {name}", f"Ultimo giorno: {end:%d/%m/%Y}.",
-                  link=link):
+                  link=link, to_system=sent < DEADLINE_TOASTS):
             sent += 1
+    if (more := sent - DEADLINE_TOASTS) > 0:  # le altre: un solo avviso del sistema, tutte restano in app
+        system_summary(session, profile.id, "scadenza", f"Altri {more} annunci in scadenza", link="/annunci")
     return sent
 
 

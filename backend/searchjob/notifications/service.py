@@ -14,7 +14,7 @@ SYSTEM_BODY = "Dettagli in SearchJob, negli «Avvisi» in alto."
 # Fuori dall'app (sistema e browser) il titolo vero solo per questi tipi: annuncio, azienda e ora. Gli altri possono
 # avere nomi di file, oggetti di email o il sostegno al reddito: fuori va il titolo generico (T5).
 SAFE_TITLE = {"colloquio", "scadenza", "sopra_soglia", "candidatura_inviata"}
-PRIORITY = {"colloquio", "scadenza"}  # passano il tetto di avvisi al minuto
+PRIORITY = {"colloquio"}  # passa il tetto di avvisi al minuto (le scadenze si riassumono, reminders.py)
 OUTSIDE_LABELS = {
     "sopra_soglia": "Un annuncio sopra la soglia", "documento": "Un documento analizzato",
     "risposta": "Una risposta da un'azienda", "colloquio": "Un colloquio in arrivo",
@@ -52,8 +52,9 @@ def _on_this_pc(session: Session, multi_user: bool, profile_id: uuid.UUID) -> bo
 
 
 def notify(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None,
-           link: str | None = None) -> Notification | None:
-    """Una notifica; la stessa (tipo + link + titolo) nelle ultime 24 ore non si ripete.
+           link: str | None = None, *, to_system: bool = True) -> Notification | None:
+    """Una notifica; la stessa (tipo + link + titolo) nelle ultime 24 ore non si ripete. `to_system=False`: solo in
+    app e nel browser (chi ne crea tante insieme manda poi un avviso riassuntivo con `system_summary`).
 
     `None` se l'evento è spento in Impostazioni → Notifiche (evento assente = acceso). Una notifica nuova diventa
     anche un avviso del sistema operativo, se per quell'evento `sistema` non è spento (T5): con «in app» spento
@@ -73,9 +74,22 @@ def notify(session: Session, profile_id: uuid.UUID, kind: str, title: str, body:
     session.add(note)
     session.commit()
     session.refresh(note)
-    system_on = not (isinstance(event, dict) and event.get("sistema") is False)
-    # mai il testo: può essere un estratto di email o il riepilogo, che resta nell'app
-    if system_on and _on_this_pc(session, multi_user, profile_id) and system.show(
+    if to_system and to_system_on(event, session, multi_user, profile_id) and system.show(
             outside_title(kind, note.title), SYSTEM_BODY, link=note.link, priority=kind in PRIORITY):
-        system.mark_shown(note.id)
+        system.mark_shown(note.id)  # mai il testo: può essere un estratto di email o il riepilogo
     return note
+
+
+def to_system_on(event: Any, session: Session, multi_user: bool, profile_id: uuid.UUID) -> bool:
+    return not (isinstance(event, dict) and event.get("sistema") is False) and \
+        _on_this_pc(session, multi_user, profile_id)
+
+
+def system_summary(session: Session, profile_id: uuid.UUID, kind: str, title: str, link: str | None = None) -> bool:
+    """Un solo avviso del sistema al posto di tanti (es. «Altri 13 annunci in scadenza»), con le stesse regole."""
+    cfg = get_settings(session)
+    event = (cfg.notify_events or {}).get(kind)
+    if isinstance(event, dict) and event.get("app") is False:
+        return False
+    return to_system_on(event, session, cfg.multi_user, profile_id) and system.show(
+        outside_title(kind, title), SYSTEM_BODY, link=link)

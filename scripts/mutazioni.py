@@ -263,6 +263,8 @@ GUARDS = [
           "tests/notifications/test_reminders.py::test_other_users_never_reach_the_pc"),
     Guard("T5", "searchjob/notifications/service.py", "return title if kind in SAFE_TITLE else",
           "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
+    Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
+          "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
 ]
 
 

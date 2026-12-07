@@ -218,6 +218,28 @@ def test_reminders_pass_the_cap(db: Session, profile: Profile, events: None, sho
     assert len(shown) == system.BURST + 1
 
 
+def test_many_deadlines_make_two_toasts_and_a_summary(db: Session, profile: Profile, events: None,
+                                                      shown: list[dict[str, str]]) -> None:
+    """15 annunci in scadenza: 2 avvisi del sistema e uno solo «Altri 13», mai 15 PowerShell insieme."""
+    update_settings(db, {"deadline_days": 3}, log=False)
+    for i in range(15):
+        _job(db, profile, (NOW + timedelta(days=2)).date().isoformat(), title=f"Annuncio {i:02d}")
+    assert reminders.send_reminders(db, profile, NOW) == 15  # in app ci sono tutte
+    assert len(_notes(db, profile, "scadenza")) == 15
+    titles = [e[system.TITLE_VAR] for e in shown]
+    assert len(titles) == 3 and titles[2] == "Altri 13 annunci in scadenza"
+    assert not system.was_shown(_notes(db, profile, "scadenza")[-1].id)
+
+
+def test_deadlines_do_not_pass_the_cap(db: Session, profile: Profile, events: None,
+                                       shown: list[dict[str, str]]) -> None:
+    for i in range(system.BURST):
+        notify(db, profile.id, "sopra_soglia", f"Annuncio sopra soglia: Prova {i}", link=f"/annunci?{i}")
+    _job(db, profile, (NOW + timedelta(days=1)).date().isoformat())
+    reminders.send_reminders(db, profile, NOW)
+    assert len(shown) == system.BURST  # la precedenza è solo dei colloqui
+
+
 def test_news_tell_the_browser_what_the_system_showed(db: Session, profile: Profile, events: None,
                                                       shown: list[dict[str, str]]) -> None:
     """Mai due avvisi per la stessa notizia: il browser mostra solo ciò che il sistema non ha mostrato."""
