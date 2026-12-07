@@ -24,7 +24,7 @@ class AppSettings(SQLModel, table=True):
     min_apply_score: int | None = None
     # «Da solo» (spec ridisegno §5.0 A): spento di serie; acceso, l'agente invia al massimo N al giorno, sopra il voto minimo
     auto_apply: bool = False
-    auto_apply_daily_cap: int = 3
+    auto_apply_daily_cap: int = 2
     auto_apply_min_vote: int = 8
     # criteri e affidabilità a 4 livelli (0 Non conta, 1 Poco, 2 Conta, 3 Molto), spec ridisegno §3.3
     criteria_levels: dict[str, Any] = Field(default_factory=default_criteria_levels, sa_column=Column(JSON))

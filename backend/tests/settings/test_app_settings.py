@@ -168,7 +168,7 @@ def test_threshold_is_a_vote_not_a_score(db: Session, monkeypatch: pytest.Monkey
 
 def test_new_defaults_of_the_redesign(db: Session) -> None:
     cfg = get_settings(db)
-    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 3, 8)
+    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 2, 8)
     assert cfg.spont_daily_cap == 5 and cfg.experiments_enabled is False
     assert cfg.criteria_levels["w.km"] == 3 and len(cfg.criteria_levels) == 14
     assert cfg.reliability_levels["a.old"] == 2 and len(cfg.reliability_levels) == 10
@@ -179,7 +179,9 @@ def test_levels_validated_merged_and_reset(client: TestClient, superuser_token_h
     h = superuser_token_headers
     for bad in ({"criteria_levels": {"w.ct": 4}}, {"criteria_levels": {"a.old": 1}},
                 {"reliability_levels": {"w.ct": 1}}, {"reliability_levels": {"a.old": -1}},
-                {"auto_apply_daily_cap": 0}, {"auto_apply_min_vote": 11}):
+                {"auto_apply_daily_cap": 0}, {"auto_apply_min_vote": 11},
+                {"auto_apply": True, "auto_apply_daily_cap": None},  # «Da solo» invia: voto e tetto obbligatori
+                {"auto_apply": True, "auto_apply_min_vote": None}):
         assert client.put(API, json=bad, headers=h).status_code == 422, bad
     r = client.put(API, json={"criteria_levels": {"w.ct": 0}, "auto_apply": True}, headers=h)
     assert r.json()["criteria_levels"]["w.ct"] == 0 and r.json()["criteria_levels"]["w.km"] == 3  # si unisce
