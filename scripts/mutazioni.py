@@ -26,6 +26,15 @@ GUARDS = [
     # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
     Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
           "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # lo stesso filtro sulle uscite del server MCP (il client è un'AI cloud)
+    Guard("I0", "searchjob/api/mcp_server/context.py", "value = drop_excluded(value)", "value = value",
+          "tests/privacy/test_cloud_excluded.py::test_mcp_outputs_drop_excluded_keys_and_mask_known_values"),
+    # I0 rifiniture: un luogo in minuscolo si maschera (salvo le parole comuni fuori da «a …», «presso …»)
+    Guard("I0", "searchjob/privacy/recognizers.py", "and m.group(0) in _COMMON_WORD_PLACES", "",
+          "tests/privacy/test_cloud_excluded.py::test_place_written_lowercase_is_masked"),
+    # I0 rifiniture: «Grazie!» seguito da una frase salta il taglio solo se più giù c'è un altro commiato
+    Guard("I0", "searchjob/mail/replies.py", " or i + 1 == len(found)", "",
+          "tests/mail/test_reply_body.py::test_thanks_sign_off_before_the_signature_still_cuts"),
     # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
     Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
           "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
