@@ -7,7 +7,7 @@ Si guarda solo la struttura del comando: il testo tra virgolette e negli heredoc
 quello dato a `powershell`/`pwsh`/`cmd`, che è il comando vero).
 Regole controllate: esito dei controlli prima di un commit (30, 256, 257, 626), `cat > /dev/null` (673, 701),
 `ruff format` (78), `sed -i` (230, 370), file generati enormi (228, 295, 617), script di avvio in pipe (192),
-`gh pr checks --watch` (372, 399), `pr.md` (577), `python -` dopo `||` (655), script Python con barre rovesciate
+`gh pr checks --watch` (372, 399), `gh pr merge` e `gh api .../merge` a mano (M-1), `pr.md` (577), `python -` dopo `||` (655), script Python con barre rovesciate
 (90, 330, 624, 692), riscritture CRLF (470, 640) e, in Bash e PowerShell, giunzioni e collegamenti simbolici dentro
 `.claude/worktrees/` (`New-Item -ItemType Junction|SymbolicLink`, `mklink /J|/D`, `ln -s`; errori-collaudo, che
 sostituisce la regola della 579). In PowerShell vale solo quest'ultima.
@@ -34,6 +34,11 @@ _WORKTREE = re.compile(r"\.claude[\\/]+worktrees\b")
 _LINK = re.compile(r"\b(?:New-Item|ni)\b[^;|\n]*?-(?:Item)?Type[\s:]+['\"]?(?:Junction|SymbolicLink)\b"
                    r"|\bmklink(?:\.exe)?\s+/+[JD]\b"
                    r"|(?:^|[\s;&|(])ln(?:\s+-\S+)*?\s+(?:-[a-zA-Z]*s[a-zA-Z]*|--symbolic)(?=\s|$)", re.I)
+_GH_MERGE = re.compile(r"(?:^|[\s;&|(])gh(?:\s+-{1,2}\S+(?:\s+[^-\s]\S*)?)*\s+pr\s+merge\b")
+_GH_API = re.compile(r"(?:^|[\s;&|(])gh\s+api\b")
+_PUT = re.compile(r"(?:-X|--method)[\s=]*['\"]?PUT\b", re.IGNORECASE)
+MERGE_PROBLEM = ("Usa scripts/unisci-tappa.sh <n>: controlla CI, controlli in attesa e corsa pronta prima di unire "
+                 "(M-1)")
 _SHELLS = re.compile(r"^(?:powershell|pwsh|cmd)(?:\.exe)?$", re.I)
 LINK_PROBLEM = ("nei worktree (`.claude/worktrees/`) niente giunzioni o collegamenti simbolici verso la cartella "
                 "principale: rimuovendo il worktree si cancella anche ciò a cui puntano. Serve il frontend? `bun install` "
@@ -235,6 +240,9 @@ def problems(command: str, cwd: str = "") -> list[str]:
         # 372, 399: --watch prima che i controlli siano registrati
         if program == "gh" and re.search(r"\bpr checks\b.*--watch", bare):
             found.append("usa `scripts/attendi-ci.sh <n>`: aspetta che i controlli siano registrati (regole 372, 399)")
+        # M-1: l'unione passa dallo script, che controlla CI, controlli in attesa e corsa pronta
+        if _GH_MERGE.search(bare) or (_GH_API.search(bare) and _PUT.search(segment) and re.search(r"/merge\b", segment)):
+            found.append(MERGE_PROBLEM)
         # 577: bozza condivisa tra tappe
         if re.search(r"--body-file[= ]+['\"]?(\S*[/\\])?pr\.md\b", segment):
             found.append("la bozza della PR si chiama `pr-<tappa>.md`, non `pr.md` (regola 577)")

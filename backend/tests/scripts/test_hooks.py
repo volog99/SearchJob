@@ -26,6 +26,13 @@ guard = _load("bash_guard")
 stop = _load("stop_guard")
 
 BLOCKED = {
+    "M1-diretto": "gh pr merge 12 --squash",
+    "M1-spazi": "gh  pr  merge 12 --squash",
+    "M1-and": "scripts/attendi-ci.sh 12 && gh pr merge 12 --squash --match-head-commit abc",
+    "M1-punto-e-virgola": "git status; gh pr merge 12",
+    "M1-repo": "gh -R volog99/SearchJob pr merge 12",
+    "M1-api": "gh api -X PUT repos/volog99/SearchJob/pulls/12/merge",
+    "M1-api-method": "gh api --method PUT repos/volog99/SearchJob/pulls/12/merge -f merge_method=squash",
     "370-barra": "sed -i 's|a|b\\\\c|g' a.py",
     "30-python-m": "uv run python -m pytest -q | tail -1 && git commit -m x",
     "30-bun": "cd frontend && bun run test:unit | tail -3; git push",
@@ -77,6 +84,13 @@ BLOCKED = {
 }
 
 ALLOWED = [
+    "bash scripts/unisci-tappa.sh 123",
+    "scripts/unisci-tappa.sh 123 && git pull --ff-only",
+    "gh pr view 12",
+    "gh pr view 12 --json mergeable",
+    "git merge origin/main",
+    "gh api repos/volog99/SearchJob/pulls/12/merge",
+    "echo 'gh pr merge 12'",
     "cat > /tmp/gen.py <<'EOF'\nprint(1)\nEOF\npy -3 -I /tmp/gen.py",
     "ls | cat > /dev/null",
     "cat > /dev/null < a.txt",
@@ -140,6 +154,10 @@ def test_bash_guard_lets_legitimate_commands_pass(command: str) -> None:
 def _hook(name: str, payload: object) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, "-I", str(HOOKS / f"{name}.py")], input=json.dumps(payload),
                           capture_output=True, text=True, encoding="utf-8", timeout=30)
+
+
+def test_bash_guard_merge_message_names_the_script() -> None:
+    assert "scripts/unisci-tappa.sh <n>" in guard.problems(BLOCKED["M1-diretto"])[0]
 
 
 def test_bash_guard_exit_codes() -> None:
