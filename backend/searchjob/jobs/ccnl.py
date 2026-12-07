@@ -73,12 +73,20 @@ def match_ccnl(text: str) -> CcnlMatch | None:
     return CcnlMatch(code, c["nome"], int(c["mensilita"]), _level(folded))
 
 
-_PART_TIME = re.compile(r"part[\s-]?time|\b\d{1,2}\s*(?:h|ore)\s*(?:settimanali|/\s*settimana|a\s+settimana|"
-                        r"alla\s+settimana)")
+_PART_TIME_WORDS = re.compile(r"part[\s-]?time|tempo\s+parziale")
+_WEEKLY_HOURS = re.compile(r"\b(\d{1,2})\s*(?:h|ore)\s*(?:settimanali|/\s*settimana|a\s+settimana|alla\s+settimana)")
+FULL_TIME_HOURS = 36  # i CCNL a tempo pieno vanno da 36 a 40 ore: sotto è un part-time
 
 
 def _fold_text(text: str) -> str:
     return (text or "").lower()
+
+
+def _part_time(text: str) -> bool:
+    """«Part-time» scritto, o un orario settimanale sotto il tempo pieno («20 ore settimanali»); «40 ore» no."""
+    folded = _fold_text(text)
+    return bool(_PART_TIME_WORDS.search(folded)) or any(int(h) < FULL_TIME_HOURS
+                                                        for h in _WEEKLY_HOURS.findall(folded))
 
 
 def ccnl_labels(text: str, ral: float | None, cfg: Any) -> list[dict[str, Any]]:
@@ -87,7 +95,7 @@ def ccnl_labels(text: str, ral: float | None, cfg: Any) -> list[dict[str, Any]]:
     match = match_ccnl(text)
     if match is None:
         return [{"kind": "ccnl", "text": "CCNL non presente nell'archivio CNEL", "malus": 0}]
-    if _PART_TIME.search(_fold_text(text)):
+    if _part_time(text):
         return []  # minimi a tempo pieno: un part-time non si confronta (servirebbe l'orario esatto)
     table = _minimi().get(match.code) or {}
     minimum = (table.get("livelli") or {}).get(match.level or "")
@@ -108,7 +116,7 @@ def minimum_status(text: str, ral: float | None) -> tuple[str, str | None, int |
     label = f"{match.name}" + (f", livello {match.level}" if match.level else "")
     table = _minimi().get(match.code) or {}
     minimum = (table.get("livelli") or {}).get(match.level or "")
-    if not ral or not minimum or _PART_TIME.search(_fold_text(text)):
+    if not ral or not minimum or _part_time(text):
         return label, None, match.months
     yearly = float(minimum) * int(table.get("mensilita", match.months))
     status = "sotto" if ral < yearly * 0.99 else "al minimo" if ral <= yearly * 1.02 else "sopra"

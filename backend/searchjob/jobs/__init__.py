@@ -10,11 +10,15 @@ from searchjob.jobs.levels import default_criteria_levels, default_reliability_l
 from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from_score
 
 __all__ = [
+    "clean_text",
+    "minimum_status",
     "default_criteria_levels",
     "deadline_text",
     "default_reliability_levels",
     "delete_raw_data",
     "detect_ats",
+    "blocked_portals",
+    "find_comune",
     "due_jobs",
     "distance_km",
     "learning_attention",
@@ -54,6 +58,20 @@ def isco_of_title(title: str | None) -> str | None:
     uri = occupation(title)[0]
     found = next((o.isco for o in esco.occupations() if o.uri == uri), None) if uri else None
     return found or classifications.isco_of_title(normalize_title(title))
+
+
+def clean_text(text: str | None) -> tuple[str, list[str]]:
+    """Testo scritto da terzi senza testo nascosto, caratteri invisibili e recapiti; più i segnali trovati."""
+    from searchjob.jobs import clean
+
+    return clean.clean_text(text)
+
+
+def minimum_status(text: str, ral: float | None) -> tuple[str, str | None, int | None]:
+    """RAL contro il minimo del CCNL citato in `text` (vedi `ccnl.minimum_status`)."""
+    from searchjob.jobs import ccnl
+
+    return ccnl.minimum_status(text, ral)
 
 
 def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
@@ -99,3 +117,15 @@ def deadline_text(days: int) -> str:
     from searchjob.jobs import deadlines
 
     return deadlines.when(days)
+
+
+def find_comune(name: str) -> Any:
+    from searchjob.jobs import geo
+
+    return geo.find_comune(name)
+
+
+def blocked_portals() -> dict[str, Any]:
+    from searchjob.jobs import limits
+
+    return limits.blocked_portals()
