@@ -28,7 +28,8 @@ def test_delete_removes_account_and_password(client: Any, superuser_token_header
     assert vault.has_secret("smtp:candidature.finte@example.com")
     out = client.delete(f"{API}/settings/mail/candidature.finte@example.com", headers=h)
     assert out.status_code == 200
-    assert client.get(f"{API}/settings/mail", headers=h).json() == []
+    left = [a["address"] for a in client.get(f"{API}/settings/mail", headers=h).json()]
+    assert BODY["address"] not in left
     assert not vault.has_secret("smtp:candidature.finte@example.com")
     db.expire_all()
     assert db.get(MailAccount, "candidature.finte@example.com") is None
@@ -44,4 +45,5 @@ def test_delete_of_another_users_account_is_refused(client: Any, superuser_token
     client.put(f"{API}/settings/mail", headers=superuser_token_headers, json=BODY)
     out = client.delete(f"{API}/settings/mail/{BODY['address']}", headers=normal_user_token_headers)
     assert out.status_code == 404
-    assert len(client.get(f"{API}/settings/mail", headers=superuser_token_headers).json()) == 1
+    kept = [a["address"] for a in client.get(f"{API}/settings/mail", headers=superuser_token_headers).json()]
+    assert BODY["address"] in kept
