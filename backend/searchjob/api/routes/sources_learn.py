@@ -91,6 +91,8 @@ def start_learning(source_id: uuid.UUID, body: LearnStartIn, session: SessionDep
     if row is None or row.status in sl.FINAL:
         if not (source.config.get("url") or ""):
             raise HTTPException(422, "Questa fonte non ha un indirizzo da imparare")
+        if body.login_url and not site_session.same_host(body.login_url, source.config["url"]):
+            raise HTTPException(422, "La pagina di accesso deve essere sullo stesso sito della fonte")
         if row is not None:
             session.delete(row)
             session.commit()
@@ -126,6 +128,8 @@ def answer_learning(source_id: uuid.UUID, body: LearnAnswerIn, session: SessionD
     if body.answer == "annulla" or body.answer == "no":
         row = sl.update(session, row.id, event="Annullato dall'utente", answer="annulla",
                         **({} if alive else {"status": "annullata", "question": None}))
+        if not alive:
+            site_learn_run.drop_unused_session(session, source_id)
         return _out(row)
     changes: dict[str, Any] = {"answer": body.answer}
     if body.answer == "si":
@@ -148,10 +152,15 @@ def confirm_learning(source_id: uuid.UUID, body: LearnConfirmIn, session: Sessio
         raise HTTPException(409, "Non c'è nessuna anteprima da confermare")
     source = _own_source(session, user, source_id)
     if body.accept:
+        draft = row.draft or {}
+        if draft.get("recipe"):
+            site_learn_run.save_recipe(session, source, draft["recipe"])
         clear_off_state(source)
         source.status, source.last_error = "attiva", None
         session.add(source)
         session.commit()
+    else:
+        site_learn_run.drop_unused_session(session, source_id)
     row = sl.update(session, row.id, status="finita" if body.accept else "annullata", question=None,
                     event="Fonte attivata" if body.accept else "Anteprima scartata")
     return _out(row)

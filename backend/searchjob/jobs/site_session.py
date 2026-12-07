@@ -8,6 +8,8 @@ import uuid
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
+
 from searchjob.core import redact
 from searchjob.core.vault import Vault, vault
 
@@ -38,7 +40,19 @@ def load(source_id: uuid.UUID, *, store: Vault | None = None) -> list[dict[str, 
         cookies = json.loads(raw)
     except ValueError:
         return []
-    return cookies if isinstance(cookies, list) else []
+    if not isinstance(cookies, list):
+        return []
+    for c in cookies:
+        if isinstance(c, dict) and c.get("value"):
+            redact.remember(str(c["value"]))
+    return cookies
+
+
+def same_host(url: str, other: str) -> bool:
+    """La pagina di accesso sta sullo stesso sito della fonte (www. a parte)."""
+    def bare(u: str) -> str:
+        return (urlsplit(u).hostname or "").lower().removeprefix("www.")
+    return bool(bare(url)) and bare(url) == bare(other)
 
 
 def has(source_id: uuid.UUID, *, store: Vault | None = None) -> bool:
@@ -57,7 +71,7 @@ def for_url(cookies: list[dict[str, Any]], url: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for c in cookies:
         domain = str(c.get("domain") or "").lower().lstrip(".")
-        if domain and host != domain and not host.endswith("." + domain):
+        if not domain or host != domain and not host.endswith("." + domain):
             continue
         if not path.startswith(str(c.get("path") or "/")):
             continue
@@ -65,3 +79,15 @@ def for_url(cookies: list[dict[str, Any]], url: str) -> dict[str, str]:
             continue
         out[str(c["name"])] = str(c["value"])
     return out
+
+
+def client(cookies: list[dict[str, Any]], **options: Any) -> httpx.Client:
+    """Client HTTP che a ogni richiesta, anche dopo un redirect, manda solo i cookie di quell'indirizzo."""
+
+    def attach(request: httpx.Request) -> None:
+        request.headers.pop("Cookie", None)
+        own = for_url(cookies, str(request.url))
+        if own:
+            request.headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in own.items())
+
+    return httpx.Client(event_hooks={"request": [attach]}, **options)

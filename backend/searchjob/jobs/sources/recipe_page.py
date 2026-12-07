@@ -69,8 +69,7 @@ def _session_cookies(source: Source, recipe: Recipe, browser: bool) -> list[dict
 
 
 def _fetch_logged(url: str, cookies: list[dict[str, Any]], robots: dict[str, Any], respect: bool, lim: Any) -> str:
-    with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT},
-                      cookies=site_session.for_url(cookies, url)) as own:
+    with site_session.client(cookies, timeout=20, headers={"User-Agent": USER_AGENT}) as own:
         return fetch_page(url, own, robots, respect_robots=respect, lim=lim)
 
 

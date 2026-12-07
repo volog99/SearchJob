@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
-import httpx
 from parsel import Selector
 from sqlmodel import Session, select
 
@@ -136,7 +135,8 @@ def _wait_login(learning_id: uuid.UUID, make_driver: Callable[[], Driver], login
         while time.monotonic() < deadline:
             row = _row(learning_id)
             if row.status == "annullata" or row.answer == "annulla":
-                _note(learning_id, "Annullato", status="annullata", question=None, answer=None)
+                with Session(engine) as s:
+                    cancel(s, learning_id, row.source_id, store)
                 return False
             state = driver.state()
             if state.captcha and not in_captcha:
@@ -175,8 +175,7 @@ def _fetch_with_cookies(session: Session, cookies: list[dict[str, Any]]) -> Call
     lim, robots = limits(session), dict[str, Any]()
 
     def fetch(url: str) -> str:
-        with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT},
-                          cookies=site_session.for_url(cookies, url)) as client:
+        with site_session.client(cookies, timeout=20, headers={"User-Agent": USER_AGENT}) as client:
             return fetch_page(url, client, robots, respect_robots=False, lim=lim)  # robots: solo informazione
 
     return fetch
@@ -202,20 +201,39 @@ def _learn(learning_id: uuid.UUID, store: Any) -> None:
             _note(learning_id, "Serve la conferma del costo", status="in_pausa", step="lettura",
                   question=f"Imparare la lettura costa circa {exc.estimate} token: confermi?")
             return
+        if _row(learning_id).answer == "annulla":
+            cancel(s, learning_id, row.source_id, store)
+            return
         if learned.recipe is None:
             _note(learning_id, learned.reason, status="errore", question=None)
             return
-        recipe: Recipe = learned.recipe
-        if row.login_url:
-            recipe = recipe.model_copy(update={"login": Login(url=row.login_url, logged_in=logged_in_marker(fetch(url)))})
-        saved = s.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first() or SourceRecipe(
-            source_id=source.id)
-        saved.recipe, saved.status, saved.failures = recipe.model_dump(exclude_none=True), "valida", 0
-        source.kind = "recipe_page"
-        s.add_all([saved, source])
-        s.commit()
+        login = None
+        if row.login_url and site_session.same_host(row.login_url, url):
+            login = Login(url=row.login_url, logged_in=logged_in_marker(fetch(url)))
+        recipe: Recipe = learned.recipe.model_copy(update={"login": login})
     _note(learning_id, "Ricetta pronta: controlla l'anteprima", status="anteprima", step="ricetta", question=None,
-          draft={"preview": learned.preview, "reason": learned.reason})
+          draft={"preview": learned.preview, "reason": learned.reason, "recipe": recipe.model_dump(exclude_none=True)})
+
+
+def drop_unused_session(session: Session, source_id: uuid.UUID, store: Any = None) -> None:
+    """Un accesso salvato che nessuna ricetta usa (apprendimento annullato o scartato) esce dalla cassaforte."""
+    saved = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source_id)).first()
+    if saved is None or not (saved.recipe or {}).get("login"):
+        site_session.forget(source_id, store=store)
+
+
+def cancel(session: Session, learning_id: uuid.UUID, source_id: uuid.UUID, store: Any = None) -> None:
+    _note(learning_id, "Annullato", status="annullata", question=None, answer=None)
+    drop_unused_session(session, source_id, store)
+
+
+def save_recipe(session: Session, source: Source, recipe: dict[str, Any]) -> None:
+    """Anteprima accettata: la ricetta diventa quella della fonte."""
+    saved = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first() or SourceRecipe(
+        source_id=source.id)
+    saved.recipe, saved.status, saved.failures = Recipe.model_validate(recipe).model_dump(exclude_none=True), "valida", 0
+    source.kind = "recipe_page"
+    session.add_all([saved, source])
 
 
 def run(learning_id: uuid.UUID, *, make_driver: Callable[[], Driver] = PlaywrightDriver,

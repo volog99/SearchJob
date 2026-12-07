@@ -12,14 +12,12 @@ from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.api.routes import sources_learn
 from searchjob.jobs import rawdata
 from searchjob.jobs.models import Source
 from searchjob.models import Message
 from searchjob.profiles.models import Profile
 
 router = APIRouter(tags=["sources"])
-router.include_router(sources_learn.router)  # «Impara un sito» (F56), registrato da qui per non toccare `api/main.py`
 NOT_FOUND = "Nessun dato grezzo per questa fonte: si salvano solo le pagine lette col browser, per 7 giorni"
 
 

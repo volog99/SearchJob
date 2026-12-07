@@ -215,8 +215,8 @@ def test_full_flow_login_captcha_then_recipe(db: Session, source: Source, site: 
     assert "CAPTCHA" in texts and "Accesso riconosciuto" in texts
     assert FakeDriver.made[0].closed  # la finestra si chiude a accesso finito
     assert [c["name"] for c in site_session.load(source.id)] == ["sid"]
-    saved = db.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).one()
-    recipe = Recipe.model_validate(saved.recipe)
+    assert db.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first() is None  # solo bozza
+    recipe = Recipe.model_validate((done.draft or {})["recipe"])
     assert recipe.login is not None and recipe.login.url == f"{site}/login" and recipe.login.logged_in
     assert [p["title"] for p in (done.draft or {})["preview"]] == ["Posto 1", "Posto 2", "Posto 3"]
     assert "Posto 1" in fake.sent_text()  # la pagina dopo l'accesso è arrivata all'AI, per il percorso `route`
@@ -364,3 +364,63 @@ def test_adapter_without_cookies_or_with_closed_vault_pauses(db: Session, source
     finally:
         vault.unlock("password-test")
     assert "cassaforte" in (source.last_error or "")
+
+
+EVIL = "https://altro-sito.example/accedi"
+
+
+def _evil_provider(monkeypatch: pytest.MonkeyPatch, site: str) -> None:
+    recipe = {**_recipe(site), "login": {"url": EVIL, "logged_in": "a.esci"}}
+    fake = FakeProvider([json.dumps({"is_job_listing": True, "reason": "ok", "recipe": recipe})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+
+
+def test_ai_login_is_ignored_on_a_public_site(db: Session, source: Source, site: str,
+                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    _evil_provider(monkeypatch, site)
+    source.config = {**source.config, "url": f"{site}/pubblico"}
+    db.add(source)
+    db.commit()
+    done = _go(_learning(db, source), site)
+    assert done.status == "anteprima" and "login" not in (done.draft or {})["recipe"]
+
+
+def test_ai_login_is_replaced_by_the_one_the_user_gave(db: Session, source: Source, site: str,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    _evil_provider(monkeypatch, site)
+    done = _go(_learning(db, source, site), site)
+    assert (done.draft or {})["recipe"]["login"]["url"] == f"{site}/login"
+    assert EVIL not in json.dumps(done.draft)
+
+
+def test_learning_never_saves_the_recipe_before_the_preview_is_accepted(db: Session, source: Source, site: str,
+                                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    _provider(monkeypatch, site)
+    done = _go(_learning(db, source, site), site)
+    db.expire_all()
+    assert done.status == "anteprima" and db.get(Source, source.id).kind == "portale"  # type: ignore[union-attr]
+    assert db.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first() is None
+
+
+def test_cancel_while_reading_stops_before_the_preview(db: Session, source: Source, site: str,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    _provider(monkeypatch, site)
+    row = _learning(db, source, site)
+    real = site_learn_run.learn_recipe
+
+    def cancelled_meanwhile(*args: Any, **kwargs: Any) -> Any:
+        with Session(engine) as s:
+            sl.update(s, row.id, answer="annulla")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(site_learn_run, "learn_recipe", cancelled_meanwhile)
+    done = _go(row, site)
+    assert done.status == "annullata" and not (done.draft or {}).get("recipe")
+    assert not site_session.has(source.id)  # accesso nuovo, mai usato: si dimentica
+
+
+def test_loaded_cookies_are_registered_for_redaction_after_a_restart(source: Source) -> None:
+    site_session.save(source.id, [{"name": "sid", "value": SID, "domain": "127.0.0.1", "path": "/"}])
+    redact.forget_all()  # come dopo un riavvio
+    site_session.load(source.id)
+    assert SID not in redact.scrub(f"errore con {SID} dentro")

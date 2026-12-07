@@ -2,17 +2,19 @@
 accesso» e «Dimentica credenziali». Il lavoro in background è sostituito da un registro delle partenze. Dati finti."""
 
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from searchjob.core.config import settings
 from searchjob.core.vault import vault
 from searchjob.jobs import site_learn_run, site_session
 from searchjob.jobs import site_learning as sl
-from searchjob.jobs.models import Source
+from searchjob.jobs.models import Source, SourceRecipe
+from searchjob.profiles.models import Profile
 
 API = settings.API_V1_STR
 SECRET = "cookie-segreto-0123456789"
@@ -148,3 +150,86 @@ def test_no_secret_in_any_response(client: TestClient, normal_user_token_headers
     body: Any = [client.get(f"{API}/sources/{src.id}/learn", headers=h).text,
                  client.get(f"{API}/profiles/{src.profile_id}/learning", headers=h).text]
     assert all(SECRET not in t for t in body) and "session_saved" in body[0]
+
+
+def test_login_url_on_another_host_is_refused(client: TestClient, normal_user_token_headers: dict[str, str],
+                                              db: Session, started: list[uuid.UUID]) -> None:
+    src = _source(client, normal_user_token_headers, db)
+    r = client.post(f"{API}/sources/{src.id}/learn", json={"login_url": "https://altro-sito.example/accedi"},
+                    headers=normal_user_token_headers)
+    assert r.status_code == 422 and started == []
+
+
+RECIPE = {"start_url": "https://ditta-finta.it/lavora", "list_item": "div.job",
+          "fields": {"title": {"css": "h2", "attr": "text"}, "url": {"css": "a", "attr": "href"}},
+          "login": {"url": "https://ditta-finta.it/accedi"}}
+
+
+def _preview(db: Session, src: Source) -> None:
+    db.add(sl.SiteLearning(source_id=src.id, profile_id=src.profile_id, status="anteprima", step="ricetta",
+                           login_url="https://ditta-finta.it/accedi", draft={"preview": [], "recipe": RECIPE}))
+    db.commit()
+    site_session.save(src.id, [{"name": "sid", "value": SECRET, "domain": "ditta-finta.it", "path": "/"}])
+
+
+def test_recipe_is_saved_only_when_preview_is_accepted(client: TestClient, normal_user_token_headers: dict[str, str],
+                                                       db: Session, started: list[uuid.UUID]) -> None:
+    h = normal_user_token_headers
+    src = _source(client, h, db)
+    _preview(db, src)
+    assert db.exec(select(SourceRecipe).where(SourceRecipe.source_id == src.id)).first() is None
+    client.post(f"{API}/sources/{src.id}/learn/confirm", json={"accept": True}, headers=h)
+    db.expire_all()
+    saved = db.exec(select(SourceRecipe).where(SourceRecipe.source_id == src.id)).one()
+    assert saved.recipe["login"]["url"] == "https://ditta-finta.it/accedi"
+    assert db.get(Source, src.id).kind == "recipe_page" and site_session.has(src.id)  # type: ignore[union-attr]
+
+
+def test_discarded_preview_leaves_no_recipe_and_no_new_session(client: TestClient,
+                                                               normal_user_token_headers: dict[str, str],
+                                                               db: Session, started: list[uuid.UUID]) -> None:
+    h = normal_user_token_headers
+    src = _source(client, h, db)
+    _preview(db, src)
+    client.post(f"{API}/sources/{src.id}/learn/confirm", json={"accept": False}, headers=h)
+    db.expire_all()
+    assert db.exec(select(SourceRecipe).where(SourceRecipe.source_id == src.id)).first() is None
+    assert db.get(Source, src.id).kind == "portale" and not site_session.has(src.id)  # type: ignore[union-attr]
+
+
+def test_cancel_forgets_a_new_session(client: TestClient, normal_user_token_headers: dict[str, str], db: Session,
+                                      started: list[uuid.UUID]) -> None:
+    h = normal_user_token_headers
+    src = _source(client, h, db)
+    db.add(sl.SiteLearning(source_id=src.id, profile_id=src.profile_id, status="in_pausa", step="lettura",
+                           login_url="https://ditta-finta.it/accedi", question="Confermi?"))
+    db.commit()
+    site_session.save(src.id, [{"name": "sid", "value": SECRET, "domain": "ditta-finta.it", "path": "/"}])
+    assert client.post(f"{API}/sources/{src.id}/learn/answer", json={"answer": "no"}, headers=h).json()["status"] \
+        == "annullata"
+    assert not site_session.has(src.id)
+
+
+def test_deleting_source_or_profile_forgets_cookies(client: TestClient, normal_user_token_headers: dict[str, str],
+                                                    db: Session, started: list[uuid.UUID]) -> None:
+    h = normal_user_token_headers
+    src = _source(client, h, db)
+    site_session.save(src.id, [{"name": "sid", "value": SECRET, "domain": "ditta-finta.it", "path": "/"}])
+    assert client.delete(f"{API}/sources/{src.id}", headers=h).status_code == 200
+    assert not site_session.has(src.id)
+    src = _source(client, h, db)
+    site_session.save(src.id, [{"name": "sid", "value": SECRET, "domain": "ditta-finta.it", "path": "/"}])
+    name = db.get(Profile, src.profile_id).name  # type: ignore[union-attr]
+    assert client.delete(f"{API}/profiles/{src.profile_id}", params={"confirm": name}, headers=h).status_code == 200
+    assert not site_session.has(src.id)
+
+
+def test_learning_is_registered_in_the_open() -> None:
+    from searchjob import models
+    from searchjob.api.routes import sources_raw
+    from searchjob.jobs import saved_search
+
+    assert hasattr(models, "SiteLearning") and not hasattr(saved_search, "SiteLearning")
+    assert not any("learn" in getattr(r, "path", "") for r in sources_raw.router.routes)
+    main = (Path(models.__file__).parent / "api" / "main.py").read_text(encoding="utf-8")
+    assert "sources_learn" in main

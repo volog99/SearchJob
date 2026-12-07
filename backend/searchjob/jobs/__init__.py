@@ -28,11 +28,16 @@ def delete_raw_data(source_ids: Iterable[Any]) -> None:
     una cartella bloccata non annulla l'eliminazione (la toglie comunque la scadenza di 7 giorni)."""
     from searchjob.jobs import rawdata
 
+    source_ids = list(source_ids)
     for source_id in source_ids:
         try:
             rawdata.delete(source_id)
         except OSError:
             log.warning("Dati grezzi della fonte %s non cancellati", source_id)
+    from searchjob.jobs import site_session
+
+    for source_id in source_ids:
+        site_session.forget(source_id)  # accesso di «Impara un sito»: esce dalla cassaforte con la fonte
 
 
 def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
