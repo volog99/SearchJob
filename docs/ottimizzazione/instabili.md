@@ -25,3 +25,5 @@ Traccia di un rosso: `gh run download <id> -n e2e-<os>-giro-<n>`; in `test-resul
 | tests/candidature-r8b.spec.ts › colloquio: il tipo e l'esito si salvano nella candidatura | 07/12/2026 | E2E windows-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri) |  |
 | tests/cv-studio.spec.ts › studio CV: anteprima, sezioni, salvataggio e punteggio ATS | 07/12/2026 | E2E windows-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri) |  |
 | tests/cv-ridisegno.spec.ts › CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri) |  |
+| tests/sources-find.spec.ts › interruttore delicato chiede conferma | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
+| tests/onboarding.spec.ts › cassaforte chiusa: schermo di blocco e «Apri» | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
