@@ -12,7 +12,7 @@ API = settings.API_V1_STR
 
 
 def _profile(client: Any, h: dict[str, str]) -> str:
-    return client.post(f"{API}/profiles/", json={"name": f"Conteggi {uuid.uuid4().hex[:8]}"}, headers=h).json()["id"]
+    return client.post(f"{API}/profiles/", json={"name": f"Conteggi {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
 
 
 def _job(db: Session, profile_id: str, source: Source | None, active: bool = True) -> None:

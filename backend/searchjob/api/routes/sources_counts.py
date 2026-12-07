@@ -17,5 +17,5 @@ def source_counts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser)
     profile = get_owned_profile(session, user, profile_id)
     rows = session.exec(select(Job.source_id, func.count()).where(
         Job.profile_id == profile.id, col(Job.active).is_(True), col(Job.source_id).is_not(None),
-    ).group_by(Job.source_id)).all()
+    ).group_by(col(Job.source_id))).all()
     return {str(source_id): n for source_id, n in rows}

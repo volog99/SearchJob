@@ -17,7 +17,7 @@ from searchjob.settings.service import get_settings
 @pytest.fixture()
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(name=f"Errori di fila {uuid.uuid4().hex[:6]}", owner_id=owner.id)
+    p = Profile(name=f"Errori di fila {uuid.uuid4().hex[:12]}", owner_id=owner.id)
     db.add(p)
     db.commit()
     return p
