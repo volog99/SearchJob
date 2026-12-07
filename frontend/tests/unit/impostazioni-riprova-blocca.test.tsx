@@ -15,12 +15,16 @@ afterAll(unregisterDom)
 
 describe("formato delle date: Annulla e Riprova", () => {
   test("una scelta nuova ricorda il valore di prima", () => {
-    expect(general.previousAfterChange(null, "numerico", false)).toBe("numerico")
+    expect(general.previousAfterChange(null, "numerico", false)).toBe(
+      "numerico",
+    )
   })
   test("«Riprova» tiene il valore originale", () => {
-    // scelta A (salva fallito, torna a «dmy»), poi Riprova: Annulla deve tornare a «dmy», non a ciò che c'è ora
+    // scelta nuova (salvataggio fallito), poi Riprova: Annulla deve tornare al valore di prima della scelta
     const afterChoice = general.previousAfterChange(null, "numerico", false)
-    expect(general.previousAfterChange(afterChoice, "iso", true)).toBe("numerico")
+    expect(general.previousAfterChange(afterChoice, "iso", true)).toBe(
+      "numerico",
+    )
   })
 })
 
