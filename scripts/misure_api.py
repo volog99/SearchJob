@@ -1,6 +1,6 @@
 """Misure «prima» della pulizia (piano 2026-12-06-pulizia, tappa 0): tempo di una ricerca e di una valutazione di
 lotto con provider e fonte finti, p95 su N chiamate per endpoint principale, righe per cartella.
-Uso: cd backend && uv run python ../scripts/misure_api.py [--calls 50] [--jobs 40] [--righe]
+Uso: cd backend && uv run python ../scripts/misure_api.py [--calls 50] [--jobs 40] [--giri 6] [--righe]
 Database in una cartella temporanea, mai `data/`; nessuna rete, nessun token. Stampa una tabella Markdown."""
 
 import argparse
@@ -66,9 +66,11 @@ def _prepare_env() -> None:
         sys.path.insert(0, backend)
 
 
-def run(*, calls: int = 50, jobs: int = 40) -> dict[str, Any]:
-    if calls < 1 or jobs < 1:
-        raise ValueError("calls e jobs devono essere almeno 1")
+def run(*, calls: int = 50, jobs: int = 40, rounds: int = 1) -> dict[str, Any]:
+    """Con `rounds` > 1 la ricerca si ripete nello stesso processo con annunci nuovi a ogni giro: il primo giro è
+    «a freddo» (`search_s`), la mediana degli altri è «a caldo» (`search_warm_s`)."""
+    if calls < 1 or jobs < 1 or rounds < 1:
+        raise ValueError("calls, jobs e rounds devono essere almeno 1")
     _prepare_env()
     from datetime import UTC, datetime
 
@@ -108,12 +110,14 @@ def run(*, calls: int = 50, jobs: int = 40) -> dict[str, Any]:
 
     class Adapter:
         kind = "misura_finta"
+        turn = 0  # a ogni giro annunci diversi: niente doppioni con il giro prima
 
         def fetch(self, source: Source, query: Any, *, client: httpx.Client) -> list[RawJob]:
             now = datetime.now(UTC)
-            return [RawJob(source_kind=self.kind, fetched_at=now, title=f"Magazziniere {i}",
-                           company=f"Azienda {i}", location="Bergamo", url=f"https://finto.example/j/{i}",
-                           description="Carico e scarico merci, turni su due giorni.") for i in range(jobs)]
+            tag = [str(i) if self.turn == 0 else f"{self.turn}-{i}" for i in range(jobs)]
+            return [RawJob(source_kind=self.kind, fetched_at=now, title=f"Magazziniere {t}",
+                           company=f"Azienda {t}", location="Bergamo", url=f"https://finto.example/j/{t}",
+                           description="Carico e scarico merci, turni su due giorni.") for t in tag]
 
     SQLModel.metadata.create_all(engine)
     suffix = uuid.uuid4().hex[:6]
@@ -129,12 +133,17 @@ def run(*, calls: int = 50, jobs: int = 40) -> dict[str, Any]:
         runner.provider_factory = lambda conn: Scorer()
         search.link_dead = lambda url, client=None: False
         try:
-            register_adapter(Adapter())
+            adapter = Adapter()
+            register_adapter(adapter)
             db.add(Source(profile_id=profile.id, kind=Adapter.kind, status="attiva"))
             db.commit()
-            t0 = time.perf_counter()
-            search.run_search(db, profile)
-            search_s = time.perf_counter() - t0
+            times = []
+            for adapter.turn in range(rounds):
+                t0 = time.perf_counter()
+                search.run_search(db, profile)
+                times.append(time.perf_counter() - t0)
+            search_s = times[0]
+            warm = round(statistics.median(times[1:]), 3) if rounds > 1 else None
             batch = [Job(profile_id=profile.id, source="adzuna",
                          data={"title": f"Addetto {i}", "company": f"Ditta {i}", "description": "Carico merci"})
                      for i in range(jobs)]
@@ -162,11 +171,14 @@ def run(*, calls: int = 50, jobs: int = 40) -> dict[str, Any]:
                 errors += resp.status_code >= 400
             endpoints[template] = {"n": calls, "median_ms": round(statistics.median(times), 1),
                                    "p95_ms": round(percentile(times, 95), 1), "errors": errors}
-    return {"search_s": round(search_s, 3), "batch_s": round(batch_s, 3), "endpoints": endpoints}
+    return {"search_s": round(search_s, 3), "search_warm_s": warm, "batch_s": round(batch_s, 3),
+            "endpoints": endpoints}
 
 
 def format_markdown(result: dict[str, Any]) -> str:
     lines = [f"- Ricerca completa (fonte e provider finti): {result['search_s']:.2f} s",
+             *([f"- Ricerca a caldo (mediana dei giri dopo il primo): {result['search_warm_s']:.3f} s"]
+               if result.get("search_warm_s") is not None else []),
              f"- Valutazione di un lotto di annunci (provider finto): {result['batch_s']:.2f} s", "",
              "| Endpoint | Chiamate | Mediana ms | p95 ms | Errori |", "|---|---|---|---|---|"]
     for name, s in result["endpoints"].items():
@@ -178,13 +190,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--calls", type=int, default=50)
     parser.add_argument("--jobs", type=int, default=40)
+    parser.add_argument("--giri", type=int, default=1, help="ricerche nello stesso processo (oltre 1: a caldo)")
     parser.add_argument("--righe", action="store_true", help="stampa solo le righe per cartella")
     args = parser.parse_args()
     if args.righe:
         rows = [f"| {folder} | {n} |" for folder, n in tracked_lines().items()]
         sys.stdout.write("\n".join(["| Cartella | Righe |", "|---|---|", *rows]) + "\n")
         return
-    sys.stdout.write(format_markdown(run(calls=args.calls, jobs=args.jobs)) + "\n")
+    sys.stdout.write(format_markdown(run(calls=args.calls, jobs=args.jobs, rounds=args.giri)) + "\n")
 
 
 if __name__ == "__main__":
