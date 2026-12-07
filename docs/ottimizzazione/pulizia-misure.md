@@ -33,15 +33,19 @@ alternati prima/dopo sullo stesso PC (prima = file di `origin/main`, dopo = bran
 
 | Misura | Prima | Dopo |
 |---|---|---|
-| Ricerca a caldo (mediana di 5 processi) | 0,477 s | 0,404 s (-15%) |
-| Salvataggio contatti, 6 giri da 40 annunci | 0,528 s | 0,118-0,162 s |
-| Query nel salvataggio contatti, 6 giri | 714 | 720 |
+| Ricerca a caldo, primo giro di misure (mediana di 5 processi) | 0,477 s | 0,404 s (-15%) |
+| Salvataggio contatti, primo giro, 6 giri da 40 annunci | 0,528 s | 0,118-0,162 s |
+| Query nel salvataggio contatti, primo giro, 6 giri | 714 | 720 |
+| Ricerca a caldo dopo la revisione (una transazione SQLite vera) | 0,397 s | 0,327 s (-18%) |
 
-Le query restano 3 per annuncio (DELETE dei vecchi contatti, SAVEPOINT, RELEASE): prima erano DELETE e ricariche
-degli oggetti scaduti dopo ogni commit. Non è un N+1 da raggruppare: la DELETE resta dentro il SAVEPOINT per
-l'isolamento di ogni annuncio. Il guadagno viene dai commit (da 2 o più per annuncio a 1 per lotto) e dalle
-ricariche dei campi scaduti che non servono più. PC con poca memoria libera: i valori assoluti sono più alti dello
-0,31 s misurato prima a caldo; conta il confronto alternato.
+Primo giro: lato ORM un solo commit, ma con pysqlite (modalità legacy, `core/db.py` non cambia) il SAVEPOINT aperto
+fuori da una transazione la apriva lui e il suo RELEASE valeva COMMIT di SQLite: in pratica un commit SQLite per
+annuncio. Il guadagno veniva solo dalle ricariche dei campi scaduti tolte. Dopo la revisione il lotto apre prima la
+transazione (`BEGIN`, solo su SQLite e solo se non è già aperta): un solo COMMIT di SQLite, verificato dal driver
+(`test_batch_is_one_sqlite_transaction`, traccia delle istruzioni di sqlite3). Le query restano circa 3 per annuncio
+(DELETE dei vecchi contatti, SAVEPOINT, RELEASE): non è un N+1 da raggruppare, perché la DELETE resta dentro il
+SAVEPOINT per isolare ogni annuncio. PC con poca memoria libera: i valori assoluti cambiano da un giro all'altro (il
+«prima» va da 0,36 a 0,48 s); conta il confronto alternato.
 
 ## Righe per cartella (`scripts/misure_api.py --righe`, file tracciati da `git ls-files`)
 Include `third_party/` (codice altrui, non si tocca) e i dati di `catalog/`.
