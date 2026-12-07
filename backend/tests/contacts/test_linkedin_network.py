@@ -178,6 +178,20 @@ def test_do_not_contact_blocks_a_contact_without_email(env: dict[str, Any]) -> N
     assert mail.status_code == 409
 
 
+def test_empty_profile_imports_and_drafts(env: dict[str, Any]) -> None:
+    """Profilo senza scheda né recapiti: l'import e la bozza funzionano lo stesso."""
+    client, h, db = env["client"], env["h"], env["db"]
+    empty = Profile(owner_id=env["p"].owner_id, name="")
+    db.add(empty)
+    db.commit()
+    r = client.post(f"{API}/profiles/{empty.id}/import/connections", headers=h,
+                    files={"file": ("Connections.csv", CSV.encode())})
+    assert r.status_code == 200 and r.json()["summary"]["created"] == 2
+    paolo = db.exec(select(Contact).where(Contact.profile_id == empty.id, Contact.name == "Paolo Neri")).one()
+    draft = client.post(f"{API}/contacts/{paolo.id}/draft", headers=h, json={"motivo": ""})
+    assert draft.status_code == 200, draft.text
+
+
 def test_merge_with_a_manual_contact_makes_it_visible(env: dict[str, Any]) -> None:
     db, p = env["db"], env["p"]
     _import(env)
