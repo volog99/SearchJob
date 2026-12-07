@@ -16,6 +16,7 @@ from searchjob.jobs import websearch
 from searchjob.jobs.websearch import WebResult
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from searchjob.settings import places_quota
 from searchjob.settings.models import AppSettings
 
 FIX = Path(__file__).parents[1] / "fixtures" / "companies"
@@ -92,8 +93,7 @@ def test_places_quota_exhausted_no_call(db: Session, profile: Profile, monkeypat
 
     monkeypatch.setattr(websearch, "get_backend", lambda: _Web())
     monkeypatch.setattr(places, "api_key", lambda: "chiave-finta")
-    monkeypatch.setattr(places, "this_month", lambda: "2026-11")
-    update_settings(db, {"places_monthly_cap": 10, "places_usage": {"mese": "2026-11", "richieste": 10}})
+    update_settings(db, {"places_monthly_cap": 10, "places_usage": {"mese": places_quota.this_month(), "richieste": 10}})
     calls: list[str] = []
     result = find_companies(db, profile, client=_client(calls))
     assert not any("places.googleapis.com" in c for c in calls)
@@ -155,3 +155,24 @@ def test_auto_find_every_30_days(db: Session, profile: Profile, monkeypatch: pyt
     update_settings(db, {"spont_auto_find": True})
     assert auto.auto_find(db, now) > 0
     assert auto.auto_find(db, now + timedelta(days=10)) == 0  # non prima di 30 giorni
+
+
+def test_places_quota_is_one_counter_for_companies_and_inquiry(db: Session, profile: Profile,
+                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    """Le richieste dell'indagine online e quelle delle aziende spontanee sommano sullo stesso conteggio."""
+    from searchjob.inquiry.collectors.places import SettingsQuota
+    from searchjob.settings.service import get_settings, update_settings
+
+    monkeypatch.setattr(websearch, "get_backend", lambda: _Web())
+    monkeypatch.setattr(places, "api_key", lambda: "chiave-finta")
+    update_settings(db, {"places_monthly_cap": 100, "places_usage": {}}, log=False)
+    assert SettingsQuota().take(None) is True  # una richiesta dell'indagine
+    calls: list[str] = []
+    find_companies(db, profile, client=_client(calls))
+    sent = sum("places.googleapis.com" in c for c in calls)
+    assert sent >= 1
+    db.expire_all()
+    assert get_settings(db).places_usage["richieste"] == 1 + sent
+    update_settings(db, {"places_monthly_cap": 1 + sent, "places_usage": {"mese": places_quota.this_month(),
+                                                                          "richieste": 1 + sent}}, log=False)
+    assert SettingsQuota().take(None) is False  # il tetto è uno solo

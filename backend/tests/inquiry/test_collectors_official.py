@@ -12,10 +12,10 @@ import pytest
 from sqlmodel import Session
 
 from searchjob import jobs
-from searchjob.inquiry.collectors import places as places_module
 from searchjob.inquiry.collectors.official import OfficialCollector
 from searchjob.inquiry.collectors.places import PlacesCollector, SettingsQuota
 from searchjob.inquiry.types import Subject
+from searchjob.settings import places_quota as places_module
 from searchjob.settings.service import get_settings, update_settings
 from tests.inquiry.fakes import make_ctx
 
