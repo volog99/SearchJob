@@ -22,6 +22,7 @@ from typing import Any, Protocol, cast, runtime_checkable
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import _blocker
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
+from searchjob.applications.forms.fields import KINDS, FormField, classify
 from searchjob.applications.forms.locators import find
 from searchjob.applications.forms.outcome import (
     REQUEST_WINDOW_S,
@@ -38,7 +39,7 @@ from searchjob.core.errors import friendly
 from searchjob.profiles import Missing, Resolved
 
 # `answer(question, kind)`: la risposta a una domanda del modulo, anche scoperta compilando; di solito
-# `profiles.resolve` con la sessione, il profilo e `auto` già legati. `Missing` ferma il passo e chiede al capo.
+# `forms.run._answerer` (`profiles.resolve`, poi la lettera per la motivazione). `Missing` ferma il passo.
 AnswerFn = Callable[[str, str], Resolved | Missing]
 OnAdvance = Callable[[int, bool], None]
 
@@ -110,13 +111,22 @@ def _locate(page: Any, rule: recipes.FieldRule, refs: Mapping[str, str]) -> Any 
     return None
 
 
+def _ask(rule: recipes.FieldRule, answer: AnswerFn) -> Resolved | Missing:
+    """`canonical` è un nome di `KINDS` (la domanda è il nome del campo) o già il testo della domanda: `resolve` vuole
+    la domanda e il tipo canonico di `classify`, mai il tipo del widget («text», «select»)."""
+    c = rule.canonical
+    if c in KINDS:
+        return answer(rule.name or c, c)
+    return answer(c, classify(FormField(ref="", role=rule.role, label=c, kind=rule.kind)))
+
+
 def _value(rule: recipes.FieldRule, values: Mapping[str, Resolved], files: Mapping[str, str],
            answer: AnswerFn) -> tuple[str, Filled] | None:
     c = rule.canonical
     if c in files:
         return files[c], Filled(canonical=c, text=c, source="lettera" if c == "lettera" else "profilo", ref=c,
                                 file=True)
-    found = values.get(c) or answer(c, rule.kind)
+    found = values.get(c) or _ask(rule, answer)
     if isinstance(found, Missing) or not found.text:
         return None
     return found.text, Filled(canonical=c, text=found.text, source=found.source, ref=found.ref)

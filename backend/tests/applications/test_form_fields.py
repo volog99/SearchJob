@@ -89,6 +89,43 @@ def test_answers_bank_reused(db: Session, profile: Profile) -> None:
     assert [f.ref for f in plan.open] == ["p3"] and plan.human == ["Campo misterioso"]
 
 
+def test_answers_carry_the_ref_of_resolve(db: Session, profile: Profile) -> None:
+    """Il piano chiede la risposta a `resolve` (§4.5): il `ref` è quello che legge il cancello (`answer:<id>`)."""
+    saved = upsert_answer(db, profile.id, "Disponibilità a iniziare", "Subito")
+    plan = plan_fill(db, profile, [_f("Disponibilità a iniziare", "text", True, ref="d1")])
+    assert plan.values == {"d1": "Subito"} and plan.origins["d1"] == ("disponibilita", "banca", f"answer:{saved.id}")
+
+
+def test_in_auto_a_similar_question_is_missing_and_goes_to_the_boss(db: Session, profile: Profile) -> None:
+    """Spec §4.5: banca con una domanda simile ma non uguale → `Missing`, nessun invio da solo."""
+    from searchjob.profiles import resolve
+
+    upsert_answer(db, profile.id, "Qual è la tua disponibilità a iniziare?", "Fra un mese")
+    similar = _f("Qual è la tua disponibilità per iniziare?", "text", True, ref="d1")
+    by_hand = plan_fill(db, profile, [similar])  # il clic del capo accetta la somiglianza, citata come tale
+    assert by_hand.values == {"d1": "Fra un mese"} and by_hand.origins["d1"][1] == "somiglianza"
+    auto = plan_fill(db, profile, [similar], answer=lambda q, k: resolve(db, profile, q, k, auto=True))
+    assert auto.values == {} and auto.human == ["Qual è la tua disponibilità per iniziare?"]
+
+
+def test_open_questions_use_the_answer_function_with_their_kind(db: Session, profile: Profile) -> None:
+    """La domanda aperta va alla funzione di risposta (che sa scrivere dalla lettera) con il suo tipo canonico."""
+    from searchjob.profiles import Missing, Resolved
+
+    asked: list[tuple[str, str]] = []
+
+    def answer(question: str, kind: str) -> Resolved | Missing:
+        asked.append((question, kind))
+        return Resolved("Mi interessa il magazzino.", "lettera", "lettera:abc") if kind == "aperta" else Missing(question)
+
+    plan = plan_fill(db, profile, [_f("Perché vuoi lavorare con noi?", "textarea", True, ref="m1"),
+                                   _f("Patente posseduta", "text", False, ref="m2")], answer=answer)
+    assert asked == [("Perché vuoi lavorare con noi?", "aperta"), ("Patente posseduta", "patente")]
+    assert plan.values == {"m1": "Mi interessa il magazzino."} and plan.origins["m1"] == ("aperta", "lettera",
+                                                                                          "lettera:abc")
+    assert plan.open == [] and plan.human == []
+
+
 def test_option_not_matching_answer_needs_human(db: Session, profile: Profile) -> None:
     upsert_answer(db, profile.id, "Disponibilità a iniziare", "Subito")
     plan = plan_fill(db, profile, [_f("Disponibilità a iniziare", "select", True, ["1 mese", "3 mesi"], ref="d1")])

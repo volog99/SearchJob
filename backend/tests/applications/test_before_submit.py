@@ -191,8 +191,8 @@ def test_plan_fill_says_where_each_value_comes_from(db: Any) -> None:
               FormField(ref="c", role="checkbox", label="Accetto l'informativa privacy", required=True, kind="checkbox")]
     plan = plan_fill(db, p, fields)
     assert plan.origins == {"t": ("telefono", "profilo", "profilo.telefono"),
-                            "d": ("disponibilita", "banca", str(exact.id)),
-                            "a": ("aperta", "somiglianza", str(similar.id)),  # da dove viene; mai buona da sola
+                            "d": ("disponibilita", "banca", f"answer:{exact.id}"),  # il `ref` di `resolve`
+                            "a": ("aperta", "somiglianza", f"answer:{similar.id}"),  # da dove viene; mai buona da sola
                             "c": ("privacy_consenso", "profilo", "consenso")}
 
 

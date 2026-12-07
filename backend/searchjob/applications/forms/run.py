@@ -40,7 +40,7 @@ from searchjob.applications.forms.replay import (
 )
 from searchjob.applications.forms.snapshot import Snapshot
 from searchjob.applications.gate import BeforeSubmit
-from searchjob.applications.letter import cited_of, write_letter
+from searchjob.applications.letter import Letter, cited_of, open_answer, write_letter
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.snapshot import freeze
 from searchjob.applications.stops import Block, StopCode, sender, stop
@@ -68,7 +68,7 @@ from searchjob.jobs.webpolicy import (
     never_read,
 )
 from searchjob.notifications.service import notify
-from searchjob.profiles import Resolved, Sheet, resolve
+from searchjob.profiles import Missing, Resolved, Sheet, resolve
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
@@ -238,9 +238,40 @@ def _variants(session: Session, profile: Any, job: Job) -> dict[str, str | None]
     return {key: param_for(session, variant, key) for key in FORM_EXPERIMENTS}
 
 
-def _builder(session: Session, profile: Any) -> Any:
+def _shown_letter(session: Session, app: Application) -> Letter | None:
+    """La lettera del modulo salvata nell'anteprima, con le voci citate dal Copywriter: la stessa che il cancello
+    finale usa per verificare una risposta aperta (`final_check._from_saved_letter`)."""
+    shown = preview_mod.latest(session, app)
+    if shown is None or shown.channel != "form" or not shown.cited or not shown.body.strip():
+        return None
+    letter = Letter(shown.body.split("\n\n"))
+    letter.cited = shown.cited
+    return letter
+
+
+def _answerer(session: Session, profile: Any, app: Application, *, auto: bool) -> AnswerFn:
+    """Le risposte del modulo (§4.5): `resolve` (profilo, banca esatta, alias; la somiglianza solo nel clic del capo),
+    poi per una domanda aperta di motivazione 2–3 frasi dalla lettera dell'anteprima che superano la fedeltà
+    (`open_answer`). Una domanda si risolve una volta per corsa: il Copywriter non si richiama a ogni passo."""
+    seen: dict[tuple[str, str], Resolved | Missing] = {}
+
+    def answer(question: str, kind: str) -> Resolved | Missing:
+        if (question, kind) not in seen:
+            found = resolve(session, profile, question, kind, auto=auto)
+            if isinstance(found, Missing) and kind == "aperta" and (letter := _shown_letter(session, app)):
+                try:
+                    with automatic() if auto else nullcontext():  # in «Da solo» conta nel tetto automatico
+                        found = open_answer(session, profile, question, letter)
+                except AllModelsFailed:
+                    found = Missing(question=question)  # AI giù: la domanda passa al capo
+            seen[question, kind] = found
+        return seen[question, kind]
+    return answer
+
+
+def _builder(session: Session, profile: Any, answer: AnswerFn | None = None) -> Any:
     def build(fields: list[FormField]) -> FillPlan:
-        plan = plan_fill(session, profile, fields)
+        plan = plan_fill(session, profile, fields, answer)
         for f in plan.open:  # domanda nuova: in coda nella banca risposte, mai inventata
             add_pending_question(session, profile.id, f.label)
         return plan
@@ -533,6 +564,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
 
     values = profile_answers(profile)
     known = [r.text for r in values.values()]
+    answer = _answerer(session, profile, app, auto=auto)  # una per corsa: anche dopo la riesecuzione da capo
     result: FormResult | None = None
     replayed: ReplayResult | None = None
     first_seen: list[relearn.Seen | None] = []  # i passi della compilazione senza ricetta: la prima ricetta
@@ -554,10 +586,11 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                         replayed = open_and_replay(
                             page, url, row, values, files, before_submit=before_submit,
                             before_advance=before_advance, on_advance=on_advance, log=log, seen=seen,
-                            answer=lambda q, kind: resolve(session, profile, q, kind, auto=True))
+                            answer=answer)
                         shots += replayed.screenshots
                     else:
-                        result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
+                        result = open_and_fill(page, url, _builder(session, profile, answer), files=files,
+                                               submit=submit,
                                                before_submit=before_submit, before_advance=agent_advance,
                                                seen=first_seen, known=[*known, *first_recipe.refusal_values(profile)])
                         shots += result.screenshots
