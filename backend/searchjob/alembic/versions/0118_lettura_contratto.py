@@ -3,7 +3,7 @@
 Numero dopo la 0117 di T1 (ordine T1, T4, T8, T6): quando T1 è in `main`, `down_revision` diventa 0117.
 
 Revision ID: 0118
-Revises: 0116
+Revises: 0120
 Create Date: 2026-12-07 15:42:09.964395
 
 """
@@ -14,7 +14,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0118'
-down_revision = '0116'
+down_revision = '0120'
 branch_labels = None
 depends_on = None
 

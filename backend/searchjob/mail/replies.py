@@ -106,14 +106,24 @@ _QUOTE_HEAD = re.compile(
 _QUOTED_LINE = re.compile(r"^[ \t]*>[^\n]*(?:\n|$)", re.M)
 
 
+def _opening(text: str, at: int) -> bool:
+    """Prima di `at` al più una riga non vuota (il saluto «Gentile candidata,»)."""
+    return sum(1 for line in text[:at].splitlines() if line.strip()) <= 1
+
+
 def ai_body(text: str) -> str:
     """Il corpo che può andare allo Smistatore (spec invio automatico avanzato §6.4): senza firma né messaggi citati
     (dopo i saluti, dopo un'intestazione di citazione, righe «>»), senza referenti, email e telefoni (dati di terzi).
     Il testo è già passato da `sanitize_external`."""
-    if (m := _SIGN_OFF.search(text)) and m.start() > 0:
-        text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
-    if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:
+    if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:  # prima la citazione: i suoi commiati non contano
         text = text[:m.start()]
+    found = list(_SIGN_OFF.finditer(text))
+    # «Grazie!» in apertura (al più il saluto prima, I0 rifiniture) non è la firma se più giù c'è un altro commiato
+    # che non sia il solo separatore «--»
+    m = next((s for i, s in enumerate(found) if s.group(2) is None or not _opening(text, s.start())
+              or not any(f.group(0).strip() != "--" for f in found[i + 1:])), None)
+    if m and m.start() > 0:
+        text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
     return strip_contacts(strip_people(_QUOTED_LINE.sub("", text)))[:AI_TEXT]
 
 
