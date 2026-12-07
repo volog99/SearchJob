@@ -187,15 +187,22 @@ test("il ripristino del backup chiede conferma e dice cosa sovrascrive", async (
   expect(restores).toBe(0)
 })
 
-test("notifiche: solo il canale in app, nessun segnaposto «in arrivo»", async ({
+test("notifiche: in app, sistema e browser per evento, nessun segnaposto «in arrivo»", async ({
   page,
 }) => {
   await page.goto("/settings/notifiche")
-  await page.getByText("Gli eventi accesi compaiono").waitFor()
+  await page.getByText("«In app» è la campanella in alto").waitFor()
   await expect(page.getByText("in arrivo")).toHaveCount(0)
+  for (const channel of ["in app", "sistema", "browser"])
+    await expect(
+      page.getByRole("switch", { name: `Chiave API non valida: ${channel}` }),
+    ).toBeVisible()
   await expect(
-    page.getByRole("switch", { name: "Chiave API non valida: in app" }),
+    page.getByRole("switch", {
+      name: "Annuncio o concorso seguito in scadenza: sistema",
+    }),
   ).toBeVisible()
+  await expect(page.getByTestId("notifiche-browser")).toBeVisible() // il permesso si chiede solo con un clic
 })
 
 test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»", async ({

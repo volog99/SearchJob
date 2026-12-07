@@ -7,7 +7,7 @@ from sqlmodel import Field, SQLModel
 class Notification(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
-    kind: str = Field(max_length=20)  # sopra_soglia | risposta | colloquio | sollecito | serve_intervento | pronta | riepilogo
+    kind: str = Field(max_length=20)  # sopra_soglia | risposta | colloquio | scadenza | sollecito | serve_intervento | …
     title: str = Field(max_length=300)
     body: str | None = None
     link: str | None = Field(default=None, max_length=300)
