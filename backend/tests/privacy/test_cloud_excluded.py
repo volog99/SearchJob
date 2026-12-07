@@ -133,6 +133,25 @@ def test_citizenship_word_without_a_label_is_not_masked() -> None:
     assert pseudonymize(text, PiiMap(), {}) == text
 
 
+@pytest.mark.parametrize(("text", "kept"), [
+    ("Cittadinanza: italiana e residenza a Borgo", "e residenza a Borgo"),
+    ("Nazionalità: utopiana con permesso di lavoro", "con permesso di lavoro"),
+    ("Cittadinanza: Utopiana disponibile da subito", "disponibile da subito")])
+def test_citizenship_value_does_not_eat_the_words_after(text: str, kept: str) -> None:
+    """I0 rifiniture: il valore dopo «Cittadinanza:» è la nazionalità, non le parole che seguono nella frase."""
+    out = pseudonymize(text, PiiMap(), {})
+    assert out.endswith(kept) and "<CITTADINANZA_" in out and "taliana" not in out and "topiana" not in out
+
+
+@pytest.mark.parametrize("text", ["Cittadinanza: italiana e utopiana", "Cittadinanza: italiana/utopiana",
+                                  "Nazionalità: italiana, utopiana", "Cittadinanza: Regno Unito",
+                                  "Cittadinanza: extra UE", "Nazionalità: Costa d'Avorio"])
+def test_double_or_multiword_citizenship_stays_masked(text: str) -> None:
+    """Nel dubbio si maschera: doppia cittadinanza e nomi di paese in più parole restano interi nel segnaposto."""
+    out = pseudonymize(f"{text}. Patente B.", PiiMap(), {})
+    assert out.endswith(": <CITTADINANZA_1>. Patente B."), out
+
+
 # --- valori noti --------------------------------------------------------------------------------------------------
 
 def test_known_values_cover_birth_date_urls_places_codes(db: Session) -> None:
@@ -165,6 +184,22 @@ def test_place_masked_only_capitalised(db: Session, place: str, text: str, kept:
     assert kept in out and place not in out and place.upper() not in out
 
 
+@pytest.mark.parametrize("text", ["vivo a borgoliveto da anni", "sede di borgoliveto (valdinera)",
+                                  "trasferimento verso borgoliveto"])
+def test_place_written_lowercase_is_masked(text: str) -> None:
+    """I0 rifiniture: un comune o una provincia scritti in minuscolo sono comunque il luogo, se non sono anche una
+    parola comune."""
+    out = pseudonymize(text, PiiMap(), {"citta": "Borgoliveto", "provincia": "Valdinera"})
+    assert "borgoliveto" not in out and "valdinera" not in out and "<LUOGO_" in out
+
+
+@pytest.mark.parametrize("place", ["Grado", "Fondi", "Prato", "Fermo"])
+def test_lowercase_common_word_place_masked_after_a_place_marker(place: str) -> None:
+    """Un luogo che è anche una parola, in minuscolo dopo «a», «ad», «presso», «provincia di», «comune di», è il
+    luogo; nella frase comune resta (falso positivo in `test_place_masked_only_capitalised`)."""
+    low = place.lower()
+    out = pseudonymize(f"Lavoro in ufficio a {low}, presso {low} e in provincia di {low}.", PiiMap(), {"citta": place})
+    assert low not in out and out.count("<LUOGO_1>") == 3, out
 def test_short_province_code_masks_only_the_code(db: Session) -> None:
     """Falso positivo: la sigla «MI» del profilo non toglie il «mi» delle frasi."""
     known = _known(db, {"basics": {"location": {"region": "MI", "city": "Ne"}}})
