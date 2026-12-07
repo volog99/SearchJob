@@ -80,7 +80,12 @@ export function questionKind(
 
 /** L'indirizzo intero della domanda sul dominio diverso: mai abbreviato, con la query se c'è. */
 export function fullAddress(question: string | null | undefined): string {
-  return /https?:\/\/\S+/i.exec(question ?? "")?.[0] ?? ""
+  // la frase può chiudersi con un punto, un punto di domanda o una parentesi: non fanno parte dell'indirizzo
+  return (
+    /https?:\/\/\S+/i
+      .exec(question ?? "")?.[0]
+      .replace(/[.,;:!?)\]»”'…]+$/u, "") ?? ""
+  )
 }
 
 export type Answer = {

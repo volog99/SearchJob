@@ -280,3 +280,25 @@ def test_a_captcha_met_while_waiting_is_written_in_the_register(db: Session) -> 
     site_learn_run.register_captcha(sid)
     with Session(engine) as s:
         assert sl.captchas_last_30_days(s, sid) == 1
+
+
+def test_a_question_waiting_shows_in_the_notices_todo_list_and_vanishes_when_answered(
+        client: TestClient, normal_user_token_headers: dict[str, str], db: Session,
+        started: list[uuid.UUID]) -> None:  # noqa: F811
+    """R10a (voce 20): la campanella dice che «Impara un sito» aspetta una risposta; risposta data, la voce sparisce."""
+    from searchjob.dashboard.avvisi import avvisi
+    from searchjob.profiles.models import Profile
+
+    h = normal_user_token_headers
+    src = _source(client, h, db)
+    profile = db.get(Profile, src.profile_id)
+    assert profile is not None
+    assert [a for a in avvisi(db, profile, admin=False).da_fare if a.kind == "impara_sito"] == []  # niente da dire: niente voce
+    row = _row(db, src, status="in_pausa", step="accesso", question="Che indirizzo ha la pagina di accesso?")
+    out = [a for a in avvisi(db, profile, admin=False).da_fare if a.kind == "impara_sito"]
+    assert len(out) == 1 and "domanda" in out[0].title and out[0].link == "/annunci?scheda=fonti"
+    assert out[0].group == "Fonti e chiavi"
+    row.status, row.question = "finita", None
+    db.add(row)
+    db.commit()
+    assert [a for a in avvisi(db, profile, admin=False).da_fare if a.kind == "impara_sito"] == []

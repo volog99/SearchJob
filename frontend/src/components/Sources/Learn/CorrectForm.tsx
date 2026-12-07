@@ -101,6 +101,16 @@ export default function CorrectForm({
         if (!empty) send(false)
       }}
     >
+      <p
+        role="note"
+        className="rounded-md bg-warning-soft p-2 text-sm"
+        data-testid="avviso-esperto"
+      >
+        <strong>Da esperto.</strong> Qui si scrivono selettori CSS. Se non sai
+        che cosa sono, non toccare nulla: usa «Rivedi da capo» o «Riprova», che
+        rileggono il sito da soli. Un selettore sbagliato fa leggere annunci
+        sbagliati o nessuno.
+      </p>
       <p className="text-sm text-muted-foreground">
         Correggi dove sta ogni dato nella pagina (selettori CSS). L'indirizzo di
         partenza non cambia e l'AI non viene usata: rifaccio l'anteprima con le

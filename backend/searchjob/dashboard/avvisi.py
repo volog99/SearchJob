@@ -64,6 +64,20 @@ def _fatti(session: Session, profile: Any, admin: bool, now: datetime) -> list[A
     return [Avviso(kind="fatti", group="Profilo", title=title, link="/profilo")]
 
 
+def _impara_sito(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
+    """«Impara un sito» (F56, voce 20): una voce per ogni fonte che aspetta una risposta o un'anteprima da confermare.
+    Risposta data o apprendimento finito: la voce sparisce da sola, come il numero su Fonti."""
+    from searchjob.jobs import site_learning as sl
+    from searchjob.jobs.models import Source
+
+    rows = session.exec(select(sl.SiteLearning, Source).join(Source, col(Source.id) == col(sl.SiteLearning.source_id))
+                        .where(sl.SiteLearning.profile_id == profile.id)).all()
+    return [Avviso(kind="impara_sito", group="Fonti e chiavi",
+                   title=f"«{src.name or src.kind}»: {'un\'anteprima da confermare' if row.status == 'anteprima' else 'una domanda per te'}",
+                   link="/annunci?scheda=fonti")
+            for row, src in rows if sl.needs_attention(row)]
+
+
 def _connettori(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
     rows = session.exec(select(Connector).where(Connector.owner_id == profile.owner_id, Connector.enabled,
                                                 Connector.status == "errore")).all()
@@ -93,7 +107,7 @@ def _news(session: Session, profile: Any) -> tuple[list[Notizia], int]:
 def avvisi(session: Session, profile: Any, *, admin: bool, now: datetime | None = None) -> AvvisiOut:
     now = now or datetime.now(UTC)
     todo: list[Avviso] = []
-    for source in (_dalla_dashboard, _fatti, _connettori, _errori_agenti):
+    for source in (_dalla_dashboard, _fatti, _connettori, _errori_agenti, _impara_sito):
         try:
             todo += source(session, profile, admin, now)
         except Exception:  # noqa: BLE001 - una sorgente guasta non nasconde le altre

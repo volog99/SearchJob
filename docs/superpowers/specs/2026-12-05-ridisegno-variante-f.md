@@ -276,8 +276,8 @@ Verifica con `grep` su `backend/searchjob/` il 05/12/2026 (worktree di questo sp
 - *Colonne «Il sito» e «Dati estratti» in diretta*: non ci sono; i dati arrivano solo nell'anteprima finale.
 - *Scelta della frequenza nel piede dell'anteprima*: resta nella riga della fonte (la conferma ha solo `accept`).
 - *Pulsante «Apri la pagina di accesso» / «Apri la finestra del CAPTCHA»*: la finestra del browser controllato si apre da sola dal backend; un pulsante che non fa nulla non entra.
-- *Voce nella campanella delle notifiche*: non c'è; resta il numero giallo sulla voce «Annunci» della barra laterale («Una domanda per te in Fonti»).
-- *Colonna «Contratto» dell'anteprima*: le istruzioni non la leggono (campo non previsto nella ricetta).
+- *Voce nella campanella delle notifiche*: fatta in R10(a) (07/12/2026), in «Da fare tu», gruppo «Fonti e chiavi»: una voce per fonte che aspetta una risposta o un'anteprima, e sparisce da sola alla risposta. Resta anche il numero giallo sulla voce «Annunci» della barra laterale.
+- *Colonna «Contratto» dell'anteprima*: **non prevista**. `ListFields` (`jobs/recipe.py`) legge solo titolo, link, azienda, luogo, data e stipendio, con `extra="forbid"`: un campo nuovo cambierebbe il formato delle istruzioni già salvate e il lavoro di lettura (`jobs/site_learning.py`). Le colonne vere dell'anteprima sono Titolo, Azienda (se la legge), Luogo e Data.
 
 **Conteggio:** 65 funzioni. **No** (da costruire): 21 (F1, F3, F4, F8, F9, F10, F13, F15, F16, F17, F19, F22,
 F25, F26, F38, F41, F50, F51, F55, F57, F58). **In parte** (base esistente, pezzo nuovo): 36. **Sì** (si collega o

@@ -75,6 +75,18 @@ describe("domande", () => {
     expect(fullAddress(`La pagina... Apro questo indirizzo? ${url}`)).toBe(url)
     expect(fullAddress("nessun indirizzo qui")).toBe("")
   })
+  test("l'indirizzo non si porta dietro la punteggiatura della frase (R10a)", () => {
+    const url = "https://accesso-altrove.example/entra?x=1"
+    for (const tail of [".", "?", ",", ")", ".)", "!", ";", "»", "…"])
+      expect(fullAddress(`Apro questo indirizzo: ${url}${tail}`)).toBe(url)
+    // ciò che fa parte dell'indirizzo resta: la barra finale e la query
+    expect(fullAddress("Apro https://a.example/dir/ ok")).toBe(
+      "https://a.example/dir/",
+    )
+    expect(fullAddress("Apro https://a.example/p?q=1&r=2.")).toBe(
+      "https://a.example/p?q=1&r=2",
+    )
+  })
   test("CAPTCHA: nessun pulsante che lo risolva, solo la riserva", () => {
     const labels = answersFor("captcha", "").map((a) => a.label.toLowerCase())
     expect(labels.some((l) => l.includes("risolvi"))).toBe(false)
