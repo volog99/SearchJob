@@ -23,6 +23,13 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # audit dell'invio: sempre «Amministratore», mai l'email dell'utente
+    Guard("R10a", "searchjob/applications/quick_apply.py", 'audit.record(session, "Amministratore", "candidatura_email"',
+          'audit.record(session, user_email, "candidatura_email"',
+          "tests/applications/test_quick_apply.py::test_audit_candidatura_email_senza_indirizzo_email"),
+    # conferma dalla posta: un solo evento per candidatura segnata a mano
+    Guard("R10a", "searchjob/mail/replies.py", "    if done is None:\n", "    if True:\n",
+          "tests/mail/test_replies.py::test_outside_application_confirmed_by_mail_once"),
     # spegnimento automatico di una fonte: solo con una soglia impostata (vuoto o 0 = mai)
     Guard("R9c2", "searchjob/jobs/source_failures.py", "if cfg.source_off_after and streak >= cfg.source_off_after:",
           "if streak >= (cfg.source_off_after or 0):",

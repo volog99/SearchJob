@@ -96,6 +96,7 @@ test("scarica ics", async ({ page }) => {
     },
   ])
   await page.goto("/candidature")
+  await page.getByText("Gestisci la candidatura").click()
   const download = page.waitForEvent("download")
   await page.getByRole("button", { name: "Scarica evento calendario" }).click()
   expect((await download).suggestedFilename()).toMatch(/\.ics$/)
@@ -107,6 +108,7 @@ test("stato modificato a mano", async ({ page }) => {
     { ...BASE, id: "a4", status: "inviata" },
   ])
   await page.goto("/candidature")
+  await page.getByText("Gestisci la candidatura").click()
   const stato = page.getByRole("combobox", { name: "Stato" })
   await stato.waitFor()
   await stato.click()
