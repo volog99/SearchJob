@@ -372,6 +372,30 @@ def test_a_send_that_did_not_start_frees_the_company(env, monkeypatch):  # type:
         claims.SendClaim.application_id == out[0].id))] == [False]
 
 
+@pytest.mark.parametrize("status", ["in_compilazione", "preparazione"])
+def test_a_form_still_being_filled_keeps_the_company(env, monkeypatch, status):  # type: ignore[no-untyped-def]
+    """Il modulo torna «in_compilazione» prima di `invio_in_corso`: il claim resta, o un secondo annuncio della
+    stessa azienda partirebbe mentre il primo è ancora nel browser."""
+    db, profile, mail = _ready(env, auto_apply_daily_cap=5)
+
+    def filling(s, p, a, pid, **kw):  # type: ignore[no-untyped-def]
+        a.status = status
+        s.add(a)
+        s.commit()
+        return a
+
+    monkeypatch.setattr(auto_apply, "send_preview", filling)
+    twin = _job(db, profile, 70)  # sotto il voto di «Da solo»: arriva solo se l'azienda si libera
+    twin.data = {**twin.data, "company": "Azienda S.r.l."}
+    db.add(twin)
+    db.commit()
+    first = auto_apply.send_due(db, profile)[0]
+    db.expire_all()
+    assert [c.active for c in db.exec(select(claims.SendClaim).where(
+        claims.SendClaim.application_id == first.id))] == [True]
+    assert gate.before_prepare(db, profile, twin) is not None  # la stessa azienda resta occupata
+
+
 def test_preferred_company_waits_in_confirm(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     monkeypatch.setattr(gate.companies, "preferred", lambda session, prof, company: True)

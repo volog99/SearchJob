@@ -8927,6 +8927,58 @@ export type SiteOut = {
 };
 
 /**
+ * SkillDemand
+ */
+export type SkillDemand = {
+    /**
+     * Uri
+     */
+    uri: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Have
+     */
+    have: boolean;
+    /**
+     * Course Query
+     */
+    course_query: string;
+    /**
+     * Score
+     */
+    score?: number;
+};
+
+/**
+ * SkillDemandView
+ */
+export type SkillDemandView = {
+    /**
+     * Status
+     */
+    status: 'ok' | 'no_esco' | 'no_model' | 'todo' | 'preparing' | 'error';
+    /**
+     * Message
+     */
+    message?: string;
+    /**
+     * Items
+     */
+    items?: Array<SkillDemand>;
+    /**
+     * All Ads
+     */
+    all_ads?: boolean;
+};
+
+/**
  * Source
  *
  * Fonte di annunci di un profilo. `config`: url/tenant, folder IMAP, secret_name per le API.
@@ -19632,6 +19684,66 @@ export type affinitySimilarJobsResponses = {
 };
 
 export type affinitySimilarJobsResponse = affinitySimilarJobsResponses[keyof affinitySimilarJobsResponses];
+
+export type affinitySkillDemandData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand';
+};
+
+export type affinitySkillDemandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandError = affinitySkillDemandErrors[keyof affinitySkillDemandErrors];
+
+export type affinitySkillDemandResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandResponse = affinitySkillDemandResponses[keyof affinitySkillDemandResponses];
+
+export type affinitySkillDemandPrepareData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand/prepare';
+};
+
+export type affinitySkillDemandPrepareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandPrepareError = affinitySkillDemandPrepareErrors[keyof affinitySkillDemandPrepareErrors];
+
+export type affinitySkillDemandPrepareResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandPrepareResponse = affinitySkillDemandPrepareResponses[keyof affinitySkillDemandPrepareResponses];
 
 export type savedSearchesListSavedData = {
     body?: never;
