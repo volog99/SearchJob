@@ -181,12 +181,15 @@ def save_contacts_batch(session: Session, jobs: list[Job]) -> BatchResult:
     log = logging.getLogger("searchjob")
     failed = book_failed = 0
     ready: list[tuple[Job, list[ContactIn]]] = []
-    for job in jobs:
-        try:
-            ready.append((job, _job_contacts(job)))
-        except Exception:  # noqa: BLE001 - un annuncio illeggibile non deve far perdere i contatti degli altri
-            log.exception("Contatti di un annuncio non letti")
-            failed += 1
+    # senza autoflush: una modifica in sospeso (es. `active=False` di un link morto) partirebbe qui con un BEGIN
+    # normale e il lotto non prenderebbe più la scrittura con BEGIN IMMEDIATE; la scrive il SAVEPOINT del primo annuncio
+    with session.no_autoflush:
+        for job in jobs:
+            try:
+                ready.append((job, _job_contacts(job)))
+            except Exception:  # noqa: BLE001 - un annuncio illeggibile non deve far perdere i contatti degli altri
+                log.exception("Contatti di un annuncio non letti")
+                failed += 1
     if ready:
         try:
             _begin(session)

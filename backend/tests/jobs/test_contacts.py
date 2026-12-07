@@ -279,6 +279,64 @@ def test_batch_with_the_database_locked_by_another_process(db: Session, profile:
     assert _saved(db, profile)[0] == {"hr@alfa.it", "hr@beta.it", "hr@gamma.it"}
 
 
+def _dirty_jobs(db: Session, profile: Profile) -> list[Job]:
+    """Come in `_pipeline`: annunci scaduti dal commit di `upsert_jobs` e uno segnato non attivo senza commit."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    jobs[0].active = False
+    db.add(jobs[0])
+    return jobs
+
+
+def _active(db: Session, job_id: object) -> bool:
+    with Session(db.get_bind()) as other:
+        job = other.get(Job, job_id)
+        assert job is not None
+        return job.active
+
+
+def test_batch_with_pending_changes_takes_the_write_lock_once(db: Session, profile: Profile) -> None:
+    """Revisione #207, giro 4: l'estrazione legge annunci scaduti; senza `no_autoflush` la modifica in sospeso
+    partirebbe lì con un BEGIN normale e `_begin` non manderebbe più BEGIN IMMEDIATE."""
+    jobs = _dirty_jobs(db, profile)
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    statements: list[str] = []
+    raw.set_trace_callback(statements.append)
+    try:
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    finally:
+        raw.set_trace_callback(None)
+    words = [s.split()[0].upper() for s in statements if s.strip()]
+    assert [w for w in words if w in ("BEGIN", "COMMIT", "ROLLBACK")] == ["BEGIN", "COMMIT"]
+    begin = words.index("BEGIN")
+    assert " ".join(statements[begin].split()).upper() == "BEGIN IMMEDIATE"
+    assert set(words[:begin]) <= {"SELECT"} and "UPDATE" in words[begin:]  # la modifica parte dentro il lotto
+    assert _active(db, jobs[0].id) is False
+
+
+def test_batch_locked_with_pending_changes_keeps_them(db: Session, profile: Profile) -> None:
+    """Giro 4, con blocco vero: nessuna eccezione, sessione usabile e la modifica in sospeso non si perde: resta nella
+    sessione e la scrive il commit successivo di chi chiama."""
+    import sqlite3
+
+    jobs = _dirty_jobs(db, profile)
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    blocker = sqlite3.connect(db.get_bind().url.database or "", isolation_level=None)
+    try:
+        raw.execute("PRAGMA busy_timeout=50")
+        blocker.execute("BEGIN IMMEDIATE")
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=3, book_failed=0)
+        blocker.execute("ROLLBACK")
+        assert jobs[0] in db.dirty
+        db.commit()
+    finally:
+        raw.execute("PRAGMA busy_timeout=30000")
+        blocker.close()
+    assert _active(db, jobs[0].id) is False
+    assert _saved(db, profile)[0] == set()
+
+
 def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
     """Revisione #207: commit veri di SQLite, letti dal driver. Con pysqlite un SAVEPOINT aperto fuori da una
     transazione la apre lui e il suo RELEASE vale COMMIT: il lotto apre prima la transazione. Giro 2: BEGIN IMMEDIATE,
