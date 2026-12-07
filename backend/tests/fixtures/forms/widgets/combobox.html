@@ -5,6 +5,14 @@
 <ul role="listbox"><li role="option">Milano (di un altro campo)</li></ul>
 <div><label for="dead">Scelta che non si salva</label><input id="dead" role="combobox" aria-controls="dl">
 <ul id="dl" role="listbox"><li role="option" onclick="this.parentNode.hidden=true;dead.value=''">Roma</li></ul></div>
+<div><input id="keeps" role="combobox" aria-controls="kl" aria-label="Tiene il testo">
+<ul id="kl" role="listbox"><li role="option" onclick="this.parentNode.hidden=true">Roma</li></ul></div>
+<div><input id="hidden" role="combobox" aria-controls="hl" aria-label="Con campo nascosto"><input type="hidden" id="hidden-value">
+<ul id="hl" role="listbox"><li role="option" onclick="this.parentNode.hidden=true;document.getElementById('hidden-value').value='Roma'">Roma</li></ul></div>
+<div><input id="aria" role="combobox" aria-controls="al" aria-label="Con aria-selected">
+<ul id="al" role="listbox"><li role="option" aria-selected="false" onclick="this.setAttribute('aria-selected','true');this.parentNode.hidden=true">Roma</li></ul></div>
+<form onsubmit="document.title='INVIATO';return false"><input id="trapcombo" role="combobox" aria-controls="tl" aria-label="Opzione che invia">
+<div id="tl" role="listbox"><button role="option">Roma</button></div></form>
 <script>
 const all = ["Milano", "Monza", "Torino"];
 function show() {

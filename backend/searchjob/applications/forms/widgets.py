@@ -49,7 +49,11 @@ class OptionGroup:
 
 # --- scelta dell'opzione ---
 
-_NEGATIONS = {"no", "non", "not", "nessun", "nessuno", "nessuna", "senza", "mai", "never", "none"}
+# apostrofi già tolti da `_normalize`: «don't» e «dont» sono la stessa parola
+_NEGATIONS = {"no", "non", "not", "nessun", "nessuno", "nessuna", "senza", "mai", "never", "none", "without", "dont",
+              "doesnt", "didnt", "isnt", "arent", "wasnt", "cant", "cannot", "wont", "havent", "hasnt", "nicht", "nein",
+              "kein", "keine", "keinen", "keinem", "keiner", "ohne"}
+_QUALIFIERS = re.compile(r"(?<!\w)(?:meno|piu|oltre|almeno|fino|massimo|minimo|under|over|less|more|least)(?!\w)|[+<>]")
 
 
 def _normalize(text: str) -> str:
@@ -58,11 +62,16 @@ def _normalize(text: str) -> str:
     return " ".join(plain.split()).strip(" .:;*…")
 
 
-def _contains(big: str, small: str) -> bool:
-    """`small` compare in `big` a parole intere e senza cambiare il senso («disponibile» non è «non disponibile»)."""
-    if not small or small.replace(" ", "").isdigit():  # «5» non è dentro «1,5 anni»
+def _same_sense(a: str, b: str) -> bool:
+    """«disponibile» non è «non disponibile», «5 anni» non è «oltre 5 anni»."""
+    if bool(_NEGATIONS & set(re.findall(r"\w+", a))) != bool(_NEGATIONS & set(re.findall(r"\w+", b))):
         return False
-    if bool(_NEGATIONS & set(re.findall(r"\w+", big))) != bool(_NEGATIONS & set(re.findall(r"\w+", small))):
+    return set(_QUALIFIERS.findall(a)) == set(_QUALIFIERS.findall(b))
+
+
+def _contains(big: str, small: str) -> bool:
+    """`small` compare in `big` a parole intere e senza cambiare il senso."""
+    if not small or small.replace(" ", "").isdigit() or not _same_sense(big, small):  # «5» non è in «1,5 anni»
         return False
     return re.search(rf"(?<!\w){re.escape(small)}(?!\w)", big) is not None
 
@@ -74,7 +83,8 @@ def _stem(text: str) -> str:
 def match_option(options: Sequence[str], value: str) -> str | None:
     """L'opzione che corrisponde a `value`, oppure None: un'opzione incerta non si sceglie mai.
 
-    Uguale, poi a parole intere, poi senza il plurale; a ogni passo vale solo se la candidata è una."""
+    Uguale; poi il valore a parole intere dentro l'opzione, o l'opzione uguale a un pezzo del valore separato da
+    virgola («Irlanda del Nord» non è «Irlanda»); poi lo stesso senza il plurale. Vale solo una candidata sola."""
     wanted = _normalize(value)
     if not wanted:
         return None
@@ -82,9 +92,10 @@ def match_option(options: Sequence[str], value: str) -> str | None:
     exact = [o for o, n in normalized if n == wanted]
     if exact:
         return exact[0]
+    pieces = [p for part in value.split(",") if (p := _normalize(part))]
     for fold in (str, _stem):
-        w = fold(wanted)
-        found = {o for o, n in normalized if _contains(fold(n), w) or _contains(w, fold(n))}
+        w, parts = fold(wanted), {fold(p) for p in pieces if not p.isdigit()}
+        found = {o for o, n in normalized if _contains(fold(n), w) or (fold(n) in parts and _same_sense(fold(n), w))}
         if found:
             return found.pop() if len(found) == 1 else None
     return None
@@ -96,15 +107,28 @@ _TRAP_TEXT = re.compile(r"leave (this )?(field )?(blank|empty)|do not fill|lasci
                         r"non compilare|honeypot", re.IGNORECASE)
 
 _FACTS_JS = r"""el => {
-  const shown = e => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
-    return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0
-      && r.right + scrollX > 0 && r.bottom + scrollY > 0; };
+  // invisibile a una persona: non disegnato, fuori pagina, trasparente o «sr-only», anche per colpa di un contenitore
+  const hidden = (e, ownOpacity) => {
+    const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (s.display === "none" || s.visibility === "hidden" || r.width <= 1 || r.height <= 1) return true;
+    if (r.right + scrollX <= 0 || r.bottom + scrollY <= 0) return true;
+    for (let n = e; n; n = n.parentElement) {
+      const c = getComputedStyle(n), box = n.getBoundingClientRect();
+      if (c.opacity === "0" && (ownOpacity || n !== e)) return true;
+      if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(c.clip) || c.clipPath === "inset(50%)") return true;
+      if (c.overflow === "hidden" && (box.width <= 1 || box.height <= 1)) return true;
+    }
+    return false;
+  };
   const labels = Array.from(el.labels || []);
   return {
     text: [el.name, el.id, el.getAttribute("aria-label"), el.placeholder, ...labels.map(l => l.textContent)].join(" "),
-    shown: shown(el) && getComputedStyle(el).opacity !== "0",
-    labelShown: labels.some(shown),
+    shown: !hidden(el, true),
+    shownButTransparent: !hidden(el, false),
+    labelShown: labels.some(l => !hidden(l, true)),
+    unreachable: el.getAttribute("aria-hidden") === "true" && el.getAttribute("tabindex") === "-1",
     type: (el.getAttribute("type") || "").toLowerCase(),
+    role: el.getAttribute("role"),
   };
 }"""
 
@@ -114,12 +138,23 @@ def is_trap(target: Any) -> bool:
     facts = target.evaluate(_FACTS_JS)
     if _TRAP_TEXT.search(facts["text"]):
         return True
-    if facts["type"] == "file" or facts["shown"]:
+    if facts["type"] == "file":
+        return False
+    if facts["unreachable"]:
+        return True
+    if facts["shown"]:
         return False
     if facts["type"] in ("checkbox", "radio"):
         return not facts["labelShown"]  # la casella disegnata dall'etichetta è nascosta ma vera
     # il campo di ricerca di un menu a tendina può essere trasparente finché non ha il fuoco
-    return target.get_attribute("role") != "combobox" or not target.is_visible()
+    return facts["role"] != "combobox" or not facts["shownButTransparent"]
+
+
+# il clic su questo elemento invierebbe il modulo
+_SUBMITS_JS = r"""e => {
+  const b = e.closest("button, input");
+  return !!b && ((b.tagName === "BUTTON" && b.type === "submit" && !!b.form) || ["submit", "image"].includes(b.type));
+}"""
 
 
 # --- widget ---
@@ -145,18 +180,29 @@ def _select(target: Any, value: str) -> WidgetResult:
     return WidgetResult(ok=True, readback=got) if got == chosen else WidgetResult(ok=False, reason=_REFUSED)
 
 
-# la scelta è nel campo, oppure in un elemento vicino che non è l'elenco né un'etichetta (React-Select)
-_COMMITTED_JS = r"""(el, chosen) => {
-  if ((el.value || "").trim() === chosen) return true;
+# ciò che la pagina mostra della scelta: campo, campi nascosti vicini, opzione selezionata, testo fuori dall'elenco
+_STATE_JS = r"""(el, [chosen, listed]) => {
   let box = el.parentElement;
+  const hidden = new Set(), shown = new Set();
   for (let i = 0; i < 3 && box && box !== document.body; i++, box = box.parentElement) {
     for (const node of box.querySelectorAll("*")) {
+      if (node.tagName === "INPUT" && node.type === "hidden") hidden.add(node);
       if (node.closest("[role=listbox], [role=option], label, select")) continue;
-      if (node.getClientRects().length && node.textContent.trim() === chosen) return true;
+      if (node.getClientRects().length && node.textContent.trim() === chosen) shown.add(node);
     }
   }
-  return false;
+  const list = (listed && document.getElementById(listed)) || document;
+  const selected = Array.from(list.querySelectorAll('[role=option][aria-selected="true"]'))
+    .filter(o => o.textContent.trim() === chosen).length;
+  return {value: (el.value || "").trim(), hidden: Array.from(hidden, h => h.value), shown: shown.size, selected};
 }"""
+
+
+def _committed(before: dict[str, Any], after: dict[str, Any], chosen: str) -> bool:
+    """Serve un cambiamento: il testo scritto da noi che resta nel campo non prova che il sito l'abbia preso."""
+    return (any(v and v not in before["hidden"] for v in after["hidden"])
+            or after["selected"] > before["selected"] or after["shown"] > before["shown"]
+            or after["value"] == chosen != before["value"])
 
 
 def _combobox(target: Any, value: str) -> WidgetResult:
@@ -192,9 +238,15 @@ def _combobox(target: Any, value: str) -> WidgetResult:
         target.press("Escape")
         return WidgetResult(ok=False, reason=_NO_OPTION)
     texts = [t.strip() for t in options.all_inner_texts()]
-    options.nth(texts.index(chosen)).click(timeout=_TIMEOUT_MS)
+    option = options.nth(texts.index(chosen))
+    if option.evaluate(_SUBMITS_JS):
+        return WidgetResult(ok=False, reason=_HAND_OVER)
+    before = target.evaluate(_STATE_JS, [chosen, listed])
+    option.click(timeout=_TIMEOUT_MS)
     target.blur()
-    if not target.evaluate(_COMMITTED_JS, chosen):
+    if not _committed(before, target.evaluate(_STATE_JS, [chosen, listed]), chosen):
+        if editable:
+            target.fill("", timeout=_TIMEOUT_MS)
         return WidgetResult(ok=False, reason=_REFUSED)
     return WidgetResult(ok=True, readback=chosen)
 
@@ -202,7 +254,7 @@ def _combobox(target: Any, value: str) -> WidgetResult:
 _PLACEHOLDER_DATE = re.compile(r"^\W*(dd|gg|mm|yyyy|aaaa)([/.\-])(dd|gg|mm)\2(dd|gg|yyyy|aaaa)\W*$", re.IGNORECASE)
 _PARTS = {"dd": "%d", "gg": "%d", "mm": "%m", "yyyy": "%Y", "aaaa": "%Y"}
 _LANG_FORMATS = {"it": "%d/%m/%Y", "fr": "%d/%m/%Y", "es": "%d/%m/%Y", "pt": "%d/%m/%Y", "en-gb": "%d/%m/%Y",
-                 "en": "%m/%d/%Y", "en-us": "%m/%d/%Y", "de": "%d.%m.%Y"}
+                 "en-us": "%m/%d/%Y", "de": "%d.%m.%Y"}
 
 
 def _parse_date(value: str) -> date | None:
@@ -225,7 +277,7 @@ def _date_format(target: Any) -> str | None:
         parts = [_PARTS[p.lower()] for p in (first, second, third)]
         return sep.join(parts) if len(set(parts)) == 3 else None
     lang = (target.evaluate("e => e.ownerDocument.documentElement.lang") or "").lower()
-    return _LANG_FORMATS.get(lang) or (_LANG_FORMATS.get(lang.split("-")[0]) if lang[:2] != "en" else None)
+    return _LANG_FORMATS.get(lang) or _LANG_FORMATS.get(lang.split("-")[0])  # «en» da solo è ambiguo
 
 
 def _date(target: Any, value: str) -> WidgetResult:
@@ -238,23 +290,13 @@ def _date(target: Any, value: str) -> WidgetResult:
     return _text(target, day.strftime(fmt))
 
 
-_FILE_FACTS_JS = r"""e => ({
-  input: e.tagName === "INPUT" && e.type === "file",
-  submits: (e.tagName === "BUTTON" && e.type === "submit" && !!e.form)
-    || (e.tagName === "INPUT" && ["submit", "image"].includes(e.type)),
-})"""
-
-
 def _file(target: Any, value: str) -> WidgetResult:
     """Chi chiama decide quale file allegare (mai un documento d'identità senza conferma)."""
     path = Path(value)
     if not path.is_file():
         return WidgetResult(ok=False, reason="Il file da allegare non c'è più")
-    facts = target.evaluate(_FILE_FACTS_JS)
-    if facts["submits"]:  # mai un clic che invia il modulo
-        return WidgetResult(ok=False, reason="Allegato da caricare a mano")
     frame = target.element_handle(timeout=_TIMEOUT_MS).owner_frame()
-    if facts["input"]:
+    if target.evaluate("e => e.tagName === 'INPUT' && e.type === 'file'"):
         target.set_input_files(str(path), timeout=_TIMEOUT_MS)
         if target.evaluate("e => e.files.length ? e.files[0].name : ''") == path.name:
             return WidgetResult(ok=True, readback=path.name)
@@ -295,10 +337,12 @@ def fill_widget(target: Any, kind: WidgetKind, value: str, *, options: Sequence[
     from playwright.sync_api import Error as PlaywrightError
 
     try:
+        if target.evaluate(_SUBMITS_JS):  # mai un clic che invia il modulo
+            return WidgetResult(ok=False, reason=_HAND_OVER)
         if kind != "file" and is_trap(target):
-            return WidgetResult(ok=False, reason="Campo nascosto che va lasciato vuoto")
+            return WidgetResult(ok=False, reason="Campo nascosto: controllalo tu")
         return _FILLERS[kind](target, value)
-    except (PlaywrightError, OSError):  # campo sparito, bloccato o ambiguo: l'errore resta su questo campo
+    except (PlaywrightError, OSError, ValueError):  # campo sparito, bloccato o ambiguo: l'errore resta su questo campo
         return WidgetResult(ok=False, reason=_HAND_OVER)
 
 

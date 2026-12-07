@@ -24,6 +24,14 @@ from searchjob.applications.forms.widgets import fill_widget, match_option
     (["Laurea triennale"], "Laurea magistrale", None),
     (["1,5 anni", "10 anni"], "5", None),
     (["Female"], "male", None),
+    (["Meno di 3 anni", "Da 3 a 5"], "3 anni", None),
+    (["Oltre 5 anni"], "5 anni", None),
+    (["More than 5 years"], "less than 5 years", None),
+    (["5 anni+"], "5 anni", None),
+    (["Irlanda", "Francia"], "Irlanda del Nord", None),
+    (["I dont have a licence", "Other"], "have a licence", None),
+    (["Ich habe kein Auto"], "Auto", None),
+    (["Nicht verfügbar"], "verfügbar", None),
     (["Sì", "No"], "", None),
 ])
 def test_match_option(options: list[str], value: str, expected: str | None) -> None:
@@ -87,6 +95,39 @@ def test_date_that_cannot_be_written_goes_to_the_boss(page: Any, server: str) ->
     assert not fill_widget(page.locator("#bare"), "date", "2027-03-04").ok  # formato ignoto: non si indovina
 
 
+def test_combobox_that_only_keeps_the_typed_text_is_not_done(page: Any, server: str) -> None:
+    _open(page, server, "combobox")
+    result = fill_widget(page.locator("#keeps"), "combobox", "Roma")
+    assert not result.ok and page.locator("#keeps").input_value() == ""
+    done = fill_widget(page.locator("#hidden"), "combobox", "Roma")  # il valore finisce nel campo nascosto
+    assert done.ok and page.locator("#hidden-value").input_value() == "Roma"
+    assert fill_widget(page.locator("#aria"), "combobox", "Roma").ok  # l'opzione risulta selezionata
+
+
+@pytest.mark.parametrize("kind", ["text", "checkbox", "combobox", "date", "select", "file"])
+def test_never_clicks_a_submit_button(page: Any, server: str, kind: widgets.WidgetKind, tmp_path: Path) -> None:
+    _open(page, server, "file")
+    cv = tmp_path / "cv-finto.pdf"
+    cv.write_bytes(b"finto")
+    for button in ("#send", "#implicit", "#implicit span"):
+        assert not fill_widget(page.locator(button), kind, str(cv) if kind == "file" else "sì").ok
+    assert page.title() != "INVIATO"
+
+
+def test_combobox_option_that_submits_is_not_clicked(page: Any, server: str) -> None:
+    _open(page, server, "combobox")
+    assert not fill_widget(page.locator("#trapcombo"), "combobox", "Roma").ok
+    assert page.title() != "INVIATO"
+
+
+def test_generic_english_date_goes_to_the_boss(page: Any, server: str) -> None:
+    _open(page, server, "date")
+    page.evaluate("document.documentElement.lang = 'en'")
+    assert not fill_widget(page.locator("#bare"), "date", "2027-03-04").ok
+    page.evaluate("document.documentElement.lang = 'en-US'")
+    assert fill_widget(page.locator("#bare"), "date", "2027-03-04").readback == "03/04/2027"
+
+
 def test_file_upload_direct_and_through_chooser(page: Any, server: str, tmp_path: Path) -> None:
     _open(page, server, "file")
     cv = tmp_path / "cv-finto.pdf"
@@ -136,11 +177,14 @@ def test_text_overwrites_the_ats_prefill_and_rereads(page: Any, server: str) -> 
 
 
 @pytest.mark.parametrize(("selector", "kind"), [("#hp1", "text"), ("#hp2", "text"), ("#hp3", "text"),
-                                                ("#hp4", "checkbox")])
+                                                ("#hp4", "checkbox"),
+                                                ("#hp5", "text"), ("#hp6", "text"), ("#hp7", "text"),
+                                                ("#hp8", "checkbox"), ("#hp9", "combobox")])
 def test_trap_fields_are_left_empty(page: Any, server: str, selector: str, kind: widgets.WidgetKind) -> None:
     _open(page, server, "text")
     assert widgets.is_trap(page.locator(selector))
-    assert not fill_widget(page.locator(selector), kind, "sì").ok
+    result = fill_widget(page.locator(selector), kind, "sì")
+    assert not result.ok and result.reason == "Campo nascosto: controllalo tu"
     assert page.locator(selector).evaluate("e => e.type === 'checkbox' ? !e.checked : e.value === ''")
 
 
@@ -149,3 +193,4 @@ def test_real_fields_are_not_traps(page: Any, server: str) -> None:
     assert not widgets.is_trap(page.locator("#styled")) and not widgets.is_trap(page.locator("#plain"))
     _open(page, server, "text")
     assert not widgets.is_trap(page.locator("#name"))
+    assert not widgets.is_trap(page.locator("#sr-box"))  # casella sr-only con l'etichetta in vista
