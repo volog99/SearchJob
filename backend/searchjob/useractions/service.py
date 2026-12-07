@@ -46,10 +46,6 @@ def register_kind(name: str, schema: type[BaseModel], undo: Callable[[Session, U
     _KINDS[name] = Kind(schema, undo)
 
 
-def kinds() -> list[str]:
-    return sorted(_KINDS)
-
-
 class SavedJob(BaseModel):
     job_id: uuid.UUID
     previous_status: str = "nuovo"

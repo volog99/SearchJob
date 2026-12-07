@@ -21,7 +21,6 @@ from searchjob.ai.runner import run_role
 from searchjob.jobs.websearch import get_backend
 from searchjob.profiles.models import Profile
 
-ESTIMATE_TOKENS = 2500
 EXTERNAL = re.compile(r"gmail|google|outlook|hotmail|office365|imap|smtp|tavily|brave|osrm|openstreetmap|openrouter|"
                       r"anthropic|openai|gemini|adzuna|jooble|\b[45]\d\d\b|ssl|certificate|timed? ?out", re.I)
 
