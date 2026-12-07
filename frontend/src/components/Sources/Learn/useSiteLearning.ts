@@ -33,6 +33,7 @@ export function useSiteLearning(sourceId: string, enabled: boolean) {
   const lastN = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const alive = useRef(true)
+  const seen = useRef("") // stato e domanda dell'ultima lettura: la lista delle fonti si aggiorna solo se cambiano
 
   const apply = useCallback(
     (next: LearnOut) => {
@@ -42,7 +43,11 @@ export function useSiteLearning(sourceId: string, enabled: boolean) {
       setPausing((p) => p && next.status !== "in_pausa" && !next.question)
       setReadFailed(false)
       setLoaded(true)
-      queryClient.invalidateQueries({ queryKey: [K.learning] })
+      const key = `${next.status}|${next.question ?? ""}`
+      if (key !== seen.current) {
+        seen.current = key
+        queryClient.invalidateQueries({ queryKey: [K.learning] })
+      }
     },
     [queryClient],
   )
@@ -90,6 +95,7 @@ export function useSiteLearning(sourceId: string, enabled: boolean) {
     alive.current = true
     if (!enabled) return
     lastN.current = 0
+    seen.current = ""
     setEvents([])
     setState(null)
     setLoaded(false)
@@ -135,6 +141,7 @@ export function useSiteLearning(sourceId: string, enabled: boolean) {
     error,
     pausing,
     retryRead: tick,
+    clearError: () => setError(""),
     start: (body: { login_url?: string | null; confirmed?: boolean }) =>
       run(() => SourcesService.startLearning({ path, body })),
     answer: (answer: "fatto" | "si" | "no" | "annulla" | "riprova") =>
@@ -147,7 +154,9 @@ export function useSiteLearning(sourceId: string, enabled: boolean) {
         setPausing(false)
     },
     step: () => run(() => SourcesService.stepLearning({ path })),
-    review: () => run(() => SourcesService.reviewLearning({ path })),
+    /** `confirmed`: l'utente ha appena visto il costo della nuova lettura (senza, il lavoro lo richiede). */
+    review: (confirmed = false) =>
+      run(() => SourcesService.reviewLearning({ path, body: { confirmed } })),
     redoLogin: () => run(() => SourcesService.redoLogin({ path })),
     correct: (body: LearnCorrectIn) =>
       run(() => SourcesService.correctLearning({ path, body })),

@@ -85,7 +85,9 @@ export default function LearnRowInfo({
       )}
       {!summary && (
         <Button size="sm" variant="outline" onClick={onOpen}>
-          Rivedi le istruzioni
+          {learn.status === "errore" || learn.status === "annullata"
+            ? "Riprova"
+            : "Rivedi le istruzioni"}
         </Button>
       )}
       {!summary && login && (

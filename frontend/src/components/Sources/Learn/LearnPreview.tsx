@@ -19,6 +19,7 @@ export default function LearnPreview({
   reason: string
 }) {
   const sorted = sortedPreview(rows)
+  const withCompany = sorted.some((r) => text(r.company) !== "") // la colonna c'è solo se la ricetta la legge
   return (
     <section
       aria-label="Anteprima degli annunci"
@@ -36,6 +37,9 @@ export default function LearnPreview({
           <thead className="text-muted-foreground">
             <tr>
               <th className="py-1 pr-3 font-medium">Titolo</th>
+              {withCompany && (
+                <th className="py-1 pr-3 font-medium">Azienda</th>
+              )}
               <th className="py-1 pr-3 font-medium">Luogo</th>
               <th className="py-1 font-medium">Data</th>
             </tr>
@@ -47,6 +51,9 @@ export default function LearnPreview({
                 className="border-t border-row-divider"
               >
                 <td className="py-1 pr-3">{text(r.title) || "—"}</td>
+                {withCompany && (
+                  <td className="py-1 pr-3">{text(r.company) || "—"}</td>
+                )}
                 <td className="py-1 pr-3">
                   {text(r.location) || (
                     <span className="text-warning">da verificare</span>

@@ -1,8 +1,10 @@
 // «Impara un sito» (F56): la finestra. Diario, istruzioni e anteprima finale; le domande ferme in alto.
 // Chiuderla (X, Esc, clic fuori) non ferma nulla: il lavoro prosegue nel backend.
 import { useQueryClient } from "@tanstack/react-query"
+import { Loader2 } from "lucide-react"
 import { useState } from "react"
 
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,6 +31,7 @@ import {
   questionKind,
   type RecipeView,
 } from "./learnState"
+import ReviewAgain from "./ReviewAgain"
 import { useSiteLearning } from "./useSiteLearning"
 
 export type LearnTarget = { id: string; name: string; url: string }
@@ -47,6 +50,7 @@ export default function LearnDialog({
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
+  const confirmDialog = useConfirm()
   const learning = useSiteLearning(target.id, open)
   const { state: s, loaded, readFailed, busy, error } = learning
   const [fixing, setFixing] = useState(false)
@@ -71,12 +75,26 @@ export default function LearnDialog({
     loaded && (!s || (final && (s.status !== "finita" || intent === "start")))
 
   const close = (o: boolean) => {
-    if (!o) queryClient.invalidateQueries({ queryKey: [K.sources] })
+    if (!o) {
+      queryClient.invalidateQueries({ queryKey: [K.sources] })
+      // anche con Esc o un clic fuori: il lavoro prosegue, e lo si dice
+      if (working)
+        showSuccessToast(
+          "Continuo in background: se ho bisogno di te ti avviso",
+        )
+    }
     onOpenChange(o)
   }
-  const background = () => {
-    close(false)
-    showSuccessToast("Continuo in background: se ho bisogno di te ti avviso")
+  const redo = async () => {
+    const ok = await confirmDialog({
+      title: "Rifare l'accesso?",
+      description:
+        "Cancello l'accesso salvato e apro la finestra: accedi di nuovo tu.",
+      confirmLabel: "Rifai accesso",
+      destructive: false,
+    })
+    if (!ok) return
+    await learning.redoLogin()
   }
   const accept = async () => {
     if (await learning.confirm(true)) {
@@ -96,6 +114,12 @@ export default function LearnDialog({
             <DialogTitle>Apprendimento sito</DialogTitle>
             {badge && (
               <Badge tone={badge.tone} data-testid="stato-apprendimento">
+                {badge.busy && (
+                  <Loader2
+                    aria-hidden="true"
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
                 {badge.label}
               </Badge>
             )}
@@ -233,13 +257,6 @@ export default function LearnDialog({
                 >
                   Usa questo sito
                 </Button>
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => learning.confirm(false)}
-                >
-                  Scarta
-                </Button>
                 {recipe && (
                   <Button
                     variant="outline"
@@ -249,12 +266,14 @@ export default function LearnDialog({
                     Correggi a mano
                   </Button>
                 )}
+                <ReviewAgain learning={learning} />
                 <Button
-                  variant="outline"
+                  variant="ghost"
+                  className="ml-auto"
                   disabled={busy}
-                  onClick={() => learning.review()}
+                  onClick={() => learning.confirm(false)}
                 >
-                  Rivedi da capo
+                  Scarta
                 </Button>
                 {previewRows.length === 0 && (
                   <p
@@ -272,17 +291,22 @@ export default function LearnDialog({
             )}
             {s.status === "finita" && !showStart && (
               <>
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => learning.review()}
-                >
-                  Rivedi da capo
-                </Button>
-                {s.session_saved && (
-                  <ForgetSession sourceId={target.id} name={target.name} />
+                <ReviewAgain learning={learning} />
+                {recipe?.login && (
+                  <Button variant="outline" disabled={busy} onClick={redo}>
+                    Rifai accesso
+                  </Button>
                 )}
-                <Button onClick={() => close(false)}>Chiudi</Button>
+                {s.session_saved && (
+                  <ForgetSession
+                    sourceId={target.id}
+                    name={target.name}
+                    onDone={() => learning.retryRead()}
+                  />
+                )}
+                <Button className="ml-auto" onClick={() => close(false)}>
+                  Chiudi
+                </Button>
               </>
             )}
             {paused && (
@@ -315,7 +339,11 @@ export default function LearnDialog({
               )}
             {working && (
               <>
-                <Button variant="outline" onClick={background}>
+                <Button
+                  variant="outline"
+                  className="ml-auto"
+                  onClick={() => close(false)}
+                >
                   Continua in background
                 </Button>
                 {asking ? (
@@ -347,7 +375,7 @@ export default function LearnDialog({
                 ) : (
                   !stopped && (
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       disabled={busy}
                       onClick={() => setAsking(true)}
                     >

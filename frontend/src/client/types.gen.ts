@@ -5834,6 +5834,10 @@ export type LearnCorrectIn = {
      * Confirm Login
      */
     confirm_login?: boolean;
+    /**
+     * Confirm Login Url
+     */
+    confirm_login_url?: string | null;
 };
 
 /**
@@ -5926,6 +5930,16 @@ export type LearnOut = {
     recipe: {
         [key: string]: unknown;
     } | null;
+};
+
+/**
+ * LearnReviewIn
+ */
+export type LearnReviewIn = {
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
 };
 
 /**
@@ -20241,7 +20255,10 @@ export type sourcesStepLearningResponses = {
 export type sourcesStepLearningResponse = sourcesStepLearningResponses[keyof sourcesStepLearningResponses];
 
 export type sourcesReviewLearningData = {
-    body?: never;
+    /**
+     * Body
+     */
+    body?: LearnReviewIn | null;
     path: {
         /**
          * Source Id

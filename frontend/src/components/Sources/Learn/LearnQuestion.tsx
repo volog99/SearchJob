@@ -1,9 +1,7 @@
 // La domanda che ferma l'apprendimento: testo del backend, spiegazione e pulsanti secondo il tipo di domanda.
-import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 
 import { Button } from "@/components/ui/button"
-import { K } from "@/lib/queryKeys"
 import {
   answersFor,
   fullAddress,
@@ -18,7 +16,7 @@ const WHY: Partial<Record<QuestionKind, string>> = {
   captcha:
     "Il sito chiede un CAPTCHA. Risolvilo tu nella finestra: io non lo faccio, per scelta. Aggirarli viola le condizioni dei siti e può far bloccare il tuo account o il tuo indirizzo. Mi accorgo da solo quando è fatto.",
   vault:
-    "Serve per tenere al sicuro l'accesso del sito. Dopo lo sblocco il lavoro riprende da solo.",
+    "Serve per tenere al sicuro l'accesso del sito. Sbloccala dallo schermo di blocco: dopo lo sblocco il lavoro riprende da solo.",
   domain: "Il sito è diverso da quello della fonte.",
   cost: "Si paga una volta sola: poi le letture di questo sito sono senza AI.",
   retry: "La finestra era ancora aperta, ma non ho visto l'accesso riuscire.",
@@ -31,7 +29,6 @@ export default function LearnQuestion({
   learning: Learning
   captchas: number
 }) {
-  const queryClient = useQueryClient()
   const { state, busy } = learning
   const first = useRef<HTMLDivElement>(null)
   const question = state?.question ?? null
@@ -70,16 +67,6 @@ export default function LearnQuestion({
         </p>
       )}
       <div ref={first} className="flex flex-wrap gap-2">
-        {kind === "vault" && (
-          <Button
-            size="sm"
-            onClick={() =>
-              queryClient.invalidateQueries({ queryKey: [K.vault] })
-            }
-          >
-            Sblocca la cassaforte
-          </Button>
-        )}
         {answersFor(kind, address).map((a) => (
           <Button
             key={a.answer + a.label}

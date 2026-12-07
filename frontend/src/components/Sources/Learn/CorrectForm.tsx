@@ -69,9 +69,15 @@ export default function CorrectForm({
   const [loginUrl, setLoginUrl] = useState(currentLogin)
   const change = diffCorrection(recipe, values, loginUrl, currentLogin)
   const empty = Object.keys(change).length === 0
-  const otherSite = questionKind(learning.error) === "domain"
+  // l'indirizzo che il backend ha chiesto di confermare: si conferma solo se è quello scritto ora nel campo
+  const asked =
+    questionKind(learning.error) === "domain" ? fullAddress(learning.error) : ""
+  const otherSite = asked !== "" && asked === loginUrl.trim()
   const send = async (confirm: boolean) => {
-    if (await learning.correct({ ...change, confirm_login: confirm })) onClose()
+    const body: LearnCorrectIn = confirm
+      ? { ...change, confirm_login: true, confirm_login_url: asked }
+      : change
+    if (await learning.correct(body)) onClose()
   }
   const field = (id: string, label: string) => (
     <div className="flex flex-col gap-1" key={id}>
@@ -115,7 +121,10 @@ export default function CorrectForm({
             id="corr-login"
             className="h-8 font-mono text-xs"
             value={loginUrl}
-            onChange={(e) => setLoginUrl(e.target.value)}
+            onChange={(e) => {
+              setLoginUrl(e.target.value)
+              learning.clearError() // la domanda era per l'indirizzo di prima
+            }}
           />
         </div>
       )}
@@ -125,9 +134,7 @@ export default function CorrectForm({
           className="flex flex-col gap-2 rounded-md bg-warning-soft p-2 text-sm"
         >
           <span>La pagina di accesso non è sul sito della fonte.</span>
-          <span className="font-mono text-xs break-all">
-            {fullAddress(learning.error)}
-          </span>
+          <span className="font-mono text-xs break-all">{asked}</span>
           <Button
             type="button"
             size="sm"

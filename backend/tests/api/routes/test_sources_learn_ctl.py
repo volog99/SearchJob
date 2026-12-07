@@ -101,6 +101,24 @@ def test_review_rereads_from_the_start_with_the_saved_session(client: TestClient
     assert started and sl.for_source(db, src.id).step == "lettura"  # type: ignore[union-attr]
 
 
+def test_review_never_reuses_the_old_cost_yes(client: TestClient, normal_user_token_headers: dict[str, str],
+                                              db: Session, started: list[uuid.UUID],  # noqa: F811
+                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    """La rilettura usa l'AI: il «sì» al costo del primo giro non vale, serve un nuovo «sì» dell'utente."""
+    h = normal_user_token_headers
+    _alive(monkeypatch, False)
+    src = _source(client, h, db)
+    _row(db, src, status="anteprima", step="ricetta", confirmed=True, draft={"preview": [], "recipe": RECIPE})
+    url = f"{API}/sources/{src.id}/learn/review"
+    assert client.post(url, headers=h).status_code == 200
+    db.expire_all()
+    assert sl.for_source(db, src.id).confirmed is False  # type: ignore[union-attr]
+    sl.update(db, sl.for_source(db, src.id).id, status="anteprima")  # type: ignore[union-attr]
+    assert client.post(url, json={"confirmed": True}, headers=h).status_code == 200
+    db.expire_all()
+    assert sl.for_source(db, src.id).confirmed is True  # type: ignore[union-attr]
+
+
 def test_correct_edits_selectors_only_and_never_the_domain(client: TestClient,
                                                            normal_user_token_headers: dict[str, str], db: Session,
                                                            started: list[uuid.UUID],  # noqa: F811
@@ -121,6 +139,19 @@ def test_correct_edits_selectors_only_and_never_the_domain(client: TestClient,
     assert client.post(url, json={"start_url": "https://altro.example/x"}, headers=h).status_code == 422
     assert client.post(url, json={"list_item": "div > <script>"}, headers=h).status_code == 422
     assert client.post(url, json={}, headers=h).status_code == 422  # niente da correggere
+
+
+def test_correct_refuses_the_start_url_even_next_to_valid_fields(client: TestClient,
+                                                                normal_user_token_headers: dict[str, str],
+                                                                db: Session, started: list[uuid.UUID],  # noqa: F811
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    h = normal_user_token_headers
+    monkeypatch.setattr(site_learn_run, "rerun_preview", lambda *a, **k: [])
+    src = _source(client, h, db)
+    _row(db, src, status="anteprima", step="ricetta", draft={"preview": [], "recipe": RECIPE})
+    r = client.post(f"{API}/sources/{src.id}/learn/correct",
+                    json={"list_item": "div.card", "start_url": "https://altro.example/x"}, headers=h)
+    assert r.status_code == 422
 
 
 def test_correct_only_on_a_preview(client: TestClient, normal_user_token_headers: dict[str, str], db: Session,
@@ -150,13 +181,50 @@ def test_correct_login_url_other_domain_asks_with_the_full_address(client: TestC
     assert sl.for_source(db, src.id).login_url == "https://ditta-finta.it/accedi"  # type: ignore[union-attr]
     same = client.post(url, json={"login_url": "https://www.ditta-finta.it/area"}, headers=h)
     assert same.status_code == 200  # stesso dominio registrabile: senza domande
-    ok = client.post(url, json={"login_url": other, "confirm_login": True}, headers=h)
+    ok = client.post(url, json={"login_url": other, "confirm_login": True, "confirm_login_url": other},
+                    headers=h)
     assert ok.status_code == 200
     db.expire_all()
     row = sl.for_source(db, src.id)
     assert row.login_url == other and row.login_ok is True  # type: ignore[union-attr]
     assert row.draft["recipe"]["login"]["url"] == other  # type: ignore[index,union-attr]
     assert client.post(url, json={"login_url": "javascript:alert(1)"}, headers=h).status_code == 422
+
+
+def test_correct_login_confirmation_is_for_the_address_the_user_saw(client: TestClient,
+                                                                    normal_user_token_headers: dict[str, str],
+                                                                    db: Session, started: list[uuid.UUID],  # noqa: F811
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    h = normal_user_token_headers
+    monkeypatch.setattr(site_learn_run, "rerun_preview", lambda *a, **k: [])
+    src = _source(client, h, db)
+    _row(db, src, status="anteprima", step="ricetta", draft={"preview": [], "recipe": RECIPE},
+         login_url="https://ditta-finta.it/accedi", login_ok=True)
+    url = f"{API}/sources/{src.id}/learn/correct"
+    seen, other = "https://accesso-altrove.example/entra", "https://altro-ancora.example/entra"
+    # confermato un indirizzo, mandato un altro: si richiede, mai accettato
+    r = client.post(url, json={"login_url": other, "confirm_login": True, "confirm_login_url": seen}, headers=h)
+    assert r.status_code == 409 and other in r.json()["detail"]
+    r = client.post(url, json={"login_url": other, "confirm_login": True}, headers=h)  # senza l'indirizzo visto
+    assert r.status_code == 409
+    db.expire_all()
+    assert sl.for_source(db, src.id).login_url == "https://ditta-finta.it/accedi"  # type: ignore[union-attr]
+    ok = client.post(url, json={"login_url": seen, "confirm_login": True, "confirm_login_url": seen}, headers=h)
+    assert ok.status_code == 200
+
+
+def test_correct_login_on_another_site_must_be_https(client: TestClient, normal_user_token_headers: dict[str, str],
+                                                     db: Session, started: list[uuid.UUID],  # noqa: F811
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    h = normal_user_token_headers
+    monkeypatch.setattr(site_learn_run, "rerun_preview", lambda *a, **k: [])
+    src = _source(client, h, db)
+    _row(db, src, status="anteprima", step="ricetta", draft={"preview": [], "recipe": RECIPE},
+         login_url="https://ditta-finta.it/accedi", login_ok=True)
+    plain = "http://accesso-altrove.example/entra"
+    r = client.post(f"{API}/sources/{src.id}/learn/correct",
+                    json={"login_url": plain, "confirm_login": True, "confirm_login_url": plain}, headers=h)
+    assert r.status_code == 422 and "https" in r.json()["detail"]
 
 
 def test_new_routes_belong_to_the_owner_only(client: TestClient, normal_user_token_headers: dict[str, str],

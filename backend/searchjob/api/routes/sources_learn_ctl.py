@@ -47,16 +47,23 @@ def step_learning(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     return _out(row, session)
 
 
+class LearnReviewIn(BaseModel):
+    confirmed: bool = False  # l'utente ha appena visto il costo della nuova lettura e lo accetta
+
+
 @router.post("/sources/{source_id}/learn/review", response_model=LearnOut)
-def review_learning(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> LearnOut:
+def review_learning(source_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                    body: LearnReviewIn | None = None) -> LearnOut:
     """«Rivedi»: rilegge il sito da capo con l'accesso già salvato (niente nuovo accesso)."""
     row = _own_row(session, user, source_id)
     if site_learn_run.running(row.id) or row.status not in (*sl.FINAL, "anteprima"):
         raise HTTPException(409, "Il lavoro è in corso: aspetta la fine o mettilo in pausa")
     if row.login_url and not site_session.has(source_id):
         raise HTTPException(409, "Serve rifare l'accesso: la sessione non è più salvata")
+    # la rilettura usa l'AI: il «sì» del primo giro non vale; senza un nuovo «sì» il lavoro chiede il costo
     row = sl.update(session, row.id, event="Rileggo il sito da capo", status="avvio", step="lettura", question=None,
-                    answer=None, draft=None, only_login=False)
+                    answer=None, draft=None, only_login=False,
+                    confirmed=bool(body and body.confirmed))
     site_learn_run.start(row.id)
     return _out(row, session)
 
@@ -80,6 +87,7 @@ class LearnCorrectIn(BaseModel):
     logged_in: str | None = Field(default=None, min_length=1, max_length=300)
     login_url: str | None = Field(default=None, max_length=1000)
     confirm_login: bool = False  # l'utente ha visto l'indirizzo completo di un altro sito e lo accetta
+    confirm_login_url: str | None = Field(default=None, max_length=1000)  # proprio quell'indirizzo, non un altro
 
     @field_validator("login_url")
     @classmethod
@@ -114,14 +122,17 @@ def correct_learning(source_id: uuid.UUID, body: LearnCorrectIn, session: Sessio
     recipe_data = (row.draft or {}).get("recipe")
     if row.status != "anteprima" or not recipe_data:
         raise HTTPException(409, "Si corregge a mano solo quando c'è un'anteprima")
-    if not body.model_dump(exclude_none=True, exclude={"confirm_login"}):
+    if not body.model_dump(exclude_none=True, exclude={"confirm_login", "confirm_login_url"}):
         raise HTTPException(422, "Niente da correggere")
     recipe = _corrected(recipe_data, body)
     changes: dict[str, Any] = {}
     if body.login_url and body.login_url != row.login_url:
-        if not (same_site(body.login_url, source.config.get("url") or "") or body.confirm_login):
-            raise HTTPException(409, "La pagina di accesso non è sul sito della fonte. Apro questo indirizzo? "
-                                     f"{body.login_url}")
+        if not same_site(body.login_url, source.config.get("url") or ""):
+            if not body.login_url.lower().startswith("https://"):
+                raise HTTPException(422, "La pagina di accesso di un altro sito deve essere https")
+            if not (body.confirm_login and body.confirm_login_url == body.login_url):  # solo l'indirizzo visto
+                raise HTTPException(409, "La pagina di accesso non è sul sito della fonte. Apro questo indirizzo? "
+                                         f"{body.login_url}")
         login = recipe.login.model_copy(update={"url": body.login_url}) if recipe.login else Login(
             url=body.login_url)
         recipe = recipe.model_copy(update={"login": login})
