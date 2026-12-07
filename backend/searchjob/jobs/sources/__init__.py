@@ -13,8 +13,9 @@ from searchjob import monitor
 from searchjob.core import keys
 from searchjob.core.errors import friendly
 from searchjob.jobs.geo import find_comune
-from searchjob.jobs.manual import parse_salary_it
-from searchjob.jobs.models import JobPosting, Source
+from searchjob.jobs.manual import parse_salary_it, robots_seen
+from searchjob.jobs.models import ROBOTS, JobPosting, Source
+from searchjob.jobs.sources import discards
 from searchjob.jobs.sources.base import (
     RawJob,
     SearchQuery,
@@ -132,7 +133,8 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
     """Esegue una fonte. Un errore la marca «errore» con il messaggio e non blocca le altre fonti;
     `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso.
     Nel monitor: nome ripulito dallo schema, tipo, annunci ed esito; mai indirizzo, configurazione o messaggio."""
-    with monitor.track(SourceEvent, kind=source.kind, name=source.name or "") as row:
+    with (monitor.track(SourceEvent, kind=source.kind, name=source.name or "") as row, discards.counting() as tally,
+          robots_seen() as robots):
         try:
             jobs = get_adapter(source.kind).fetch(source, query, client=client)
         except SourcePaused as exc:
@@ -157,7 +159,10 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
             source.status = ("attiva" if source.status in ("errore", "da_configurare", "in_attesa_chiave")
                              else source.status)
             source.last_error, source.last_run_at = None, datetime.now(UTC)
+            source.config = discards.save(source.config or {}, tally)
             row.update(outcome="ok", jobs=len(jobs))
+        if robots:
+            source.config = {**(source.config or {}), ROBOTS: dict(robots)}
     session.add(source)
     session.commit()
     return jobs

@@ -91,12 +91,11 @@ def start_learning(source_id: uuid.UUID, body: LearnStartIn, session: SessionDep
     if row is None or row.status in sl.FINAL:
         if not (source.config.get("url") or ""):
             raise HTTPException(422, "Questa fonte non ha un indirizzo da imparare")
-        if body.login_url and not site_session.same_host(body.login_url, source.config["url"]):
-            raise HTTPException(422, "La pagina di accesso deve essere sullo stesso sito della fonte")
         if row is not None:
             session.delete(row)
             session.commit()
         row = sl.SiteLearning(source_id=source_id, profile_id=source.profile_id, login_url=body.login_url,
+                              login_ok=bool(body.login_url),  # data dall'utente
                               confirmed=body.confirmed, step="accesso")
         sl.add_event(row, "Avvio: imparo come leggere questo sito")
         session.add(row)
@@ -132,7 +131,7 @@ def answer_learning(source_id: uuid.UUID, body: LearnAnswerIn, session: SessionD
             site_learn_run.drop_unused_session(session, source_id)
         return _out(row)
     changes: dict[str, Any] = {"answer": body.answer}
-    if body.answer == "si":
+    if body.answer == "si" and row.step != "accesso":  # in accesso il «sì» conferma la pagina, non il costo
         changes["confirmed"] = True
     row = sl.update(session, row.id, event="Risposta ricevuta", question=row.question if alive else None, **changes)
     if not alive:

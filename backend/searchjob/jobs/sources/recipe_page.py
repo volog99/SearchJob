@@ -68,8 +68,9 @@ def _session_cookies(source: Source, recipe: Recipe, browser: bool) -> list[dict
     return cookies
 
 
-def _fetch_logged(url: str, cookies: list[dict[str, Any]], robots: dict[str, Any], respect: bool, lim: Any) -> str:
-    with site_session.client(cookies, timeout=20, headers={"User-Agent": USER_AGENT}) as own:
+def _fetch_logged(url: str, cookies: list[dict[str, Any]], robots: dict[str, Any], respect: bool, lim: Any, *,
+                  origin: str) -> str:
+    with site_session.client(cookies, origin=origin, timeout=20, headers={"User-Agent": USER_AGENT}) as own:
         return fetch_page(url, own, robots, respect_robots=respect, lim=lim)
 
 
@@ -103,7 +104,7 @@ class RecipePageAdapter:
 
             def fetch(url: str) -> str:
                 if not browser and cookies is not None:
-                    html = _fetch_logged(url, cookies, robots, respect, lim)
+                    html = _fetch_logged(url, cookies, robots, respect, lim, origin=recipe.start_url)
                     if recipe.login and recipe.login.logged_in and not first and not Selector(text=html).css(
                             recipe.login.logged_in):
                         raise SourcePaused("L'accesso al sito è scaduto: usa «Rifai accesso» nelle fonti")

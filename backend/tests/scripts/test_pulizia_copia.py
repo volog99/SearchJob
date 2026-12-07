@@ -139,6 +139,14 @@ docs/**
 """
 
 
+def test_protected_paths_in_every_spelling_windows_accepts() -> None:
+    for rel in ("data/x", "Data/x", "./data/x", "data./x", "data /x", "DATA. /x", ".env", ".ENV.",
+                "data\\x", ".versione-personale.json"):
+        assert pc.protected(rel), rel
+    for rel in ("database/x", "backend/data/x", ".env.example", "metadata.py"):  # falsi positivi realistici
+        assert not pc.protected(rel), rel
+
+
 def test_copy_never_takes_data_or_env_even_if_the_manifest_says_everything(tmp_path: Path) -> None:
     src, dst = tmp_path / "sorgente", tmp_path / "copia"
     _tree(src, {"backend/searchjob/a.py": "x = 1  # c\n", "data/searchjob.db": "dati", ".env": "SECRET_KEY=finto",

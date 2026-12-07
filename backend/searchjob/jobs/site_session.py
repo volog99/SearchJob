@@ -12,6 +12,7 @@ import httpx
 
 from searchjob.core import redact
 from searchjob.core.vault import Vault, vault
+from searchjob.jobs.domains import same_site
 
 _KEEP = ("name", "value", "domain", "path", "expires", "httpOnly", "secure", "sameSite")
 
@@ -48,13 +49,6 @@ def load(source_id: uuid.UUID, *, store: Vault | None = None) -> list[dict[str, 
     return cookies
 
 
-def same_host(url: str, other: str) -> bool:
-    """La pagina di accesso sta sullo stesso sito della fonte (www. a parte)."""
-    def bare(u: str) -> str:
-        return (urlsplit(u).hostname or "").lower().removeprefix("www.")
-    return bool(bare(url)) and bare(url) == bare(other)
-
-
 def has(source_id: uuid.UUID, *, store: Vault | None = None) -> bool:
     return (store or vault).has_secret(secret_name(source_id))
 
@@ -65,13 +59,14 @@ def forget(source_id: uuid.UUID, *, store: Vault | None = None) -> None:
 
 
 def for_url(cookies: list[dict[str, Any]], url: str) -> dict[str, str]:
-    """I cookie che valgono per questo indirizzo (dominio e percorso), pronti per un client HTTP."""
+    """I cookie che valgono per questo indirizzo (stesso dominio registrabile e percorso), pronti per un client HTTP.
+    Un cookie senza dominio non parte mai."""
     parts = urlsplit(url)
     host, path = (parts.hostname or "").lower(), parts.path or "/"
     out: dict[str, str] = {}
     for c in cookies:
         domain = str(c.get("domain") or "").lower().lstrip(".")
-        if not domain or host != domain and not host.endswith("." + domain):
+        if not domain or not same_site(url, f"http://{domain}/"):
             continue
         if not path.startswith(str(c.get("path") or "/")):
             continue
@@ -81,12 +76,14 @@ def for_url(cookies: list[dict[str, Any]], url: str) -> dict[str, str]:
     return out
 
 
-def client(cookies: list[dict[str, Any]], **options: Any) -> httpx.Client:
-    """Client HTTP che a ogni richiesta, anche dopo un redirect, manda solo i cookie di quell'indirizzo."""
+def client(cookies: list[dict[str, Any]], *, origin: str, **options: Any) -> httpx.Client:
+    """Client HTTP che a ogni richiesta, anche dopo un redirect, manda i cookie di quell'indirizzo solo se sta nel
+    dominio registrabile di `origin` (il sito della fonte)."""
 
     def attach(request: httpx.Request) -> None:
         request.headers.pop("Cookie", None)
-        own = for_url(cookies, str(request.url))
+        url = str(request.url)
+        own = for_url(cookies, url) if same_site(url, origin) else {}
         if own:
             request.headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in own.items())
 

@@ -1,6 +1,6 @@
 import uuid
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,11 +8,19 @@ from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session, select
 
 from searchjob.api.deps import CurrentUser, SessionDep, get_current_user
-from searchjob.core import tasks
+from searchjob.core import audit, tasks
 from searchjob.jobs import discovery, find_sources, rawdata, site_session
-from searchjob.jobs.models import OFF_FROM, Source
+from searchjob.jobs.models import (
+    EXCEPTION,
+    EXCEPTION_KINDS,
+    EXCEPTION_VERSION,
+    OFF_FROM,
+    ROBOTS,
+    Source,
+)
 from searchjob.jobs.sources import (
     KEY_SOURCES,
+    discards,
     missing_key,
     validate_source_config,
 )
@@ -35,6 +43,7 @@ class SourceStatusIn(BaseModel):
     """Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con l'AI invece della ricetta»."""
     status: Literal["attiva", "disattiva"] | None = None
     ai_reading: bool | None = None
+    accept_exception: bool | None = None  # solo per i siti che vietano la lettura automatica (Indeed)
 
 
 def _owned_source(session: Session, user: Any, source_id: uuid.UUID) -> Source:
@@ -43,6 +52,29 @@ def _owned_source(session: Session, user: Any, source_id: uuid.UUID) -> Source:
         raise HTTPException(404, "Fonte non trovata")
     get_owned_profile(session, user, source.profile_id)
     return source
+
+
+class DiscardsOut(BaseModel):
+    """Annunci letti e scartati negli ultimi 7 giorni, con il motivo (solo fonti da remoto)."""
+    read: int
+    fit: int
+    role: int
+    zone: int
+    language: int
+    timezone: int
+    categories: list[str]
+
+
+class ExceptionOut(BaseModel):
+    accepted_at: str
+    text_version: int
+
+
+class RobotsOut(BaseModel):
+    """Esito di robots.txt all'ultima lettura: solo informazione, la lettura non si ferma."""
+    host: str
+    allowed: bool
+    crawl_delay: float | None = None
 
 
 class SourceOut(BaseModel):
@@ -57,11 +89,23 @@ class SourceOut(BaseModel):
     last_run_at: datetime | None
     created_at: datetime
     key_missing: str | None = None
+    discards: DiscardsOut | None = None
+    exception: ExceptionOut | None = None
+    robots: RobotsOut | None = None
 
     @field_validator("config")
     @classmethod
     def _hide_internal(cls, config: dict[str, Any]) -> dict[str, Any]:
-        return {k: v for k, v in config.items() if k != OFF_FROM}
+        return {k: v for k, v in config.items() if k not in (OFF_FROM, EXCEPTION, ROBOTS, discards.KEY)}
+
+
+def _out(source: Source, key_missing: str | None = None) -> SourceOut:
+    accepted, counted = source.config.get(EXCEPTION), discards.summary(source.config)
+    robots = source.config.get(ROBOTS)
+    return SourceOut(**source.model_dump(), key_missing=key_missing,
+                     discards=DiscardsOut(**counted) if counted else None,
+                     exception=ExceptionOut(**accepted) if isinstance(accepted, dict) else None,
+                     robots=RobotsOut(**robots) if isinstance(robots, dict) else None)
 
 
 @router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
@@ -70,8 +114,7 @@ def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     profile = get_owned_profile(session, user, profile_id)
     reasons = {kind: missing_key(kind) for kind in KEY_SOURCES}
     sources = session.exec(select(Source).where(Source.profile_id == profile.id)).all()
-    return [SourceOut(**s.model_dump(), key_missing=reasons.get(s.kind))
-            for s in sorted(sources, key=lambda s: s.created_at)]
+    return [_out(s, reasons.get(s.kind)) for s in sorted(sources, key=lambda s: s.created_at)]
 
 
 @router.post("/profiles/{profile_id}/sources", response_model=Source)
@@ -107,8 +150,21 @@ def _switch(source: Source, status: str) -> None:
 
 @router.patch("/sources/{source_id}", response_model=SourceOut)
 def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: SessionDep,
-                      user: CurrentUser) -> Source:
+                      user: CurrentUser) -> SourceOut:
     source = _owned_source(session, user, source_id)
+    if body.accept_exception:
+        if source.kind not in EXCEPTION_KINDS:
+            raise HTTPException(422, "Questo sito non ha bisogno di un'eccezione")
+        accepted = {"accepted_at": datetime.now(UTC).isoformat(), "text_version": EXCEPTION_VERSION}
+        source.config = {**source.config, EXCEPTION: accepted}
+        audit.record(session, user.email, "eccezione_fonte", detail={"fonte": source.kind, **accepted})
+    elif body.accept_exception is False and EXCEPTION in source.config:
+        _switch(source, "disattiva")  # senza eccezione la fonte non si accende: si spegne
+        source.config = {k: v for k, v in source.config.items() if k != EXCEPTION}
+        audit.record(session, user.email, "eccezione_revocata", detail={"fonte": source.kind})
+    if body.status == "attiva" and source.kind in EXCEPTION_KINDS and EXCEPTION not in source.config:
+        raise HTTPException(409, "I termini del sito vietano la lettura automatica: serve la tua conferma "
+                                 "(rischio di blocco delle letture)")
     if body.status == "attiva" and (reason := missing_key(source.kind)):
         raise HTTPException(409, reason)  # senza chiave l'interruttore resta spento
     if body.ai_reading is not None:
@@ -122,7 +178,7 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
     session.add(source)
     session.commit()
     session.refresh(source)
-    return source
+    return _out(source)
 
 
 @router.delete("/sources/{source_id}", response_model=Message)

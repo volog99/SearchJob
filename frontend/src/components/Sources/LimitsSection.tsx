@@ -1,10 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { AxiosError } from "axios"
 import { useEffect, useState } from "react"
 
 import { AppSettingsService, type LimitsIn, type LimitsOut } from "@/client"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,6 +11,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { localPagesValue } from "./localPages"
+import PaceFields from "./PaceFields"
 
 type Key = keyof LimitsOut
 const SWITCHES: [Key, string][] = [
@@ -22,8 +20,14 @@ const SWITCHES: [Key, string][] = [
     "Ritmo moderato (una richiesta ogni pochi secondi per sito)",
   ],
   ["confirm_cost", "Conferma del costo AI (ricette, recensioni, ripiego AI)"],
-  ["respect_robots", "Rispetto di robots.txt e dei termini dei siti"],
-  ["blocked_list", "Lista dei portali che vietano la lettura"],
+  [
+    "respect_robots",
+    "Rispetto di robots.txt (parte spento: robots.txt resta un'informazione nella scheda della fonte)",
+  ],
+  [
+    "blocked_list",
+    "Lista dei portali che vietano la lettura (parte spenta: la accendi tu)",
+  ],
 ]
 
 type PagesProps = {
@@ -103,12 +107,63 @@ export function RenderedPagesField(props: PagesProps) {
   )
 }
 
+/** Portali dai termini d'uso severi: nessun divieto fisso, partono spenti e ognuno ha il suo interruttore. */
+export const PORTAL_RISK: Record<string, string> = {
+  "linkedin.com":
+    "I termini vietano la raccolta automatica; LinkedIn può limitare o chiudere l'account usato e ha fatto causa a chi raccoglieva dati. Se la raccolta usa una sessione con accesso, non usare il tuo account personale principale.",
+}
+
+function PortalSwitches({
+  portals,
+  open,
+  disabled,
+  onChange,
+}: {
+  portals: string[]
+  open: string[]
+  disabled: boolean
+  onChange: (open: string[]) => void
+}) {
+  if (portals.length === 0) return null
+  return (
+    <div className="flex flex-col gap-2" data-testid="portali-delicati">
+      <span className="font-medium">
+        Portali con termini severi (di serie spenti)
+      </span>
+      {portals.map((domain) => {
+        const on = open.includes(domain)
+        return (
+          <div key={domain} className="flex items-start gap-2">
+            <Switch
+              id={`portale-${domain}`}
+              aria-label={`Leggi ${domain}`}
+              checked={on}
+              disabled={disabled}
+              onCheckedChange={(next) =>
+                onChange(
+                  next ? [...open, domain] : open.filter((d) => d !== domain),
+                )
+              }
+            />
+            <label htmlFor={`portale-${domain}`} className="flex flex-col">
+              <span>{domain}</span>
+              <span className="text-muted-foreground">
+                {PORTAL_RISK[domain] ??
+                  "Spento di serie: i suoi termini possono vietare la lettura automatica."}
+              </span>
+            </label>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Impostazioni → Fonti annunci → Limiti (spec Fonti intelligenti §8). */
 export default function LimitsSection() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
-  const [pending, setPending] = useState<{ body: LimitsIn; warning: string }>()
   const limits = useQuery({
     queryKey: [K.sourcesLimits],
     queryFn: () => AppSettingsService.readLimits().then((r) => r.data),
@@ -116,26 +171,13 @@ export default function LimitsSection() {
   const save = useMutation({
     mutationFn: (body: LimitsIn) => AppSettingsService.putLimits({ body }),
     onSuccess: () => {
-      setPending(undefined)
       showSuccessToast("Limiti salvati")
       queryClient.invalidateQueries({ queryKey: [K.sourcesLimits] })
     },
-    onError: (err: Error, body) => {
-      if (err instanceof AxiosError && err.response?.status === 409) {
-        setPending({ body, warning: String(err.response.data?.detail ?? "") })
-        return
-      }
-      handleError.bind(showErrorToast)(err)
-    },
+    onError: handleError.bind(showErrorToast),
   })
   const savePages = (body: LimitsIn, revert: () => void) =>
-    save.mutate(body, {
-      onError: (err) => {
-        // il 409 apre la conferma qui sotto; ogni altro errore rimette il valore salvato
-        if (!(err instanceof AxiosError && err.response?.status === 409))
-          revert()
-      },
-    })
+    save.mutate(body, { onError: revert })
   if (!limits.data) return null
   return (
     <Card>
@@ -167,35 +209,27 @@ export default function LimitsSection() {
             savePages({ rendered_pages_per_run: n }, revert)
           }
         />
+        <PaceFields
+          value={limits.data.request_pace_seconds}
+          sites={limits.data.site_pace}
+          disabled={!user?.is_superuser || save.isPending}
+          onSave={savePages}
+        />
+        <PortalSwitches
+          portals={limits.data.portals ?? []}
+          open={limits.data.open_portals ?? []}
+          disabled={!user?.is_superuser || save.isPending}
+          onChange={(open_portals) => save.mutate({ open_portals })}
+        />
+        {!user?.is_superuser && (
+          <p className="text-muted-foreground" data-testid="solo-admin">
+            Solo l'amministratore può cambiarlo.
+          </p>
+        )}
         <p className="text-muted-foreground">
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti
           delle API.
         </p>
-        {pending && (
-          <Alert variant="destructive" data-testid="avviso-limiti">
-            <AlertDescription className="flex flex-col gap-2">
-              <span>{pending.warning}</span>
-              <span className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() =>
-                    save.mutate({ ...pending.body, conferma: true })
-                  }
-                >
-                  Confermo, spegni
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPending(undefined)}
-                >
-                  Annulla
-                </Button>
-              </span>
-            </AlertDescription>
-          </Alert>
-        )}
       </CardContent>
     </Card>
   )

@@ -23,6 +23,7 @@ from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked
 from searchjob.jobs import site_learning as sl
 from searchjob.jobs import site_session
+from searchjob.jobs.domains import same_site
 from searchjob.jobs.limits import limits
 from searchjob.jobs.manual import USER_AGENT, fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
@@ -171,11 +172,11 @@ def _source_id(learning_id: uuid.UUID) -> uuid.UUID:
     return _row(learning_id).source_id
 
 
-def _fetch_with_cookies(session: Session, cookies: list[dict[str, Any]]) -> Callable[[str], str]:
+def _fetch_with_cookies(session: Session, cookies: list[dict[str, Any]], origin: str) -> Callable[[str], str]:
     lim, robots = limits(session), dict[str, Any]()
 
     def fetch(url: str) -> str:
-        with site_session.client(cookies, timeout=20, headers={"User-Agent": USER_AGENT}) as client:
+        with site_session.client(cookies, origin=origin, timeout=20, headers={"User-Agent": USER_AGENT}) as client:
             return fetch_page(url, client, robots, respect_robots=False, lim=lim)  # robots: solo informazione
 
     return fetch
@@ -191,7 +192,7 @@ def _learn(learning_id: uuid.UUID, store: Any) -> None:
             return
         url = source.config.get("url") or ""
         cookies = site_session.load(row.source_id, store=store) if row.login_url else []
-        fetch = _fetch_with_cookies(s, cookies)
+        fetch = _fetch_with_cookies(s, cookies, url)
         try:
             # le pagine dopo l'accesso sono testo personale: `learn_recipe` le manda con il tipo predefinito
             # (`Data.PERSONAL_TEXT`), cioè pseudonimizzate se il modello è in cloud, mai senza `route`
@@ -208,7 +209,7 @@ def _learn(learning_id: uuid.UUID, store: Any) -> None:
             _note(learning_id, learned.reason, status="errore", question=None)
             return
         login = None
-        if row.login_url and site_session.same_host(row.login_url, url):
+        if row.login_url and (row.login_ok or same_site(row.login_url, url)):
             login = Login(url=row.login_url, logged_in=logged_in_marker(fetch(url)))
         recipe: Recipe = learned.recipe.model_copy(update={"login": login})
     _note(learning_id, "Ricetta pronta: controlla l'anteprima", status="anteprima", step="ricetta", question=None,
@@ -236,12 +237,37 @@ def save_recipe(session: Session, source: Source, recipe: dict[str, Any]) -> Non
     session.add_all([saved, source])
 
 
+def _source_url(source_id: uuid.UUID) -> str:
+    with Session(engine) as s:
+        source = s.get(Source, source_id)
+        return (source.config.get("url") or "") if source else ""
+
+
+def _login_trusted(row: sl.SiteLearning) -> bool:
+    return bool(row.login_url) and (row.login_ok or same_site(row.login_url or "", _source_url(row.source_id)))
+
+
+def _login_allowed(learning_id: uuid.UUID, row: sl.SiteLearning) -> bool:
+    """La pagina di accesso la dà l'utente o sta nel dominio registrabile della fonte; se no, prima di aprire la
+    finestra si chiede conferma mostrando l'indirizzo completo."""
+    if _login_trusted(row):
+        return True
+    if row.answer == "si":
+        _note(learning_id, "Pagina di accesso confermata", login_ok=True, answer=None, question=None)
+        return True
+    _note(learning_id, "La pagina di accesso è su un altro sito: chiedo conferma", status="in_pausa",
+          question=f"La pagina di accesso non è sul sito della fonte. Apro questo indirizzo? {row.login_url}")
+    return False
+
+
 def run(learning_id: uuid.UUID, *, make_driver: Callable[[], Driver] = PlaywrightDriver,
         login_timeout: float = LOGIN_TIMEOUT, tick: float = TICK, store: Any = None) -> None:
     """Un giro dal punto in cui si era: accesso (se serve) e lettura. Gli errori restano su questa fonte."""
     try:
         row = _row(learning_id)
         if row.step == "accesso":
+            if row.login_url and not _login_allowed(learning_id, row):
+                return
             if not row.login_url or site_session.has(row.source_id, store=store):
                 _note(learning_id, "Accesso già salvato" if row.login_url else "Sito senza accesso", step="lettura")
             elif not _wait_login(learning_id, make_driver, row.login_url, login_timeout, tick, store):

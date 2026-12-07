@@ -62,7 +62,8 @@ def quiet(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 COOKIES = [{"name": "sid", "value": SID, "domain": "127.0.0.1", "path": "/"},
-           {"name": "senza", "value": "dominio-0123456789", "path": "/"}]
+           {"name": "senza", "value": "dominio-0123456789", "path": "/"},
+           {"name": "sso", "value": "terzo-0123456789", "domain": "localhost", "path": "/"}]  # di un altro sito
 
 
 def test_cookie_without_domain_is_never_sent() -> None:
@@ -70,11 +71,24 @@ def test_cookie_without_domain_is_never_sent() -> None:
     assert site_session.for_url(COOKIES, "https://altro.it/x") == {}
 
 
-def test_adapter_redirect_to_other_host_gets_no_cookie(site: str) -> None:
-    assert "arrivato" in recipe_page._fetch_logged(f"{site}/vai", COOKIES, {}, False, None)
-    assert seen["site"] == [f"sid={SID}"] and seen["other"] == [None]
+def test_cookie_goes_to_the_whole_registrable_domain_only() -> None:
+    cookies = [{"name": "a", "value": "1", "domain": "www.ditta.it", "path": "/"},
+               {"name": "b", "value": "2", "domain": "ditta.it.evil.com", "path": "/"}]
+    assert site_session.for_url(cookies, "https://login.ditta.it/x") == {"a": "1"}  # stesso dominio registrabile
+    assert site_session.for_url(cookies, "https://ditta.com/x") == {}
+    assert site_session.for_url(cookies, "https://www.evil.com/x") == {"b": "2"}  # solo al suo sito
+    with site_session.client(cookies, origin="https://www.ditta.it/lavora") as c:
+        request = c.build_request("GET", "https://www.evil.com/x")
+        for hook in c.event_hooks["request"]:
+            hook(request)
+    assert "Cookie" not in request.headers  # fuori dal sito della fonte non parte nessun cookie
 
 
-def test_learning_redirect_to_other_host_gets_no_cookie(site: str, db: Session) -> None:
-    assert "arrivato" in site_learn_run._fetch_with_cookies(db, COOKIES)(f"{site}/vai")
-    assert seen["site"] == [f"sid={SID}"] and seen["other"] == [None]
+def test_adapter_redirect_to_other_domain_gets_no_cookie(site: str) -> None:
+    assert "arrivato" in recipe_page._fetch_logged(f"{site}/vai", COOKIES, {}, False, None, origin=site)
+    assert set(seen["site"]) == {f"sid={SID}"} and set(seen["other"]) == {None}
+
+
+def test_learning_redirect_to_other_domain_gets_no_cookie(site: str, db: Session) -> None:
+    assert "arrivato" in site_learn_run._fetch_with_cookies(db, COOKIES, site)(f"{site}/vai")
+    assert set(seen["site"]) == {f"sid={SID}"} and set(seen["other"]) == {None}

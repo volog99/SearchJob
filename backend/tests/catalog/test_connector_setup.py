@@ -22,6 +22,7 @@ from searchjob.jobs.models import Source
 from searchjob.jobs.websearch import WebResult
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from searchjob.settings.service import update_settings
 
 API = f"{settings.API_V1_STR}/catalog/connettori"
 FAKE_KEY = "tvly-chiave-finta-123"
@@ -201,7 +202,14 @@ def test_portal_against_terms_needs_confirmation_and_audit(client: TestClient, d
     entry = db.exec(select(Audit).where(Audit.what == "termini_accettati")).first()
     assert entry is not None and entry.detail and entry.detail["connettore"] == "jobspy"
     check = client.post(f"{API}/jobspy/verify", json=body, headers=normal_user_token_headers).json()
-    assert check["ok"] is False and "Lista dei portali" in check["message"]  # lista accesa: Indeed resta escluso
+    assert check["ok"] is True  # la lista parte spenta: nessun blocco automatico
+    assert sources[0].config["exception"]["text_version"] == 1  # la data dell'accettazione resta con la fonte
+    update_settings(db, {"blocked_list": True})
+    try:
+        check = client.post(f"{API}/jobspy/verify", json=body, headers=normal_user_token_headers).json()
+        assert check["ok"] is False and "Lista dei portali" in check["message"]  # accesa dall'utente: resta escluso
+    finally:
+        update_settings(db, {"blocked_list": False})
 
 
 def test_indeed_key_only_from_admin_into_vault(client: TestClient, db: Session,

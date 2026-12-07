@@ -17,7 +17,8 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
     # anche la pagina Sistema (l'interfaccia ripristina «sistema» come «ai»): lì c'è Manutenzione → cleanup_months
     "ai": ("system_search_monthly_cap_eur", "auto_ai_monthly_cap_eur", "cleanup_months"),  # più il livello AI (AiSettings)
     "ricerca": ("search_every_hours", "discovery_every_days", "places_monthly_cap",
-                "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "local_pages_per_run",
+                "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "request_pace_seconds", "site_pace",
+                "open_portals", "local_pages_per_run",
                 "rendered_pages_per_run", "reviews_reddit", "routing_url"),
     "valutazione": ("score_threshold", "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap",
                     "minimi_malus", "protected_bonus", "affinity_prefilter", "affinity_threshold",

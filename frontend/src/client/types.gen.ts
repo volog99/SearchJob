@@ -911,6 +911,20 @@ export type AppSettings = {
      */
     blocked_list?: boolean;
     /**
+     * Open Portals
+     */
+    open_portals?: Array<string>;
+    /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds?: number;
+    /**
+     * Site Pace
+     */
+    site_pace?: {
+        [key: string]: unknown;
+    };
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number;
@@ -3742,6 +3756,42 @@ export type DevModeOut = {
 };
 
 /**
+ * DiscardsOut
+ *
+ * Annunci letti e scartati negli ultimi 7 giorni, con il motivo (solo fonti da remoto).
+ */
+export type DiscardsOut = {
+    /**
+     * Read
+     */
+    read: number;
+    /**
+     * Fit
+     */
+    fit: number;
+    /**
+     * Role
+     */
+    role: number;
+    /**
+     * Zone
+     */
+    zone: number;
+    /**
+     * Language
+     */
+    language: number;
+    /**
+     * Timezone
+     */
+    timezone: number;
+    /**
+     * Categories
+     */
+    categories: Array<string>;
+};
+
+/**
  * DiscoverIn
  */
 export type DiscoverIn = {
@@ -4110,6 +4160,20 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ExceptionOut
+ */
+export type ExceptionOut = {
+    /**
+     * Accepted At
+     */
+    accepted_at: string;
+    /**
+     * Text Version
+     */
+    text_version: number;
 };
 
 /**
@@ -5911,6 +5975,20 @@ export type LimitsIn = {
      */
     blocked_list?: boolean | null;
     /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds?: number | null;
+    /**
+     * Site Pace
+     */
+    site_pace?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Open Portals
+     */
+    open_portals?: Array<string> | null;
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number | null;
@@ -5918,10 +5996,6 @@ export type LimitsIn = {
      * Rendered Pages Per Run
      */
     rendered_pages_per_run?: number | null;
-    /**
-     * Conferma
-     */
-    conferma?: boolean;
 };
 
 /**
@@ -5944,6 +6018,24 @@ export type LimitsOut = {
      * Blocked List
      */
     blocked_list: boolean;
+    /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds: number;
+    /**
+     * Site Pace
+     */
+    site_pace: {
+        [key: string]: number;
+    };
+    /**
+     * Open Portals
+     */
+    open_portals: Array<string>;
+    /**
+     * Portals
+     */
+    portals: Array<string>;
     /**
      * Local Pages Per Run
      */
@@ -8099,6 +8191,26 @@ export type ReviewsIn = {
 };
 
 /**
+ * RobotsOut
+ *
+ * Esito di robots.txt all'ultima lettura: solo informazione, la lettura non si ferma.
+ */
+export type RobotsOut = {
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Allowed
+     */
+    allowed: boolean;
+    /**
+     * Crawl Delay
+     */
+    crawl_delay?: number | null;
+};
+
+/**
  * RoleConfigActivateOut
  */
 export type RoleConfigActivateOut = {
@@ -8808,6 +8920,9 @@ export type SourceOut = {
      * Key Missing
      */
     key_missing?: string | null;
+    discards?: DiscardsOut | null;
+    exception?: ExceptionOut | null;
+    robots?: RobotsOut | null;
 };
 
 /**
@@ -8876,6 +8991,10 @@ export type SourceStatusIn = {
      * Ai Reading
      */
     ai_reading?: boolean | null;
+    /**
+     * Accept Exception
+     */
+    accept_exception?: boolean | null;
 };
 
 /**
@@ -19592,6 +19711,101 @@ export type jobAttachmentsSaveJobAttachmentResponses = {
 
 export type jobAttachmentsSaveJobAttachmentResponse = jobAttachmentsSaveJobAttachmentResponses[keyof jobAttachmentsSaveJobAttachmentResponses];
 
+export type sourcesListRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/raw';
+};
+
+export type sourcesListRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesListRawDataError = sourcesListRawDataErrors[keyof sourcesListRawDataErrors];
+
+export type sourcesListRawDataResponses = {
+    /**
+     * Response Sources-List Raw Data
+     *
+     * Successful Response
+     */
+    200: Array<SourceRawOut>;
+};
+
+export type sourcesListRawDataResponse = sourcesListRawDataResponses[keyof sourcesListRawDataResponses];
+
+export type sourcesDeleteRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/raw';
+};
+
+export type sourcesDeleteRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDeleteRawDataError = sourcesDeleteRawDataErrors[keyof sourcesDeleteRawDataErrors];
+
+export type sourcesDeleteRawDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type sourcesDeleteRawDataResponse = sourcesDeleteRawDataResponses[keyof sourcesDeleteRawDataResponses];
+
+export type sourcesDownloadRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: {
+        /**
+         * Fmt
+         */
+        fmt?: 'json' | 'har';
+    };
+    url: '/api/v1/sources/{source_id}/raw';
+};
+
+export type sourcesDownloadRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDownloadRawDataError = sourcesDownloadRawDataErrors[keyof sourcesDownloadRawDataErrors];
+
+export type sourcesDownloadRawDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type sourcesLearningStateData = {
     body?: never;
     path: {
@@ -19808,101 +20022,6 @@ export type sourcesProfileLearningResponses = {
 };
 
 export type sourcesProfileLearningResponse = sourcesProfileLearningResponses[keyof sourcesProfileLearningResponses];
-
-export type sourcesListRawDataData = {
-    body?: never;
-    path: {
-        /**
-         * Profile Id
-         */
-        profile_id: string;
-    };
-    query?: never;
-    url: '/api/v1/profiles/{profile_id}/sources/raw';
-};
-
-export type sourcesListRawDataErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type sourcesListRawDataError = sourcesListRawDataErrors[keyof sourcesListRawDataErrors];
-
-export type sourcesListRawDataResponses = {
-    /**
-     * Response Sources-List Raw Data
-     *
-     * Successful Response
-     */
-    200: Array<SourceRawOut>;
-};
-
-export type sourcesListRawDataResponse = sourcesListRawDataResponses[keyof sourcesListRawDataResponses];
-
-export type sourcesDeleteRawDataData = {
-    body?: never;
-    path: {
-        /**
-         * Source Id
-         */
-        source_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sources/{source_id}/raw';
-};
-
-export type sourcesDeleteRawDataErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type sourcesDeleteRawDataError = sourcesDeleteRawDataErrors[keyof sourcesDeleteRawDataErrors];
-
-export type sourcesDeleteRawDataResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type sourcesDeleteRawDataResponse = sourcesDeleteRawDataResponses[keyof sourcesDeleteRawDataResponses];
-
-export type sourcesDownloadRawDataData = {
-    body?: never;
-    path: {
-        /**
-         * Source Id
-         */
-        source_id: string;
-    };
-    query?: {
-        /**
-         * Fmt
-         */
-        fmt?: 'json' | 'har';
-    };
-    url: '/api/v1/sources/{source_id}/raw';
-};
-
-export type sourcesDownloadRawDataErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type sourcesDownloadRawDataError = sourcesDownloadRawDataErrors[keyof sourcesDownloadRawDataErrors];
-
-export type sourcesDownloadRawDataResponses = {
-    /**
-     * Successful Response
-     */
-    200: unknown;
-};
 
 export type jobmapJobMapData = {
     body?: never;

@@ -1,6 +1,8 @@
 """Limiti della lettura delle fonti (spec Fonti intelligenti §8): interruttori, portali vietati, catalogo API.
 
-Il blocco della rete privata e i limiti delle API restano sempre attivi: qui non c'è modo di spegnerli."""
+Il blocco della rete privata e i limiti delle API restano sempre attivi: qui non c'è modo di spegnerli. robots.txt e
+termini dei siti sono informazione (decisione del capo, 06/12/2026): «Rispetto di robots.txt» parte spento e
+l'utente lo accende o lo spegne liberamente."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,47 +15,56 @@ from typing import Any
 import yaml
 from sqlmodel import Session
 
-from searchjob.core import audit
 from searchjob.settings.service import get_settings, update_settings
 
 DATA = Path(__file__).parent / "data"
-SENSITIVE = ("respect_robots", "blocked_list")
-WARNING = ("Leggere questi siti viola i loro termini d'uso: rischi il blocco del tuo indirizzo IP o "
-           "dell'account. Confermi di voler spegnere la protezione?")
 
 
 @dataclass(frozen=True)
 class Limits:
     moderate_rate: bool = True
     confirm_cost: bool = True
-    respect_robots: bool = True
-    blocked_list: bool = True
+    respect_robots: bool = False
+    blocked_list: bool = True  # senza `Limits` esplicito vale la regola più severa; nelle impostazioni parte spenta
+    request_pace_seconds: float = 2.0
+    site_pace: dict[str, float] = field(default_factory=dict)
+    open_portals: tuple[str, ...] = ()  # portali delicati accesi dall'utente (di serie tutti spenti)
     local_pages_per_run: int = 10  # pagine lette con il modello locale per giro (~1 min di GPU l'una, spec §4b)
     rendered_pages_per_run: int = 10  # pagine lette col browser per giro (Chromium, spec js-formati §4)
-
-
-class NeedsConfirmation(Exception):
-    """Spegnere un interruttore delicato senza `conferma`."""
 
 
 def limits(session: Session) -> Limits:
     s = get_settings(session)
     return Limits(moderate_rate=s.moderate_rate, confirm_cost=s.confirm_ai_cost,
                   respect_robots=s.respect_robots, blocked_list=s.blocked_list,
+                  request_pace_seconds=s.request_pace_seconds, site_pace=dict(s.site_pace or {}), open_portals=tuple(s.open_portals or ()),
                   local_pages_per_run=s.local_pages_per_run, rendered_pages_per_run=s.rendered_pages_per_run)
 
 
-def update_limits(session: Session, changes: dict[str, Any], *, who: str, confirm: bool) -> Limits:
-    """Spegnere robots o lista dei portali richiede conferma e lascia una voce nel registro di audit."""
+def update_limits(session: Session, changes: dict[str, Any]) -> Limits:
+    """Salva i limiti e li applica subito alle letture (ritmo e robots.txt)."""
+    update_settings(session, {("confirm_ai_cost" if k == "confirm_cost" else k): v for k, v in changes.items()})
     current = limits(session)
-    turned_off = [k for k in SENSITIVE if changes.get(k) is False and getattr(current, k)]
-    if turned_off and not confirm:
-        raise NeedsConfirmation(WARNING)
-    fields = {("confirm_ai_cost" if k == "confirm_cost" else k): v for k, v in changes.items()}
-    for key in turned_off:
-        audit.record(session, who, "interruttore", detail={"interruttore": key, "valore": False})
-    update_settings(session, fields)  # salva anche le voci di audit
-    return limits(session)
+    apply(current)
+    return current
+
+
+def apply(lim: Limits) -> None:
+    """Pausa tra le richieste allo stesso sito (fonti e Indeed) e interruttore di robots.txt, scelti dall'utente."""
+    from searchjob.jobs import manual
+    from searchjob.jobs.sources import (
+        jsonld,  # import ritardato: le fonti caricano questo modulo
+    )
+    from searchjob.jobs.sources.jobspy import indeed
+
+    for limiter in (jsonld.limiter, indeed.limiter):
+        limiter.set_pace(lim.request_pace_seconds, lim.site_pace)
+    manual.set_respect_robots(lim.respect_robots)
+
+
+def apply_saved(session: Session) -> None:
+    """All'avvio dell'app: i limiti salvati valgono da subito, anche per i link a mano e il sopralluogo."""
+    apply(limits(session))
 
 
 LIMITS_PLACE = "Impostazioni → Fonti annunci → Limiti"
@@ -99,6 +110,7 @@ def search_round(session: Session) -> Iterator[Round]:
     """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`) e
     col browser (tetto `rendered_pages_per_run`), per profilo e per giro."""
     lim = limits(session)
+    apply(lim)
     current = Round(cap=max(0, lim.local_pages_per_run), rendered_cap=max(0, lim.rendered_pages_per_run))
     token = _round.set(current)
     try:
@@ -177,6 +189,7 @@ def listed_domains() -> tuple[str, ...]:
 
 
 def blocked_domains(lim: Limits | None = None) -> tuple[str, ...]:
-    """Domini da non leggere: quelli vietati sempre, più la lista dei termini d'uso se è accesa."""
-    always = tuple(blocked_portals()["sempre"])
-    return always + listed_domains() if lim is None or lim.blocked_list else always
+    """Domini da non leggere: i portali delicati non accesi dall'utente, più la lista dei termini d'uso se è accesa."""
+    opened = lim.open_portals if lim else ()
+    delicate = tuple(d for d in blocked_portals()["delicati"] if d not in opened)
+    return delicate + listed_domains() if lim is None or lim.blocked_list else delicate

@@ -124,7 +124,7 @@ def profile(db: Session) -> Profile:
     p = Profile(owner_id=owner.id, name=f"Sito {uuid.uuid4().hex[:12]}")
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
-    update_limits(db, {"confirm_cost": False}, who="test", confirm=False)
+    update_limits(db, {"confirm_cost": False})
     return p
 
 
@@ -234,7 +234,7 @@ def test_resume_after_login_does_not_open_the_window_again(db: Session, source: 
 
 def test_cost_confirmation_pauses_and_resumes(db: Session, source: Source, site: str,
                                               monkeypatch: pytest.MonkeyPatch) -> None:
-    update_limits(db, {"confirm_cost": True}, who="test", confirm=False)
+    update_limits(db, {"confirm_cost": True})
     fake = _provider(monkeypatch, site)
     row = _learning(db, source, site)
     paused = _go(row, site)
@@ -424,3 +424,44 @@ def test_loaded_cookies_are_registered_for_redaction_after_a_restart(source: Sou
     redact.forget_all()  # come dopo un riavvio
     site_session.load(source.id)
     assert SID not in redact.scrub(f"errore con {SID} dentro")
+
+
+def _foreign_login(db: Session, source: Source, site: str) -> sl.SiteLearning:
+    row = sl.SiteLearning(source_id=source.id, profile_id=source.profile_id,
+                          login_url=f"http://localhost:{site.rsplit(':', 1)[1]}/login?da=ricetta")
+    db.add(row)
+    db.commit()
+    return row
+
+
+def _go_briefly(row: sl.SiteLearning, site: str) -> sl.SiteLearning:
+    site_learn_run.run(row.id, make_driver=lambda: FakeDriver(site, after=10**6), tick=0.01, login_timeout=0.1)
+    with Session(engine) as s:
+        out = s.get(sl.SiteLearning, row.id)
+        assert out is not None
+        s.expunge(out)
+        return out
+
+
+def test_login_on_another_domain_asks_before_opening_the_window(db: Session, source: Source, site: str) -> None:
+    row = _foreign_login(db, source, site)
+    paused = _go_briefly(row, site)
+    assert paused.status == "in_pausa" and FakeDriver.made == []  # nessuna finestra prima della conferma
+    assert f"http://localhost:{site.rsplit(':', 1)[1]}/login?da=ricetta" in (paused.question or "")  # indirizzo completo
+
+
+def test_confirmed_login_on_another_domain_opens_the_window(db: Session, source: Source, site: str) -> None:
+    row = _foreign_login(db, source, site)
+    _go_briefly(row, site)
+    with Session(engine) as s:
+        sl.update(s, row.id, answer="si", status="avvio")
+    done = _go_briefly(row, site)
+    assert FakeDriver.made and done.login_ok is True
+
+
+def test_login_given_by_the_user_opens_without_asking(db: Session, source: Source, site: str) -> None:
+    row = _foreign_login(db, source, site)
+    with Session(engine) as s:
+        sl.update(s, row.id, login_ok=True)
+    _go_briefly(row, site)
+    assert FakeDriver.made

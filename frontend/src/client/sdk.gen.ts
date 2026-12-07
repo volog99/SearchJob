@@ -2295,222 +2295,6 @@ export class SourcesService {
     }
     
     /**
-     * Learning State
-     *
-     * Polling: gli eventi nuovi dopo `after` (il `last_n` della risposta precedente).
-     */
-    public static learningState<ThrowOnError extends boolean = true>(options: Options<sourcesLearningStateData, ThrowOnError>) {
-        return (options.client ?? client).get<sourcesLearningStateResponses, sourcesLearningStateErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn',
-            ...options
-        });
-    }
-    
-    /**
-     * Learning State
-     *
-     * Polling: gli eventi nuovi dopo `after` (il `last_n` della risposta precedente).
-     */
-    public static learningState2<ThrowOnError extends boolean = true>(options: Options<sourcesLearningStateData, ThrowOnError>) {
-        return (options.client ?? client).get<sourcesLearningStateResponses, sourcesLearningStateErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn',
-            ...options
-        });
-    }
-    
-    /**
-     * Start Learning
-     *
-     * Avvia «Impara un sito», o riprende da dove si era fermato (stato salvato).
-     */
-    public static startLearning<ThrowOnError extends boolean = true>(options: Options<sourcesStartLearningData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesStartLearningResponses, sourcesStartLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-    
-    /**
-     * Start Learning
-     *
-     * Avvia «Impara un sito», o riprende da dove si era fermato (stato salvato).
-     */
-    public static startLearning2<ThrowOnError extends boolean = true>(options: Options<sourcesStartLearningData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesStartLearningResponses, sourcesStartLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-    
-    /**
-     * Answer Learning
-     */
-    public static answerLearning<ThrowOnError extends boolean = true>(options: Options<sourcesAnswerLearningData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesAnswerLearningResponses, sourcesAnswerLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn/answer',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-    
-    /**
-     * Answer Learning
-     */
-    public static answerLearning2<ThrowOnError extends boolean = true>(options: Options<sourcesAnswerLearningData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesAnswerLearningResponses, sourcesAnswerLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn/answer',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-    
-    /**
-     * Confirm Learning
-     *
-     * Anteprima accettata (la fonte si attiva) o scartata.
-     */
-    public static confirmLearning<ThrowOnError extends boolean = true>(options: Options<sourcesConfirmLearningData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesConfirmLearningResponses, sourcesConfirmLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn/confirm',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-    
-    /**
-     * Confirm Learning
-     *
-     * Anteprima accettata (la fonte si attiva) o scartata.
-     */
-    public static confirmLearning2<ThrowOnError extends boolean = true>(options: Options<sourcesConfirmLearningData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesConfirmLearningResponses, sourcesConfirmLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn/confirm',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-    
-    /**
-     * Redo Login
-     *
-     * «Rifai accesso»: i cookie salvati si cancellano e la finestra si riapre sulla pagina di accesso.
-     */
-    public static redoLogin<ThrowOnError extends boolean = true>(options: Options<sourcesRedoLoginData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesRedoLoginResponses, sourcesRedoLoginErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn/redo-login',
-            ...options
-        });
-    }
-    
-    /**
-     * Redo Login
-     *
-     * «Rifai accesso»: i cookie salvati si cancellano e la finestra si riapre sulla pagina di accesso.
-     */
-    public static redoLogin2<ThrowOnError extends boolean = true>(options: Options<sourcesRedoLoginData, ThrowOnError>) {
-        return (options.client ?? client).post<sourcesRedoLoginResponses, sourcesRedoLoginErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/learn/redo-login',
-            ...options
-        });
-    }
-    
-    /**
-     * Forget Credentials
-     *
-     * «Dimentica credenziali»: i cookie escono dalla cassaforte; la ricetta resta (la fonte chiederà un nuovo accesso).
-     */
-    public static forgetCredentials<ThrowOnError extends boolean = true>(options: Options<sourcesForgetCredentialsData, ThrowOnError>) {
-        return (options.client ?? client).delete<sourcesForgetCredentialsResponses, sourcesForgetCredentialsErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/session',
-            ...options
-        });
-    }
-    
-    /**
-     * Forget Credentials
-     *
-     * «Dimentica credenziali»: i cookie escono dalla cassaforte; la ricetta resta (la fonte chiederà un nuovo accesso).
-     */
-    public static forgetCredentials2<ThrowOnError extends boolean = true>(options: Options<sourcesForgetCredentialsData, ThrowOnError>) {
-        return (options.client ?? client).delete<sourcesForgetCredentialsResponses, sourcesForgetCredentialsErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/sources/{source_id}/session',
-            ...options
-        });
-    }
-    
-    /**
-     * Profile Learning
-     *
-     * Per «Fonti»: gli apprendimenti del profilo, con quanti aspettano una risposta (`needs_attention`).
-     */
-    public static profileLearning<ThrowOnError extends boolean = true>(options: Options<sourcesProfileLearningData, ThrowOnError>) {
-        return (options.client ?? client).get<sourcesProfileLearningResponses, sourcesProfileLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/profiles/{profile_id}/learning',
-            ...options
-        });
-    }
-    
-    /**
-     * Profile Learning
-     *
-     * Per «Fonti»: gli apprendimenti del profilo, con quanti aspettano una risposta (`needs_attention`).
-     */
-    public static profileLearning2<ThrowOnError extends boolean = true>(options: Options<sourcesProfileLearningData, ThrowOnError>) {
-        return (options.client ?? client).get<sourcesProfileLearningResponses, sourcesProfileLearningErrors, ThrowOnError>({
-            responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/profiles/{profile_id}/learning',
-            ...options
-        });
-    }
-    
-    /**
      * List Raw Data
      *
      * Fonti del profilo con dati grezzi dell'ultimo giro (quelli più vecchi di 7 giorni si cancellano qui).
@@ -2546,6 +2330,114 @@ export class SourcesService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/sources/{source_id}/raw',
+            ...options
+        });
+    }
+    
+    /**
+     * Learning State
+     *
+     * Polling: gli eventi nuovi dopo `after` (il `last_n` della risposta precedente).
+     */
+    public static learningState<ThrowOnError extends boolean = true>(options: Options<sourcesLearningStateData, ThrowOnError>) {
+        return (options.client ?? client).get<sourcesLearningStateResponses, sourcesLearningStateErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sources/{source_id}/learn',
+            ...options
+        });
+    }
+    
+    /**
+     * Start Learning
+     *
+     * Avvia «Impara un sito», o riprende da dove si era fermato (stato salvato).
+     */
+    public static startLearning<ThrowOnError extends boolean = true>(options: Options<sourcesStartLearningData, ThrowOnError>) {
+        return (options.client ?? client).post<sourcesStartLearningResponses, sourcesStartLearningErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sources/{source_id}/learn',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Answer Learning
+     */
+    public static answerLearning<ThrowOnError extends boolean = true>(options: Options<sourcesAnswerLearningData, ThrowOnError>) {
+        return (options.client ?? client).post<sourcesAnswerLearningResponses, sourcesAnswerLearningErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sources/{source_id}/learn/answer',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Confirm Learning
+     *
+     * Anteprima accettata (la fonte si attiva) o scartata.
+     */
+    public static confirmLearning<ThrowOnError extends boolean = true>(options: Options<sourcesConfirmLearningData, ThrowOnError>) {
+        return (options.client ?? client).post<sourcesConfirmLearningResponses, sourcesConfirmLearningErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sources/{source_id}/learn/confirm',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Redo Login
+     *
+     * «Rifai accesso»: i cookie salvati si cancellano e la finestra si riapre sulla pagina di accesso.
+     */
+    public static redoLogin<ThrowOnError extends boolean = true>(options: Options<sourcesRedoLoginData, ThrowOnError>) {
+        return (options.client ?? client).post<sourcesRedoLoginResponses, sourcesRedoLoginErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sources/{source_id}/learn/redo-login',
+            ...options
+        });
+    }
+    
+    /**
+     * Forget Credentials
+     *
+     * «Dimentica credenziali»: i cookie escono dalla cassaforte; la ricetta resta (la fonte chiederà un nuovo accesso).
+     */
+    public static forgetCredentials<ThrowOnError extends boolean = true>(options: Options<sourcesForgetCredentialsData, ThrowOnError>) {
+        return (options.client ?? client).delete<sourcesForgetCredentialsResponses, sourcesForgetCredentialsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sources/{source_id}/session',
+            ...options
+        });
+    }
+    
+    /**
+     * Profile Learning
+     *
+     * Per «Fonti»: gli apprendimenti del profilo, con quanti aspettano una risposta (`needs_attention`).
+     */
+    public static profileLearning<ThrowOnError extends boolean = true>(options: Options<sourcesProfileLearningData, ThrowOnError>) {
+        return (options.client ?? client).get<sourcesProfileLearningResponses, sourcesProfileLearningErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/learning',
             ...options
         });
     }

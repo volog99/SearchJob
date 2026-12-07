@@ -1,7 +1,7 @@
 """impara_un_sito
 
 Revision ID: 0113
-Revises: 0109
+Revises: 0111
 Create Date: 2026-12-06 22:30:00.000000
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0113'
-down_revision = '0109'
+down_revision = '0111'
 branch_labels = None
 depends_on = None
 
@@ -25,11 +25,12 @@ def upgrade():
     sa.Column('status', sqlmodel.sql.sqltypes.AutoString(length=12), nullable=False),
     sa.Column('step', sqlmodel.sql.sqltypes.AutoString(length=12), nullable=False),
     sa.Column('login_url', sqlmodel.sql.sqltypes.AutoString(length=1000), nullable=True),
-    sa.Column('question', sqlmodel.sql.sqltypes.AutoString(length=300), nullable=True),
+    sa.Column('question', sqlmodel.sql.sqltypes.AutoString(length=1200), nullable=True),
     sa.Column('answer', sqlmodel.sql.sqltypes.AutoString(length=20), nullable=True),
     sa.Column('captchas', sa.Integer(), nullable=False),
     sa.Column('confirmed', sa.Boolean(), nullable=False),
     sa.Column('only_login', sa.Boolean(), nullable=False),
+    sa.Column('login_ok', sa.Boolean(), nullable=False),
     sa.Column('events', sa.JSON(), nullable=True),
     sa.Column('draft', sa.JSON(), nullable=True),
     sa.Column('updated_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),

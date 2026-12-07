@@ -94,7 +94,7 @@ def _fetch(session: Session) -> Callable[[str], str]:
 def site_domain(url: str) -> str:
     """Dominio del sito: per i portali noti il loro dominio (it.indeed.com → indeed.com)."""
     name = host(url)
-    known = list(blocked_portals()["sempre"]) + [p["dominio"] for p in blocked_portals()["lista"]]
+    known = list(blocked_portals()["delicati"]) + [p["dominio"] for p in blocked_portals()["lista"]]
     return next((d for d in known if name == d or name.endswith("." + d)), name)
 
 

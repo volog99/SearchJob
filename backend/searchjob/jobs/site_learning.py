@@ -33,11 +33,12 @@ class SiteLearning(SQLModel, table=True):
     status: str = Field(default="avvio", max_length=12)
     step: str = Field(default="accesso", max_length=12)  # accesso | lettura | ricetta: da dove si riprende
     login_url: str | None = Field(default=None, max_length=1000)
-    question: str | None = Field(default=None, max_length=300)  # pausa con domanda: l'utente deve rispondere
+    question: str | None = Field(default=None, max_length=1200)  # pausa con domanda (anche un indirizzo intero)
     answer: str | None = Field(default=None, max_length=20)
     captchas: int = 0
     confirmed: bool = False  # costo in token già confermato
     only_login: bool = False  # «Rifai accesso»: finito l'accesso non si rilegge il sito
+    login_ok: bool = False  # pagina di accesso data dall'utente o da lui confermata (indirizzo completo mostrato)
     events: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))
     draft: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))  # ricetta proposta e anteprima
     updated_at: datetime = Field(default_factory=_now)

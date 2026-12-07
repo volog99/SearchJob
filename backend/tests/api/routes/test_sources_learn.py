@@ -152,12 +152,26 @@ def test_no_secret_in_any_response(client: TestClient, normal_user_token_headers
     assert all(SECRET not in t for t in body) and "session_saved" in body[0]
 
 
-def test_login_url_on_another_host_is_refused(client: TestClient, normal_user_token_headers: dict[str, str],
-                                              db: Session, started: list[uuid.UUID]) -> None:
+def test_login_url_given_by_the_user_is_trusted(client: TestClient, normal_user_token_headers: dict[str, str],
+                                               db: Session, started: list[uuid.UUID]) -> None:
     src = _source(client, normal_user_token_headers, db)
-    r = client.post(f"{API}/sources/{src.id}/learn", json={"login_url": "https://altro-sito.example/accedi"},
+    r = client.post(f"{API}/sources/{src.id}/learn", json={"login_url": "https://sso.altro-sito.example/accedi"},
                     headers=normal_user_token_headers)
-    assert r.status_code == 422 and started == []
+    assert r.status_code == 200 and started
+    db.expire_all()
+    assert sl.for_source(db, src.id).login_ok is True  # type: ignore[union-attr]
+
+
+def test_answer_yes_confirms_the_login_page(client: TestClient, normal_user_token_headers: dict[str, str],
+                                            db: Session, started: list[uuid.UUID]) -> None:
+    h = normal_user_token_headers
+    src = _source(client, h, db)
+    db.add(sl.SiteLearning(source_id=src.id, profile_id=src.profile_id, status="in_pausa", step="accesso",
+                           login_url="https://sso.altro-sito.example/accedi", question="Apro?"))
+    db.commit()
+    client.post(f"{API}/sources/{src.id}/learn/answer", json={"answer": "si"}, headers=h)
+    db.expire_all()
+    assert sl.for_source(db, src.id).answer == "si" and started  # type: ignore[union-attr]
 
 
 RECIPE = {"start_url": "https://ditta-finta.it/lavora", "list_item": "div.job",
