@@ -134,12 +134,12 @@ def test_failing_contacts_of_one_job_do_not_stop_the_search(env: dict[str, Any],
     monkeypatch.setattr(ingest, "upsert_contact", broken)
     run = search.run_search(db, profile)
     assert run.status == "completata" and run.new == 2
-    assert run.errors == ["Contatti non salvati per 1 annuncio"]
+    assert run.errors == ["Rubrica non aggiornata per 1 annuncio: i contatti restano nella scheda dell'annuncio"]
     assert "RuntimeError" not in " ".join(run.errors)
     mine = select(Job.id).where(Job.profile_id == profile.id)
     emails = {c.value for c in db.exec(select(JobContact).where(JobContact.kind == "email",
                                                                 col(JobContact.job_id).in_(mine)))}
-    assert emails == {"hr@alfa.it"}
+    assert emails == {"hr@alfa.it", "hr@beta.it"}  # la rubrica rotta non toglie i contatti dell'annuncio
 
 
 def test_source_to_configure_is_not_an_error_and_is_retried(env: dict[str, Any]) -> None:

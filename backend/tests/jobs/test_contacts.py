@@ -181,39 +181,101 @@ def _named_job(db: Session, profile: Profile, name: str) -> Job:
     return job
 
 
-def test_batch_failing_job_keeps_the_others(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    from searchjob.contacts import ingest
+def _saved(db: Session, profile: Profile) -> tuple[set[str], set[str]]:
+    """Email salvate davvero (lette da un'altra sessione): contatti degli annunci e rubrica del profilo."""
     from searchjob.contacts.models import Contact
 
-    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    mine = select(Job.id).where(Job.profile_id == profile.id)
+    with Session(db.get_bind()) as other:
+        saved = {c.value for c in other.exec(select(JobContact).where(JobContact.kind == "email",
+                                                                      col(JobContact.job_id).in_(mine)))}
+        book = {c.email or "" for c in other.exec(select(Contact).where(Contact.profile_id == profile.id))}
+    return saved, book
+
+
+def _broken_book(monkeypatch: pytest.MonkeyPatch, word: str) -> None:
+    from searchjob.contacts import ingest
+
     real = ingest.upsert_contact
 
     def broken(session, profile_id, data, link, **kw):  # type: ignore[no-untyped-def]
-        if "beta" in (data.email or ""):
-            raise RuntimeError("rubrica non disponibile")
-        return real(session, profile_id, data, link, **kw)
+        contact = real(session, profile_id, data, link, **kw)  # a metà: contatto e collegamento già scritti
+        if word in (data.email or ""):
+            raise ValueError("rubrica non disponibile")
+        return contact
 
     monkeypatch.setattr(ingest, "upsert_contact", broken)
-    assert contacts.save_contacts_batch(db, jobs) == 1
-    with Session(db.get_bind()) as other:  # salvato davvero, non solo nella sessione
-        saved = {c.value for c in other.exec(select(JobContact).where(JobContact.kind == "email"))}
-        book = {c.email for c in other.exec(select(Contact).where(Contact.profile_id == profile.id))}
-    assert saved == {"hr@alfa.it", "hr@gamma.it"}  # i contatti dell'annuncio rotto tornano indietro tutti
-    assert book == {"hr@alfa.it", "hr@gamma.it"}
 
 
-def test_batch_commits_once(db: Session, profile: Profile) -> None:
-    from sqlalchemy import event
+def test_batch_failing_job_keeps_the_others(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    real = contacts.extract_contacts
+
+    def broken(text: str, html: str, *, base: str | None = None) -> list[ContactIn]:
+        if "beta" in text:
+            raise RuntimeError("annuncio illeggibile")
+        return real(text, html, base=base)
+
+    monkeypatch.setattr(contacts, "extract_contacts", broken)
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=1, book_failed=0)
+    assert _saved(db, profile) == ({"hr@alfa.it", "hr@gamma.it"}, {"hr@alfa.it", "hr@gamma.it"})
+
+
+def test_batch_book_failure_keeps_the_job_contacts(db: Session, profile: Profile,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione #207: un errore della rubrica non cancella email, telefono e modulo dell'annuncio."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    _broken_book(monkeypatch, "beta")
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=1)
+    assert _saved(db, profile) == ({"hr@alfa.it", "hr@beta.it", "hr@gamma.it"}, {"hr@alfa.it", "hr@gamma.it"})
+
+
+def test_single_save_book_failure_keeps_the_job_contacts(db: Session, profile: Profile,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """Importazione manuale (`save_contacts`): la rubrica che fallisce non toglie i contatti dell'annuncio."""
+    job = _named_job(db, profile, "beta")
+    _broken_book(monkeypatch, "beta")
+    assert [r.value for r in save_contacts(db, job)] == ["hr@beta.it"]
+    assert _saved(db, profile) == ({"hr@beta.it"}, set())
+
+
+def test_batch_stops_when_the_database_is_locked(db: Session, profile: Profile,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """Database bloccato da un altro processo: non si aspetta 30 s per ogni annuncio, il lotto si ferma."""
+    import sqlite3
+
+    from sqlalchemy.exc import OperationalError
 
     jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
-    commits: list[int] = []
-    listener = lambda conn: commits.append(1)  # noqa: E731
-    event.listen(db.get_bind(), "commit", listener)  # commit veri della connessione, non i SAVEPOINT
+    real, seen = contacts._store_contacts, []
+
+    def locked(session: Session, job: Job):  # type: ignore[no-untyped-def]
+        seen.append(job.url)
+        if "beta" in (job.url or ""):
+            raise OperationalError("DELETE", {}, sqlite3.OperationalError("database is locked"))
+        return real(session, job)
+
+    monkeypatch.setattr(contacts, "_store_contacts", locked)
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=2, book_failed=0)
+    assert seen == ["https://alfa.it/j/1", "https://beta.it/j/1"]  # gamma non si tenta
+    assert _saved(db, profile)[0] == {"hr@alfa.it"}
+
+
+def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
+    """Revisione #207: commit veri di SQLite, letti dal driver. Con pysqlite un SAVEPOINT aperto fuori da una
+    transazione la apre lui e il suo RELEASE vale COMMIT: il lotto apre prima la transazione con BEGIN."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    statements: list[str] = []
+    raw.set_trace_callback(statements.append)
     try:
-        assert contacts.save_contacts_batch(db, jobs) == 0
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
     finally:
-        event.remove(db.get_bind(), "commit", listener)
-    assert len(commits) == 1
+        raw.set_trace_callback(None)
+    words = [s.split()[0].upper() for s in statements if s.strip()]
+    assert [w for w in words if w in ("BEGIN", "COMMIT", "ROLLBACK")] == ["BEGIN", "COMMIT"]
+    assert words.index("BEGIN") < words.index("SAVEPOINT") and words[-1] == "COMMIT"
     assert len(db.exec(select(JobContact).where(col(JobContact.job_id).in_([j.id for j in jobs]))).all()) == 3
 
 
@@ -226,6 +288,6 @@ def test_batch_with_empty_profile_and_job_does_not_break(db: Session) -> None:
     job = Job(profile_id=empty.id, data={})
     db.add(job)
     db.commit()
-    assert contacts.save_contacts_batch(db, []) == 0
-    assert contacts.save_contacts_batch(db, [job]) == 0
+    assert contacts.save_contacts_batch(db, []) == contacts.BatchResult(failed=0, book_failed=0)
+    assert contacts.save_contacts_batch(db, [job]) == contacts.BatchResult(failed=0, book_failed=0)
     assert db.exec(select(JobContact).where(JobContact.job_id == job.id)).all() == []

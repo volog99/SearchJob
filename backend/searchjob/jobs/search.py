@@ -131,6 +131,10 @@ def _too_far(posting: JobPosting, prefs: Preferences) -> str | None:
     return f"Troppo lontano: {km:.0f} km" if km is not None and km > prefs.radius_km else None
 
 
+def _jobs_word(n: int) -> str:
+    return f"{n} annuncio" if n == 1 else f"{n} annunci"
+
+
 def _ai_error(prefix: str, exc: AllModelsFailed) -> str:
     """Messaggio breve: il primo motivo e quanti altri tentativi sono falliti."""
     reasons = exc.reasons or [str(exc)]
@@ -280,8 +284,12 @@ def _pipeline(session: Session, profile: Any, run: _Stats, query: SearchQuery | 
     if note := local_round.note():
         run.notes.append(note)
     # in locale, senza AI (spec Fonti intelligenti §7); un SAVEPOINT per annuncio e un solo commit (pulizia 5a)
-    if lost := save_contacts_batch(session, new_jobs):
-        run.errors.append(f"Contatti non salvati per {lost} {'annuncio' if lost == 1 else 'annunci'}")
+    saved = save_contacts_batch(session, new_jobs)
+    if saved.failed:
+        run.errors.append(f"Contatti non salvati per {_jobs_word(saved.failed)}")
+    if saved.book_failed:
+        run.errors.append(f"Rubrica non aggiornata per {_jobs_word(saved.book_failed)}: "
+                          "i contatti restano nella scheda dell'annuncio")
     run.new = len(new_jobs)
     to_score: list[Job] = []
     for job in (j for j in new_jobs if j.active):

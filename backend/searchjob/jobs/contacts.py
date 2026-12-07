@@ -8,12 +8,13 @@ import logging
 import re
 from datetime import UTC, datetime
 from html import unescape
-from typing import Literal
+from typing import Literal, NamedTuple
 from urllib.parse import quote_plus, urljoin, urlsplit
 
 import httpx
 import phonenumbers
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, col, delete
 
 from searchjob.jobs.models import Job, JobContact, JobPosting
@@ -144,29 +145,55 @@ def apply_hint(found: list[ContactIn]) -> str | None:
 
 def save_contacts(session: Session, job: Job) -> list[JobContact]:
     """Contatti presi dall'annuncio (sostituiscono quelli salvati prima con la stessa origine)."""
-    rows = _store_contacts(session, job)
+    rows, _book_ok = _store_contacts(session, job)
     session.commit()
     return rows
 
 
-def save_contacts_batch(session: Session, jobs: list[Job]) -> int:
-    """Contatti degli annunci nuovi di una ricerca: un SAVEPOINT per annuncio e un solo commit alla fine (dopo ogni
-    commit gli oggetti scadono e si ricaricano). Un annuncio che fallisce annulla solo il suo SAVEPOINT; gli altri
-    restano. Restituisce quanti annunci non sono riusciti."""
-    failed = 0
-    for job in jobs:
+class BatchResult(NamedTuple):
+    failed: int  # annunci senza contatti salvati (errore o database bloccato)
+    book_failed: int  # annunci con i contatti salvati ma la rubrica non aggiornata
+
+
+def _locked(exc: Exception) -> bool:
+    """Database bloccato da un altro processo: dopo l'attesa di `busy_timeout` riprovare subito non serve."""
+    return isinstance(exc, OperationalError) and "locked" in str(exc.orig).lower()
+
+
+def _begin(session: Session) -> None:
+    """Con pysqlite un SAVEPOINT aperto fuori da una transazione la apre lui e il suo RELEASE vale COMMIT: si apre
+    prima la transazione, così il lotto resta una sola transazione di SQLite (un solo COMMIT alla fine)."""
+    conn = session.connection()
+    raw = conn.connection.dbapi_connection
+    if conn.dialect.name == "sqlite" and raw is not None and not getattr(raw, "in_transaction", True):
+        conn.exec_driver_sql("BEGIN")
+
+
+def save_contacts_batch(session: Session, jobs: list[Job]) -> BatchResult:
+    """Contatti degli annunci nuovi di una ricerca: una sola transazione con un SAVEPOINT per annuncio e un commit
+    alla fine (dopo ogni commit gli oggetti scadono e si ricaricano). Un annuncio che fallisce annulla solo il suo
+    SAVEPOINT; gli altri restano. Con il database bloccato il lotto si ferma: i rimasti contano come non salvati."""
+    failed = book_failed = 0
+    if jobs:
+        _begin(session)
+    for i, job in enumerate(jobs):
         try:
             with session.begin_nested():
-                _store_contacts(session, job)
-        except Exception:  # noqa: BLE001 - un annuncio non deve far perdere i contatti degli altri
+                _rows, book_ok = _store_contacts(session, job)
+            book_failed += not book_ok
+        except Exception as exc:  # noqa: BLE001 - un annuncio non deve far perdere i contatti degli altri
             logging.getLogger("searchjob").exception("Contatti di un annuncio non salvati")
+            if _locked(exc):
+                failed += len(jobs) - i
+                break
             failed += 1
     session.commit()
-    return failed
+    return BatchResult(failed=failed, book_failed=book_failed)
 
 
-def _store_contacts(session: Session, job: Job) -> list[JobContact]:
-    """Contatti dell'annuncio e rubrica, senza commit: lo fa chi chiama."""
+def _store_contacts(session: Session, job: Job) -> tuple[list[JobContact], bool]:
+    """Contatti dell'annuncio e rubrica, senza commit: lo fa chi chiama. La rubrica ha un SAVEPOINT suo: se fallisce,
+    i contatti dell'annuncio (usati da `apply_hint`) restano; il secondo valore dice se la rubrica è aggiornata."""
     posting = JobPosting(**(job.data or {}))
     text = "\n".join(x for x in (job.raw_text, posting.description, posting.apply_email) if x)
     found = extract_contacts(text, "", base=job.url)
@@ -179,8 +206,15 @@ def _store_contacts(session: Session, job: Job) -> list[JobContact]:
     session.add_all(rows)
     from searchjob.contacts.ingest import ingest_job  # rubrica unica (spec Contatti §2)
 
-    ingest_job(session, job, rows, commit=False)
-    return rows
+    try:
+        with session.begin_nested():
+            ingest_job(session, job, rows, commit=False)
+    except Exception as exc:  # noqa: BLE001 - la rubrica non deve togliere i contatti dell'annuncio
+        if _locked(exc):
+            raise
+        logging.getLogger("searchjob").exception("Rubrica non aggiornata per un annuncio")
+        return rows, False
+    return rows, True
 
 
 def forget_contacts(session: Session, job_id: object) -> None:
