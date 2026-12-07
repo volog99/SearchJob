@@ -29,6 +29,11 @@ def fold(text: str | None) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", plain))
 
 
+def is_legal_form(word: str) -> bool:
+    """«S.r.l.», «SpA», «srls»…: forma societaria in fondo a un nome."""
+    return fold(word.replace(".", "")) in _LEGAL_FORMS
+
+
 def name_words(name: str | None) -> str:
     """Nome piegato senza forma societaria: «Acme Finta S.r.l.» → «acme finta» (se resta vuoto, il nome intero)."""
     words = fold((name or "").replace(".", "")).split()

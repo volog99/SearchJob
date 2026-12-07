@@ -1,0 +1,7 @@
+# Errori indagine-n1: soggetti, omonimi, vita privata e raccoglitori dai motori
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| n1-1 | Il `__getattr__` pigro di `jobs/__init__.py` lasciava uscire `ModuleNotFoundError` per un file non ancora unito (`find_vat` di T7): `hasattr`, `getattr(..., default)` e `monkeypatch.delattr(raising=False)` si rompevano, perché ignorano solo `AttributeError` | Medio | Indagine N1 | Un `__getattr__` di modulo per un file facoltativo trasforma il suo `ModuleNotFoundError` (solo quello del file atteso) in `AttributeError`; `from … import` diventa `ImportError` e l'import protetto funziona. Test: `tests/inquiry/test_subjects.py::test_without_t7_vat_is_none` |
+| n1-2 | Test con la sessione `db` di tutta la sessione di pytest lasciati con un `flush` senza `commit`: la pulizia di fine file, su un'altra connessione, trovava il database bloccato e il file passava in 67 s con un errore di chiusura | Banale | Indagine N1 | Nei test sulla sessione `db` condivisa i dati si salvano con `commit` (o si chiude con `rollback`), mai solo `flush`, prima di tornare al codice o alla pulizia che usa un'altra connessione |
+| n1-3 | Prove con lo stesso URL predefinito nei dati finti dei test (`https://<sito>/p`): la deduplicazione per URL le toglieva e tre test fallivano per un motivo diverso da quello provato | Banale | Indagine N1 | Nei dati finti ogni prova ha un URL distinto, salvo nel test che prova proprio la deduplicazione |

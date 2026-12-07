@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from searchjob.inquiry.collectors import COLLECTORS
+from searchjob.inquiry.collectors.reddit import RedditCollector
 from searchjob.inquiry.policy import EXCERPT_MAX, EngineGuard, blocked, host_of
 from searchjob.inquiry.types import (
     CollectContext,
@@ -61,7 +62,16 @@ class ExampleCollector:
         return evidence, statuses
 
 
-ALL: list[Collector] = [ExampleCollector(), *COLLECTORS]
+class RedditWithCreds(RedditCollector):
+    """Reddit con credenziali finte: nella base dei test non ce ne sono, e senza la fonte non andrebbe in rete."""
+
+    name = "reddit-con-credenziali"
+
+    def __init__(self) -> None:
+        super().__init__(creds=lambda: {"client_id": "id", "client_secret": "s", "username": "u", "password": "p"})
+
+
+ALL: list[Collector] = [ExampleCollector(), *COLLECTORS, RedditWithCreds()]
 IDS = [c.name for c in ALL]
 COMPANY = Subject(kind="azienda", name="Acme Finta Srl", domain="acme-finta.it", city="Bologna")
 PERSON = Subject(kind="persona", name="Mario Finto", employer="Acme Finta Srl")

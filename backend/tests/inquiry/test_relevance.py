@@ -73,6 +73,12 @@ def test_person_social_and_directory_sites_are_dropped(site: str) -> None:
     assert relevance.screen(PERSON, [ev]) == []
 
 
+def test_person_social_site_without_url_or_with_a_short_link_is_dropped() -> None:
+    ev = Evidence(category="community", site="instagram.com", url=None, excerpt="Mario Finto, recruiter.")
+    short = _ev("Mario Finto, recruiter.", site="example.it", url="https://www.facebook.com/share/abc")
+    assert relevance.screen(PERSON, [ev, short]) == []
+
+
 @pytest.mark.parametrize("excerpt", [
     "Mario Finto, recruiter: abita in via Finta 3, indirizzo di casa noto.",
     "Mario Finto, recruiter, ha due figli e una moglie.",

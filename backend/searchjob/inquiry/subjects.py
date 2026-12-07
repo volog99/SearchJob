@@ -45,7 +45,8 @@ def _find_vat(text: str) -> str | None:
         from searchjob.jobs import find_vat
     except ImportError:
         return None
-    return find_vat(text)
+    found = find_vat(text)
+    return str(found) if found else None
 
 
 def _people(session: Session, job: Job) -> list[str]:
