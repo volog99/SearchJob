@@ -256,6 +256,12 @@ comportarsi come le altre.
   Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
   stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
+- **Aziende preferite (tappa I1c):** tabella `company_preferred` (migrazione 0123), `companies/preferred.py`
+  (`preferred`, `add`, `listed`, `remove`; nome riconosciuto come in `excluded`, che viene prima), API
+  `/profiles/{id}/companies/preferred`. In «Da solo» `gate.pre` chiede la conferma: l'anteprima resta, notifica
+  «pronta», fuori dal tetto del giorno; `gate.final(auto=True)` ricontrolla prima del clic sul modulo. Le spontanee
+  accodate da sole (modalità C) tornano bozze al momento dell'invio; `Outreach.confirmed` segna quelle approvate dal
+  capo. I solleciti partono solo dal suo clic. Il pezzo «preferite» lo registra I11.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

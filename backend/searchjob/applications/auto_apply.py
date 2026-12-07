@@ -83,6 +83,18 @@ def _stay_in_confirm(session: Session, app: Application, reason: str) -> None:
            link=f"/candidature?app={app.id}")
 
 
+def _wait_for_boss(session: Session, app: Application, reason: str) -> None:
+    """Azienda preferita (§6.6): l'anteprima resta pronta, non è un errore e non conta nel tetto finché non parte."""
+    for mark in session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                            ApplicationEvent.kind == EVENT)).all():
+        session.delete(mark)
+    app.reason, app.updated_at = reason, datetime.now(UTC)
+    session.add(app)
+    session.commit()
+    notify(session, app.profile_id, "pronta", "Candidatura pronta: serve la tua conferma", reason,
+           link=f"/candidature?app={app.id}")
+
+
 HAND_OVER = ("truffa", "documento_identita")  # fermate che il capo deve vedere; le altre di `before_prepare` no
 
 
@@ -147,6 +159,10 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
             if shown is None:
                 continue  # fermata da quick_apply, che ha già scritto il motivo e avvisato
             verdict = gate.pre(session, profile, app, shown)  # mai un documento d'identità senza la tua mano
+            if verdict.code == "azienda_preferita":
+                _wait_for_boss(session, app, "; ".join(verdict.reasons))
+                room += 1
+                continue
             if not gate.may_send(verdict):
                 _stay_in_confirm(session, app, "; ".join(verdict.reasons))
                 continue

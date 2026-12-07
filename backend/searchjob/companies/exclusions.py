@@ -10,7 +10,13 @@ from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application
 from searchjob.companies.dedup import SIMILAR, normalize_name
-from searchjob.companies.models import Company, CompanyBlock, CompanyCandidate, Outreach
+from searchjob.companies.models import (
+    Company,
+    CompanyBlock,
+    CompanyCandidate,
+    CompanyPreferred,
+    Outreach,
+)
 from searchjob.jobs.models import Job
 from searchjob.profiles import Preferences, Sheet
 from searchjob.settings.service import get_settings
@@ -23,7 +29,7 @@ def _like(a: str, b: str) -> bool:
     return bool(a and b) and fuzz.ratio(a, b) >= SIMILAR
 
 
-def _matches(company: Company, other: Company | CompanyBlock) -> bool:
+def _matches(company: Company, other: Company | CompanyBlock | CompanyPreferred) -> bool:
     if company.domain and other.domain:
         return company.domain == other.domain
     return _like(company.name_norm, other.name_norm)

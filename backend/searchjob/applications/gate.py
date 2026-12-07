@@ -22,6 +22,7 @@ from searchjob.companies.models import Company
 from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.profiles import AnswerSource
+from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 
 # Pezzi che devono esserci prima di inviare da solo; li registra solo I11 (§6.3), le tappe consegnano il codice.
@@ -197,11 +198,20 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
     return _block("limite", reason) if reason else GateVerdict(ok=True)
 
 
+def _preferred_app(session: Session, app: Application) -> bool:
+    """L'azienda della candidatura è tra le preferite adesso (§6.6)."""
+    profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
+    company = _company(session, profile, job) if profile and job else None
+    return company is not None and companies.preferred(session, profile, company)
+
+
 def final(session: Session, app: Application, filled: list[Filled], *,  # noqa: ARG001 - firma del contratto C0
-          auto: bool) -> Block | None:  # noqa: ARG001 - firma del contratto C0
+          auto: bool) -> Block | None:
     """Controllo subito prima del clic su «Invia» (§6.1): perché non cliccare, `None` = si clicca. Con
     `auto=True` (invio da solo) `source="somiglianza"` o un `ref` vuoto bloccano; un'azienda preferita dà
-    `Block("azienda_preferita", …)`: serve la conferma del capo. Contratto (C0): non clicca mai; la logica è di I1b."""
+    `Block("azienda_preferita", …)`: serve la conferma del capo. Le preferite ci sono già (I1c); per il resto non clicca mai: la logica è di I1b."""
+    if auto and _preferred_app(session, app):
+        return Block(code="azienda_preferita", reason=PREFERRED)
     return Block(code="altro", reason=_NOT_READY)
 
 

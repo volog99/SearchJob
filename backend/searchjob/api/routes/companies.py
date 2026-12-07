@@ -4,7 +4,7 @@ import uuid
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import col, select
 
 from searchjob.ai.runner import AllModelsFailed
@@ -14,8 +14,16 @@ from searchjob.companies.exclusions import block, excluded, save_companies
 from searchjob.companies.find import MissingInput, find_companies
 from searchjob.companies.finders.manual import parse as parse_manual
 from searchjob.companies.manual_queue import manual_done
-from searchjob.companies.models import Company, CompanyContact, Outreach
+from searchjob.companies.models import (
+    Company,
+    CompanyContact,
+    CompanyPreferred,
+    Outreach,
+)
 from searchjob.companies.outreach import approve, enqueue
+from searchjob.companies.preferred import add as add_name
+from searchjob.companies.preferred import listed as list_names
+from searchjob.companies.preferred import remove as remove_name
 from searchjob.companies.sectors import all_sectors
 from searchjob.companies.service import company_contacts
 from searchjob.jobs.models import SourceReputation
@@ -161,6 +169,41 @@ def list_outreach(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser)
 def approve_outreach(profile_id: uuid.UUID, body: ApproveIn, session: SessionDep, user: CurrentUser) -> list[Outreach]:
     """«Invia selezionate» (modalità B): in coda con intervalli casuali e tetto giornaliero."""
     return approve(session, get_owned_profile(session, user, profile_id), body.outreach_ids)
+
+
+class PreferredIn(BaseModel):
+    """Un'azienda salvata (`company_id`) o un nome scritto a mano."""
+    company_id: uuid.UUID | None = None
+    name: str = Field(default="", max_length=300)
+
+
+@router.get("/profiles/{profile_id}/companies/preferred", response_model=list[CompanyPreferred])
+def list_preferred(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[CompanyPreferred]:
+    return list_names(session, get_owned_profile(session, user, profile_id).id)
+
+
+@router.post("/profiles/{profile_id}/companies/preferred", response_model=CompanyPreferred)
+def add_preferred(profile_id: uuid.UUID, body: PreferredIn, session: SessionDep,
+                  user: CurrentUser) -> CompanyPreferred:
+    """«Aggiungi ai preferiti»: per queste aziende l'invio aspetta sempre la conferma."""
+    profile = get_owned_profile(session, user, profile_id)
+    company = session.get(Company, body.company_id) if body.company_id else None
+    if body.company_id and (company is None or company.profile_id != profile.id):
+        raise HTTPException(404, "Azienda non trovata")
+    try:
+        return add_name(session, profile, name=body.name, company=company)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@router.delete("/companies/preferred/{preferred_id}", response_model=Message)
+def remove_preferred(preferred_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    row = session.get(CompanyPreferred, preferred_id)
+    if row is None:
+        raise HTTPException(404, "Azienda non trovata tra le preferite")
+    get_owned_profile(session, user, row.profile_id)
+    remove_name(session, row)
+    return Message(message="Azienda tolta dalle preferite")
 
 
 @router.post("/outreach/{outreach_id}/manual", response_model=Outreach)
