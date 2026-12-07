@@ -232,6 +232,11 @@ def _origin(entries: dict[str, set[str]], hooks: list[claims.Hook]) -> str | Non
         support = {ref for ref, words in entries.items() if _has(words, hook.value)}
         if not support:
             return None
+        if hook.kind == "patente":  # un fatto a sé, come una competenza: «carrellista con patente B» (I1b)
+            if not (licences := [ref for ref in entries if ref in support and ref.startswith("patenti")]):
+                return None
+            extra.append(licences[0])
+            continue
         added = [ref for ref in addable if ref in support] if hook.kind in _ADDABLE_KINDS else []
         if added:
             extra.append(added[0])
