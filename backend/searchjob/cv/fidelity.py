@@ -31,12 +31,6 @@ class Provenance:
     kind: Literal["fatto", "libera"]
 
 
-def provenance(master: Sheet, text: str) -> list[Provenance]:  # noqa: ARG001 - firma del contratto C0
-    """Contratto (C0): la logica arriva in I2. Fino ad allora un testo non vuoto è un fatto senza origine, e blocca."""
-    text = text.strip()
-    return [Provenance(sentence=text, ref=None, kind="fatto")] if text else []
-
-
 def unsupported(items: list[Provenance]) -> list[Provenance]:
     """Le affermazioni fattuali senza origine: bloccano l'invio."""
     return [p for p in items if p.kind == "fatto" and not p.ref]
@@ -154,3 +148,96 @@ def check_fidelity(master: Sheet, candidate: Sheet | str) -> list[Violation]:
     if isinstance(candidate, str):
         return _check_text(master, candidate)
     return _check_sheet(master, candidate)
+
+
+# Insieme dei fatti del profilo: adattato da applypilot/scoring/validator.py (_build_skills_set), AGPL-3.0.
+# Regola chiusa: libera è solo la cortesia o la motivazione riconosciuta; ogni altra frase è un fatto, e ha origine
+# solo se tutte le sue parole di contenuto e tutti i suoi numeri stanno nella scheda.
+_SENTENCE_RE = re.compile(r"\n+|(?<=[.!?;])\s+(?=[A-ZÀ-Ý])")
+_FREE_RE = re.compile(
+    r"^(gentil|egregi|spett|buongiorno|buonasera|salve|grazie|(vi |la )?ringrazi|cordial|distinti saluti|saluti|"
+    r"in attesa|resto |rimango |allego |in allegato|spero |mi piacerebbe|vorrei |desidero |mi candido|mi propongo|"
+    r"(con la presente )?(invio|presento) la mia candidatura|il vostro annuncio|la vostra (azienda|offerta|proposta)|"
+    r"(sono|sarei) (molto |davvero |fortemente )?(interessat|motivat|disponibil|liet|felic|entusiast))")
+# Segni di un'affermazione su di sé: tolgono la libertà anche a una frase che comincia con cortesia o motivazione.
+_CLAIM_RE = re.compile(
+    r"\d|\b(ho|so|conosco|parlo|uso|utilizzo|lavoro|lavorato|lavoravo|occupo|occupato|gestito|gestisco|essendo|"
+    r"in quanto|in qualita di|da (anni|sempre|tempo)|"
+    r"sono(?! (molto |davvero |fortemente )?(interessat|motivat|disponibil|liet|felic|entusiast))|"
+    r"(mio|mia|miei|mie)(?! (candidatura|curriculum|cv|disponibilita|attenzione|interesse))|"
+    r"esperienz\w*|espert\w*|competen\w*|conoscenz\w*|capac\w*|in grado|patent\w*|laure\w*|diplom\w*|"
+    r"attestat\w*|certificat\w*|qualific\w*|abilitat\w*|specializzat\w*)\b")
+# Parole che non affermano nulla da sole (articoli, preposizioni, verbi di servizio, nomi generici).
+_PLAIN_WORDS = frozenset("""
+a ad al allo alla ai agli alle all anche anni anno come con conosco conoscenza competenza competenze da dal dallo
+dalla dai dagli dalle dall dei degli del dell della delle dello di ed esperienza gli ho il in la le lo maturato mi
+mia mie miei mio nel nella nelle nello nei negli nell occupato occupata occupo ottenuto conseguito per possiedo
+presso poi ruolo se si so sono stato stata su sul sulla svolto un una uno usare uso utilizzo utilizzare lavorato
+lavoro lavoravo mansione mansioni posizione azienda ditta possesso buona ottima srl spa snc sas
+""".split())
+
+
+def _stem(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word[-1] in "aeio" else word
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", _plain(text))
+
+
+def _values(value: object) -> list[str]:
+    if isinstance(value, dict):
+        return [s for k, v in value.items() if k not in ("source", "manual_fields") for s in _values(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _values(v)]
+    return [value] if isinstance(value, str) else []
+
+
+def _profile_facts(master: Sheet) -> dict[str, set[str]]:
+    """Per ogni punto della scheda le parole che sostiene, nell'ordine in cui si cita."""
+    data = master.model_dump(mode="json")
+    lists = ("work", "education", "skills", "languages", "certificates", "patenti", "attestati")
+    entries = {f"{key}[{i}]": item for key in lists for i, item in enumerate(data[key])}
+    entries |= {f"basics.{k}": data["basics"][k] for k in ("name", "label", "summary", "location")}
+    entries["disponibilita"] = data["disponibilita"]
+    facts = {ref: {_stem(w) for s in _values(v) for w in _words(s)} for ref, v in entries.items()}
+    for i, p in enumerate(master.patenti):
+        facts[f"patenti[{i}]"] |= {_stem("patente")} | ({"cqc"} if p.cqc else set())
+    return facts
+
+
+def _origin(master: Sheet, facts: dict[str, set[str]], sentence: str) -> str | None:
+    if _check_text(master, sentence):
+        return None
+    # Chi nomina un datore o una scuola può citare solo quella voce: niente ruoli presi da un altro lavoro.
+    name = f" {normalize_name(_plain(sentence))} "
+    places = [(f"work[{i}]", w.name) for i, w in enumerate(master.work)]
+    places += [(f"education[{i}]", e.institution) for i, e in enumerate(master.education)]
+    named = {ref for ref, place in places if place and f" {normalize_name(_plain(place))} " in name}
+    if named:
+        facts = {ref: words for ref, words in facts.items()
+                 if ref in named or not ref.startswith(("work[", "education["))}
+    plain = _plain(sentence)
+    years = _YEARS_RE.search(plain)  # «6 anni di esperienza»: già confrontati con le date da `_check_text`
+    if years:
+        plain = plain[:years.start()] + " " + plain[years.end():]
+    claimed = {_stem(w) for w in _words(plain) if (len(w) > 1 or w.isdigit()) and w not in _PLAIN_WORDS}
+    if not claimed:
+        return "work" if years and master.work else None
+    if claimed - set().union(*facts.values()):
+        return None
+    # La voce nominata, altrimenti quella che sostiene più parole (a parità, la prima).
+    return max(facts, key=lambda ref: (ref in named, len(facts[ref] & claimed)))
+
+
+def provenance(master: Sheet, text: str) -> list[Provenance]:
+    """Frase per frase: `libera`, oppure `fatto` con il punto della scheda che la sostiene (`ref=None`: blocca)."""
+    facts = _profile_facts(master)
+    out: list[Provenance] = []
+    for sentence in filter(None, (s.strip() for s in _SENTENCE_RE.split(text))):
+        plain = _plain(sentence)
+        if _FREE_RE.search(plain) and not _CLAIM_RE.search(plain):
+            out.append(Provenance(sentence, None, "libera"))
+        else:
+            out.append(Provenance(sentence, _origin(master, facts, sentence), "fatto"))
+    return out
