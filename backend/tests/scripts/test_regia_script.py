@@ -110,6 +110,8 @@ ERRORI_TAPPA = """| # | Errore | Gravità | Fase/Task | Regola applicata |
 GH_PRS = r"""#!/usr/bin/env bash
 case "$*" in
   *"pr list"*) for i in 1 2 3 4 5 6; do printf '%s\t%s\t%s\t%s\t%s\t%s\n' "8$i" "Città più lunga del previsto per il titolo n. $i" 6 1 1 $((i-1)); done ;;
+  *"run list"*"queued"*) echo "17 60" ;;
+  *"run list"*"in_progress"*) echo "2 3" ;;
   *) exit 1 ;;
 esac
 """
@@ -126,7 +128,7 @@ def test_clean_repo_shows_nothing_open(app: Path, tmp_path: Path) -> None:
     out = _run(STATO, app, tmp_path / "bin")
     assert out.returncode == 0, out.stderr
     lines = out.stdout.splitlines()
-    assert lines[0] == "PR aperte: 0"
+    assert lines[0] == "PR aperte: 0" and "Coda CI: vuota" in lines
     assert "Worktree oltre al principale: 0" in lines and "Branch locali oltre a main: 0" in lines
     assert "main: allineato a origin/main" in lines
     assert lines[-1] == "Errori: 0 totali (0 miei)"
@@ -149,7 +151,8 @@ def test_busy_repo_fits_in_ten_lines_and_writes_nothing(app: Path, tmp_path: Pat
     assert lines[1].startswith("  #81 Città più lunga") and lines[1].endswith("verdi 6, rossi 1, in corso 1")
     assert lines[1].endswith("verdi 6, rossi 1, in corso 1"), lines[1]  # aperta da 0 giorni: non ferma
     assert lines[3].endswith("in corso 1, ferma da 2g"), lines[3]
-    assert "  … altre 2" in lines
+    assert "  … altre 3" in lines
+    assert "Coda CI: 17 in coda, 2 in corso; il più vecchio in coda attende 60 min" in lines
     assert "Worktree oltre al principale: 1 (app-b)" in lines
     assert "Branch locali oltre a main: 2 (tappa-a tappa-b)" in lines
     assert "main: 1 avanti, 0 indietro rispetto a origin/main" in lines
