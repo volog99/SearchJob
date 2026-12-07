@@ -3,6 +3,9 @@
 import logging
 import re
 import urllib.robotparser
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -27,6 +30,7 @@ from searchjob.settings.service import get_settings
 USER_AGENT = "SearchJob/1.0 (uso personale)"
 log = logging.getLogger(__name__)
 MAX_PAGE = 500_000
+MAX_CRAWL_DELAY = 60.0  # un Crawl-delay di ore non ferma il giro: oltre il minuto vale come un minuto
 
 
 def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str | None]:
@@ -46,6 +50,29 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
 class _Robots(urllib.robotparser.RobotFileParser):
     refused = False  # robots.txt rifiutato (401/403, o rimandato a un sito che non si legge)
+
+
+_respect = [False]  # «Rispetto di robots.txt» in Limiti: spento di serie, robots.txt è solo informazione
+_seen: ContextVar[dict[str, Any] | None] = ContextVar("robots_seen", default=None)
+
+
+def set_respect_robots(on: bool) -> None:
+    _respect[0] = on
+
+
+def respects_robots() -> bool:
+    return _respect[0]
+
+
+@contextmanager
+def robots_seen() -> Iterator[dict[str, Any]]:
+    """Esito di robots.txt per la prima pagina letta qui dentro: {host, allowed, crawl_delay} (vuoto se nessuna)."""
+    seen: dict[str, Any] = {}
+    token = _seen.set(seen)
+    try:
+        yield seen
+    finally:
+        _seen.reset(token)
 
 
 def robots_for(url: str, client: httpx.Client,
@@ -99,12 +126,13 @@ class RobotsDisallowed(PermissionError):
 
 def fetch_response(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-                   respect_robots: bool = True, lim: Limits | None = None,
+                   respect_robots: bool | None = None, lim: Limits | None = None,
                    headers: dict[str, str] | None = None, deadline: float | None = None) -> httpx.Response:
-    """GET di una pagina pubblica se robots.txt lo consente, con il ritmo per dominio (anche file binari).
-    robots.txt che risponde 401/403 vale come divieto (non per gli host di un redirect, vedi `robots_for`).
-    `robots_cache` evita di rileggerlo. `deadline` (orologio del limitatore): un redirect che non ci sta → `DeadlineReached`.
-    `respect_robots=False` solo se l'utente ha spento l'interruttore con conferma (Limiti delle fonti)."""
+    """GET di una pagina pubblica con il ritmo per dominio (anche file binari). robots.txt si legge sempre: il suo
+    esito finisce in `robots_seen` e il Crawl-delay allunga il ritmo di quel sito; blocca solo con `respect_robots`
+    (di serie l'interruttore dei Limiti, spento). robots.txt che risponde 401/403 vale come divieto (non per gli host
+    di un redirect, vedi `robots_for`). `robots_cache` evita di rileggerlo. `deadline` (orologio del limitatore): un
+    redirect che non ci sta → `DeadlineReached`."""
     from searchjob.jobs import webpolicy
     from searchjob.jobs.sources import (
         jsonld,  # import ritardato: jsonld importa questo modulo
@@ -118,15 +146,21 @@ def fetch_response(url: str, client: httpx.Client | None = None,
     cache = robots_cache if robots_cache is not None else {}
 
     first_host = urlsplit(url).netloc
+    respect = respects_robots() if respect_robots is None else respect_robots
 
     def allowed_then_wait(target: str, hop: bool = False) -> None:
         """Anche a ogni redirect: scadenza, robots.txt del nuovo host prima della pagina, poi il ritmo per dominio."""
         if hop and not jsonld.limiter.fits(target, deadline):
             raise DeadlineReached(target)
-        redirected = urlsplit(target).netloc != first_host
-        if respect_robots and not robots_for(target, client, cache, redirected=redirected).can_fetch(USER_AGENT,
-                                                                                                    target):
+        host = urlsplit(target).netloc
+        robots = robots_for(target, client, cache, redirected=host != first_host)
+        allowed, delay = robots.can_fetch(USER_AGENT, target), robots.crawl_delay(USER_AGENT)
+        if (seen := _seen.get()) is not None and not seen and not hop:
+            seen.update(host=host, allowed=allowed, crawl_delay=float(delay) if delay else None)
+        if respect and not allowed:
             raise RobotsDisallowed(target)
+        if delay:
+            jsonld.limiter.slow_down(target, min(float(delay), MAX_CRAWL_DELAY))
         if hop and not jsonld.limiter.fits(target, deadline):  # robots.txt letto: il tempo potrebbe non bastare più
             raise DeadlineReached(target)
         jsonld.limiter.wait(target)
@@ -144,7 +178,7 @@ def fetch_response(url: str, client: httpx.Client | None = None,
 
 def fetch_document(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-                   respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None,
+                   respect_robots: bool | None = None, lim: Limits | None = None, deadline: float | None = None,
                    read_scan: ScanReader | None = None, strict: bool = True) -> str:
     """Testo di una pagina o di un documento pubblico (vedi `fetch_response` e `document_text`). Un file che non si
     legge (programma, formato non letto, PDF rovinato) solleva l'errore; con `strict=False` è una pagina senza testo,
@@ -155,7 +189,7 @@ def fetch_document(url: str, client: httpx.Client | None = None,
 
 def read_document(url: str, client: httpx.Client | None = None,
                   robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-                  respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None,
+                  respect_robots: bool | None = None, lim: Limits | None = None, deadline: float | None = None,
                   read_scan: ScanReader | None = None, strict: bool = True) -> tuple[str, str]:
     """Come `fetch_document`, più «Letto con»: `documento` (PDF, Word, foglio, immagine) o `pagina`."""
     response = fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
@@ -174,7 +208,7 @@ def read_document(url: str, client: httpx.Client | None = None,
 
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-               respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None) -> str:
+               respect_robots: bool | None = None, lim: Limits | None = None, deadline: float | None = None) -> str:
     """Testo di una pagina pubblica; un PDF, un Word, un foglio o un'immagine diventano testo (solo OCR: l'AI locale
     sulle locandine la usa chi ha una sessione, `fetch_document` con `read_scan`). Un file che non si legge dà ""."""
     return fetch_document(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline,

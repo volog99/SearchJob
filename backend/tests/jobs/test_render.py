@@ -280,12 +280,14 @@ def test_media_blocked_scripts_pass(site: _Site) -> None:
     assert outcome["https://ditta-finta.it/app.js"] == "continue"
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_robots_forbids_start_page_without_opening_the_browser(site: _Site) -> None:
     with _robots("User-agent: *\nDisallow: /") as client, pytest.raises(manual.RobotsDisallowed):
         render.render_page(URL, client=client)
     assert site.launched == 0
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_robots_checked_on_every_navigation(site: _Site) -> None:
     site.chain = {URL: "https://ditta-finta.it/privato/offerte"}
     with pytest.raises(manual.RobotsDisallowed):
@@ -661,6 +663,7 @@ def test_short_page_without_button_has_no_steps(site: _Site) -> None:
 
 
 @pytest.mark.parametrize("target", ["https://ditta-finta.it/privato/pagina-2", "https://ditta-finta.it/pagina-2"])
+@pytest.mark.usefixtures("robots_on")
 def test_load_more_that_leaves_the_page_keeps_what_was_read(site: _Site, target: str) -> None:
     """Un «carica altri» che apre un'altra pagina: robots.txt e filtro valgono anche lì, e si tiene la pagina letta
     prima del passo (niente errore della pagina intera)."""

@@ -60,6 +60,8 @@ def check_personal(index: Path, run: Runner | None = None) -> UpdateCheck:
         return UpdateCheck(ok=False, problem="Non trovo la cartella di sviluppo di SearchJob: l'aggiornamento con un "
                                              "clic non è disponibile.")
     run = run or git_runner(source)
+    if ref != "main" and run(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])[0] not in (0, NO_GIT):
+        ref = "main"  # ramo unito e cancellato: anche versione-personale.sh ripiega su main
     code, counts = run(["rev-list", "--count", f"{commit}..{ref}"])
     if code == NO_GIT:
         return UpdateCheck(ok=False, problem="Git non è installato: l'aggiornamento con un clic non è disponibile.")

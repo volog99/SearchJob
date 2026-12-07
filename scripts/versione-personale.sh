@@ -35,30 +35,71 @@ if [ -n "${PYTHON:-}" ]; then py=("$PYTHON"); else py=(uv run --project "$(nativ
 run_py() { "${py[@]}" "$(native "$repo/scripts/$1")" "${@:2}"; }
 dest=$(native "$dest")
 
+# Blocco contro due giri insieme (aggiornamento o ripristino), con il numero del processo: se quel processo non c'è
+# più (corrente staccata, finestra chiusa: il trap non è girato) il blocco è scaduto e si riprende. Il blocco nasce
+# già con il numero dentro (cartella preparata a parte e rinominata: un passo solo) e uno scaduto lo toglie un giro
+# solo (anche lui con una rinomina); un blocco senza numero conta come in corso per un minuto.
+lock="$dest.aggiornamento"
+take_lock() {
+  local mine="$lock.$$" owner age
+  rm -rf "$mine"
+  mkdir -p "$mine"
+  echo "$$" > "$mine/pid"
+  for _ in 1 2 3; do
+    if mv -T "$mine" "$lock" 2>/dev/null; then return 0; fi
+    owner=$(cat "$lock/pid" 2>/dev/null || true)
+    age=$(( $(date +%s) - $(stat -c %Y "$lock" 2>/dev/null || echo 0) ))
+    if { [ -n "$owner" ] && [ "$owner" != "$$" ] && kill -0 "$owner" 2>/dev/null; } \
+        || { [ -z "$owner" ] && [ "$age" -lt 60 ]; }; then
+      rm -rf "$mine"
+      echo "Un aggiornamento della versione personale è già in corso: aspetta che finisca (se non è così, cancella $lock)."
+      exit 2
+    fi
+    if mv -T "$lock" "$lock.scaduto.$$" 2>/dev/null; then
+      echo "Tolgo il blocco lasciato da un giro interrotto."
+      rm -rf "$lock.scaduto.$$"
+    fi
+  done
+  rm -rf "$mine"
+  echo "Non riesco a prendere il blocco $lock: riprova tra poco."
+  exit 2
+}
+
 if [ "$mode" = ripristina ]; then
+  take_lock
+  trap 'rm -rf "$lock"' EXIT
   run_py pulizia_copia.py ripristina --destinazione "$dest" --attesa "${VP_ATTESA:-1800}"
   exit $?
 fi
 
 if [ "$mode" = aggiorna ]; then
-  lock="$dest.aggiornamento"
-  if ! mkdir "$lock" 2>/dev/null; then
-    echo "Un aggiornamento della versione personale è già in corso (se non è così, cancella $lock)."; exit 2
-  fi
+  take_lock
+  trap 'rm -rf "$lock"' EXIT
+  # un giro interrotto si rimette a posto per primo: i suoi file possono essere ancora nella `.nuova`
+  run_py pulizia_copia.py recupera --destinazione "$dest" --attesa "${VP_ATTESA:-1800}"
   work=$(mktemp -d)
   # la copia nuova accanto a quella in uso: stessa unità, così la sostituzione è uno spostamento (os.replace)
   new="$dest.nuova"
   if [ -e "$new/data" ] || [ -e "$new/.env" ] || [ -e "$new/.git" ]; then
-    echo "$new contiene dati o un repository: non la tocco."; rm -rf "$work"; rmdir "$lock"; exit 2
+    echo "$new contiene dati o un repository: non la tocco."; rm -rf "$work"; exit 2
   fi
   rm -rf "$new"
-  trap 'rm -rf "$work" "$new" "$lock"' EXIT
+  # con uno scambio rimasto a metà la `.nuova` è l'origine dei file da rimandare indietro: resta per recover()
+  trap 'rm -rf "$work" "$lock"; [ -e "$dest.precedente-nuova" ] || rm -rf "$new"' EXIT
 else
   [ -e "$work" ] && { echo "La cartella di prova $work esiste già: scegline una nuova."; exit 2; }
   mkdir -p "$work"
   new="$work/nuova"
 fi
-commit=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}") || { echo "Non trovo la versione «$ref» nel repo di sviluppo."; exit 2; }
+if ! commit=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}"); then
+  # copia nata da un ramo poi unito e cancellato: si torna a main, con un avviso
+  if [ "$ref" != main ] && commit=$(git -C "$repo" rev-parse --verify --quiet "main^{commit}"); then
+    echo "Il ramo «$ref» non c'è più nel repo di sviluppo: uso main."
+    ref=main
+  else
+    echo "Non trovo la versione «$ref» nel repo di sviluppo."; exit 2
+  fi
+fi
 fail() { echo "Controllo non superato: $1. La copia in uso non è stata toccata (dettagli sopra)."; exit 1; }
 step() { echo; echo "== $1"; }
 

@@ -149,6 +149,7 @@ def test_rendered_page_gives_dom_json_and_state(site: str) -> None:
     assert _Site.agents == {manual.USER_AGENT}  # user agent onesto su pagina, robots.txt e richieste della pagina
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_robots_checked_after_a_redirect(site: str) -> None:
     with pytest.raises(manual.RobotsDisallowed):
         render.render_page(f"{site}/vai")
@@ -201,6 +202,7 @@ def test_infinite_scroll_until_nothing_new(site: str) -> None:
     assert "/api/altri?pagina=4" not in _Site.asked  # la pagina smette di caricare: lo scorrimento si ferma
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_load_more_that_leaves_the_page_obeys_robots_and_keeps_the_page(site: str) -> None:
     out = render.render_page(f"{site}/via")
     assert out.reason == "" and "Offerta 0" in out.html

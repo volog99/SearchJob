@@ -150,6 +150,17 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R9c-3 | «Annulla» dell'interruttore rimandava sempre «attiva» e il backend azzerava `last_error`: spegnere e riaccendere una ricetta rotta la rendeva «attiva» e spariva «Reimpara». Il toast «Salvato» partiva prima della risposta: con un errore comparivano «Salvato» ed errore insieme | Medio | R9c (revisione) | Spegnere non ripara: il backend ricorda stato e motivo (`config.spenta_da`) e li rimette alla riaccensione; il toast «Salvato» con «Annulla» solo in `onSuccess`, e «Annulla» rimette lo stato di prima (`fonti-interruttori.test.tsx`, `test_switch_off_and_on_keeps_what_needs_fixing`) |
 | R9c-4 | «Avvisi email» accesa senza posta collegata mostrava «In coda»: prometteva una lettura impossibile | Medio | R9c (critico) | Uno stato dice solo ciò che può succedere: senza posta «Da configurare» (`rowState(s, { mail })`, `fonti-tabella.test.ts`) |
 
+## R9d
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R9d-1 | `ruff check --fix` lanciato su cartelle intere (`searchjob`, `tests/jobs`) ha riscritto 13 file che non avevo toccato (errori di lint già presenti in `main`): la PR si sarebbe riempita di modifiche non mie. | Medio | R9d PR1 | `ruff` con `--fix` solo sui file toccati (elencati a mano); dopo ogni `--fix` controllare `git status` e rimettere con `git checkout` ciò che non è tuo [scritta: nessun controllo automatico sul `ruff --fix` lanciato a mano su cartelle intere]. |
+| R9d-2 | Cambiato il predefinito di `blocked_list` (da acceso a spento) ho dovuto riscrivere 4 test che assumevano «tutto acceso» (`test_limits`, `test_connector_setup`): la conferma per spegnerla non ha più senso e sarebbe rimasta come codice morto. | Banale | R9d PR1 | Un predefinito che cambia si cerca con `grep` in `tests/` per nome del campo prima di toccarlo; la conferma resta solo sugli interruttori che proteggono ancora qualcosa (`SENSITIVE`); controllo: `backend/tests/jobs/test_limits.py`. |
+| R9d-3 | I motivi di scarto sommavano ogni giro del giorno (Ripeti, ricerca salvata, giro automatico): gli stessi annunci contavano due o tre volte | Medio | R9d PR1 | Un conteggio «per giorno» di oggetti letti più volte si tiene per chiave dell'oggetto, mai come somma di giri [controllata da `test_discards.py`] |
+| R9d-4 | Cinque fonti da remoto (più Himalayas) chiamavano `client.get` senza `limiter.wait`: il ritmo scelto in Limiti non valeva per loro | Medio | R9d PR1 | Ogni adattatore remoto chiama `jsonld.limiter.wait(url)` prima di ogni richiesta [controllata da `test_remote_limiter_contract.py`] |
+| R9d-5 | Il ritmo e l'interruttore di robots.txt si applicavano solo all'inizio di un giro di ricerca: dopo un riavvio o un salvataggio i link a mano e il sopralluogo usavano i valori di serie | Banale | R9d PR1 | Un'impostazione che regola uno stato in memoria si applica all'avvio (`lifespan`) e a ogni salvataggio [controllata da `test_limits.py`] |
+| R9d-6 | Il fuso orario dell'Italia era fisso a UTC+1: con l'ora legale gli annunci a 6 ore di distanza erano contati male | Banale | R9d PR1 | Gli scarti di fuso usano `ZoneInfo("Europe/Rome")` alla data, mai uno scarto fisso [controllata da `test_discards.py`] |
+
 ## R10
 
 ## palette

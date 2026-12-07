@@ -1,7 +1,7 @@
 """fonte_non_risponde
 
-Revision ID: 0110
-Revises: 0109
+Revision ID: 0112
+Revises: 0111
 Create Date: 2026-12-07 00:50:00.000000
 
 """
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '0110'
-down_revision = '0109'
+revision = '0112'
+down_revision = '0111'
 branch_labels = None
 depends_on = None
 

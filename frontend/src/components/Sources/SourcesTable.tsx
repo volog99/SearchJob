@@ -5,7 +5,12 @@ import { EllipsisVertical } from "lucide-react"
 import { Fragment, useState } from "react"
 import { toast } from "sonner"
 
-import { ApplicationsService, type SourceOut, SourcesService } from "@/client"
+import {
+  ApplicationsService,
+  ProfileDataService,
+  type SourceOut,
+  SourcesService,
+} from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { sourceSwitch } from "@/components/Common/disabledReasons"
@@ -24,16 +29,19 @@ import useCustomToast from "@/hooks/useCustomToast"
 import useExpert from "@/hooks/useExpert"
 import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
-import { K } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 import AiReadingSwitch from "./AiReadingSwitch"
 import EmailAlertGuide from "./EmailAlertGuide"
 import RawDataLinks, { useRawData } from "./RawDataLinks"
 import { KIND_LABEL } from "./sourceLabels"
 import {
   descriptionOf,
+  discardsSentence,
   EXCEPTION_KINDS,
+  exceptionText,
   groupSources,
   needsFix,
+  robotsText,
   rowState,
   whenText,
 } from "./sourceRows"
@@ -54,6 +62,8 @@ type Change = {
   /** Stato di prima: torna se il server rifiuta, e con «Annulla». */
   was: string
   undo?: boolean
+  /** Prima accensione di un sito che vieta la lettura: l'utente ha accettato il rischio. */
+  accept?: boolean
 }
 
 export default function SourcesTable({
@@ -76,6 +86,16 @@ export default function SourcesTable({
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
     meta: { errorToast: false },
   })
+  const prefs = useQuery({
+    queryKey: profileKey(profileId, "preferences"),
+    queryFn: () =>
+      ProfileDataService.dataGetPreferences({
+        path: { profile_id: profileId },
+      }).then((r) => r.data),
+    enabled: remote.length > 0,
+    meta: { errorToast: false },
+  })
+  const roles = (prefs.data?.roles_wanted ?? []).filter(Boolean)
   const raw = useRawData(expert ? profileId : "")
   const address = mail.data?.[0]?.address ?? null
   const hasMail = mail.data ? mail.data.length > 0 : undefined
@@ -84,7 +104,10 @@ export default function SourcesTable({
     mutationFn: (c: Change) =>
       SourcesService.setSourceStatus({
         path: { source_id: c.id },
-        body: { status: c.on ? "attiva" : "disattiva" },
+        body: {
+          status: c.on ? "attiva" : "disattiva",
+          accept_exception: c.accept || undefined,
+        },
       }),
     onMutate: async (c) => {
       await queryClient.cancelQueries({ queryKey: key })
@@ -119,14 +142,28 @@ export default function SourcesTable({
     },
     onSettled: refresh,
   })
-  const change = (s: SourceOut, on: boolean) =>
+  const change = (s: SourceOut, on: boolean) => {
+    // l'interruttore è la scelta; il rischio sta scritto accanto, sempre (decisione del 06/12/2026)
+    const first = on && Boolean(EXCEPTION_KINDS[s.kind]) && !s.exception
     setStatus.mutate({
       id: s.id,
       name: nameOf(s),
       on,
       show: on ? "attiva" : "disattiva",
       was: s.status,
+      accept: first,
     })
+  }
+  const revoke = useMutation({
+    mutationFn: (id: string) =>
+      SourcesService.setSourceStatus({
+        path: { source_id: id },
+        body: { accept_exception: false },
+      }),
+    onSuccess: () => showSuccessToast("Eccezione revocata: la fonte è spenta"),
+    onError: (e) => showErrorToast(errorText(e)),
+    onSettled: refresh,
+  })
   const remove = useMutation({
     mutationFn: (id: string) =>
       SourcesService.deleteSource({ path: { source_id: id } }),
@@ -202,6 +239,14 @@ export default function SourcesTable({
                   {desc ? " · " : ""}
                   {s.kind}
                 </Technical>
+              </div>
+            )}
+            {s.robots && (
+              <div
+                className="text-[13px] leading-4 text-muted-foreground"
+                data-testid="robots-fonte"
+              >
+                {robotsText(s.robots)}
               </div>
             )}
           </td>
@@ -309,21 +354,36 @@ export default function SourcesTable({
             </td>
           </tr>
         )}
-        {exception && sw.checked && (
+        {exception && (
           <tr>
             <td />
             <td colSpan={5} className="px-3 pb-2">
               <div className="flex items-center gap-2 text-sm text-warning">
-                <span className="min-w-0 flex-1">
-                  {exception}. Rischio: il sito può bloccare le letture.
+                <span className="min-w-0 flex-1" data-testid="eccezione-fonte">
+                  {exceptionText(
+                    s,
+                    s.exception ? formatDate(s.exception.accepted_at) : null,
+                  )}
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => change(s, false)}
-                >
-                  Spegni
-                </Button>
+                {sw.checked && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => change(s, false)}
+                  >
+                    Spegni
+                  </Button>
+                )}
+                {s.exception && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate(s.id)}
+                  >
+                    Revoca l'eccezione
+                  </Button>
+                )}
               </div>
             </td>
           </tr>
@@ -404,6 +464,19 @@ export default function SourcesTable({
                 >
                   {showRemote ? "Nascondi" : "Mostra"}
                 </Button>
+              </td>
+            </tr>
+          )}
+          {remote.length > 0 && (
+            <tr>
+              <td />
+              <td colSpan={5} className="px-3 pb-2">
+                <p
+                  className="text-[13px] leading-5 text-muted-foreground"
+                  data-testid="scarti-remoti"
+                >
+                  {discardsSentence(remote, roles)}
+                </p>
               </td>
             </tr>
           )}

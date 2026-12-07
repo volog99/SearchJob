@@ -86,21 +86,26 @@ def test_rate_limit_per_domain() -> None:
     assert slept == [1.5]
 
 
-def test_adapter_reads_configured_page_and_respects_robots(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    from searchjob.jobs.models import Source
-    from searchjob.jobs.sources import SearchQuery, get_adapter
+def test_adapter_reads_configured_page_and_robots_only_informs(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import pytest
+
+    from searchjob.jobs import manual
+    from searchjob.jobs.models import ROBOTS, Source
+    from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter
+
+    class _Session:
+        def add(self, _obj: object) -> None: ...
+        def commit(self) -> None: ...
 
     monkeypatch.setattr(jsonld, "limiter", DomainRateLimiter(0))
     source = Source(profile_id=__import__("uuid").uuid4(), kind="jsonld", config={"url": URL})
-    ok = _client({URL: _page("annuncio_jsonld.html")})
-    assert [j.title for j in get_adapter("jsonld").fetch(source, SearchQuery(), client=ok)] == ["Magazziniere"]
-    blocked = _client({"https://esempio.it/robots.txt": "User-agent: *\nDisallow: /", URL: "x"})
-    try:
-        get_adapter("jsonld").fetch(source, SearchQuery(), client=blocked)
-    except PermissionError:
-        pass
-    else:
-        raise AssertionError("robots.txt ignorato")
+    forbidding = {"https://esempio.it/robots.txt": "User-agent: *\nDisallow: /", URL: _page("annuncio_jsonld.html")}
+    jobs = fetch_source(_Session(), source, SearchQuery(), _client(forbidding))  # type: ignore[arg-type]
+    assert [j.title for j in jobs] == ["Magazziniere"]  # robots.txt vieta, ma di serie non blocca
+    assert source.config[ROBOTS] == {"host": "esempio.it", "allowed": False, "crawl_delay": None}
+    manual.set_respect_robots(True)  # l'utente ha acceso «Rispetto di robots.txt»
+    with pytest.raises(PermissionError):
+        get_adapter("jsonld").fetch(source, SearchQuery(), client=_client(forbidding))
 
 
 def test_one_odd_item_does_not_break_the_page() -> None:

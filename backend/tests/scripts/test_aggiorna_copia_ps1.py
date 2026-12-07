@@ -19,6 +19,7 @@ pytestmark = pytest.mark.skipif(SHELL is None, reason="PowerShell non installato
 DRIVER = r"""param([string]$Root, [string]$Python, [string]$Script, [string]$Calls, [string]$FakeBash)
 $ErrorActionPreference = "Continue"
 function Py { & $Python (Join-Path (Join-Path $Root "scripts") "setup_env.py") @args }
+function Fail([string]$msg) { Write-Host "USCITA-FAIL $msg"; exit 1 }  # come avvia.ps1: chiude tutto lo script
 . $Script
 function Find-Bash { if ($FakeBash) { return $FakeBash } else { return $null } }
 function Install-Version {
@@ -103,7 +104,20 @@ def test_a_swap_left_halfway_stops_without_steps_or_restore(app: Path) -> None:
     output, calls = _run(app)
     assert calls == ["script versione-personale.sh --destinazione SearchJob"], output
     assert "Aggiornamento interrotto a met" in output and "resta la versione di prima" not in output
-    assert "ESITO=False" in output and _signal(app).exists()
+    # avvia.ps1 non riparte sulla cartella mezza vecchia e mezza nuova: Fail chiude tutto
+    assert "USCITA-FAIL" in output and "ESITO=" not in output and _signal(app).exists()
+
+
+def test_the_update_uses_the_branch_the_copy_was_made_from(app: Path) -> None:
+    index = app / ".versione-personale.json"
+    data = json.loads(index.read_text(encoding="utf-8"))
+    index.write_text(json.dumps(data | {"ref": "pulizia-x"}), encoding="utf-8")
+    output, calls = _run(app)
+    assert calls[0] == "script versione-personale.sh --destinazione SearchJob --ref pulizia-x", output
+    (app.parent / "chiamate.txt").unlink()
+    index.write_text(json.dumps(data | {"ref": "--output=x"}), encoding="utf-8")  # mai un'opzione presa dal file
+    output, calls = _run(app)
+    assert calls[0] == "script versione-personale.sh --destinazione SearchJob", output
 
 
 def test_a_failed_step_restores_the_previous_copy_and_the_data(app: Path) -> None:
@@ -123,6 +137,24 @@ def test_double_click_file_explains_when_the_folder_is_not_a_personal_copy(tmp_p
     out = subprocess.run(["cmd", "/c", str(tmp_path / "Aggiorna SearchJob.bat")], input="\r\n", capture_output=True,
                          text=True, encoding="utf-8", errors="replace", timeout=120, check=False)
     assert "non è una versione personale" in out.stdout and "Aggiornamento non eseguito" in out.stdout, out.stdout
+
+
+@pytest.mark.skipif(os.name != "nt", reason="file .bat: solo Windows")
+@pytest.mark.parametrize(("code", "expected"), [("0", "Fatto. Riapri"), ("4", "non e' stata salvata"),
+                                                ("5", "interrotto a meta'"), ("2", "Aggiornamento non eseguito")])
+def test_double_click_file_says_what_really_happened(tmp_path: Path, code: str, expected: str) -> None:
+    dev = tmp_path / "sviluppo"
+    (dev / "scripts").mkdir(parents=True)
+    (dev / "scripts" / "versione-personale.sh").write_text(f"exit {code}\n", encoding="utf-8", newline="\n")
+    copy = tmp_path / "SearchJob"
+    (copy / "scripts" / "windows").mkdir(parents=True)
+    shutil.copy(SCRIPT, copy / "scripts" / "windows" / "aggiorna.ps1")
+    shutil.copy(REPO / "Aggiorna SearchJob.bat", copy / "Aggiorna SearchJob.bat")
+    (copy / ".versione-personale.json").write_text(json.dumps({"commit": "abc1234", "sorgente": dev.as_posix(),
+                                                               "file": []}), encoding="utf-8")
+    out = subprocess.run(["cmd", "/c", str(copy / "Aggiorna SearchJob.bat")], input="\r\n", capture_output=True,
+                         text=True, encoding="utf-8", errors="replace", timeout=120, check=False)
+    assert expected in out.stdout, out.stdout
 
 
 def test_without_git_bash_the_message_is_in_italian(app: Path) -> None:

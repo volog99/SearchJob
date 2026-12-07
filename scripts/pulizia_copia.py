@@ -118,7 +118,8 @@ class Unsafe(ValueError):
 def protected(rel: str) -> bool:
     """`data/` e `.env` della cartella principale: mai copiati, cancellati o sovrascritti (NTFS non distingue le
     maiuscole: `Data/` è la stessa cartella)."""
-    low = rel.replace("\\", "/").lower()
+    # Windows toglie punti e spazi finali e salta `.`: `./Data. /x` è `data/x`
+    low = "/".join(p.rstrip(". ") for p in rel.replace("\\", "/").lower().split("/") if p not in ("", "."))
     return low.split("/", 1)[0] in ("data", ".env", ".git") or low == INDEX
 
 

@@ -14,6 +14,7 @@ $MaxRelaunch = 3  # rilanci uno dentro l'altro al massimo (un rilancio per ogni 
 # scripts/versione-personale.sh del repo di sviluppo indicato nell'indice. Anche «Aggiorna SearchJob.bat» passa da qui.
 $PersonalIndex = ".versione-personale.json"  # stesso nome in scripts/pulizia_copia.py e updates/check.py
 if (-not (Get-Command Say -ErrorAction SilentlyContinue)) { function Say([string]$msg) { Write-Host $msg -ForegroundColor Cyan } }
+if (-not (Get-Command Fail -ErrorAction SilentlyContinue)) { function Fail([string]$msg) { Write-Host "ERRORE: $msg" -ForegroundColor Red; exit 1 } }
 if (-not (Get-Command Warn -ErrorAction SilentlyContinue)) { function Warn([string]$msg) { Write-Host $msg -ForegroundColor Yellow } }
 
 # Git Bash (non il bash di WSL, che non vede uv e bun di Windows); su Linux e macOS il bash del sistema.
@@ -32,8 +33,11 @@ function Find-Bash {
 
 # Lancia versione-personale.sh sulla copia $Root (con -Restore: --ripristina). Esce con il suo codice; 2 se non si può.
 function Invoke-PersonalCopyScript([string]$Root, [switch]$Restore) {
-    $source = $null
-    try { $source = (Get-Content -LiteralPath (Join-Path $Root $PersonalIndex) -Raw -Encoding UTF8 | ConvertFrom-Json).sorgente } catch { }
+    $source, $ref = $null, $null
+    try {
+        $index = Get-Content -LiteralPath (Join-Path $Root $PersonalIndex) -Raw -Encoding UTF8 | ConvertFrom-Json
+        $source, $ref = $index.sorgente, $index.ref
+    } catch { }
     if (-not $source) { Warn "Questa cartella non è una versione personale di SearchJob: non c'è niente da aggiornare."; return 2 }
     $script = Join-Path (Join-Path $source "scripts") "versione-personale.sh"  # vale anche con pwsh su Linux
     if (-not (Test-Path -LiteralPath $script)) {
@@ -43,7 +47,9 @@ function Invoke-PersonalCopyScript([string]$Root, [switch]$Restore) {
     $bash = Find-Bash
     if (-not $bash) { Warn "Per aggiornare serve Git Bash: installa Git per Windows (winget install Git.Git) e riprova."; return 2 }
     $arguments = @(($script -replace '\\', '/'), "--destinazione", ((Resolve-Path -LiteralPath $Root).Path -replace '\\', '/'))
+    # lo stesso ramo con cui è nata la copia, quello su cui l'app conta le novità (updates/check.py); mai un'opzione
     if ($Restore) { $arguments += "--ripristina" }
+    elseif ("$ref" -match '^[A-Za-z0-9][\w./-]{0,99}$') { $arguments += "--ref", "$ref" }
     & $bash @arguments | Out-Host
     return $LASTEXITCODE
 }
@@ -67,9 +73,9 @@ function Update-PersonalCopy([string]$Root, [string]$Signal) {
     # 5 = sostituzione a metà non annullata (il messaggio sopra dice dove sono i file): né passi né ripristino.
     if ($code -eq 4) { Warn "La versione nuova è in uso; la precedente si sistema al prossimo aggiornamento." }
     if ($code -eq 5) {
-        Warn "Aggiornamento interrotto a metà: segui il messaggio sopra prima di riaprire SearchJob."
+        # cartella mezza vecchia e mezza nuova: avvia.ps1 non deve riavviare il server (Fail chiude tutto)
         Set-Content -Path $Signal -Value (Get-Date -Format s)
-        return $false
+        Fail "Aggiornamento interrotto a metà: segui il messaggio sopra, poi riapri SearchJob."
     }
     if ($code -ne 0 -and $code -ne 4) {
         Warn "Aggiornamento non riuscito: resta la versione di prima."

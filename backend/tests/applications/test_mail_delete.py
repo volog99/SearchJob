@@ -1,7 +1,9 @@
 """«Scollega» la posta: l'account e la sua password escono, gli altri utenti non si toccano."""
 
+from collections.abc import Iterator
 from typing import Any
 
+import pytest
 from sqlmodel import Session
 
 from searchjob.applications.models import MailAccount
@@ -10,6 +12,14 @@ from searchjob.core.vault import vault
 
 API = settings.API_V1_STR
 BODY = {"address": "candidature.finte@example.com", "smtp_host": "smtp.example.com", "password": "app-finta"}
+
+
+@pytest.fixture(autouse=True)
+def _vault() -> Iterator[None]:
+    vault.reset()
+    vault.setup("password-test")
+    yield
+    vault.reset()
 
 
 def test_delete_removes_account_and_password(client: Any, superuser_token_headers: dict[str, str], db: Session) -> None:
