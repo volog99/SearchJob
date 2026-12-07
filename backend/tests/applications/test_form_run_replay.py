@@ -187,6 +187,24 @@ def test_replay_sends_once_and_marks_the_started_path(env: dict[str, Any]) -> No
     assert "esito" in kinds and _claim_active(db, app)  # inviata: l'azienda resta occupata
 
 
+def test_replay_sent_keeps_the_ad_and_the_cv_as_they_left(env: dict[str, Any]) -> None:
+    """R10a anche per la riesecuzione: annuncio e CV com'erano all'invio, come per il modulo compilato."""
+    from searchjob.applications.snapshot import read_cv
+    from searchjob.core.vault import vault
+
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+    vault.reset()
+    vault.setup("password-test")
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "inviata" and app.job_snapshot is not None
+    assert read_cv(app) == b"%PDF-1.4 finto"
+    vault.lock()  # la cassaforte si richiude durante il modulo: la candidatura partita resta «inviata»
+    again = form_run.run_form(db, _app(env, "Altra Ditta"), True, auto=True)
+    assert again.status == "inviata" and again.job_snapshot is not None and again.cv_snapshot is None
+    assert "invio_in_corso" in _kinds(db, again)
+
+
 def test_a_free_step_does_not_mark_the_started_path(env: dict[str, Any]) -> None:
     db, fake = env["db"], env["fake"]
 

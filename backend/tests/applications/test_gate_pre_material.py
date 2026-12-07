@@ -15,6 +15,7 @@ from searchjob.applications import quick_apply as qa
 from searchjob.applications.claims import SendClaim
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
+from searchjob.cv import Cited
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -26,6 +27,10 @@ SHEET = {"basics": {"name": "Marco Bianchi", "phone": "333 123 4567", "email": "
 GOOD = ("Gentili responsabili,\n\nmi candido per la posizione di carrellista presso Ditta Esempio.\n\n"
         "Lavoro come carrellista presso Logistica Nord e ho la patente B.\n\nResto a disposizione per un colloquio."
         "\n\nMarco Bianchi\n333 123 4567\nmarco.finto@esempio.it")
+# le frasi come le ha scritte il Copywriter, con la voce della scheda citata (§6.5)
+CITED = (Cited("Gentili responsabili,"), Cited("mi candido per la posizione di carrellista presso Ditta Esempio."),
+         Cited("Lavoro come carrellista presso Logistica Nord e ho la patente B.", "work[0]+patenti[0]"),
+         Cited("Resto a disposizione per un colloquio."))
 
 
 @pytest.fixture(autouse=True)
@@ -63,9 +68,9 @@ def _case(db: Session, sheet: dict | None = SHEET) -> tuple[Profile, Application
     return p, app
 
 
-def _shown(body: str = GOOD) -> Preview:
+def _shown(body: str = GOOD, cited: tuple[Cited, ...] = CITED) -> Preview:
     return Preview(id=uuid.uuid4(), channel="email", recipient="hr@ditta-esempio.example", subject="Candidatura",
-                   body=body, attachments=["CV.pdf"])
+                   body=body, attachments=["CV.pdf"], cited=cited)
 
 
 def _claims(db: Session, p: Profile) -> list[SendClaim]:
@@ -155,6 +160,39 @@ def test_empty_profile_blocks_the_facts_and_never_errors(db: Session, monkeypatc
     p, app = _case(db, sheet=None)
     v = gate.pre(db, p, app, _shown())
     assert (v.ok, v.code) == (False, "fedelta") and fake.calls == []
+
+
+def test_empty_profile_a_short_generic_letter_reaches_the_selector(db: Session,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """Profilo vuoto (§6.5): la lettera breve e generica, senza fatti, non si ferma alla verifica dei fatti."""
+    fake = _fake(db, monkeypatch, {"voto": 8, "debolezze": [], "blocca": False})
+    p, app = _case(db, sheet=None)
+    body = "Gentili responsabili,\n\nmi candido per la posizione di carrellista.\n\nResto a disposizione."
+    v = gate.pre(db, p, app, _shown(body, cited=()))
+    assert v.ok, v.reasons
+    assert len(fake.calls) == 1
+
+
+def test_a_fact_cited_from_the_wrong_entry_blocks_with_the_sentence_to_fix(db: Session,
+                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """La voce citata non ha il fatto (un datore inventato): si ferma, e il motivo dice la frase e il fatto."""
+    fake = _fake(db, monkeypatch, {"voto": 9, "debolezze": [], "blocca": False})
+    p, app = _case(db)
+    wrong = "Lavoro come carrellista presso Fincantieri e ho la patente B."
+    v = gate.pre(db, p, app, _shown(GOOD.replace(CITED[2].text, wrong),
+                                    cited=(*CITED[:2], Cited(wrong, "work[0]+patenti[0]"), CITED[3])))
+    assert (v.ok, v.code) == (False, "fedelta") and fake.calls == [] and _claims(db, p) == []
+    assert "Fincantieri" in v.reasons[0] and "«Fincantieri»" in v.reasons[1]
+    assert "fedelta" in gate.REWRITE  # `send_due` la rifà una volta con `reasons[1:]`
+
+
+def test_a_letter_edited_by_hand_loses_the_reference_only_where_it_changed(db: Session,
+                                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _fake(db, monkeypatch, {"voto": 9, "debolezze": [], "blocca": False})
+    p, app = _case(db)
+    v = gate.pre(db, p, app, _shown(GOOD.replace("Resto a disposizione", "Abito a Bergamo. Resto a disposizione")))
+    assert (v.ok, v.code) == (False, "fedelta") and "Bergamo" in v.reasons[0] and "carrellista" not in v.reasons[0]
+    assert fake.calls == []
 
 
 def test_preferred_company_is_judged_first_then_waits(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:

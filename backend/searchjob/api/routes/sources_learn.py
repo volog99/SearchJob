@@ -4,6 +4,7 @@ Solo il proprietario del profilo (nemmeno l'amministratore): c'è un accesso a u
 password esce da qui: lo stato porta solo testi già ripuliti (`site_learning.add_event`)."""
 
 import uuid
+from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -66,21 +67,27 @@ class LearnOut(BaseModel):
     can_resume: bool
     captchas: int
     session_saved: bool
+    session_expires: datetime | None  # il cookie che scade per primo; vuoto = finché non si chiude la sessione
+    captchas_30d: int  # CAPTCHA degli ultimi 30 giorni su questa fonte, dal registro
     events: list[LearnEventOut]
     last_n: int
     preview: list[dict[str, Any]]
     reason: str
+    recipe: dict[str, Any] | None  # le istruzioni imparate (selettori, indirizzi): per rivederle e correggerle
 
 
-def _out(row: sl.SiteLearning, after: int = 0) -> LearnOut:
+def _out(row: sl.SiteLearning, session: Session, after: int = 0) -> LearnOut:
     events = [LearnEventOut(**e) for e in row.events if e["n"] > after]
     alive = site_learn_run.running(row.id)
     return LearnOut(source_id=row.source_id, status=row.status, step=row.step, question=row.question,
                     needs_attention=sl.needs_attention(row), window_open=alive,
                     can_resume=row.status not in sl.FINAL and row.status != "anteprima" and not alive,
-                    captchas=row.captchas, session_saved=site_session.has(row.source_id), events=events,
+                    captchas=row.captchas, session_saved=site_session.has(row.source_id),
+                    session_expires=site_session.expires_at(row.source_id),
+                    captchas_30d=sl.captchas_last_30_days(session, row.source_id), events=events,
                     last_n=row.events[-1]["n"] if row.events else 0,
-                    preview=(row.draft or {}).get("preview", []), reason=(row.draft or {}).get("reason", ""))
+                    preview=(row.draft or {}).get("preview", []), reason=(row.draft or {}).get("reason", ""),
+                    recipe=(row.draft or {}).get("recipe"))
 
 
 @router.post("/sources/{source_id}/learn", response_model=LearnOut)
@@ -105,13 +112,13 @@ def start_learning(source_id: uuid.UUID, body: LearnStartIn, session: SessionDep
         row = sl.update(session, row.id, confirmed=row.confirmed or body.confirmed, answer=None,
                         **({"status": "avvio"} if row.status == "in_pausa" else {}))
     site_learn_run.start(row.id)
-    return _out(row)
+    return _out(row, session)
 
 
 @router.get("/sources/{source_id}/learn", response_model=LearnOut)
 def learning_state(source_id: uuid.UUID, session: SessionDep, user: CurrentUser, after: int = 0) -> LearnOut:
     """Polling: gli eventi nuovi dopo `after` (il `last_n` della risposta precedente)."""
-    return _out(_own_row(session, user, source_id), after)
+    return _out(_own_row(session, user, source_id), session, after)
 
 
 class LearnAnswerIn(BaseModel):
@@ -129,14 +136,14 @@ def answer_learning(source_id: uuid.UUID, body: LearnAnswerIn, session: SessionD
                         **({} if alive else {"status": "annullata", "question": None}))
         if not alive:
             site_learn_run.drop_unused_session(session, source_id)
-        return _out(row)
+        return _out(row, session)
     changes: dict[str, Any] = {"answer": body.answer}
     if body.answer == "si" and row.step != "accesso":  # in accesso il «sì» conferma la pagina, non il costo
         changes["confirmed"] = True
     row = sl.update(session, row.id, event="Risposta ricevuta", question=row.question if alive else None, **changes)
     if not alive:
         site_learn_run.start(row.id)
-    return _out(row)
+    return _out(row, session)
 
 
 class LearnConfirmIn(BaseModel):
@@ -162,7 +169,7 @@ def confirm_learning(source_id: uuid.UUID, body: LearnConfirmIn, session: Sessio
         site_learn_run.drop_unused_session(session, source_id)
     row = sl.update(session, row.id, status="finita" if body.accept else "annullata", question=None,
                     event="Fonte attivata" if body.accept else "Anteprima scartata")
-    return _out(row)
+    return _out(row, session)
 
 
 @router.post("/sources/{source_id}/learn/redo-login", response_model=LearnOut)
@@ -184,7 +191,7 @@ def redo_login(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
                     question=None,
                     answer=None, event="Rifaccio l'accesso")
     site_learn_run.start(row.id)
-    return _out(row)
+    return _out(row, session)
 
 
 def _recipe_login(session: Session, source: Source) -> str | None:
@@ -209,4 +216,4 @@ def profile_learning(profile_id: uuid.UUID, session: SessionDep, user: CurrentUs
     if profile is None or profile.owner_id != user.id:
         raise HTTPException(404, "Profilo non trovato")
     rows = session.exec(select(sl.SiteLearning).where(sl.SiteLearning.profile_id == profile_id)).all()
-    return [_out(r, after=10**9) for r in rows]
+    return [_out(r, session, after=10**9) for r in rows]

@@ -65,6 +65,23 @@ def test_form_files_without_archive_documents_keep_name_and_type(db: Session) ->
                                         preview.PreviewFile("Lettera.pdf", "lettera", "application/pdf", None)]
 
 
+def test_the_cited_sentences_travel_with_the_preview_and_survive_an_edit(db: Session) -> None:
+    """Spec dell'invio §6.5: i riferimenti del Copywriter restano con l'anteprima; una modifica del capo li tiene,
+    `cv.align` li toglie solo alle frasi cambiate. Anteprime vecchie: nessun riferimento."""
+    from searchjob.cv import Cited
+
+    _, app = _app(db)
+    cited = (Cited("Gentili responsabili,"), Cited("Lavoro come carrellista.", "work[0]"))
+    preview.save(db, app, channel="email", recipient="hr@azienda-finta.example", subject="Candidatura",
+                 body="Gentili responsabili,\n\nLavoro come carrellista.", attachments=[], cited=cited)
+    db.commit()
+    shown = preview.latest(db, app)
+    assert shown is not None and shown.cited == cited
+    assert preview.edit(db, app, "Candidatura", "Testo nuovo.").cited == cited
+    rewritten = (Cited("Testo rifatto.", None),)
+    assert preview.edit(db, app, "Candidatura", "Testo rifatto.", cited=rewritten).cited == rewritten
+
+
 def test_preview_saved_before_c0d_still_shows_its_files(db: Session) -> None:
     """Un'anteprima salvata da #130 (senza ruoli) si apre lo stesso: nome e tipo dal nome del file."""
     _, app = _app(db)
