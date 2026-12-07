@@ -26,7 +26,7 @@ righe=$(wc -l < "$brief" | tr -d ' ')
 [ "$righe" -le 25 ] || echo "avvia-regia: il brief ha $righe righe (consigliate al massimo 25), avvio comunque" >&2
 testo="$(cat "$brief")"$'\n\n'"$(cat "$regole")"
 [ "$dry" -eq 1 ] && { printf '%s\n' "$testo"; exit 0; }
-out=$(claude --bg -n "$nome" --model "$modello" --permission-mode auto --strict-mcp-config --mcp-config '{"mcpServers":{}}' "$testo" 2>&1)
+out=$(claude --bg -n "$nome" --model "$modello" --permission-mode auto --strict-mcp-config --mcp-config '{"mcpServers":{}}' -- "$testo" 2>&1)
 rc=$?
 [ "$rc" -eq 0 ] || { echo "avvia-regia: avvio fallito: $out" >&2; exit "$rc"; }
 # l'id corto di `claude --bg` è di 8 cifre esadecimali (come in `claude agents --json`)

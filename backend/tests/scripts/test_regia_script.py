@@ -69,7 +69,9 @@ def test_launch_prints_only_the_session_id(brief: Path, tmp_path: Path) -> None:
     assert args[:7] == ["--bg", "-n", "prova", "--model", "sonnet", "--permission-mode", "auto"]
     # senza server MCP (anche quelli dei plugin): ~0,2 GB l'uno risparmiati per sessione
     assert args[7:10] == ["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
-    assert args[10].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[10]
+    # `--mcp-config` accetta più valori: senza `--` il brief diventa un suo valore e la sessione fallisce (07/12/2026)
+    assert args[10] == "--"
+    assert args[11].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[11]
 
 
 def test_opus_flag_launches_with_opus(brief: Path, tmp_path: Path) -> None:
