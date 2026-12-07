@@ -263,7 +263,9 @@ def test_batch_stops_when_the_database_is_locked(db: Session, profile: Profile,
 
 def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
     """Revisione #207: commit veri di SQLite, letti dal driver. Con pysqlite un SAVEPOINT aperto fuori da una
-    transazione la apre lui e il suo RELEASE vale COMMIT: il lotto apre prima la transazione con BEGIN."""
+    transazione la apre lui e il suo RELEASE vale COMMIT: il lotto apre prima la transazione. Giro 2: BEGIN IMMEDIATE,
+    prima di ogni lettura; un BEGIN DEFERRED fisserebbe lo snapshot alla prima SELECT e un commit di un altro processo
+    darebbe SQLITE_BUSY_SNAPSHOT alla prima scrittura, senza attesa, perdendo i contatti di tutto il lotto."""
     jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
     raw = db.connection().connection.dbapi_connection
     assert raw is not None
@@ -273,6 +275,7 @@ def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
         assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
     finally:
         raw.set_trace_callback(None)
+    assert " ".join(statements[0].split()).upper() == "BEGIN IMMEDIATE"  # scrittura presa prima di ogni lettura
     words = [s.split()[0].upper() for s in statements if s.strip()]
     assert [w for w in words if w in ("BEGIN", "COMMIT", "ROLLBACK")] == ["BEGIN", "COMMIT"]
     assert words.index("BEGIN") < words.index("SAVEPOINT") and words[-1] == "COMMIT"

@@ -162,11 +162,14 @@ def _locked(exc: Exception) -> bool:
 
 def _begin(session: Session) -> None:
     """Con pysqlite un SAVEPOINT aperto fuori da una transazione la apre lui e il suo RELEASE vale COMMIT: si apre
-    prima la transazione, così il lotto resta una sola transazione di SQLite (un solo COMMIT alla fine)."""
+    prima la transazione, così il lotto resta una sola transazione di SQLite (un solo COMMIT alla fine).
+    IMMEDIATE prende la scrittura subito (con l'attesa di `busy_timeout`): con DEFERRED la prima SELECT fisserebbe lo
+    snapshot e un commit di un altro processo prima della prima scrittura darebbe SQLITE_BUSY_SNAPSHOT senza attesa,
+    fermando il lotto con tutti i contatti persi."""
     conn = session.connection()
     raw = conn.connection.dbapi_connection
     if conn.dialect.name == "sqlite" and raw is not None and not getattr(raw, "in_transaction", True):
-        conn.exec_driver_sql("BEGIN")
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
 
 
 def save_contacts_batch(session: Session, jobs: list[Job]) -> BatchResult:

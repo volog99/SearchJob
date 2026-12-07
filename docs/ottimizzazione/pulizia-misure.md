@@ -41,7 +41,7 @@ alternati prima/dopo sullo stesso PC (prima = file di `origin/main`, dopo = bran
 Primo giro: lato ORM un solo commit, ma con pysqlite (modalità legacy, `core/db.py` non cambia) il SAVEPOINT aperto
 fuori da una transazione la apriva lui e il suo RELEASE valeva COMMIT di SQLite: in pratica un commit SQLite per
 annuncio. Il guadagno veniva solo dalle ricariche dei campi scaduti tolte. Dopo la revisione il lotto apre prima la
-transazione (`BEGIN`, solo su SQLite e solo se non è già aperta): un solo COMMIT di SQLite, verificato dal driver
+transazione (`BEGIN IMMEDIATE`, solo su SQLite e solo se non è già aperta): un solo COMMIT di SQLite, verificato dal driver
 (`test_batch_is_one_sqlite_transaction`, traccia delle istruzioni di sqlite3). Le query restano circa 3 per annuncio
 (DELETE dei vecchi contatti, SAVEPOINT, RELEASE): non è un N+1 da raggruppare, perché la DELETE resta dentro il
 SAVEPOINT per isolare ogni annuncio. PC con poca memoria libera: i valori assoluti cambiano da un giro all'altro (il
