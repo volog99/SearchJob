@@ -173,6 +173,7 @@ export default function UsersPanel() {
         <DataTable
           columns={columns}
           data={rows}
+          rowId={(u) => u.id}
           below={below}
           pageSize={500} // tutti in vista: una rilettura non cambia pagina sotto la riga aperta
         />

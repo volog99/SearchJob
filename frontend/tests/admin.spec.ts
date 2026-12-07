@@ -50,7 +50,10 @@ test.describe("Admin user management", () => {
     await expect(row.getByText("Utente", { exact: true })).toBeVisible()
     // il ruolo si cambia nella riga: si salva appena si spunta
     await row.getByRole("button", { name: /^Modifica/ }).click()
-    await page.getByLabel("Amministratore").check()
+    // `click`, non `check`: la spunta cambia quando il server ha salvato
+    const admin = page.getByLabel("Amministratore")
+    await admin.click()
+    await expect(admin).toBeChecked()
     await expect(row.getByText("Amministratore")).toBeVisible()
   })
 
