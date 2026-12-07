@@ -6,6 +6,7 @@ Sono dati personali di terzi: restano solo nel database locale, non vanno mai al
 
 import logging
 import re
+import unicodedata
 from datetime import UTC, datetime
 from html import unescape
 from typing import Literal, NamedTuple
@@ -29,6 +30,10 @@ _NOT_PHONE = re.compile(r"(?:p\.?\s*iva|partita\s+iva|c\.?\s*f\.?|codice\s+fisca
                         re.I)
 _NAME = r"[A-ZÀ-Ý][a-zà-ÿ']+(?:\s+[A-ZÀ-Ý][a-zà-ÿ']+){1,2}"
 _PERSON = re.compile(rf"\b(?i:referente|riferimento|rif\.|recruiter|responsabile\s+(?:selezione|hr|risorse\s+umane|del\s+personale))\s*[:\-–]\s*({_NAME})")
+# Legame esplicito referente↔email (spec dell'invio automatico §4.2): l'email subito dopo il nome, sulla stessa riga,
+# con in mezzo solo un segno o un'etichetta («email:», «e-mail»). Una frase in mezzo («inviare il CV a») non lega.
+_LINK = re.compile(rf"[ \t]*[(<\[,;:\-–]?[ \t]*(?:(?:e-?mail|mail|posta)[ \t]*[:\-–]?[ \t]*)?[(<\[]?[ \t]*({_EMAIL.pattern})",
+                   re.I)
 _FORM = re.compile(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([^<]*)', re.I)
 _FORM_WORDS = re.compile(r"candida|apply|invia\s+(?:il\s+)?cv|partecipa", re.I)
 _SITE_PAGES = re.compile(r"lavora|carrier|career|jobs?\b|contatt|contact|team|chi\s+lavora|recruit", re.I)
@@ -48,6 +53,7 @@ class ContactIn(BaseModel):
     value: str
     origin: Literal["annuncio", "sito_azienda"] = "annuncio"
     source_url: str | None = None
+    person_email: str | None = None  # solo per un referente, con il legame esplicito (`_person_email`)
 
 
 def _deobfuscate(text: str) -> str:
@@ -76,17 +82,35 @@ def _phones(text: str) -> list[tuple[str, int, int]]:
     return out
 
 
+def _letters(value: str) -> str:
+    return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", value.lower()))
+
+
+def _person_email(plain: str, match: re.Match[str], emails: list[str]) -> str | None:
+    """Email del referente solo con un legame esplicito: scritta subito dopo il nome (`_LINK`), oppure un indirizzo
+    che è il nome stesso («giulia.rossi@», «rossi_giulia@»). Una casella generica nella stessa pagina non basta."""
+    if near := _LINK.match(_deobfuscate(plain[match.end():match.end() + 200])):
+        return near.group(1).lower()
+    words = [_letters(w) for w in match.group(1).split()]
+    names = {words[0] + words[-1], words[-1] + words[0]}
+    return next((e for e in emails if _letters(e.partition("@")[0]) in names), None)
+
+
 def extract_contacts(text: str, html: str, *, base: str | None = None) -> list[ContactIn]:
     plain = f"{text}\n{unescape(re.sub(r'<[^>]+>', ' ', html or ''))}"
-    found = [ContactIn(kind="email", value=e) for e in _emails(text, html or "")]
+    emails = _emails(text, html or "")
+    found = [ContactIn(kind="email", value=e) for e in emails]
     found += [ContactIn(kind="phone", value=p) for p, _, _ in _phones(plain)]
-    found += [ContactIn(kind="person", value=m) for m in _PERSON.findall(plain)]
+    found += [ContactIn(kind="person", value=m.group(1), person_email=_person_email(plain, m, emails))
+              for m in _PERSON.finditer(plain)]
     for href, label in _FORM.findall(html or ""):
         if _FORM_WORDS.search(label) and not href.lower().startswith(("mailto:", "tel:", "javascript:")):
             found.append(ContactIn(kind="form", value=urljoin(base or "", href)))
     unique: dict[tuple[str, str], ContactIn] = {}
     for c in found:
-        unique.setdefault((c.kind, c.value), c)
+        kept = unique.setdefault((c.kind, c.value), c)
+        if kept.person_email is None and c.person_email:  # lo stesso referente scritto due volte: vince il legame
+            unique[(c.kind, c.value)] = c
     return list(unique.values())
 
 
@@ -226,7 +250,7 @@ def _store_contacts(session: Session, job: Job, found: list[ContactIn]) -> tuple
     session.exec(delete(JobContact).where(col(JobContact.job_id) == job.id,  # type: ignore[call-overload]
                                           col(JobContact.origin) == "annuncio"))
     rows = [JobContact(job_id=job.id, kind=c.kind, value=c.value, origin=c.origin, source_url=c.source_url or job.url,
-                       found_at=datetime.now(UTC)) for c in found]
+                       person_email=c.person_email, found_at=datetime.now(UTC)) for c in found]
     session.add_all(rows)
     from searchjob.contacts.ingest import ingest_job  # rubrica unica (spec Contatti §2)
 
