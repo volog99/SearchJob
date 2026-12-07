@@ -33,6 +33,25 @@ def test_find_vat_labels(text: str) -> None:
 
 
 @pytest.mark.parametrize("text", [
+    f"P.IVA/C.F. {VALID}", f"P.IVA e C.F. {VALID}", f"Partita IVA e Codice Fiscale: {VALID}", f"P.I. {VALID}",
+    f"VAT IT{VALID}", f"P.IVA IT-{VALID}", "P.IVA 0123 456 7897", "P.IVA 01234567 897",
+    f"P.IVA {VALID} 20100 Milano",
+])
+def test_find_vat_more_forms(text: str) -> None:
+    assert find_vat(text) == VALID
+    assert invalid_vat(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    f"A.P.I. {VALID}", f"VAT {VALID}", f"PRIVATE IT{VALID}", "P.I. 2026 2027", "P.IVA 333 123 4567",
+    "P.IVA 0123 456 7890", f"PI {VALID}", "richiesta partita IVA e codice fiscale, 2 anni",
+])
+def test_more_forms_no_false_alarm(text: str) -> None:
+    assert find_vat(text) is None
+    assert invalid_vat(text) is None
+
+
+@pytest.mark.parametrize("text", [
     "", f"Telefono {VALID}", f"Codice annuncio {VALID}", "richiesta partita IVA", "partita IVA 2026",
     "Si richiede partita IVA. 3331234567", "P.IVA DE123456789", f"P.IVA {VALID}12345", "apri la P.I. 45 giorni",
 ])
@@ -47,7 +66,25 @@ def test_more_numbers_takes_the_labelled_valid_one() -> None:
     assert invalid_vat(text) == WRONG
 
 
-@pytest.mark.parametrize("number", [WRONG, "0123456789", "012345678901"])
+@pytest.mark.parametrize("text", [
+    "P.IVA 0212345678", "P.IVA 12345678 897 654", "P.IVA 1234567890 12", f"P.IVA {VALID[:8]} {VALID[8:]}9",
+])
+def test_landline_or_split_number_is_not_flagged(text: str) -> None:
+    assert invalid_vat(text) is None
+
+
+def test_wrong_number_followed_by_postcode_is_still_flagged() -> None:
+    assert invalid_vat(f"P.IVA {WRONG} 20100 Milano") == WRONG
+
+
+@pytest.mark.parametrize("value", ["ciao", {"status": "boh"}, {}, None])
+def test_broken_cache_is_ignored(value: object) -> None:
+    extcache.write("vies", VALID, value)
+    assert cached_check(VALID) is None
+    assert check_vat(VALID, client=_vies({}, 503)).status == "occupato"
+
+
+@pytest.mark.parametrize("number", [WRONG, "1234567890", "012345678901"])
 def test_wrong_check_digit_or_length(number: str) -> None:
     assert find_vat(f"P.IVA {number}") is None
     assert invalid_vat(f"P.IVA {number}") == number
@@ -143,6 +180,7 @@ def test_network_down_and_stale_answer() -> None:
     extcache.write("vies", VALID, {"status": "iscritta_vies", "name": "ROSSI SRL", "city": None}, now=old)
     stale = check_vat(VALID, client=client)
     assert stale.status == "iscritta_vies" and stale.checked_at == old and cached_check(VALID) is None
+    assert stale.stale and not check_vat(VALID, client=_vies(LISTED)).stale
 
 
 def test_wrong_number_never_leaves() -> None:

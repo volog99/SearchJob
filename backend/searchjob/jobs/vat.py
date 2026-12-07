@@ -29,11 +29,19 @@ class VatCheck(BaseModel):
     name: str | None = None
     city: str | None = None
     checked_at: datetime
+    stale: bool = False  # esito scaduto, mostrato perché VIES non risponde
+
 
 # solo il numero scritto subito dopo l'etichetta: gli altri numeri di un annuncio non sono partite IVA
+_CF = r"\s*(?:/|e|-)\s*(?:c\.?\s?f\.?|codice\s+fiscale)"
 _LABELLED = re.compile(
-    r"(?<![a-z])(?:c\.?\s?f\.?\s*(?:/|e|-)\s*p\.?\s?i\.?(?:\s?v\.?a\.?)?|p\.?\s?i\.?v\.?a\.?|partita\s+i\.?v\.?a\.?)"
-    r"[\s:.n°º\-]{0,6}(?:it\s?)?(\d{8,13})(?!\d)", re.I)
+    r"(?:(?<![a-z])c\.?\s?f\.?\s*(?:/|e|-)\s*p\.?\s?i\.?(?:\s?v\.?a\.?)?"
+    rf"|(?<![a-z])(?:p\.?\s?i\.?v\.?a\.?|partita\s+i\.?v\.?a\.?)(?:{_CF})?"
+    rf"|(?<![a-z.])p\.\s?i\.(?:{_CF})?"
+    r"|(?<![a-z])vat(?=[\s:.\-]{0,3}it))"  # «VAT» solo con il prefisso italiano
+    r"[\s:.n°º\-]{0,6}(?:it[\s\-]?)?"
+    r"(\d(?: ?\d){10}(?!\d)|\d{8,13}(?!\d))", re.I)
+_MORE_DIGITS = re.compile(r" \d")
 # non «somministrazione» da sola: baristi e infermieri «somministrano» ogni giorno
 _AGENCY_TEXT = re.compile(
     r"agenzi[ae] (?:per il lavoro|di somministrazione)|somministrazione (?:di lavoro|lavoro|a tempo|a termine)"
@@ -42,8 +50,17 @@ _AGENCY_TEXT = re.compile(
 
 
 def _numbers(text: str) -> list[str]:
-    # 10 cifre che iniziano per 3: è un cellulare («richiesta partita IVA. 333…»), non una partita IVA sbagliata
-    return [n for n in _LABELLED.findall(text or "") if not (len(n) == 10 and n.startswith("3"))]
+    found, text = [], text or ""
+    for match in _LABELLED.finditer(text):
+        raw = match.group(1)
+        number = raw.replace(" ", "")
+        # numero spezzato da spazi: i confini sono incerti, conta solo se è giusto
+        split = " " in raw or (len(number) != 11 and _MORE_DIGITS.match(text, match.end()))
+        # 10 cifre con 0 o 3 davanti: un telefono fisso o un cellulare, non una partita IVA sbagliata
+        if (split and not _valid(number)) or (len(number) == 10 and number[0] in "03"):
+            continue
+        found.append(number)
+    return found
 
 
 def _valid(number: str) -> bool:
@@ -81,8 +98,11 @@ def agency_name(posting: JobPosting) -> str | None:
     return None
 
 
-def _stored(entry: extcache.Entry) -> VatCheck:
-    return VatCheck(**entry.value, checked_at=entry.fetched_at)
+def _stored(entry: extcache.Entry) -> VatCheck | None:
+    try:
+        return VatCheck(**entry.value, checked_at=entry.fetched_at)
+    except (TypeError, ValueError):  # voce rovinata: vale come assente
+        return None
 
 
 def cached_check(vat: str) -> VatCheck | None:
@@ -131,7 +151,9 @@ def check_vat(vat: str, *, client: httpx.Client | None = None) -> VatCheck:
         answer = _ask(vat, client)
     if answer is None:
         stale = extcache.read("vies", vat, max_age=CACHE_AGE)  # meglio l'ultimo esito, con la sua data
-        return _stored(stale) if stale else VatCheck(status="occupato", checked_at=datetime.now(UTC))
+        if stale and (old := _stored(stale)):
+            return old.model_copy(update={"stale": True})
+        return VatCheck(status="occupato", checked_at=datetime.now(UTC))
     extcache.write("vies", vat, answer)
     return VatCheck(**answer, checked_at=datetime.now(UTC))
 

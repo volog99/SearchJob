@@ -33,6 +33,11 @@ def test_company_route(client: TestClient, superuser_token_headers: dict[str, st
     assert client.get(url, headers=normal_user_token_headers).status_code == 404
     assert client.post(url, headers=normal_user_token_headers).status_code == 404
     assert client.post(f"{API}/profiles/{pid}/jobs/{empty.id}/company", headers=h).status_code == 422
+    # profilo proprio, annuncio di un altro profilo
+    other = client.post(f"{API}/profiles/", json={"name": f"Altro {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
+    foreign = f"{API}/profiles/{other}/jobs/{agency.id}/company"
+    assert client.get(foreign, headers=h).status_code == 404
+    assert client.post(foreign, headers=h).status_code == 404
     # rete spenta nei test: «occupato», mai un esito inventato
     assert client.post(url, headers=h).json()["check"]["status"] == "occupato"
     assert client.get(f"{API}/profiles/{pid}/jobs/{uuid.uuid4()}/company", headers=h).status_code == 404

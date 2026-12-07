@@ -198,7 +198,7 @@ def _company(profile_id: uuid.UUID, job_id: uuid.UUID, session: Session,
     return posting, CompanyCheckOut(vat=find_vat(text), agency=agency_name(posting))
 
 
-@router.get("/profiles/{profile_id}/jobs/export",response_class=Response,
+@router.get("/profiles/{profile_id}/jobs/export", response_class=Response,
             responses={200: {"content": {"text/csv": {}, XLSX: {}}}})
 def export_jobs_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
                      fmt: Literal["xlsx", "csv"] = "xlsx") -> Response:

@@ -10180,6 +10180,10 @@ export type VatCheck = {
      * Checked At
      */
     checked_at: string;
+    /**
+     * Stale
+     */
+    stale?: boolean;
 };
 
 /**

@@ -244,6 +244,13 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # T7: la partita IVA si controlla solo sull'annuncio del proprio profilo; un numero sbagliato non esce
+    Guard("funzioni-t7", "searchjob/api/routes/jobs.py",
+          'raise HTTPException(404, "Annuncio non trovato")\n    posting = JobPosting.model_validate',
+          'pass\n    posting = JobPosting.model_validate',
+          "tests/api/routes/test_job_company.py::test_company_route"),
+    Guard("funzioni-t7", "searchjob/jobs/vat.py", "if not _valid(vat):", "if False:",
+          "tests/jobs/test_vat.py::test_wrong_number_never_leaves"),
 ]
 
 

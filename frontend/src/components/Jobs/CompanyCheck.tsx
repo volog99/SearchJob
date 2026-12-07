@@ -12,10 +12,14 @@ function viesText(check: VatCheck) {
   if (check.status === "occupato")
     return "Il servizio europeo VIES è occupato o non raggiungibile: riprova più tardi."
   const when = new Date(check.checked_at).toLocaleDateString("it-IT")
-  if (check.status === "non_iscritta_vies")
-    return `Non iscritta al VIES (in Italia è facoltativo): non dice se l'azienda è attiva. Controllo del ${when}.`
   const who = [check.name, check.city].filter(Boolean).join(", ")
-  return `Iscritta al VIES${who ? `: ${who}` : ""}. Controllo del ${when}.`
+  const result =
+    check.status === "non_iscritta_vies"
+      ? "Non iscritta al VIES (in Italia è facoltativo): non dice se l'azienda è attiva."
+      : `Iscritta al VIES${who ? `: ${who}` : ""}.`
+  return check.stale
+    ? `VIES non risponde: ultimo esito del ${when}. ${result}`
+    : `${result} Controllo del ${when}.`
 }
 
 export default function CompanyCheck({
@@ -40,6 +44,7 @@ export default function CompanyCheck({
   // niente da controllare (anche annuncio vuoto): nessun blocco
   if (!data || (!data.vat && typeof data.agency !== "string")) return null
   const agency = data.agency
+  const retry = data.check?.status === "occupato" || Boolean(data.check?.stale)
   return (
     <section
       className="flex flex-col gap-2 border-t pt-4"
@@ -54,7 +59,7 @@ export default function CompanyCheck({
           <span className="font-mono tabular-nums">{data.vat}</span>
         </p>
       )}
-      {data.vat && (!data.check || data.check.status === "occupato") && (
+      {data.vat && (!data.check || retry) && (
         <Button
           variant="outline"
           size="sm"
@@ -62,13 +67,17 @@ export default function CompanyCheck({
           disabled={vies.isPending}
           onClick={() => vies.mutate()}
         >
-          {vies.isPending ? "Controllo…" : "Controlla la partita IVA"}
+          {vies.isPending
+            ? "Controllo…"
+            : retry
+              ? "Riprova"
+              : "Controlla la partita IVA"}
         </Button>
       )}
       <p className="text-sm empty:hidden" role="status">
         {data.check && viesText(data.check)}
         {data.name_differs &&
-          " Il nome registrato è diverso da quello dell'annuncio."}
+          " Il nome registrato è diverso da quello dell'annuncio (può essere normale: ragione sociale o nome del gruppo)."}
       </p>
       {vies.isError && (
         <p role="alert" className="text-sm text-destructive">
