@@ -23,6 +23,7 @@ from searchjob.applications.accounts import pick_account
 from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.applications.snapshot import freeze
 from searchjob.core import audit, clock
 from searchjob.core.errors import described
 from searchjob.core.files import read_file
@@ -297,6 +298,7 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
+    freeze(app, session.get(Job, app.job_id), attachments[0].data if attachments else None)
     session.add(app)
     session.commit()  # inviata: un errore dopo questo punto non permette un secondo invio
     _event(session, app, "inviata", f"Email a {to}")
