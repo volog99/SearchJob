@@ -60,6 +60,12 @@ function Aziende() {
   const [picked, setTab] = useState<Tab>("tutte")
   // un link con `?c=` apre la panoramica; «Trova»/«Da inviare»/«A mano» restano sulle loro linguette
   const tab = tabParam ?? picked
+  // la scelta della linguetta (anche «Prepara selezionate» che porta a «Da inviare») vale più di un vecchio
+  // link: si toglie `tab` dall'indirizzo, resta l'azienda indicata
+  const goTab = (t: Tab) => {
+    setTab(t)
+    if (tabParam) navigate({ search: (s) => ({ ...s, tab: undefined }) })
+  }
   const [filter, setFilter] = useState("")
   const id = active?.id ?? ""
   // un altro profilo ha altre aziende: il filtro scritto per il primo non resta addosso al secondo
@@ -143,11 +149,7 @@ function Aziende() {
       />
       <Tabs
         value={tab}
-        onValueChange={(v) => {
-          setTab(v as Tab)
-          // la scelta della linguetta vale più di un vecchio link: si toglie `tab` ma resta l'azienda indicata
-          if (tabParam) navigate({ search: (s) => ({ ...s, tab: undefined }) })
-        }}
+        onValueChange={(v) => goTab(v as Tab)}
         variant="underline"
       >
         <TabsList>
@@ -201,7 +203,7 @@ function Aziende() {
             profileId={id}
             mode={mode}
             filter={filter}
-            onPrepared={setTab}
+            onPrepared={goTab}
           />
         </TabsContent>
         <TabsContent value="invio">
