@@ -373,6 +373,13 @@ GUARDS = [
           "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
     Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
           "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
+    # I8: un invio non è mai «confermato» da un solo segnale (spec dell'invio §4.6)
+    Guard("I8", "searchjob/applications/forms/outcome.py", "if e.email or (e.page and e.request):",
+          "if e.email or e.page or e.request:",
+          "tests/applications/test_form_outcome.py::test_verdict_needs_two_signals_or_the_email"),
+    # I8: GraphQL risponde 200 anche quando rifiuta l'invio: `errors` nel JSON non è una prova
+    Guard("I8", "searchjob/applications/forms/outcome.py", "(status >= 300 or not _has_errors(response))", "True",
+          "tests/applications/test_form_outcome.py::test_a_failed_first_request_is_no_signal"),
 ]
 
 

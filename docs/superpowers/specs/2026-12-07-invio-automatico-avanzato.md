@@ -350,6 +350,10 @@ qui.
 ### 6.2 CAPTCHA, accesso, verifiche
 - **Rilevamento** in `_blocker`, con lo script di rilevamento di ApplyPilot (ordine hCaptcha → Turnstile → reCAPTCHA v3
   → v2). Il badge passivo di reCAPTCHA si ignora (`is_passive_recaptcha_badge` di Skyvern). **Solo rilevare.**
+- **Ferma solo una sfida a vista** (scelta del 07/12/2026, revisione di I8): casella da spuntare o riquadro della sfida
+  oltre 256 px². reCAPTCHA v3 e le versioni invisibili non fermano: si invia normalmente, senza nulla per alzare il
+  punteggio; se il sito rifiuta o la conferma non arriva l'esito è `incerto`, si chiede al capo e non c'è mai un
+  secondo tentativo automatico. `_blocker` si richiama subito dopo il clic su «Invia» (sfida aperta dal clic).
 - **Azione:** la candidatura passa al capo con una notifica, e la finestra visibile **si riapre dall'inizio** con i campi
   già noti. Oggi `forms/run.py:258` chiude sempre il browser; conservare la sessione costerebbe una tappa in più.
 - **Nessuno strumento di evasione:** niente CapSolver (la parte di ApplyPilot non si porta), stealth o impronte finte.

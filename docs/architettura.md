@@ -278,6 +278,10 @@ comportarsi come le altre.
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
   è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
   (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
+- **Esito dell'invio (tappa I8):** prima parte: `forms/outcome.py` con `verdict` a tre segnali, `page_signal` e `RequestWatch` (la
+  prima POST/PUT d'invio allo stesso sito o all'ATS, analytics esclusi); `forms/captcha.py::detect`, usato da
+  `forms/agent._blocker`, rileva hCaptcha, Turnstile, «Just a moment», reCAPTCHA v3 e v2 (mai risolve, badge
+  passivo ignorato). Non ancora collegati a `forms/run.py` né salvati sulla candidatura.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

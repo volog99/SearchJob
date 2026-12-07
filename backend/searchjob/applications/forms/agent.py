@@ -1,25 +1,20 @@
 """Agente form: osserva (snapshot AI) → compila con il piano deterministico → verifica.
 Si ferma con «Serve intervento» davanti a CAPTCHA, login, dati sensibili, campi sconosciuti o troppi passaggi."""
 
-import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from searchjob.applications.forms.fields import (
-    FillPlan,
-    FormField,
-    checkbox_state,
-    classify,
-)
+from searchjob.applications.forms import captcha
+from searchjob.applications.forms.fields import FillPlan, FormField, checkbox_state, classify
+from searchjob.applications.forms.outcome import CONFIRMED
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 
-CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
-                       r"thank you", re.I)
-CAPTCHA = re.compile(r"non sono un robot|i.?m not a robot|captcha", re.I)
+CAPTCHA_REASON = "Il modulo ha un CAPTCHA: completalo tu"
+ROBOT_CHECK_REASON = "Il sito fa un controllo anti-robot (CAPTCHA): completa tu la candidatura"
 
 
 @dataclass
@@ -31,12 +26,13 @@ class FormResult:
     code: StopCode | None = None  # codice della fermata quando la ferma `before_submit` (per «Andamento»)
 
 
-def _blocker(page: Any) -> str | None:
-    if page.locator("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], iframe[title*='captcha' i]").count():
-        return "Il modulo ha un CAPTCHA: completalo tu"
-    if CAPTCHA.search(page.locator("body").inner_text(timeout=5000) or ""):
-        return "Il modulo ha un CAPTCHA: completalo tu"
-    if page.locator("input[type='password']").count():
+def _blocker(page: Any, *, login: bool = True) -> str | None:
+    """Solo rilevare (spec dell'invio §6.2): CAPTCHA e controlli anti-robot fermano il modulo, mai si risolvono.
+    Dopo il clic su «Invia» `login=False`: la pagina di ringraziamento che propone di creare un account non è
+    un accesso richiesto."""
+    if kind := captcha.detect(page):
+        return ROBOT_CHECK_REASON if kind == "cloudflare" else CAPTCHA_REASON
+    if login and page.locator("input[type='password']").count():
         return "Il sito chiede l'accesso con un account: candidati tu"
     return None
 
@@ -148,6 +144,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         page.wait_for_load_state()
         settle()
         page.wait_for_timeout(500)
+        if reason := _blocker(page, login=False):  # sfida comparsa solo dopo il clic: l'invio non è partito
+            return stop(reason)
         shots.append(page.screenshot(full_page=True))
         after = (page.locator("body").inner_text(timeout=5000) or "").splitlines()
         if CONFIRMED.search("\n".join(line for line in after if line not in before)):  # solo testo nuovo
