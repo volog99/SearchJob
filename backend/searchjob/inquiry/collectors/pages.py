@@ -2,7 +2,7 @@
 Indeed si leggono sempre in pagina, oltre agli estratti dei motori.
 
 Regole di rete, una volta qui per i tre siti:
-- un contesto del browser **nuovo e vuoto** per sito (`EMPTY_CONTEXT`): nessun cookie, profilo, account o identità
+- un contesto del browser **nuovo e vuoto** per sito (`core.browser.new_page`): nessun cookie, profilo, account o identità
   finta; user agent normale di Chromium; `guard_requests` tiene il browser fuori dalla rete di casa;
 - ritmo e tetti di `InquiryLimiter.slot` (una pagina alla volta per sito, ≥ 5 s, max 3 pagine per sito);
 - LinkedIn e i siti `motore` mai in pagina (`direct_read_allowed`); robots.txt solo con l'interruttore acceso;
@@ -18,6 +18,7 @@ from functools import partial
 from html.parser import HTMLParser
 from typing import Any, Literal
 
+from searchjob.core.browser import new_page
 from searchjob.inquiry.collectors.common import (
     clean,
     evidence,
@@ -34,7 +35,6 @@ from searchjob.inquiry.types import (
     Subject,
 )
 
-EMPTY_CONTEXT: dict[str, Any] = {"service_workers": "block", "accept_downloads": False}  # nient'altro, di proposito
 PAGE_TIMEOUT_MS = 30_000
 QUOTES = 3  # recensioni citate nell'estratto della pagina
 QUOTE_MAX = 160
@@ -59,15 +59,13 @@ class BrowserReader:
 
     def __init__(self, ctx: CollectContext) -> None:
         self.ctx = ctx
-        self._context: Any = None
         self._page: Any = None
 
     def _open(self, url: str) -> Any:
         if self._page is None:
             from searchjob.jobs import guard_requests
 
-            self._context = self.ctx.browser().new_context(**EMPTY_CONTEXT)
-            self._page = self._context.new_page()
+            self._page = new_page(self.ctx.browser())  # contesto nuovo e vuoto
             guard_requests(self._page, url, block_media=True)
         return self._page
 
@@ -95,12 +93,12 @@ class BrowserReader:
         return Outcome("page", url, html=html, status=status)
 
     def close(self) -> None:
-        if self._context is not None:
+        if self._page is not None:
             try:
-                self._context.close()
+                self._page.close()  # chiude anche il suo contesto
             except Exception:  # noqa: BLE001 - chiusura «best effort»
                 pass
-        self._context = self._page = None
+        self._page = None
 
 
 # --- recensioni nella pagina: JSON-LD e microdati di schema.org ------------------------------------------------

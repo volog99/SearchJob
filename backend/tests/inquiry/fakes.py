@@ -157,18 +157,15 @@ class FakePage:
 
 
 class FakeBrowser:
-    """Browser finto: `new_context(**kwargs)` registra le opzioni (nessun `storage_state`, nessun profilo)."""
+    """Browser finto: `new_page(**kwargs)` registra le opzioni del contesto (nessun `storage_state`, nessun profilo)."""
 
     def __init__(self, web: FakeWeb) -> None:
         self.web = web
         self.contexts: list[dict[str, Any]] = []
         self.actions: list[str] = []
 
-    def new_context(self, **kwargs: Any) -> FakeBrowser:
+    def new_page(self, **kwargs: Any) -> FakePage:
         self.contexts.append(kwargs)
-        return self
-
-    def new_page(self) -> FakePage:
         return FakePage(self.web, self.actions)
 
     def close(self) -> None:

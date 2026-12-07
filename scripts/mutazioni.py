@@ -309,10 +309,9 @@ GUARDS = [
           "tests/inquiry/test_handoff.py::test_the_automatic_collection_never_waits_for_the_boss"),
     Guard("indagine-n2", "searchjob/inquiry/service.py", "handed = _hand_over(run, progress)", "handed = []",
           "tests/inquiry/test_service.py::test_boss_handoffs_run_after_the_automatic_collection"),
-    Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py",
-          'EMPTY_CONTEXT: dict[str, Any] = {"service_workers": "block", "accept_downloads": False}',
-          'EMPTY_CONTEXT: dict[str, Any] = {"service_workers": "block", "accept_downloads": False, '
-          '"storage_state": "stato.json"}',
+    Guard("indagine-n2", "searchjob/core/browser.py",
+          'return browser.new_page(service_workers="block", accept_downloads=False)',
+          'return browser.new_page(service_workers="block", accept_downloads=False, storage_state="stato.json")',
           "tests/inquiry/test_collectors_pages.py::test_trustpilot_with_the_domain_reads_the_review_page"),
     Guard("indagine-n2", "searchjob/inquiry/collectors/pages.py", "if not wants_company(subject):",
           "if not query_name(subject.name):",

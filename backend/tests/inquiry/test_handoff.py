@@ -61,11 +61,8 @@ class VisibleBrowser:
         self.launches.append(options)
         return self
 
-    def new_context(self, **options: Any) -> VisibleBrowser:
+    def new_page(self, **options: Any) -> ScriptedPage:
         self.contexts.append(options)
-        return self
-
-    def new_page(self) -> ScriptedPage:
         return self.page
 
     def close(self) -> None:
