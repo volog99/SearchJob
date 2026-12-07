@@ -1,6 +1,7 @@
 """Cassaforte locale: chiave derivata dalla master password (Argon2id), cifratura AES-256-GCM."""
 
 import os
+from datetime import UTC, datetime
 from typing import Any
 
 from argon2.low_level import Type, hash_secret_raw
@@ -64,7 +65,8 @@ def decrypt(key: bytes, blob: bytes) -> bytes:
 class Vault:
     def __init__(self, engine: Any = None) -> None:
         self._engine = engine
-        self._key: bytes | None = None
+        self._unlocked_at: datetime | None = None  # quando si è aperta (solo in memoria: dice «dalle HH:MM»)
+        self._open_key: bytes | None = None
         self._keys_key: bytes | None = None  # livello delle chiavi: resta dopo `lock()`
 
     @property
@@ -74,6 +76,22 @@ class Vault:
 
             self._engine = engine
         return self._engine
+
+    @property
+    def _key(self) -> bytes | None:
+        return self._open_key
+
+    @_key.setter
+    def _key(self, value: bytes | None) -> None:
+        if value is None:
+            self._unlocked_at = None
+        elif self._open_key is None:  # un'apertura su una già aperta non sposta l'ora
+            self._unlocked_at = datetime.now(UTC)
+        self._open_key = value
+
+    @property
+    def unlocked_at(self) -> datetime | None:
+        return self._unlocked_at if self._open_key is not None else None
 
     @property
     def is_unlocked(self) -> bool:
