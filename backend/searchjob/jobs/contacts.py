@@ -28,7 +28,9 @@ _NOT_EMAIL = re.compile(r"\.(?:png|jpe?g|gif|svg|webp)$|@(?:example|esempio)\.",
 _CFEMAIL = re.compile(r'data-cfemail="([0-9a-fA-F]+)"')
 _NOT_PHONE = re.compile(r"(?:p\.?\s*iva|partita\s+iva|c\.?\s*f\.?|codice\s+fiscale|\brea\b|\bcap\b|iscr)\W{0,6}[\w-]*$",
                         re.I)
-_NAME = r"[A-ZÀ-Ý][a-zà-ÿ']+(?:\s+[A-ZÀ-Ý][a-zà-ÿ']+){1,2}"
+# Nome sulla stessa riga, senza le etichette che lo seguono («Giulia Rossi Email: …» → «Giulia Rossi»)
+_NAME = (r"[A-ZÀ-Ý][a-zà-ÿ']+(?:[ \t]+(?!(?:Email|Mail|Posta|Tel|Telefono|Cell|Cellulare)\b)"
+         r"[A-ZÀ-Ý][a-zà-ÿ']+){1,2}")
 _PERSON = re.compile(rf"\b(?i:referente|riferimento|rif\.|recruiter|responsabile\s+(?:selezione|hr|risorse\s+umane|del\s+personale))\s*[:\-–]\s*({_NAME})")
 # Legame esplicito referente↔email (spec dell'invio automatico §4.2): l'email subito dopo il nome, sulla stessa riga,
 # con in mezzo solo un segno o un'etichetta («email:», «e-mail»). Una frase in mezzo («inviare il CV a») non lega.

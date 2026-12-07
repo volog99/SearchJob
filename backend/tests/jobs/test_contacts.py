@@ -400,6 +400,17 @@ def test_referent_without_explicit_link(text: str) -> None:
     assert people and all(p.person_email is None for p in people)
 
 
+@pytest.mark.parametrize(("text", "email"), [
+    ("Referente: Giulia Rossi Email: giulia.rossi@dittafinta.it", "giulia.rossi@dittafinta.it"),
+    ("Referente: Giulia Rossi Tel 347 1234567", None),
+    ("Referente: Giulia Rossi Cell: 347 1234567", None),
+    ("Referente: Giulia Rossi\nPer informazioni: info@dittafinta.it", None),  # il nome non va a capo
+])
+def test_referent_name_stops_at_labels_and_line_end(text: str, email: str | None) -> None:
+    people = [c for c in extract_contacts(text, "") if c.kind == "person"]
+    assert [(p.value, p.person_email) for p in people] == [("Giulia Rossi", email)]
+
+
 def test_saved_referent_keeps_the_link(db: Session, profile: Profile) -> None:
     job = Job(profile_id=profile.id, source="recipe_page", url="https://dittafinta.it/j/9",
               data={"title": "Magazziniere", "company": "Ditta Finta",
