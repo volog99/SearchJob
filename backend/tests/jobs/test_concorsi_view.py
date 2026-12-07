@@ -219,3 +219,16 @@ def test_rows_never_carry_the_birth_date_nor_the_age(db: Session) -> None:
     text = json.dumps([r.model_dump(mode="json") for r in _rows(db, profile)])
     for value in (BIRTH, "1995", '"31"', "Utopiana", "PF-4471"):
         assert value not in text, value
+
+
+def test_read_with_ai_masks_the_officials_and_cleans_the_title(db: Session, cloud: FakeProvider) -> None:
+    profile = _profile(db, SHEET)
+    description = ("Bando per periti finti. " * 5 + "\nResponsabile del procedimento: Dott. Ermanno Quaglietti\n"
+                   "RUP - Ing. Ottavia Brandimarte\nResponsabile del procedimento amministrativo: Ufficio Personale Finto.")
+    job = _job(db, profile, description=description, title="Concorso per periti​ finti")
+    concorsi.read_with_ai(db, profile, job.id)
+    sent = cloud.sent_text()
+    for value in ("Quaglietti", "Brandimarte", "​", "\\u200b"):
+        assert value not in sent, value
+    assert "[referente]" in sent and "Ufficio Personale Finto" in sent
+    assert "Concorso per periti finti" in sent

@@ -397,8 +397,11 @@ def _albo_forms(albi: Any) -> dict[str, str]:
     forms: dict[str, str] = {}
     for i, albo in enumerate(a for a in albi or [] if isinstance(a, dict)):
         nome, provincia, numero = (str(albo.get(k) or "").strip() for k in ("nome", "provincia", "numero"))
-        if numero:
+        if numero and (len(numero) >= 4 or any(c.isalpha() for c in numero)):
             forms[f"albo_numero_{i}"] = numero
+        elif numero:  # «412» da solo è una cifra qualunque: solo scritto come numero d'iscrizione
+            forms[f"albo_numero_{i}"] = f"n. {numero}"
+            forms[f"albo_numero_unito_{i}"] = f"n.{numero}"
         if nome and provincia:
             forms[f"albo_provincia_{i}"] = f"{nome} di {provincia}"
             forms[f"albo_provincia_della_{i}"] = f"{nome} della provincia di {provincia}"

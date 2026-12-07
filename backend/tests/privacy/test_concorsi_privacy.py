@@ -66,3 +66,25 @@ def test_citizenship_and_albo_never_reach_the_cloud(env_t9: dict[str, Any], path
     sent = fake.sent_text()
     for value in ("Utopiana", "CR-9031", "Montefinto", "Restauratori Finti"):
         assert value not in sent, value
+
+
+def test_short_albo_number_only_with_its_mark(env_t9: dict[str, Any]) -> None:
+    """«412» da solo è una cifra qualunque di un bando: si toglie solo scritto come numero d'iscrizione."""
+    db: Session = env_t9["db"]
+    env_t9["profile"].sheet = {"albi": [{"nome": "Ordine Finto", "numero": "412"}]}
+    db.add(env_t9["profile"])
+    db.commit()
+    known = runner.known_values(db, env_t9["profile"].id)
+    for text in ("Sono al n. 412.", "Sono al n.412."):
+        assert "412" not in pseudonymize(text, PiiMap(), known), text
+    ordinary = "Graduatoria di 412 candidati, delibera 412/2026, n. 4120."
+    assert pseudonymize(ordinary, PiiMap(), known) == ordinary
+
+
+@pytest.mark.parametrize("numero", ["9031", "A12"])
+def test_long_or_lettered_albo_number_alone(env_t9: dict[str, Any], numero: str) -> None:
+    db: Session = env_t9["db"]
+    env_t9["profile"].sheet = {"albi": [{"numero": numero}]}
+    db.add(env_t9["profile"])
+    db.commit()
+    assert numero in runner.known_values(db, env_t9["profile"].id).values()

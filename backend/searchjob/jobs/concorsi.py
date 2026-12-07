@@ -193,7 +193,7 @@ def read_with_ai(session: Session, profile: Any, job_id: uuid.UUID) -> ConcorsoR
     text = strip_people(sanitize_external(raw)[0])[:MAX_TEXT]
     if len(text.strip()) < MIN_TEXT:
         raise ConcorsoError(TOO_SHORT)
-    out = run_role("estrattore", {"compito": "requisiti_bando", "titolo": posting.title or "", "testo": text},
+    out = run_role("estrattore", {"compito": "requisiti_bando", "titolo": sanitize_external(posting.title or "")[0], "testo": text},
                    profile_id=profile.id, session=session, skills=["requisiti_bando"],
                    # il PDF l'ha caricato l'utente (potrebbe essere una domanda compilata): testo personale
                    data=Data.PERSONAL_TEXT if saved.get("testo_pdf") else Data.PUBLIC_TEXT)

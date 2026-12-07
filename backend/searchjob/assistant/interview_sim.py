@@ -10,8 +10,8 @@ from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application, InterviewPrep
 from searchjob.assistant.models import ChatMessage, Conversation
 from searchjob.cv import check_fidelity
+from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
-from searchjob.privacy import sanitize_external
 from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
 from searchjob.profiles.stories import Story
@@ -30,9 +30,7 @@ def _messages(session: Session, conv: Conversation) -> list[ChatMessage]:
 
 def _payload(session: Session, profile: Profile, app: Application, conv: Conversation | None) -> dict[str, Any]:
     job = session.get(Job, app.job_id)
-    posting = dict(job.data or {}) if job else {}
-    if posting.get("description"):
-        posting["description"] = sanitize_external(posting["description"])[0][:4000]
+    posting = posting_for_ai(job.data if job else None, max_description=4000)  # mai i dati locali di `Job.data`
     prep = session.get(InterviewPrep, app.id)
     history, question = [], None
     for m in _messages(session, conv) if conv else []:

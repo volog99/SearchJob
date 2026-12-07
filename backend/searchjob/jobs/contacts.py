@@ -29,6 +29,11 @@ _NOT_PHONE = re.compile(r"(?:p\.?\s*iva|partita\s+iva|c\.?\s*f\.?|codice\s+fisca
                         re.I)
 _NAME = r"[A-ZÀ-Ý][a-zà-ÿ']+(?:\s+[A-ZÀ-Ý][a-zà-ÿ']+){1,2}"
 _PERSON = re.compile(rf"\b(?i:referente|riferimento|rif\.|recruiter|responsabile\s+(?:selezione|hr|risorse\s+umane|del\s+personale))\s*[:\-–]\s*({_NAME})")
+# nei bandi il referente è il «responsabile del procedimento» (RUP), spesso col titolo; un ufficio non è una persona
+_OFFICIAL = re.compile(
+    r"\b(?i:responsabile\s+(?:unico\s+)?del\s+procedimento(?:\s+amministrativo)?|r\.?u\.?p\.?)\s*[:\-–]\s*"
+    r"(?:(?i:dott\.?\s?ssa|dott\.|dr\.\s?ssa|dr\.|ing\.|avv\.|arch\.|rag\.|geom\.|prof\.\s?ssa|prof\.|sig\.\s?ra|sig\.)\s*)?"
+    rf"(?!(?:Il|La|Ufficio|Settore|Servizio|Area|Direzione)\b)({_NAME})")
 _FORM = re.compile(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([^<]*)', re.I)
 _FORM_WORDS = re.compile(r"candida|apply|invia\s+(?:il\s+)?cv|partecipa", re.I)
 _SITE_PAGES = re.compile(r"lavora|carrier|career|jobs?\b|contatt|contact|team|chi\s+lavora|recruit", re.I)
@@ -92,7 +97,9 @@ def extract_contacts(text: str, html: str, *, base: str | None = None) -> list[C
 
 def strip_people(text: str) -> str:
     """Toglie i nomi dei referenti («Referente: Mario Rossi»): email e telefoni li copre già la pseudonimizzazione."""
-    return _PERSON.sub(lambda m: m.group(0).replace(m.group(1), "[referente]"), text) if text else text
+    for pattern in (_PERSON, _OFFICIAL):
+        text = pattern.sub(lambda m: m.group(0).replace(m.group(1), "[referente]"), text) if text else text
+    return text
 
 
 def strip_contacts(text: str) -> str:
