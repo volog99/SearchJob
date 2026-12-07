@@ -17,6 +17,7 @@ from searchjob.contacts.models import Contact, ContactLink
 from searchjob.contacts.service import (
     ContactIn,
     LinkIn,
+    contact_known,
     find_linkedin,
     is_valid,
     normalize_linkedin_url,
@@ -97,8 +98,9 @@ def test_duplicates_by_url_email_or_name_and_company(db: Session, profile: Profi
     summary = import_connections(db, profile.id, rows, "all")
     assert (summary.created, summary.merged, summary.skipped) == (2, 3, 0)
     db.refresh(manual)
-    assert manual.origin == "manuale" and manual.company_name == "Altra Finta" and manual.role == "Capo"
-    assert manual.email == "paolo@finto.it"  # i campi pieni non si sovrascrivono
+    # nato altrove: l'import non lo riempie, «Rimuovi la rete LinkedIn» non avrebbe nulla da togliergli
+    assert manual.origin == "manuale" and manual.company_name is None and manual.role is None
+    assert manual.email == "paolo@finto.it"
     anna = find_linkedin(db, profile.id, url=None, email=None, name="Anna Bianchi", company="Ditta Uno")
     assert anna is not None and anna.role == "Buyer"
     again = import_connections(db, profile.id, rows, "all")  # secondo import dello stesso file: nessun doppione
@@ -152,6 +154,38 @@ def test_big_import_writes_in_batches(db: Session, profile: Profile, monkeypatch
     assert len(inserts) <= 20, len(inserts)  # due tabelle per lotto, non 600 righe una a una
 
 
+def test_second_import_does_not_reload_contacts_one_by_one(db: Session, profile: Profile,
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """Dopo il commit di un lotto i contatti dell'indice non scadono: niente SELECT per riga."""
+    from sqlalchemy import event
+
+    from searchjob.contacts import linkedin_import
+
+    monkeypatch.setattr(linkedin_import, "BATCH", 20)
+    rows = [Row(first_name=f"Nome{i}", last_name="Finto", url=f"https://www.linkedin.com/in/due-{i}")
+            for i in range(100)]
+    import_connections(db, profile.id, rows, "all")
+    profile_id, before = profile.id, db.expire_on_commit
+    seen: list[str] = []
+    bind = db.get_bind()
+    listener = lambda *a, **k: seen.append(a[2])  # noqa: E731
+
+    event.listen(bind, "before_cursor_execute", listener)
+    try:
+        summary = import_connections(db, profile_id, rows, "all")
+    finally:
+        event.remove(bind, "before_cursor_execute", listener)
+    assert summary.merged == 100 and db.expire_on_commit == before
+    selects = [s for s in seen if s.lstrip().upper().startswith("SELECT")]
+    assert len(selects) <= 5, len(selects)
+
+
+def test_contact_known_has_the_url_without_scheme_and_www() -> None:
+    known = contact_known("Giulia Verdi", url="https://www.linkedin.com/in/gv-finta/")
+    assert known["contatto_url_breve"] == "linkedin.com/in/gv-finta"
+    assert "contatto_url_breve" not in contact_known("Giulia Verdi")
+
+
 def test_a_network_contact_reached_from_elsewhere_becomes_visible(db: Session, profile: Profile) -> None:
     import_connections(db, profile.id, [Row(first_name="Paolo", last_name="Neri", email="paolo@finto.it",
                                             company="Altra Finta")], "all")
@@ -177,10 +211,13 @@ def test_do_not_contact_survives_a_new_import(db: Session, profile: Profile) -> 
 
 def test_remove_network_deletes_only_the_linkedin_contacts(db: Session, profile: Profile) -> None:
     manual = upsert_contact(db, profile.id, ContactIn(name="Paolo Neri", email="paolo@finto.it"), LinkIn(origin="manuale"))
-    import_connections(db, profile.id, [GIULIA, Row(first_name="Paolo", last_name="Neri", email="paolo@finto.it")],
-                       "all")
+    import_connections(db, profile.id, [GIULIA, Row(first_name="Paolo", last_name="Neri", email="paolo@finto.it",
+                                             url="https://www.linkedin.com/in/pn-finto", company="Altra Finta",
+                                             position="Capo")], "all")
     assert remove_network(db, profile.id) == 1
     assert [c.id for c in _contacts(db, profile)] == [manual.id]  # il contatto a mano resta
+    db.refresh(manual)
+    assert (manual.role, manual.company_name, manual.linkedin_url) == (None, None, None)
     origins = db.exec(select(ContactLink.origin).where(ContactLink.contact_id == manual.id)).all()
     assert "linkedin" not in origins  # ma perde il segno della rete
 

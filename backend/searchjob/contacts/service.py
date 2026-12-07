@@ -105,7 +105,9 @@ def contact_known(name: str | None, email: str | None = None, phone: str | None 
     from searchjob.profiles import split_name
 
     known = {"contatto_nome_completo": name or "", "contatto_email": email or "", "contatto_telefono": phone or "",
-             "contatto_url": url or ""}
+             "contatto_url": url or "",
+             # «linkedin.com/in/…» scritto senza https né www, come `url_breve` del profilo
+             "contatto_url_breve": re.sub(r"^https?://(www\.)?", "", url or "", flags=re.I).rstrip("/")}
     first, surname = split_name(name or "")
     if first and surname:
         known |= {"contatto_nome": first, "contatto_cognome": surname}

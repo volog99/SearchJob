@@ -179,6 +179,23 @@ def test_free_reason_citing_the_contact_goes_out_masked(env: dict[str, Any]) -> 
     assert "<nome_" in sent and "al corso" in sent
 
 
+@pytest.mark.parametrize("path", ["draft", "referral-draft"])
+def test_role_and_company_from_the_csv_are_sanitized(env: dict[str, Any], path: str) -> None:
+    """Testo di terzi: niente caratteri invisibili verso l'AI."""
+    client, h, db, job = env["client"], env["h"], env["db"], env["job"]
+    _import(env)
+    giulia = _network(env)[0]
+    giulia.role, giulia.company_name = "Magaz\u200bziniera", "Aziendac\u202eorta"
+    job.data = {"title": "Magazziniere"}  # l'azienda della segnalazione viene dal contatto
+    db.add_all([giulia, job])
+    db.commit()
+    body = {"motivo": "saluto"} if path == "draft" else {"job_id": str(job.id)}
+    r = client.post(f"{API}/contacts/{giulia.id}/{path}", headers=h, json=body)
+    assert r.status_code == 200, r.text
+    sent = env["fake"].sent_text()
+    assert "Magazziniera" in sent and "Aziendacorta" in sent
+
+
 def test_do_not_contact_blocks_a_contact_without_email(env: dict[str, Any]) -> None:
     client, h, job, db = env["client"], env["h"], env["job"], env["db"]
     _import(env)

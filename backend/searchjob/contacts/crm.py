@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import and_, or_
 from sqlmodel import Session, col, func, select
 
-from searchjob.contacts.actions import ActionError, faithful_draft
+from searchjob.contacts.actions import ActionError, external, faithful_draft
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
 from searchjob.contacts.service import _norm, contact_blocked, title
 
@@ -69,8 +69,8 @@ def referral_draft(session: Session, profile: Any, contact: Contact, job: Any) -
         raise ActionError(409, reason)
     data = job.data or {}
     sheet = Sheet.model_validate(profile.sheet or {})
-    payload = {"compito": "richiesta_segnalazione", "azienda": data.get("company") or contact.company_name,
-               "ruolo_contatto": contact.role, "annuncio": data.get("title"),
+    payload = {"compito": "richiesta_segnalazione", "azienda": external(data.get("company") or contact.company_name),
+               "ruolo_contatto": external(contact.role), "annuncio": data.get("title"),
                "legame": TIES.get(contact.tie_strength or 0),
                "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}}
     return faithful_draft(session, profile, contact, payload, "segnalazione", "Richiesta di segnalazione")

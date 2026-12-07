@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
 from searchjob.contacts.service import contact_blocked, contact_known, keep
 from searchjob.core.errors import described
+from searchjob.privacy import sanitize_external
 
 
 class ActionError(Exception):
@@ -27,11 +28,17 @@ def _job_title(session: Session, contact: Contact) -> str | None:
     return (job.data or {}).get("title") if job else None
 
 
+def external(text: str | None) -> str | None:
+    """Ruolo e azienda di un contatto possono venire da un file di terzi: ripuliti prima di andare all'AI."""
+    return sanitize_external(text)[0] if text else text
+
+
 def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -> str:
     from searchjob.profiles import Sheet
 
     sheet = Sheet.model_validate(profile.sheet or {})
-    payload = {"compito": "email_contatto", "azienda": contact.company_name, "ruolo": contact.role,
+    payload = {"compito": "email_contatto", "azienda": external(contact.company_name),
+               "ruolo": external(contact.role),
                "annuncio": _job_title(session, contact), "motivo": (motivo or "")[:500],
                "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}}
     return faithful_draft(session, profile, contact, payload, "contatto", "Email della rubrica")

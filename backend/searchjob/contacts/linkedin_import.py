@@ -3,7 +3,7 @@
 Dati di terzi caricati dall'utente: restano nel database locale, segnati `origin="linkedin"` e nascosti dalla vista
 normale finché non servono a «Chi conosco qui». Permanenti (`expires_at=None`), si tolgono in blocco con
 `remove_network`. I doppioni si cercano con `LinkedInIndex` (URL, email, nome e azienda): un campo pieno non si
-sovrascrive e «non contattare» resta.
+sovrascrive, un contatto nato altrove non si riempie e «non contattare» resta.
 """
 
 import uuid
@@ -82,6 +82,16 @@ def network_size(session: Session, profile_id: uuid.UUID) -> int:
 def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[LinkedInConnection],
                        scope: Scope) -> NetworkImportSummary:
     """Scrive le connessioni scelte; una riga senza URL e senza nome con azienda si scarta e si conta."""
+    expire = session.expire_on_commit
+    session.expire_on_commit = False  # i contatti dell'indice restano validi tra i lotti: niente SELECT per riga
+    try:
+        return _write(session, profile_id, rows, scope)
+    finally:
+        session.expire_on_commit = expire
+
+
+def _write(session: Session, profile_id: uuid.UUID, rows: Sequence[LinkedInConnection],
+           scope: Scope) -> NetworkImportSummary:
     index = LinkedInIndex.load(session, profile_id)
     known = _known_companies(session, profile_id) if scope == "known_companies" else None
     linked = set(session.exec(select(ContactLink.contact_id).join(Contact).where(
@@ -104,7 +114,8 @@ def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[L
                               linkedin_url=values["linkedin_url"])
             created += 1
         else:
-            for key in _FIELDS:
+            # un contatto nato altrove non si riempie: «Rimuovi la rete LinkedIn» non potrebbe ripulirlo (spec §2.1)
+            for key in _FIELDS if contact.origin == LINKEDIN else ():
                 if values[key] and not getattr(contact, key):
                     setattr(contact, key, values[key])
             merged += 1

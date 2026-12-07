@@ -333,6 +333,15 @@ GUARDS = [
     Guard("T1", "searchjob/ai/runner.py", "known_values(session, profile_id) | (known_extra or {})",
           "known_values(session, profile_id)",
           "tests/contacts/test_linkedin_network.py::test_free_reason_citing_the_contact_goes_out_masked"),
+    # T1 (revisione): testo di terzi ripulito, contatti nati altrove non riempiti, URL breve tra i valori noti
+    Guard("T1-7", "searchjob/contacts/actions.py", "return sanitize_external(text)[0] if text else text", "return text",
+          "tests/contacts/test_linkedin_network.py::test_role_and_company_from_the_csv_are_sanitized"),
+    Guard("T1-8", "searchjob/contacts/linkedin_import.py", "_FIELDS if contact.origin == LINKEDIN else ()", "_FIELDS",
+          "tests/contacts/test_linkedin_import.py::test_remove_network_deletes_only_the_linkedin_contacts"),
+    Guard("T1-9", "searchjob/contacts/linkedin_import.py", "session.expire_on_commit = False", "pass",
+          "tests/contacts/test_linkedin_import.py::test_second_import_does_not_reload_contacts_one_by_one"),
+    Guard("T1-10", "searchjob/contacts/service.py", '"contatto_url_breve":', '"contatto_url_corto":',
+          "tests/contacts/test_linkedin_import.py::test_contact_known_has_the_url_without_scheme_and_www"),
     # T1-3: «non contattare» vale anche per un contatto senza email né telefono
     Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
           '    if False:\n        return "Ha chiesto',
