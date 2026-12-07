@@ -137,8 +137,9 @@ def remove_network(session: Session, profile_id: uuid.UUID) -> int:
     # i contatti ritrovati altrove restano «manuali» col link di provenienza, ma senza i campi solo di LinkedIn
     for contact, link in session.exec(select(Contact, ContactLink).join(ContactLink).where(
             Contact.profile_id == profile_id, Contact.origin != LINKEDIN, ContactLink.origin == LINKEDIN)):
-        if (link.source_url or "").startswith(NETWORK_ONLY):  # era della rete: il link resta, i campi di LinkedIn no
-            for key in link.source_url[len(NETWORK_ONLY):].split(","):
+        saved = link.source_url or ""
+        if saved.startswith(NETWORK_ONLY):  # era della rete: il link resta, i campi di LinkedIn no
+            for key in saved[len(NETWORK_ONLY):].split(","):
                 if key in _FIELDS and key != "name":
                     setattr(contact, key, None)
             link.source_url = None
