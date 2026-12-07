@@ -5774,6 +5774,118 @@ export type LatestUpload = {
 };
 
 /**
+ * LearnAnswerIn
+ */
+export type LearnAnswerIn = {
+    /**
+     * Answer
+     */
+    answer: 'fatto' | 'si' | 'no' | 'annulla' | 'riprova';
+};
+
+/**
+ * LearnConfirmIn
+ */
+export type LearnConfirmIn = {
+    /**
+     * Accept
+     */
+    accept: boolean;
+};
+
+/**
+ * LearnEventOut
+ */
+export type LearnEventOut = {
+    /**
+     * N
+     */
+    n: number;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * LearnOut
+ */
+export type LearnOut = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Step
+     */
+    step: string;
+    /**
+     * Question
+     */
+    question: string | null;
+    /**
+     * Needs Attention
+     */
+    needs_attention: boolean;
+    /**
+     * Window Open
+     */
+    window_open: boolean;
+    /**
+     * Can Resume
+     */
+    can_resume: boolean;
+    /**
+     * Captchas
+     */
+    captchas: number;
+    /**
+     * Session Saved
+     */
+    session_saved: boolean;
+    /**
+     * Events
+     */
+    events: Array<LearnEventOut>;
+    /**
+     * Last N
+     */
+    last_n: number;
+    /**
+     * Preview
+     */
+    preview: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * LearnStartIn
+ */
+export type LearnStartIn = {
+    /**
+     * Login Url
+     */
+    login_url?: string | null;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
+};
+
+/**
  * LegalNotice
  */
 export type LegalNotice = {
@@ -19841,6 +19953,223 @@ export type sourcesDownloadRawDataResponses = {
      */
     200: unknown;
 };
+
+export type sourcesLearningStateData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number;
+    };
+    url: '/api/v1/sources/{source_id}/learn';
+};
+
+export type sourcesLearningStateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesLearningStateError = sourcesLearningStateErrors[keyof sourcesLearningStateErrors];
+
+export type sourcesLearningStateResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesLearningStateResponse = sourcesLearningStateResponses[keyof sourcesLearningStateResponses];
+
+export type sourcesStartLearningData = {
+    body: LearnStartIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn';
+};
+
+export type sourcesStartLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesStartLearningError = sourcesStartLearningErrors[keyof sourcesStartLearningErrors];
+
+export type sourcesStartLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesStartLearningResponse = sourcesStartLearningResponses[keyof sourcesStartLearningResponses];
+
+export type sourcesAnswerLearningData = {
+    body: LearnAnswerIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/answer';
+};
+
+export type sourcesAnswerLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesAnswerLearningError = sourcesAnswerLearningErrors[keyof sourcesAnswerLearningErrors];
+
+export type sourcesAnswerLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesAnswerLearningResponse = sourcesAnswerLearningResponses[keyof sourcesAnswerLearningResponses];
+
+export type sourcesConfirmLearningData = {
+    body: LearnConfirmIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/confirm';
+};
+
+export type sourcesConfirmLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesConfirmLearningError = sourcesConfirmLearningErrors[keyof sourcesConfirmLearningErrors];
+
+export type sourcesConfirmLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesConfirmLearningResponse = sourcesConfirmLearningResponses[keyof sourcesConfirmLearningResponses];
+
+export type sourcesRedoLoginData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/redo-login';
+};
+
+export type sourcesRedoLoginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesRedoLoginError = sourcesRedoLoginErrors[keyof sourcesRedoLoginErrors];
+
+export type sourcesRedoLoginResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesRedoLoginResponse = sourcesRedoLoginResponses[keyof sourcesRedoLoginResponses];
+
+export type sourcesForgetCredentialsData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/session';
+};
+
+export type sourcesForgetCredentialsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesForgetCredentialsError = sourcesForgetCredentialsErrors[keyof sourcesForgetCredentialsErrors];
+
+export type sourcesForgetCredentialsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type sourcesForgetCredentialsResponse = sourcesForgetCredentialsResponses[keyof sourcesForgetCredentialsResponses];
+
+export type sourcesProfileLearningData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/learning';
+};
+
+export type sourcesProfileLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesProfileLearningError = sourcesProfileLearningErrors[keyof sourcesProfileLearningErrors];
+
+export type sourcesProfileLearningResponses = {
+    /**
+     * Response Sources-Profile Learning
+     *
+     * Successful Response
+     */
+    200: Array<LearnOut>;
+};
+
+export type sourcesProfileLearningResponse = sourcesProfileLearningResponses[keyof sourcesProfileLearningResponses];
 
 export type jobmapJobMapData = {
     body?: never;
