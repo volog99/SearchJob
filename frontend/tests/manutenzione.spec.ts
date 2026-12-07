@@ -18,6 +18,7 @@ const PROBLEM = {
 test("il riquadro mostra lo spazio e il controllo aggiorna la data", async ({
   page,
 }) => {
+  test.slow() // ha un'attesa da 30 s nel test: il tetto di 30 s la taglierebbe (triplica il tetto, non allunga l'attesa)
   await page.goto("/settings/sistema")
   const last = page.getByTestId("ultima-manutenzione")
   await last.waitFor()

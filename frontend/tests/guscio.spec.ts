@@ -126,6 +126,9 @@ test("«Le mie azioni» dalla barra di stato: Annulla riuscito e Annulla che non
   // l'errore resta sulla riga di quell'azione; l'altra si annulla
   await panel.getByRole("button", { name: "Annulla: Altro annuncio" }).click()
   await expect(panel.getByRole("alert")).toContainText("non c'è più")
+  // il puntatore resta sul pulsante appena premuto: se l'avviso dell'errore compare lì sotto, Sonner lo tiene aperto
+  // (il passaggio del mouse ferma il timer) e copre il pulsante seguente per sempre; si porta il mouse altrove
+  await page.mouse.move(0, 0)
   await panel.getByRole("button", { name: "Annulla: Annuncio salvato" }).click()
   await expect(panel.getByText("Annullata", { exact: true })).toBeVisible()
   await expect(

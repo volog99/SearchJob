@@ -16,6 +16,8 @@ class AppSettings(SQLModel, table=True):
     discovery_every_days: int = 30
     followup_days: int = 10
     deadline_days: int | None = 3  # annunci salvati che scadono entro N giorni in «Da fare oggi» (0/vuoto = spento)
+    source_notify_after: int | None = 3  # errori di fila di una fonte prima dell'avviso (0/vuoto = nessun avviso)
+    source_off_after: int | None = None  # errori di fila dopo cui la fonte si spegne (0/vuoto = mai)
     # manutenzione (otto funzioni §2.6): annunci scartati o scaduti da più di N mesi proposti per la pulizia
     cleanup_months: int | None = 6  # 0/vuoto = nessuna proposta automatica (il pulsante usa 6)
     daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)

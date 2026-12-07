@@ -43,6 +43,7 @@ import {
   needsFix,
   robotsText,
   rowState,
+  streakText,
   whenText,
 } from "./sourceRows"
 
@@ -84,6 +85,14 @@ export default function SourcesTable({
   const mail = useQuery({
     queryKey: [K.mail],
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
+    meta: { errorToast: false },
+  })
+  const counts = useQuery({
+    queryKey: [K.sources, profileId, "counts"],
+    queryFn: () =>
+      SourcesService.sourceCounts({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
     meta: { errorToast: false },
   })
   const prefs = useQuery({
@@ -205,6 +214,7 @@ export default function SourcesTable({
     const err = broken(s)
     const exception = EXCEPTION_KINDS[s.kind]
     const guida = typeof s.config?.guida === "string" ? s.config.guida : ""
+    const streak = streakText(s)
     const desc = descriptionOf(s)
     const toConnections =
       (s.status === "da_configurare" || s.status === "in_attesa_chiave") &&
@@ -255,7 +265,10 @@ export default function SourcesTable({
           </td>
           <td className="px-3 py-1 font-mono text-[12px] whitespace-nowrap text-foreground-secondary tabular-nums">
             {s.last_run_at ? (
-              formatDate(s.last_run_at)
+              <>
+                {formatDate(s.last_run_at)}
+                {counts.data ? ` · ${counts.data[s.id] ?? 0}` : ""}
+              </>
             ) : (
               <span className="text-muted-foreground/60" title="Mai letta">
                 —
@@ -294,7 +307,7 @@ export default function SourcesTable({
             )}
           </td>
         </tr>
-        {(err || s.key_missing || guida) && (
+        {(err || s.key_missing || guida || streak) && (
           <tr className={err ? "bg-destructive/5" : ""}>
             <td />
             <td colSpan={5} className="px-3 pb-2">
@@ -308,6 +321,15 @@ export default function SourcesTable({
                     guida && (
                       <span className="text-muted-foreground">{guida}</span>
                     )
+                  )}
+                  {streak && (
+                    <span
+                      className={`${err ? "ml-2 " : ""}text-muted-foreground`}
+                      data-testid="errori-di-fila"
+                    >
+                      {err ? "· " : ""}
+                      {streak}
+                    </span>
                   )}
                   {s.key_missing && (
                     <span className="flex flex-wrap items-center gap-2">
@@ -429,7 +451,7 @@ export default function SourcesTable({
             <th className="hidden w-56 px-3 py-2 font-medium md:table-cell">
               Quando legge
             </th>
-            <th className="w-28 px-3 py-2 font-medium">Ultima lettura</th>
+            <th className="w-36 px-3 py-2 font-medium">Ultima lettura</th>
             <th className="w-36 px-3 py-2 font-medium">Stato</th>
             <th className="w-11">
               <span className="sr-only">Altre azioni</span>

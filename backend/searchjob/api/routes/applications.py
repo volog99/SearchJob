@@ -258,6 +258,17 @@ def put_mail(body: MailIn, session: SessionDep, user: CurrentUser) -> MailAccoun
         raise HTTPException(409, "Sblocca la cassaforte per salvare la password") from None
 
 
+@router.delete("/settings/mail/{address}", response_model=Message)
+def delete_mail(address: str, session: SessionDep, user: CurrentUser) -> Message:
+    account = session.get(MailAccount, address)
+    if account is None or account.owner_id != user.id:
+        raise HTTPException(404, "Account non trovato")
+    session.delete(account)
+    session.commit()
+    vault.delete_secret(f"smtp:{address}")
+    return Message(message="Posta scollegata")
+
+
 class MailCheckOut(BaseModel):
     ok: bool
     smtp_ok: bool
