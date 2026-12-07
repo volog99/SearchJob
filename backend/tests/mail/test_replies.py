@@ -265,6 +265,21 @@ def test_real_reply_citing_inps_is_matched(env: dict[str, Any], monkeypatch: pyt
     assert db.get(Application, acme.id).status == "colloquio"  # type: ignore[union-attr]
 
 
+def test_the_reply_event_keeps_the_arrival_time_of_the_email(env: dict[str, Any],
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'esito dell'invio (§4.6) conta le risposte arrivate dopo il clic: l'evento ha l'ora della mail, non della
+    lettura."""
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Invito a colloquio", "La invitiamo a un colloquio il 20/11/2026 alle 10:30.", mid="arrivo1")])
+    assert replies.process_replies(db, profile) == 1
+    [event] = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id,
+                                                    ApplicationEvent.kind == "risposta_colloquio")).all()
+    assert event.created_at.replace(tzinfo=UTC) == datetime(2026, 11, 10, 9, tzinfo=UTC)
+
+
 def test_matched_reply_goes_to_contacts(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     from searchjob.contacts.models import Contact, ContactEvent
 

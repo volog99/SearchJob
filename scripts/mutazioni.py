@@ -417,6 +417,18 @@ GUARDS = [
     Guard("I8", "searchjob/applications/forms/run.py",
           "        sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)\n        return app",
           "        return app", "tests/applications/test_form_outcome_run.py"),
+    Guard("I8", "searchjob/applications/gate.py", "    if sent_outcome.blocks_auto(app):  # un invio",
+          "    if False:  # un invio", "tests/applications/test_sent_outcome.py::test_uncertain_blocks_every_new_automatic_send"),
+    # I8 (revisione #243): sfida o crash dopo il clic → incerto e `sent_at` per il tetto
+    Guard("I8", "searchjob/applications/forms/run.py", '    app.outcome = "incerto"\n    sent_outcome.mark_clicked',
+          "    sent_outcome.mark_clicked",
+          "tests/applications/test_form_outcome_run.py::test_a_challenge_opened_by_the_click_is_uncertain"),
+    Guard("I8", "searchjob/applications/sent_outcome.py", "    if app.sent_at is None and (marks",
+          "    if False and (marks", "tests/applications/test_form_outcome_run.py"),
+    # I8: conta l'ora di arrivo della mail, non quella della lettura
+    Guard("I8", "searchjob/mail/replies.py", "_reply_like(msg, session.get(Job, app.job_id)), received=msg.date)",
+          "_reply_like(msg, session.get(Job, app.job_id)))",
+          "tests/mail/test_replies.py::test_the_reply_event_keeps_the_arrival_time_of_the_email"),
     # I8: l'email di conferma vale solo se arrivata dopo il clic
     Guard("I8", "searchjob/applications/sent_outcome.py", "return any(_aware(r) >= since for r in replies)",
           "return bool(replies)", "tests/applications/test_sent_outcome.py"),

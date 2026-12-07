@@ -174,8 +174,13 @@ def _confirm_outside(session: Session, app: Application) -> None:
 
 
 def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str,
-           reply_like: bool = True) -> None:
-    session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
+           reply_like: bool = True, *, received: datetime | None = None) -> None:
+    """`received`: ora di arrivo della mail (`msg.date`), salvata sull'evento: l'esito dell'invio conta solo le
+    risposte arrivate dopo il clic (`applications/sent_outcome.email_arrived`), non quelle lette dopo."""
+    now = datetime.now(UTC)
+    at = min(received if received.tzinfo else received.replace(tzinfo=UTC), now) if received else now  # mai nel futuro
+    session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT],
+                                 created_at=at))
     if category == "altro" and not reply_like:
         return  # email generica dell'azienda (es. promozione): solo nello storico, lo stato non cambia
     _confirm_outside(session, app)  # scelta dichiarata: ogni risposta vera, anche un rifiuto, prova che l'azienda ha ricevuto
@@ -255,7 +260,7 @@ def process_replies(session: Session, profile: Any) -> int:
 
                 record_reply(session, profile, app, msg.sender, msg.subject or "", msg.date or datetime.now(UTC))
             _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}",
-                   _reply_like(msg, session.get(Job, app.job_id)))
+                   _reply_like(msg, session.get(Job, app.job_id)), received=msg.date)
             updated += 1
         session.commit()
     return updated

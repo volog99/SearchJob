@@ -82,6 +82,27 @@ def test_an_email_older_than_the_click_is_not_a_confirmation(db: Session, profil
     assert sent_outcome.record(db, app, Evidence(page=True, request=False, email=None)) == "in_attesa"
 
 
+def test_the_arrival_time_of_the_email_counts_not_when_it_is_read(db: Session, profile: Profile) -> None:
+    """La posta si legge dopo (ogni ora): conta l'ora di arrivo della mail, che va salvata sull'evento."""
+    from searchjob.mail import replies
+
+    app = _sent(db, profile)
+    sent_at = app.sent_at
+    assert sent_at is not None
+    replies._apply(db, app, "conferma", None, "Abbiamo ricevuto il tuo CV", received=sent_at - timedelta(hours=2))
+    db.commit()
+    assert not sent_outcome.email_arrived(db, app)  # arrivata prima del clic, letta dopo: non conferma
+    replies._apply(db, app, "conferma", None, "Abbiamo ricevuto il tuo CV", received=sent_at + timedelta(minutes=3))
+    db.commit()
+    assert sent_outcome.email_arrived(db, app)
+    later = _sent(db, profile)
+    replies._apply(db, later, "conferma", None, "Conferma", received=datetime.now(UTC) + timedelta(days=30))
+    db.commit()
+    [event] = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == later.id,
+                                                    ApplicationEvent.kind == "risposta_conferma")).all()
+    assert sent_outcome._aware(event.created_at) <= datetime.now(UTC)  # una data nel futuro non vale
+
+
 def test_a_generic_email_from_the_company_is_not_a_confirmation(db: Session, profile: Profile) -> None:
     app = _sent(db, profile)
     db.add(ApplicationEvent(application_id=app.id, kind="risposta_altro", created_at=NOW))

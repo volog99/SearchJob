@@ -49,6 +49,14 @@ def _clicked_at(session: Session, app: Application) -> datetime | None:
     return max(found) if found else None
 
 
+def mark_clicked(session: Session, app: Application) -> None:
+    """Clic su «Invia» partito (segno `invio_in_corso`) ma candidatura non «inviata» (sfida, crash): `sent_at`
+    all'ora del segno, così tetto del giorno e ritmo la contano. Senza il segno (solo un «Avanti») resta vuoto."""
+    if app.sent_at is None and (marks := session.exec(select(ApplicationEvent.created_at).where(
+            ApplicationEvent.application_id == app.id, ApplicationEvent.kind == "invio_in_corso")).all()):
+        app.sent_at = max(_aware(m) for m in marks)
+
+
 def email_arrived(session: Session, app: Application) -> bool:
     """Una risposta dell'azienda (conferma, colloquio, rifiuto, documenti) dopo l'ultimo clic su «Invia»."""
     since = _clicked_at(session, app)

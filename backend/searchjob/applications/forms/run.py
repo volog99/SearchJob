@@ -372,6 +372,7 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
 def _clicked_stop(session: Session, app: Application, code: StopCode, reason: str | None) -> Application:
     """Clic su «Invia» fatto, poi una sfida o un errore: esito incerto, mai un secondo tentativo automatico."""
     app.outcome = "incerto"
+    sent_outcome.mark_clicked(session, app)  # il clic è partito: conta nel tetto e nel ritmo
     return stop(session, app, code, f"{reason or CLICK_UNSURE}. {CLICKED}")
 
 
@@ -531,6 +532,7 @@ def run_form_task(payload: dict) -> dict:
             session.rollback()
             reason = f"Errore durante la compilazione: {friendly(exc)}"
             if _submit_started(session, app):  # forse partita (§4.6): esito incerto, mai ripetuta da sola
+                sent_outcome.mark_clicked(session, app)  # dopo `invio_in_corso`: conta nel tetto
                 app = stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
             else:
                 app = _set(session, app, "serve_intervento", reason)
