@@ -1,9 +1,11 @@
 """Ricetta di un modulo di candidatura (spec invio automatico §4.3 e §5 «Chiave»): passi, campi e localizzatori
 imparati per un ATS e un'azienda, con versioni e stato di fiducia.
 
-Nella ricetta non entra mai un valore del profilo né un riferimento `[ref=eN]` dello snapshot: i localizzatori che
-contengono un valore noto si scartano (`drop_values`), i riferimenti li rifiuta il modello. La ricetta è dell'utente
-(`owner_id`): va via con lui, e il nome dell'azienda non resta nel database."""
+Nella ricetta non entra mai un valore del profilo né un riferimento `[ref=eN]` dello snapshot: `save_version` toglie
+i valori noti da nomi, domande, opzioni, segnali e impronta, scarta i localizzatori che li contengono e rifiuta il
+passo che senza di loro non si ritrova; i riferimenti li rifiuta il modello. Il `tenant` salva lo slug dell'azienda
+(Greenhouse, Lever…) o l'host del sito: dice dove ci si è candidati, per questo la ricetta è dell'utente
+(`owner_id`), si legge solo con il suo id e va via con lui."""
 
 import re
 import uuid
@@ -15,13 +17,19 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
-from searchjob.applications.forms.drift import Element, fingerprint, known_patterns
+from searchjob.applications.forms.drift import (
+    Element,
+    fingerprint,
+    known_patterns,
+    scrub_seq,
+    seq_hash,
+)
 from searchjob.applications.forms.models import FormRecipe
 from searchjob.applications.forms.models import now as _now
 from searchjob.jobs.sources.ats.detect import detect_ats
 
 __all__ = ["FieldRule", "FormRecipe", "Locator", "RecipeStep", "current", "drop_values", "mark_relearn",
-           "recipe_key", "record_confirmed", "save_version", "step_fingerprint", "steps_of"]
+           "recipe_key", "record_confirmed", "save_version", "seq_hash", "step_fingerprint", "step_for", "steps_of"]
 
 Status = Literal["nuova", "fidata", "da_reimparare"]
 NO_ATS = "sito"  # siti senza ATS: il tenant è l'host
@@ -51,6 +59,7 @@ class Locator(BaseModel):
 
 
 class FieldRule(BaseModel):
+    key: str = ""  # la voce del campo in `fp_seq` (`drift.entry`): ritrova il campo dopo una deriva
     canonical: str  # nome, email, cv, lettera… oppure il testo della domanda (risolta da `resolve`)
     role: str
     name: str
@@ -96,6 +105,48 @@ def drop_values(locators: Sequence[Locator], known: Iterable[str | None]) -> lis
     return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]
 
 
+def step_for(row: FormRecipe, fp_strict: str, index: int | None = None) -> RecipeStep | None:
+    """Il passo con questa impronta (a parità, quello all'indice); l'indice da solo vale solo di riserva, quando
+    l'impronta non corrisponde a nessun passo (deriva: chi chiama confronta `fp_seq`)."""
+    steps = steps_of(row)
+    at = steps[index] if index is not None and 0 <= index < len(steps) else None
+    if at is not None and at.fp_strict == fp_strict:
+        return at
+    return next((s for s in steps if s.fp_strict == fp_strict), at)
+
+
+def _without_values(step: RecipeStep, known: Iterable[str | None]) -> RecipeStep:
+    """Il passo senza valori del profilo; `ValueError` se un campo o l'«Avanti» si ritrovano solo grazie a loro."""
+    known = list(known)
+    patterns = known_patterns(known)
+    if not patterns:
+        return step
+
+    def text(value: str) -> str:
+        for rx in patterns:
+            value = rx.sub(" ", value)
+        return " ".join(value.split())
+
+    refused = "Il modulo si ritrova solo con un dato del profilo: la ricetta non si salva"
+    rules = []
+    for rule in step.fields:
+        locators = drop_values(rule.locators, known)
+        canonical = text(rule.canonical)
+        if not locators or not canonical:
+            raise ValueError(refused)
+        rules.append(rule.model_copy(update={
+            "key": scrub_seq([rule.key], known)[0] if rule.key else "", "canonical": canonical,
+            "name": text(rule.name), "options": [o for o in rule.options if not any(rx.search(o) for rx in patterns)],
+            "frame": [text(f) for f in rule.frame], "locators": locators}))
+    if not drop_values([step.advance], known):
+        raise ValueError(refused)
+    fp_seq = scrub_seq(step.fp_seq, known)
+    return step.model_copy(update={
+        "fields": rules, "end_signal": text(step.end_signal), "fp_seq": fp_seq,
+        "fp_strict": seq_hash(fp_seq) if fp_seq != step.fp_seq else step.fp_strict,
+        "submit_request": text(step.submit_request) if step.submit_request else step.submit_request})
+
+
 def _prudent(steps: Iterable[RecipeStep]) -> list[dict[str, Any]]:
     return [s.model_copy(update={"commits_on_advance": True}).model_dump() for s in steps]
 
@@ -107,14 +158,17 @@ def current(session: Session, owner_id: uuid.UUID, ats: str, tenant: str, *, bas
     return session.exec(query.order_by(col(FormRecipe.version).desc())).first()
 
 
-def save_version(session: Session, owner_id: uuid.UUID, ats: str, tenant: str,
-                 steps: Sequence[RecipeStep]) -> FormRecipe:
+def save_version(session: Session, owner_id: uuid.UUID, ats: str, tenant: str, steps: Sequence[RecipeStep], *,
+                 known: Iterable[str | None] = ()) -> FormRecipe:
     """Versione nuova (`previous_id` = la precedente), stato `nuova`, ogni passo di nuovo prudente
-    (`commits_on_advance=True`). Due salvataggi insieme: il secondo prende il numero dopo."""
+    (`commits_on_advance=True`), senza i valori `known` del profilo. Due salvataggi insieme: il secondo prende il
+    numero dopo."""
+    known = list(known)
+    clean = _prudent(_without_values(s, known) for s in steps)  # prima di scrivere: un rifiuto non lascia righe
     for _ in range(3):
         last = current(session, owner_id, ats, tenant)
         row = FormRecipe(owner_id=owner_id, ats=ats, tenant=tenant, version=(last.version + 1) if last else 1,
-                         previous_id=last.id if last else None, steps=_prudent(steps))
+                         previous_id=last.id if last else None, steps=clean)
         session.add(row)
         try:
             session.commit()
@@ -126,16 +180,16 @@ def save_version(session: Session, owner_id: uuid.UUID, ats: str, tenant: str,
     raise RuntimeError("Non riesco a salvare la ricetta del modulo: riprova")
 
 
-def _get(session: Session, recipe_id: uuid.UUID) -> FormRecipe:
-    row = session.get(FormRecipe, recipe_id)
+def _get(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
+    row = session.exec(select(FormRecipe).where(FormRecipe.id == recipe_id, FormRecipe.owner_id == owner_id)).first()
     if row is None:
         raise LookupError("Ricetta del modulo non trovata")
     return row
 
 
-def record_confirmed(session: Session, recipe_id: uuid.UUID) -> FormRecipe:
+def record_confirmed(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
     """Esito `confermata`: dopo `TRUSTED_AFTER` una ricetta nuova diventa fidata e parte senza conferma."""
-    row = _get(session, recipe_id)
+    row = _get(session, owner_id, recipe_id)
     ok_runs = row.ok_runs + 1
     row.ok_runs, row.last_ok_at, row.updated_at = ok_runs, _now(), _now()
     if row.status == "nuova" and ok_runs >= TRUSTED_AFTER:
@@ -146,9 +200,9 @@ def record_confirmed(session: Session, recipe_id: uuid.UUID) -> FormRecipe:
     return row
 
 
-def mark_relearn(session: Session, recipe_id: uuid.UUID) -> FormRecipe:
+def mark_relearn(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
     """Un fallimento: `da_reimparare`, conteggio da capo e ogni «Avanti» di nuovo prudente (§4.3)."""
-    row = _get(session, recipe_id)
+    row = _get(session, owner_id, recipe_id)
     row.steps = _prudent(steps_of(row))
     row.status, row.ok_runs, row.updated_at = "da_reimparare", 0, _now()
     session.add(row)

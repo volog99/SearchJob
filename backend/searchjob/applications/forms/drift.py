@@ -60,24 +60,64 @@ def elements(snap: Snapshot) -> list[Element]:
     return [by_ref[ref] for ref in order if ref in by_ref]
 
 
+class Diff(NamedTuple):
+    verdict: Drift
+    added: list[str]  # voci di `fp_seq` nuove (un rinominato è una tolta più un'aggiunta)
+    removed: list[str]
+    moved: list[str]  # voci rimaste ma fuori posto
+
+
+def _entry(e: Element, patterns: Sequence[re.Pattern[str]]) -> str:
+    return f"{e.role}|{_normalize(e.name, patterns)}|{e.kind}|{int(e.required)}"
+
+
+def entry(e: Element, known: Iterable[str | None] = ()) -> str:
+    """La voce di `fp_seq` di un elemento: anche la chiave del campo nella ricetta (`FieldRule.key`)."""
+    return _entry(e, known_patterns(known))
+
+
 def fingerprint(items: Iterable[Element], known: Iterable[str | None] = ()) -> tuple[str, list[str]]:
     """(`fp_strict`, `fp_seq`): la sequenza `ruolo|nome|tipo|obbligatorio` e il suo hash."""
     patterns = known_patterns(known)
-    seq = [f"{e.role}|{_normalize(e.name, patterns)}|{e.kind}|{int(e.required)}" for e in items]
-    return hashlib.sha256(json.dumps(seq).encode()).hexdigest(), seq
+    return seq_hash(seq := [_entry(e, patterns) for e in items]), seq
+
+
+def seq_hash(seq: Sequence[str]) -> str:
+    return hashlib.sha256(json.dumps(list(seq)).encode()).hexdigest()
+
+
+def scrub_seq(seq: Sequence[str], known: Iterable[str | None]) -> list[str]:
+    """Toglie i valori noti dai nomi di un `fp_seq` già fatto (idempotente sui nomi già normalizzati)."""
+    patterns = known_patterns(known)
+    out = []
+    for item in seq:
+        role, _, rest = item.partition("|")
+        name, _, tail = rest.rpartition("|")
+        name, _, kind = name.rpartition("|")
+        out.append(f"{role}|{_normalize(name, patterns)}|{kind}|{tail}")
+    return out
 
 
 def _required(item: str) -> bool:
     return item.endswith("|1")
 
 
-def _lcs(a: Sequence[str], b: Sequence[str]) -> int:
-    row = [0] * (len(b) + 1)
-    for x in a:
-        prev = 0
-        for j, y in enumerate(b, 1):
-            prev, row[j] = row[j], prev + 1 if x == y else max(row[j], row[j - 1])
-    return row[-1]
+def _lcs(a: Sequence[str], b: Sequence[str]) -> list[str]:
+    """Una sottosequenza comune più lunga (le voci rimaste al loro posto)."""
+    table = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            table[i][j] = table[i + 1][j + 1] + 1 if a[i] == b[j] else max(table[i + 1][j], table[i][j + 1])
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out.append(a[i])
+            i, j = i + 1, j + 1
+        elif table[i + 1][j] >= table[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return out
 
 
 def _without(items: Sequence[str], extra: Counter[str]) -> list[str]:
@@ -91,16 +131,19 @@ def _without(items: Sequence[str], extra: Counter[str]) -> list[str]:
     return out
 
 
-def compare(old: Sequence[str], new: Sequence[str]) -> Drift:
+def compare(old: Sequence[str], new: Sequence[str]) -> Diff:
     """«uguale»: si riesegue senza LLM. «riparare»: al più 1 elemento diverso (aggiunto, tolto, rinominato o fuori
-    posto) e nessun obbligatorio nuovo, riparazione locale. «reimparare»: tutto il resto."""
-    if list(old) == list(new):
-        return "uguale"
-    added, removed = Counter(new) - Counter(old), Counter(old) - Counter(new)
-    if any(_required(item) for item in added):
-        return "reimparare"  # anche un obbligatorio rinominato o un facoltativo diventato obbligatorio
-    if not added and not removed:  # stessi elementi: uno solo fuori posto (uno spostamento non vale 2)
-        return "riparare" if _lcs(old, new) == len(old) - 1 else "reimparare"
-    if sum(added.values()) > 1 or sum(removed.values()) > 1:
-        return "reimparare"
-    return "riparare" if _without(old, removed) == _without(new, added) else "reimparare"  # un cambio solo, non anche uno spostamento
+    posto; uno spostamento vale 1) e nessun obbligatorio nuovo, riparazione locale. «reimparare»: tutto il resto,
+    anche quando una voce compare due volte (non si saprebbe quale campo è quale)."""
+    old, new = list(old), list(new)
+    if old == new:
+        return Diff("uguale", [], [], [])
+    added_c, removed_c = Counter(new) - Counter(old), Counter(old) - Counter(new)
+    common_old, common_new = _without(old, removed_c), _without(new, added_c)
+    moved = _without(common_old, Counter(_lcs(common_old, common_new)))
+    added, removed = list(added_c.elements()), list(removed_c.elements())
+    one_change = (len(added) <= 1 and len(removed) <= 1 and not moved) or (not added and not removed
+                                                                          and len(moved) == 1)
+    repairable = (one_change and not any(_required(item) for item in added)  # anche un obbligatorio rinominato
+                  and len(set(old)) == len(old) and len(set(new)) == len(new))
+    return Diff("riparare" if repairable else "reimparare", added, removed, moved)

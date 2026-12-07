@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 from searchjob.applications.forms.models import FormLearning
 from searchjob.applications.forms.models import now as _now
 from searchjob.jobs.site_learning import MAX_EVENTS, clean_text
+from searchjob.profiles.models import Profile
 
 __all__ = ["MAX_EVENTS", "FormLearning", "add_event", "for_key", "start", "update"]
 
@@ -27,7 +28,11 @@ def for_key(session: Session, owner_id: uuid.UUID, ats: str, tenant: str) -> For
 
 
 def start(session: Session, owner_id: uuid.UUID, profile_id: uuid.UUID, ats: str, tenant: str) -> FormLearning:
-    """La riga dell'apprendimento, creata se manca (due avvii insieme: vince il primo, il secondo la rilegge)."""
+    """La riga dell'apprendimento, creata se manca (due avvii insieme: vince il primo, il secondo la rilegge). Il
+    profilo deve essere dell'utente."""
+    profile = session.get(Profile, profile_id)
+    if profile is None or profile.owner_id != owner_id:
+        raise LookupError("Profilo non trovato")
     if row := for_key(session, owner_id, ats, tenant):
         return row
     row = FormLearning(owner_id=owner_id, profile_id=profile_id, ats=ats, tenant=tenant)
@@ -43,9 +48,12 @@ def start(session: Session, owner_id: uuid.UUID, profile_id: uuid.UUID, ats: str
     return row
 
 
-def update(session: Session, learning_id: uuid.UUID, *, event: str | None = None, **changes: Any) -> FormLearning:
-    """Una scrittura alla volta, sempre su una riga riletta: nessun oggetto lungo che scade dopo il commit."""
-    row = session.get(FormLearning, learning_id)
+def update(session: Session, owner_id: uuid.UUID, learning_id: uuid.UUID, *, event: str | None = None,
+           **changes: Any) -> FormLearning:
+    """Una scrittura alla volta, sempre su una riga riletta dell'utente: nessun oggetto lungo che scade dopo il
+    commit, nessuna riga di un altro."""
+    row = session.exec(select(FormLearning).where(FormLearning.id == learning_id,
+                                                  FormLearning.owner_id == owner_id)).first()
     if row is None:
         raise LookupError("Apprendimento del modulo non trovato")
     for key, value in changes.items():

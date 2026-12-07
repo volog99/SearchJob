@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from searchjob.applications.forms import learning, locators, recipe
-from searchjob.applications.forms.drift import Element
+from searchjob.applications.forms.drift import Element, entry
 from searchjob.applications.forms.fields import FormField
 from searchjob.applications.forms.recipe import (
     FieldRule,
@@ -88,23 +88,48 @@ def test_current_falls_back_to_the_base_recipe_of_the_ats(db: Session, owner: Us
 
 def test_two_confirmed_runs_make_it_trusted_and_a_failure_sends_it_back(db: Session, owner: User) -> None:
     r = recipe.save_version(db, owner.id, "greenhouse", "fiducia", [step()])
-    assert recipe.record_confirmed(db, r.id).status == "nuova"
-    trusted = recipe.record_confirmed(db, r.id)
+    assert recipe.record_confirmed(db, owner.id, r.id).status == "nuova"
+    trusted = recipe.record_confirmed(db, owner.id, r.id)
     assert (trusted.status, trusted.ok_runs) == ("fidata", 2) and trusted.last_ok_at is not None
     trusted.steps = [step(commits=False).model_dump()]
     db.add(trusted)
     db.commit()
-    failed = recipe.mark_relearn(db, r.id)
+    failed = recipe.mark_relearn(db, owner.id, r.id)
     assert (failed.status, failed.ok_runs) == ("da_reimparare", 0)
     assert [s.commits_on_advance for s in recipe.steps_of(failed)] == [True]  # torna prudente a ogni deriva
     # una ricetta da reimparare non torna fidata da sola: serve la versione nuova, che riparte da «nuova»
-    assert recipe.record_confirmed(db, r.id).status == "da_reimparare"
-    assert recipe.record_confirmed(db, r.id).status == "da_reimparare"
+    assert recipe.record_confirmed(db, owner.id, r.id).status == "da_reimparare"
+    assert recipe.record_confirmed(db, owner.id, r.id).status == "da_reimparare"
 
 
-def test_missing_recipe_raises_a_lookup_error(db: Session) -> None:
+def test_missing_or_foreign_recipe_raises_a_lookup_error(db: Session, owner: User) -> None:
     with pytest.raises(LookupError):
-        recipe.record_confirmed(db, uuid.uuid4())
+        recipe.record_confirmed(db, owner.id, uuid.uuid4())
+    r = recipe.save_version(db, owner.id, "greenhouse", "altrui", [step()])
+    other = create_random_user(db)
+    with pytest.raises(LookupError):  # la ricetta di un altro utente non si tocca
+        recipe.record_confirmed(db, other.id, r.id)
+    with pytest.raises(LookupError):
+        recipe.mark_relearn(db, other.id, r.id)
+    assert recipe.current(db, owner.id, "greenhouse", "altrui").ok_runs == 0  # type: ignore[union-attr]
+
+
+def test_step_for_matches_the_fingerprint_and_uses_the_index_only_as_a_fallback(db: Session, owner: User) -> None:
+    first, second = step(), step()
+    fp2, seq2 = recipe.step_fingerprint([Element("textbox", "Lettera", "textarea", False)])
+    second = second.model_copy(update={"fp_strict": fp2, "fp_seq": seq2, "end_signal": "Fine"})
+    r = recipe.save_version(db, owner.id, "greenhouse", "passi", [first, second])
+    assert recipe.step_for(r, fp2).end_signal == "Fine"  # type: ignore[union-attr]
+    assert recipe.step_for(r, fp2, index=0).end_signal == "Fine"  # type: ignore[union-attr]  # l'impronta vince
+    assert recipe.step_for(r, "sconosciuta", index=1).end_signal == "Fine"  # type: ignore[union-attr]
+    assert recipe.step_for(r, "sconosciuta") is None
+    assert recipe.step_for(r, "sconosciuta", index=7) is None
+
+
+def test_field_key_is_the_fp_seq_entry(db: Session) -> None:
+    assert rule().key == ""  # ricette scritte prima: nessuna chiave, nessun errore
+    keyed = rule().model_copy(update={"key": entry(Element("textbox", "Email *", "email", True))})
+    assert keyed.key in step().fp_seq
 
 
 def test_values_and_refs_of_the_profile_never_enter_the_recipe_json(db: Session, owner: User) -> None:
@@ -116,9 +141,37 @@ def test_values_and_refs_of_the_profile_never_enter_the_recipe_json(db: Session,
     assert recipe.drop_values(leaky, ["", None]) == leaky  # type: ignore[list-item]  # profilo vuoto
     word = [Locator(by="label", value="Adatto al ruolo?")]
     assert recipe.drop_values(word, ["Ada"]) == word  # falso positivo: il nome dentro un'altra parola resta
-    r = recipe.save_version(db, owner.id, "sito", "lavora.example.it", [step()])
+
+
+
+def test_save_version_drops_or_rejects_every_profile_value(db: Session, owner: User) -> None:
+    known = ["Lucia Verdi", "Lucia", "lucia.verdi@example.com", "+39 333 000 0000"]
+    _, seq = recipe.step_fingerprint([Element("button", "Continua come Lucia Verdi", "button", False)])
+    leaky_rule = FieldRule(
+        canonical="Perché Lucia Verdi vuole questo lavoro?", role="textbox", name="Email (lucia.verdi@example.com)",
+        kind="email", required=True, options=["lucia.verdi@example.com", "Altro"], frame=["iframe[title=\"Lucia\"]"],
+        locators=[Locator(by="text", value="Lucia Verdi"), Locator(by="css", value='input[name="email"]')],
+        mapped_by="regole")
+    leaky = RecipeStep(fields=[leaky_rule], advance=Locator(by="role", value="button", name="Avanti"),
+                       end_signal="Grazie Lucia, passo 2", fp_strict="vecchia", fp_seq=seq,
+                       submit_request="https://ats.example.com/apply?email=lucia.verdi@example.com")
+    r = recipe.save_version(db, owner.id, "sito", "lavora.example.it", [leaky], known=known)
     text = json.dumps(db.get(FormRecipe, r.id).steps).lower()  # type: ignore[union-attr]
-    assert "lucia" not in text and "333" not in text and "ref=" not in text
+    assert "lucia" not in text and "verdi" not in text and "333" not in text and "ref=" not in text
+    saved = recipe.steps_of(r)[0]
+    assert saved.fields[0].options == ["Altro"] and saved.fields[0].locators == [leaky_rule.locators[1]]
+    assert saved.fp_seq == ["button|continua come|button|0"] and saved.fp_strict == recipe.seq_hash(saved.fp_seq)
+    # un campo o un «Avanti» che si ritrova solo grazie a un valore del profilo: la ricetta si rifiuta
+    only_value = leaky_rule.model_copy(update={"locators": [Locator(by="text", value="Lucia Verdi")]})
+    for bad in (leaky.model_copy(update={"fields": [only_value]}),
+                leaky.model_copy(update={"advance": Locator(by="text", value="Continua come Lucia")}),
+                leaky.model_copy(update={"fields": [leaky_rule.model_copy(update={"canonical": "Lucia Verdi"})]})):
+        with pytest.raises(ValueError, match="profilo"):
+            recipe.save_version(db, owner.id, "sito", "rifiuto.example.it", [bad], known=known)
+    assert recipe.current(db, owner.id, "sito", "rifiuto.example.it") is None
+    # profilo vuoto: nessun valore da togliere, la ricetta si salva com'è
+    assert recipe.steps_of(recipe.save_version(db, owner.id, "sito", "vuoto.example.it", [step()],
+                                               known=["", None]))[0].fields == step().fields
 
 
 def test_learning_is_one_row_per_ats_and_tenant_with_clean_capped_events(db: Session, owner: User) -> None:
@@ -129,12 +182,17 @@ def test_learning_is_one_row_per_ats_and_tenant_with_clean_capped_events(db: Ses
     assert learning.start(db, owner.id, profile.id, "greenhouse", "acmefinta").id == row.id
     assert learning.for_key(db, owner.id, "greenhouse", "acmefinta").id == row.id  # type: ignore[union-attr]
     assert learning.for_key(db, owner.id, "greenhouse", "altra") is None
+    other = create_random_user(db)
+    with pytest.raises(LookupError):  # il profilo di un altro utente non avvia nulla
+        learning.start(db, other.id, profile.id, "greenhouse", "altra")
+    with pytest.raises(LookupError):  # né si aggiorna la riga di un altro
+        learning.update(db, other.id, row.id, status="finita")
     for i in range(learning.MAX_EVENTS + 5):
-        row = learning.update(db, row.id, event=f"passo {i} https://example.com/a?token=segreto", step=1)
+        row = learning.update(db, owner.id, row.id, event=f"passo {i} https://example.com/a?token=segreto", step=1)
     assert len(row.events) == learning.MAX_EVENTS and row.events[-1]["n"] == learning.MAX_EVENTS + 5
     assert "segreto" not in json.dumps(row.events) and row.step == 1
     with pytest.raises(LookupError):
-        learning.update(db, uuid.uuid4(), status="finita")
+        learning.update(db, owner.id, uuid.uuid4(), status="finita")
 
 
 def test_recipes_and_learning_go_away_with_the_user_and_the_profile(db: Session, owner: User) -> None:
