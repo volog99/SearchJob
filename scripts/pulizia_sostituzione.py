@@ -154,7 +154,8 @@ def recover(dest: Path) -> None:
             # per ultimo) o nessuna versione da salvare. Prima, i file in `dest` sono tutti della versione in uso,
             # anche se l'origine non c'è più (cancellata dal trap dello script).
             journal = _journal(staging)
-            if journal is not None and (journal[2] or (staging / INDEX).exists()):
+            # Prima generazione: l'indice entra per ultimo; se è già in `dest` la fase 2 era finita (manca il registro).
+            if journal is not None and ((journal[2] and not (dest / INDEX).exists()) or (staging / INDEX).exists()):
                 origin, incoming, _ = journal
                 for rel in incoming:
                     if (dest / rel).is_file() and not (origin / rel).exists():
