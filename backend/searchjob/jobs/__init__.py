@@ -1,15 +1,38 @@
 """Annunci e fonti. Interfaccia per gli altri moduli: qui solo funzioni con import ritardati (gli adattatori delle
 fonti importano questo pacchetto)."""
 
+import importlib
 import logging
 from collections.abc import Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 # voto 1-10 e livelli dei criteri: funzioni pure senza dipendenze, usate da impostazioni, Pannello e proposte
 from searchjob.jobs.levels import default_criteria_levels, default_reliability_levels
 from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from_score
 
+if TYPE_CHECKING:  # per i controlli di tipo; a runtime li carica `__getattr__` (import ritardato, errore 636)
+    from searchjob.jobs.antibot import is_blocked, without_scripts
+    from searchjob.jobs.sources.jsonld import DomainRateLimiter
+    from searchjob.jobs.websearch import DdgsBackend, SearchBackend, WebResult
+
+# Rete e ricerca web per l'indagine online (`inquiry/`): nome → file del modulo, caricato al primo uso
+_LAZY = {"DdgsBackend": "websearch", "SearchBackend": "websearch", "WebResult": "websearch",
+         "DomainRateLimiter": "sources.jsonld", "is_blocked": "antibot", "without_scripts": "antibot"}
+
+
+def __getattr__(name: str) -> Any:
+    if where := _LAZY.get(name):
+        return getattr(importlib.import_module(f"searchjob.jobs.{where}"), name)
+    raise AttributeError(f"module 'searchjob.jobs' has no attribute {name!r}")
+
+
 __all__ = [
+    "DdgsBackend",
+    "DomainRateLimiter",
+    "SearchBackend",
+    "WebResult",
+    "is_blocked",
+    "without_scripts",
     "default_criteria_levels",
     "default_reliability_levels",
     "delete_raw_data",
