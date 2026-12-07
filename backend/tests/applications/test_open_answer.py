@@ -135,6 +135,34 @@ def test_facts_of_the_letter_in_other_words_are_not_beyond() -> None:
     assert not facts_beyond(Sheet(), "", "")  # profilo e testi vuoti: nessun errore
 
 
+@pytest.mark.parametrize("answer", ["Sono stato elettricista. Parlo tedesco.", "Sono stato elettricista.",
+                                    "Parlo tedesco.", "Ho una laurea in economia.", "Ho il diploma di perito.",
+                                    "Ho fatto il cuoco.", "Sono stata cameriera.", "Lavoro anche come operaio."])
+def test_roles_languages_and_degrees_outside_the_profile_are_facts(answer: str) -> None:
+    """Ruoli, lingue e titoli di studio sono fatti anche se il profilo non li ha (né in maiuscolo): la risposta
+    tratta dalla lettera non può aggiungerli. Anche con il profilo vuoto."""
+    from searchjob.cv import facts_beyond
+    from searchjob.profiles import Sheet
+
+    letter_text = "Da tre anni lavoro come carrellista presso Logistica Nord."
+    assert facts_beyond(Sheet.model_validate(SHEET), answer, letter_text)
+    assert facts_beyond(Sheet(), answer, letter_text)
+
+
+def test_roles_languages_and_degrees_of_the_letter_are_not_beyond() -> None:
+    """Falso positivo: il ruolo, la lingua e il titolo detti dalla lettera (anche al plurale), e le parole comuni che
+    finiscono come un ruolo («mestiere», «settore», «carriera»), non fermano la risposta."""
+    from searchjob.cv import facts_beyond
+    from searchjob.profiles import Sheet
+
+    letter_text = ("Lavoro come carrellista presso Logistica Nord. Parlo inglese e ho il diploma di perito. "
+                   "Il vostro settore mi interessa.")
+    for answer in ("Come carrellista lavorerei volentieri nel vostro settore.", "Parlo inglese.",
+                   "Con il diploma di perito vorrei crescere nella carriera: è il mio mestiere.",
+                   "Conosco bene il lavoro dei carrellisti."):
+        assert not facts_beyond(Sheet.model_validate(SHEET), answer, letter_text), answer
+
+
 def test_sentences_are_counted_not_paragraphs(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     _fake(monkeypatch, ["Mi interessa. Il magazzino.", "Mi interessa il magazzino. Il vostro magazzino."])
     assert isinstance(open_answer(db, profile, QUESTION, LETTER), Missing)

@@ -250,7 +250,7 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
     if auto and (company := _company(session, profile, job)) is not None \
             and companies.preferred(session, profile, company):  # ricontrollo subito prima del clic (§6.6)
         return Block(code="azienda_preferita", reason=PREFERRED)
-    return final_check.check(session, profile, job, filled, auto=auto)
+    return final_check.check(session, profile, job, filled, auto=auto, app=app)
 
 
 def missing_pieces() -> frozenset[str]:

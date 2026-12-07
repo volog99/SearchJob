@@ -358,6 +358,17 @@ GUARDS = [
     Guard("I7", "searchjob/profiles/__init__.py", 'uuid.UUID(answer_id.removeprefix("answer:"))',
           "uuid.UUID(answer_id)",
           "tests/applications/test_gate_final.py::test_the_ref_given_by_resolve_keeps_who_wrote_the_answer"),
+    # I7 (revisione): la risposta dalla lettera si verifica solo sulla stessa lettera, verificata, senza fatti in più
+    Guard("I7", "searchjob/applications/final_check.py", "if item.ref != letter_ref(paragraphs):", "if False:",
+          "tests/applications/test_gate_final.py::test_an_answer_from_another_or_unverified_letter_blocks"),
+    Guard("I7", "searchjob/applications/final_check.py",
+          "if unsupported(provenance(sheet, align(body, shown.cited), words)):", "if False:",
+          "tests/applications/test_gate_final.py::test_an_answer_from_another_or_unverified_letter_blocks"),
+    Guard("I7", "searchjob/applications/final_check.py", 'return not facts_beyond(sheet, item.text, "\\n".join(paragraphs))',
+          "return True", "tests/applications/test_gate_final.py::test_an_answer_that_adds_facts_to_the_saved_letter_blocks"),
+    Guard("I7", "searchjob/applications/forms/run.py", "        except (VaultLocked, OSError):\n            logger.warning(\"Immagini",
+          "        except ZeroDivisionError:\n            logger.warning(\"Immagini",
+          "tests/applications/test_form_run_replay.py::test_screenshots_that_cannot_be_saved_never_leave_a_sent_form_in_progress"),
     # «Impara un sito» PR3, correzione a mano: login su un altro dominio solo https e solo con l'indirizzo visto
     Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
           'if not same_site(body.login_url, source.config.get("url") or ""):', "if False:",

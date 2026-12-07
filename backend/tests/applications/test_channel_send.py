@@ -1,6 +1,7 @@
 """«Da solo» sceglie il canale con `choose_channel` (spec dell'invio automatico §4.2) e scrive la riga dell'informativa
 al primo contatto (§6.4). Solo provider e mailer finti: nessun invio reale."""
 
+import json
 import uuid
 
 import pytest
@@ -10,13 +11,17 @@ from searchjob import jobs
 from searchjob.ai import runner
 from searchjob.applications import channel, gate, preview, privacy_note
 from searchjob.applications import quick_apply as qa
+from searchjob.applications.letter import Letter
+from searchjob.applications.send import send_preview
 from searchjob.contacts.ingest import record_sent
+from searchjob.cv import Cited
 from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import update_settings
 from tests.applications import test_quick_apply as _quick
+from tests.fakes.fake_provider import FakeProvider
 
 env = _quick.env
 REFERENT = "Cercasi carrellista. Referente: Giulia Rossi (giulia.rossi@ditta-finta.example)."
@@ -58,8 +63,35 @@ def test_referent_gets_the_email_and_the_ai_never_sees_him(env) -> None:  # type
     assert sent and "Giulia" not in sent and "giulia.rossi" not in sent  # dati di terzi: mai al provider
 
 
+def _selector_says_yes(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Dopo la lettera il Selezionatore (finto) dà il via libera: nessun token vero."""
+    fake = FakeProvider([json.dumps(_quick.TAILOR), json.dumps(_quick.LETTER),
+                         json.dumps({"voto": 8, "debolezze": [], "blocca": False})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+
+
+def test_referent_letter_keeps_its_citations_and_leaves_by_itself(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Il saluto al referente (I3) non perde le voci della scheda citate (§6.5): la lettera supera `gate.pre` e
+    parte, invece di fermarsi sempre per la fedeltà."""
+    db, profile = env["db"], env["profile"]
+    _quick._account(db, profile.owner_id)
+    _selector_says_yes(monkeypatch)
+    job = _job(db, profile, REFERENT, description=REFERENT)
+    save_contacts(db, job)
+    app = qa.quick_apply(db, profile, job.id, auto=True)
+    shown = preview.latest(db, app)
+    assert shown is not None and shown.body.startswith("Gentile Giulia Rossi,"), app.reason
+    assert shown.cited  # le frasi con la voce della scheda restano dopo il saluto
+    verdict = gate.pre(db, profile, app, shown)
+    assert verdict.ok, verdict.reasons
+    sent = send_preview(db, profile, app, shown.id, user_email="auto")
+    assert sent.status == "inviata", sent.reason
+    assert env["mail"].sent and env["mail"].sent[-1]["to"] == "giulia.rossi@ditta-finta.example"
+
+
 def test_rewritten_letter_keeps_the_referent_greeting(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """Il Selezionatore fa rifare la lettera (§4.7): la nuova resta indirizzata al referente, scritto in locale."""
+    """Il Selezionatore fa rifare la lettera (§4.7): la nuova resta indirizzata al referente, scritto in locale, e
+    con le voci della scheda citate supera `gate.pre` fino all'invio."""
     from searchjob.applications import letter as letter_mod
     from searchjob.applications import selector
 
@@ -70,14 +102,20 @@ def test_rewritten_letter_keeps_the_referent_greeting(env, monkeypatch) -> None:
     app = qa.quick_apply(db, profile, job.id, auto=True)
     shown = preview.latest(db, app)
     assert shown is not None and shown.body.startswith("Gentile Giulia Rossi,"), app.reason
-    monkeypatch.setattr(letter_mod, "write_letter",
-                        lambda *a, **k: ["Gentili responsabili,", "Lettera rifatta e mirata."])
+    rewritten = Letter(["Gentili responsabili,", "Lavoro come carrellista presso Logistica Nord."])
+    rewritten.cited = (Cited("Lavoro come carrellista presso Logistica Nord.", "work[0]"),)
+    monkeypatch.setattr(letter_mod, "write_letter", lambda *a, **k: rewritten)
     again = selector.rewrite(db, profile, app, shown, ("Lettera generica",))
     assert again is not None and again.recipient == shown.recipient
-    assert again.body.startswith("Gentile Giulia Rossi,\n\nLettera rifatta e mirata.")
+    assert again.body.startswith("Gentile Giulia Rossi,\n\nLavoro come carrellista presso Logistica Nord.")
     assert "Gentili responsabili" not in again.body
+    assert again.cited == rewritten.cited
     sent = _fake().sent_text()
     assert "Giulia" not in sent and "giulia.rossi" not in sent  # il nome resta in locale
+    _selector_says_yes(monkeypatch)
+    verdict = gate.pre(db, profile, app, again)
+    assert verdict.ok, verdict.reasons
+    assert send_preview(db, profile, app, again.id, user_email="auto").status == "inviata"
 
 
 def test_rewritten_letter_to_the_ad_email_gets_no_referent_name(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -106,6 +144,10 @@ def test_greeting_replaces_only_a_generic_greeting() -> None:
     assert qa.greet(["Carrellista con patente B.", "Disponibile da subito."], "Giulia Rossi") == [
         "Gentile Giulia Rossi,", "Carrellista con patente B.", "Disponibile da subito."]
     assert qa.greet([], "Giulia Rossi") == ["Gentile Giulia Rossi,"]  # lettera vuota: nessun errore
+    letter = Letter(["Gentili responsabili,", "Sono carrellista."])
+    letter.cited = (Cited("Sono carrellista.", "work[0]"),)
+    greeted = qa.greet(letter, "Giulia Rossi")
+    assert isinstance(greeted, Letter) and greeted.cited == letter.cited  # le voci citate restano (§6.5)
 
 
 def test_ad_email_wins_over_the_referent(env) -> None:  # type: ignore[no-untyped-def]

@@ -21,7 +21,7 @@ from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
 from searchjob.applications import privacy_note, stops
 from searchjob.applications.accounts import pick_account
-from searchjob.applications.letter import cited_of, write_letter
+from searchjob.applications.letter import Letter, cited_of, write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.outside import PREFIX as outside_prefix
@@ -300,10 +300,13 @@ CV_GONE = "Il CV o un documento preparato non c'è più: premi «Riprova» per p
 _GREETING = re.compile(r"(?i)(gentil|spett|egreg|buongiorno|buonasera|salve|alla cortese|car[oaie]\b|dear\b)")
 
 
-def greet(letter: list[str], name: str) -> list[str]:
-    """Saluto al referente con il suo nome, scritto in locale: il saluto generico della lettera si toglie."""
+def greet(letter: list[str], name: str) -> Letter:
+    """Saluto al referente con il suo nome, scritto in locale: il saluto generico della lettera si toglie. Le voci
+    della scheda citate dal Copywriter restano (§6.5): senza, `gate.pre` fermerebbe sempre la lettera."""
     rest = letter[1:] if letter and len(letter[0]) <= 80 and _GREETING.match(letter[0].strip()) else letter
-    return [f"Gentile {name},", *rest]
+    out = Letter([f"Gentile {name},", *rest])
+    out.cited = cited_of(letter)
+    return out
 
 
 def attachment_documents(session: Session, profile: Any, cv_document_id: uuid.UUID | None,

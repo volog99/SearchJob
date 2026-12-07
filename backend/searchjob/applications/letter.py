@@ -133,7 +133,14 @@ def open_answer(session: Session, profile: Any, question: str, letter: list[str]
         agent_errors.record(session, "copywriter", "bozza_non_fedele", f"Risposta aperta: {why}",
                             profile_id=profile.id)
         return missing
-    return Resolved(answer, "lettera", f"lettera:{hashlib.sha256(text.encode()).hexdigest()[:16]}")
+    return Resolved(answer, "lettera", letter_ref(letter))
+
+
+def letter_ref(letter: list[str]) -> str:
+    """L'impronta della lettera da cui nasce una risposta aperta: il cancello finale la confronta con la lettera
+    salvata nell'anteprima del modulo (`final_check`)."""
+    text = "\n".join(letter).strip()
+    return f"lettera:{hashlib.sha256(text.encode()).hexdigest()[:16]}"
 
 
 def answer_questions(session: Session, profile: Any, questions: list[str]) -> tuple[dict[str, str], list[str]]:

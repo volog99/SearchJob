@@ -11,13 +11,18 @@ from typing import TYPE_CHECKING, Any
 from sqlmodel import Session
 
 from searchjob.ai.runner import AllModelsFailed
+from searchjob.applications import preview as preview_mod
 from searchjob.applications import redact, selector
+from searchjob.applications.letter import letter_ref
+from searchjob.applications.models import Application
 from searchjob.applications.stops import Block
 from searchjob.cv import (
     WHOLE_SHEET,
     AdWords,
     Cited,
     Provenance,
+    align,
+    facts_beyond,
     provenance,
     sentences,
     unsupported,
@@ -81,9 +86,26 @@ def _sheet_ref(session: Session, profile: Any, item: Filled) -> str | None:
     return WHOLE_SHEET if from_sheet else None
 
 
-def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, auto: bool) -> Block | None:
+def _from_saved_letter(session: Session, app: Application | None, sheet: Sheet, words: AdWords, item: Filled) -> bool:
+    """Risposta aperta tratta dalla lettera (I7): si verifica sulla lettera salvata nell'anteprima del modulo, solo se
+    è proprio quella da cui nasce (stessa impronta), se ogni fatto della lettera sta nella voce citata e se la
+    risposta non aggiunge fatti alla lettera. Ogni altro caso (lettera cambiata, scritta a mano, assente): no."""
+    shown = preview_mod.latest(session, app) if app is not None and item.source == "lettera" else None
+    if shown is None or shown.channel != "form" or not shown.cited or not shown.body.strip():
+        return False
+    paragraphs = shown.body.split("\n\n")
+    if item.ref != letter_ref(paragraphs):
+        return False
+    body = selector.without_greeting(shown.body)
+    if unsupported(provenance(sheet, align(body, shown.cited), words)):
+        return False
+    return not facts_beyond(sheet, item.text, "\n".join(paragraphs))
+
+
+def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, auto: bool,
+          app: Application | None = None) -> Block | None:
     """Perché non cliccare (`None` = si clicca). `auto`: «Da solo»; il clic del capo accetta la somiglianza come
-    testo libero (§6.1)."""
+    testo libero (§6.1). `app`: la candidatura, per la lettera salvata da cui nascono le risposte aperte."""
     fields = [f for f in filled if not f.file]
     if auto and (loose := [f for f in fields if f.source == "somiglianza" or not f.ref]):
         return Block("domanda_senza_risposta", "Risposta senza provenienza esatta (" +
@@ -101,7 +123,8 @@ def check(session: Session, profile: Any, job: Job, filled: list[Filled], *, aut
     for f in (f for f in free if not _by_the_boss(session, profile, f)):
         if leaks := selector.leaks(f.text):
             return Block("selezionatore", f"Risposta «{_label(f)}» da rivedere: " + _few(leaks))
-        ref = _sheet_ref(session, profile, f)
+        # una risposta tratta dalla lettera verificata ha i fatti della lettera: si cercano in tutta la scheda
+        ref = WHOLE_SHEET if _from_saved_letter(session, app, sheet, words, f) else _sheet_ref(session, profile, f)
         if invented := unsupported(provenance(sheet, [Cited(s, ref) for s in sentences(f.text)], words)):
             return Block("fedelta", unfaithful(f"La risposta «{_label(f)}»", invented)[0])
     if not free:
