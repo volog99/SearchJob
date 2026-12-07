@@ -1,6 +1,6 @@
 ---
 name: esecutore-tappa
-description: Esegue una tappa del piano di SearchJob in un worktree, dal branch alla PR con CI verde (senza unirla). Usalo per ogni tappa; l'incarico indica solo tappa, sezioni di spec/piano e file da non toccare.
+description: Esegue una tappa del piano di SearchJob in un worktree, dal branch alla PR aperta con la prima CI avviata (senza unirla; la CI la aspetta la regia). Usalo per ogni tappa; l'incarico indica solo tappa, sezioni di spec/piano e file da non toccare.
 model: sonnet
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
