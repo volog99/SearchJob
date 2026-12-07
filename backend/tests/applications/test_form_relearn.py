@@ -60,7 +60,7 @@ def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> Any:
     db.commit()
     fake = FakeProvider([])
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
-    tenant = f"{uuid.uuid4().hex[:8]}.{SITE}"
+    tenant = f"{uuid.uuid4().hex[:12]}.{SITE}"
 
     def save(*steps: RecipeStep) -> Any:
         return recipe.save_version(db, owner.id, "sito", tenant, list(steps))
