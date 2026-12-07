@@ -1,16 +1,20 @@
 // T4: lettura del contratto nella pagina dell'offerta. Voci con stato, frase citata e fonte; mai «illegale»; il
 // consiglio di farlo vedere a un CAF si vede sempre; la conferma nel dubbio arriva dal 409. Dati finti.
+
 import { describe, expect, test } from "bun:test"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import type { ClauseCheck, ContractReview } from "../../src/client"
 import ContractItems from "../../src/components/Offers/ContractItems"
+import ContractReviewSection from "../../src/components/Offers/ContractReview"
 import {
   consentAsk,
   countLine,
   readBlock,
   sortedItems,
 } from "../../src/components/Offers/contractRows"
+import { K } from "../../src/lib/queryKeys"
 
 const item = (over: Partial<ClauseCheck>): ClauseCheck => ({
   name: "sede",
@@ -109,5 +113,49 @@ describe("scelta del documento e conferma", () => {
       consentAsk({ response: { status: 422, data: { ask: "identita" } } }),
     ).toBeNull()
     expect(consentAsk(new Error("rete"))).toBeNull()
+  })
+})
+
+describe("rilievi del critico", () => {
+  const section = (reading?: null) => {
+    const qc = new QueryClient()
+    if (reading !== undefined)
+      qc.setQueryData([K.offers, "contract", "a1"], reading)
+    qc.setQueryData([K.offers, "contract", "a1", "documents"], [])
+    qc.setQueryData([K.aiEstimate, "lettore_contratto", 1], {
+      text: "circa 1 centesimo",
+      available: true,
+    })
+    return renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <ContractReviewSection appId="a1" />
+      </QueryClientProvider>,
+    )
+  }
+
+  test("finché l'esito carica la scelta non compare (niente sfarfallio)", () => {
+    expect(section()).not.toContain("Leggi il contratto")
+  })
+
+  test("accanto a «Leggi il contratto» c'è il costo", () => {
+    const html = section(null)
+    expect(html).toContain("Leggi il contratto")
+    expect(html).toContain("circa 1 centesimo")
+  })
+
+  test("senza AI il pulsante è spento e dice perché", () => {
+    const doc = { id: "d1", name: "offerta.pdf", ready: true }
+    expect(readBlock(doc, true, false)).toContain("AI collegata")
+    expect(readBlock(doc, true, true)).toBeNull()
+  })
+
+  test("documento tagliato: lo si dice", () => {
+    const html = renderToStaticMarkup(
+      <ContractItems review={{ ...review, truncated: true }} />,
+    )
+    expect(html).toContain("solo la prima parte")
+    expect(
+      renderToStaticMarkup(<ContractItems review={review} />),
+    ).not.toContain("solo la prima parte")
   })
 })

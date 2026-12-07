@@ -56,7 +56,9 @@ export function consentAsk(error: unknown): ConsentAsk | null {
 export function readBlock(
   chosen: ContractDocument | undefined,
   hasDocs: boolean,
+  aiReady = true,
 ): string | null {
+  if (!aiReady) return "Per leggerlo serve un'AI collegata"
   if (!hasDocs) return "Carica il contratto o la lettera d'offerta"
   if (!chosen) return "Scegli il documento da leggere"
   if (chosen.ready) return null

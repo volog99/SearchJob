@@ -19,6 +19,12 @@ export default function ContractItems({ review }: { review: ContractReview }) {
         {" · "}
         {countLine(review.items)}
       </p>
+      {review.truncated && (
+        <p className="rounded-md border border-warning bg-warning-soft p-3 text-[13px]">
+          Il documento è molto lungo: ho letto solo la prima parte. Le voci che
+          non trovo lì sono «Da controllare»: cercale nel resto del testo.
+        </p>
+      )}
       <ul className="divide-y divide-row-divider rounded-md border">
         {items.map((item) => (
           <li

@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel
 
 from searchjob.jobs.ccnl import minimum_status
@@ -221,15 +221,15 @@ def evaluate(extracted: Any, text: str, *, truncated: bool = False) -> list[Clau
     claimed = _clauses(extracted)
     found: dict[str, dict[str, Any]] = {}  # solo le voci con la citazione ritrovata: le altre non pesano sui giudizi
     doubtful: set[str] = set()  # voci il cui dato non si può usare
-    for name, item in claimed.items():
-        quote = item.get("citazione")
+    for name, entry in claimed.items():
+        quote = entry.get("citazione")
         if not isinstance(quote, str) or not quoted(quote, text):
             doubtful.add(name)
             continue
-        found[name] = item
-        if name in _JUDGED_BY_FIGURE and _number(item) is not None and not figure_quoted(item, quote):
+        found[name] = entry
+        if name in _JUDGED_BY_FIGURE and _number(entry) is not None and not figure_quoted(entry, quote):
             doubtful.add(name)
-            found[name] = {**item, "numero": None, "valore": None}
+            found[name] = {**entry, "numero": None, "valore": None}
     if truncated:  # durata e orario possono stare nella parte non letta
         doubtful |= {"durata", "orario"} - claimed.keys()
     cfg = rules()

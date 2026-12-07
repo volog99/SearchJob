@@ -2,9 +2,11 @@
 // documento dell'archivio o se ne carica uno (che non va al Lettore di documenti), l'AI estrae le voci con la frase
 // citata e il confronto con la legge lo fa il server, senza AI. Nel dubbio sull'identità serve una conferma, ogni volta.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useRef, useState } from "react"
 
 import { OffersService } from "@/client"
+import AiCost, { useAiReady } from "@/components/Common/AiCost"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
@@ -69,10 +71,12 @@ export default function ContractReview({ appId }: { appId: string }) {
     onError: (e) => setAsk(consentAsk(e)),
     meta: { errorToast: false },
   })
-  const block = readBlock(chosen, list.length > 0)
+  const aiReady = useAiReady("lettore_contratto")
+  const block = readBlock(chosen, list.length > 0, aiReady)
   const busy = read.isPending || upload.isPending
   const review = reading.data
-  const showChooser = !review || choosing
+  // finché l'esito salvato non è arrivato la scelta non compare: altrimenti lampeggia e sparisce
+  const showChooser = !reading.isPending && (!review || choosing)
   const readError = read.isError && !ask ? errorText(read.error) : null
   return (
     <section aria-labelledby="contratto" className={box}>
@@ -146,18 +150,23 @@ export default function ContractReview({ appId }: { appId: string }) {
                 size="sm"
                 variant="outline"
                 disabled={busy}
+                pending={upload.isPending}
+                pendingLabel="Carico…"
                 onClick={() => fileInput.current?.click()}
               >
-                {upload.isPending ? "Carico…" : "Carica il contratto"}
+                Carica il contratto
               </Button>
               <Button
                 size="sm"
                 disabled={busy || block !== null}
                 aria-describedby={block ? "contratto-spento" : undefined}
+                pending={read.isPending}
+                pendingLabel="Leggo…"
                 onClick={() => read.mutate(false)}
               >
-                {read.isPending ? "Leggo…" : "Leggi il contratto"}
+                Leggi il contratto
               </Button>
+              <AiCost aiRole="lettore_contratto" />
               {review && (
                 <Button
                   size="sm"
@@ -169,6 +178,21 @@ export default function ContractReview({ appId }: { appId: string }) {
               )}
             </div>
             <DisabledHint id="contratto-spento" reason={busy ? null : block} />
+            {!aiReady && (
+              <Link
+                to="/settings/$section"
+                params={{ section: "ai" }}
+                className="w-fit text-xs underline underline-offset-4"
+              >
+                Collega un'AI
+              </Link>
+            )}
+            {read.isPending && (
+              <p role="status" className="text-[13px] text-muted-foreground">
+                Di solito ci vuole meno di un minuto; con l'AI sul PC anche
+                qualche minuto.
+              </p>
+            )}
             <p className="text-[13px] text-muted-foreground">
               Il file caricato qui serve solo a questa lettura: non aggiorna il
               tuo profilo. Documenti d'identità e sanitari non si leggono.
@@ -199,7 +223,7 @@ export default function ContractReview({ appId }: { appId: string }) {
                 <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
-                    disabled={busy}
+                    disabled={busy || !aiReady}
                     onClick={() => read.mutate(true)}
                   >
                     Invia solo il testo, questa volta

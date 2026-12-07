@@ -3667,6 +3667,10 @@ export type ContractReview = {
      */
     created_at: string;
     /**
+     * Truncated
+     */
+    truncated?: boolean;
+    /**
      * Advice
      */
     advice: string;
