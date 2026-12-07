@@ -24,7 +24,7 @@ NEWS = 20
 GROUPS = {"fonte": "Fonti e chiavi", "chiave": "Fonti e chiavi", "riserva": "Intelligenza artificiale",
           "intervento": "Candidature", "da_inviare": "Candidature", "sollecito": "Candidature",
           "colloquio": "Candidature", "obbligo": "Scadenze", "scadenza": "Scadenze", "promemoria": "Persone",
-          "risentirsi": "Persone"}
+          "risentirsi": "Persone", "agenzia": "Persone"}
 
 
 class Avviso(BaseModel):

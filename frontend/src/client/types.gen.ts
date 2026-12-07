@@ -208,6 +208,128 @@ export type AffinityStatus = {
 };
 
 /**
+ * AgencyIn
+ */
+export type AgencyIn = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Enrolled On
+     */
+    enrolled_on?: string | null;
+    /**
+     * Enrolled How
+     */
+    enrolled_how?: string | null;
+    /**
+     * Referent Contact Id
+     */
+    referent_contact_id?: string | null;
+    /**
+     * Last Call On
+     */
+    last_call_on?: string | null;
+    /**
+     * Recall Every Days
+     */
+    recall_every_days?: number;
+    /**
+     * Missions
+     */
+    missions?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * AgencyOut
+ */
+export type AgencyOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Company Id
+     */
+    company_id: string;
+    /**
+     * Enrolled On
+     */
+    enrolled_on: string | null;
+    /**
+     * Enrolled How
+     */
+    enrolled_how: string | null;
+    /**
+     * Referent Contact Id
+     */
+    referent_contact_id: string | null;
+    /**
+     * Last Call On
+     */
+    last_call_on: string | null;
+    /**
+     * Recall Every Days
+     */
+    recall_every_days: number;
+    /**
+     * Next Recall On
+     */
+    next_recall_on: string | null;
+    /**
+     * Overdue
+     */
+    overdue: boolean;
+    /**
+     * Missions
+     */
+    missions: string | null;
+    /**
+     * Notes
+     */
+    notes: string | null;
+};
+
+/**
+ * AgencyPatch
+ */
+export type AgencyPatch = {
+    /**
+     * Enrolled On
+     */
+    enrolled_on?: string | null;
+    /**
+     * Enrolled How
+     */
+    enrolled_how?: string | null;
+    /**
+     * Referent Contact Id
+     */
+    referent_contact_id?: string | null;
+    /**
+     * Last Call On
+     */
+    last_call_on?: string | null;
+    /**
+     * Recall Every Days
+     */
+    recall_every_days?: number | null;
+    /**
+     * Missions
+     */
+    missions?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
  * AgendaItem
  */
 export type AgendaItem = {
@@ -1327,6 +1449,10 @@ export type ApplicationOut = {
      */
     kind?: string;
     preview?: ApplicationPreviewOut | null;
+    /**
+     * Has Cv
+     */
+    has_cv?: boolean;
     /**
      * Self Reported
      */
@@ -2504,6 +2630,10 @@ export type Company = {
      */
     size?: string | null;
     /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
      * Created At
      */
     created_at?: string;
@@ -2630,6 +2760,65 @@ export type CompanyReputationIn = {
      * Confirmed
      */
     confirmed?: boolean;
+};
+
+/**
+ * CompanyRow
+ */
+export type CompanyRow = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Company Id
+     */
+    company_id: string | null;
+    /**
+     * Sector
+     */
+    sector?: string | null;
+    /**
+     * Municipality
+     */
+    municipality?: string | null;
+    /**
+     * Domain
+     */
+    domain?: string | null;
+    /**
+     * Jobs
+     */
+    jobs: Array<OverviewJob>;
+    /**
+     * Applications
+     */
+    applications: Array<OverviewApplication>;
+    /**
+     * Contacts
+     */
+    contacts: Array<OverviewContact>;
+    /**
+     * Forms
+     */
+    forms: Array<OverviewForm>;
+    /**
+     * Last Contact
+     */
+    last_contact: string | null;
+    /**
+     * Excluded
+     */
+    excluded: boolean;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    agency: AgencyOut | null;
 };
 
 /**
@@ -4106,6 +4295,16 @@ export type EnrichResult = {
      * Discarded
      */
     discarded: number;
+};
+
+/**
+ * EnsureIn
+ */
+export type EnsureIn = {
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -6894,6 +7093,16 @@ export type NoteVersionOut = {
 };
 
 /**
+ * NotesIn
+ */
+export type NotesIn = {
+    /**
+     * Notes
+     */
+    notes?: string;
+};
+
+/**
  * Notification
  */
 export type Notification = {
@@ -7332,6 +7541,90 @@ export type OutsideIn = {
 };
 
 /**
+ * OverviewApplication
+ */
+export type OverviewApplication = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Sent At
+     */
+    sent_at: string | null;
+    /**
+     * Channel
+     */
+    channel: string;
+};
+
+/**
+ * OverviewContact
+ */
+export type OverviewContact = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string | null;
+    /**
+     * Role
+     */
+    role: string | null;
+};
+
+/**
+ * OverviewForm
+ */
+export type OverviewForm = {
+    /**
+     * System
+     */
+    system: string;
+    /**
+     * Tenant
+     */
+    tenant: string;
+};
+
+/**
+ * OverviewJob
+ */
+export type OverviewJob = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Posted At
+     */
+    posted_at: string | null;
+};
+
+/**
  * PairIn
  */
 export type PairIn = {
@@ -7447,6 +7740,10 @@ export type PostingOut = {
      * Saved At
      */
     saved_at: string | null;
+    /**
+     * Frozen
+     */
+    frozen?: boolean;
 };
 
 /**
@@ -15365,6 +15662,34 @@ export type applicationsReadPostingResponses = {
 
 export type applicationsReadPostingResponse = applicationsReadPostingResponses[keyof applicationsReadPostingResponses];
 
+export type applicationsReadSentCvData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/cv';
+};
+
+export type applicationsReadSentCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsReadSentCvError = applicationsReadSentCvErrors[keyof applicationsReadSentCvErrors];
+
+export type applicationsReadSentCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type applicationsEventScreenshotData = {
     body?: never;
     path: {
@@ -17047,6 +17372,128 @@ export type companiesFindContactsResponses = {
 };
 
 export type companiesFindContactsResponse = companiesFindContactsResponses[keyof companiesFindContactsResponses];
+
+export type companiesCompaniesOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/overview';
+};
+
+export type companiesCompaniesOverviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesCompaniesOverviewError = companiesCompaniesOverviewErrors[keyof companiesCompaniesOverviewErrors];
+
+export type companiesCompaniesOverviewResponses = {
+    /**
+     * Response Companies-Companies Overview
+     *
+     * Successful Response
+     */
+    200: Array<CompanyRow>;
+};
+
+export type companiesCompaniesOverviewResponse = companiesCompaniesOverviewResponses[keyof companiesCompaniesOverviewResponses];
+
+export type companiesEnsureCompanyData = {
+    body: EnsureIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/ensure';
+};
+
+export type companiesEnsureCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesEnsureCompanyError = companiesEnsureCompanyErrors[keyof companiesEnsureCompanyErrors];
+
+export type companiesEnsureCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Company;
+};
+
+export type companiesEnsureCompanyResponse = companiesEnsureCompanyResponses[keyof companiesEnsureCompanyResponses];
+
+export type companiesSetNotesData = {
+    body: NotesIn;
+    path: {
+        /**
+         * Company Id
+         */
+        company_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/{company_id}/notes';
+};
+
+export type companiesSetNotesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesSetNotesError = companiesSetNotesErrors[keyof companiesSetNotesErrors];
+
+export type companiesSetNotesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Company;
+};
+
+export type companiesSetNotesResponse = companiesSetNotesResponses[keyof companiesSetNotesResponses];
+
+export type companiesUnblockCompanyData = {
+    body?: never;
+    path: {
+        /**
+         * Company Id
+         */
+        company_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/{company_id}/block';
+};
+
+export type companiesUnblockCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesUnblockCompanyError = companiesUnblockCompanyErrors[keyof companiesUnblockCompanyErrors];
+
+export type companiesUnblockCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type companiesUnblockCompanyResponse = companiesUnblockCompanyResponses[keyof companiesUnblockCompanyResponses];
 
 export type companiesBlockCompanyData = {
     body: CompanyBlockIn;
@@ -20400,6 +20847,126 @@ export type sourcesCorrectLearningResponses = {
 };
 
 export type sourcesCorrectLearningResponse = sourcesCorrectLearningResponses[keyof sourcesCorrectLearningResponses];
+
+export type agenciesEnrollData = {
+    body: AgencyIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/agencies';
+};
+
+export type agenciesEnrollErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesEnrollError = agenciesEnrollErrors[keyof agenciesEnrollErrors];
+
+export type agenciesEnrollResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyOut;
+};
+
+export type agenciesEnrollResponse = agenciesEnrollResponses[keyof agenciesEnrollResponses];
+
+export type agenciesLeaveData = {
+    body?: never;
+    path: {
+        /**
+         * Agency Id
+         */
+        agency_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agencies/{agency_id}';
+};
+
+export type agenciesLeaveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesLeaveError = agenciesLeaveErrors[keyof agenciesLeaveErrors];
+
+export type agenciesLeaveResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type agenciesLeaveResponse = agenciesLeaveResponses[keyof agenciesLeaveResponses];
+
+export type agenciesEditData = {
+    body: AgencyPatch;
+    path: {
+        /**
+         * Agency Id
+         */
+        agency_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agencies/{agency_id}';
+};
+
+export type agenciesEditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesEditError = agenciesEditErrors[keyof agenciesEditErrors];
+
+export type agenciesEditResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyOut;
+};
+
+export type agenciesEditResponse = agenciesEditResponses[keyof agenciesEditResponses];
+
+export type agenciesCalledTodayData = {
+    body?: never;
+    path: {
+        /**
+         * Agency Id
+         */
+        agency_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agencies/{agency_id}/called';
+};
+
+export type agenciesCalledTodayErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesCalledTodayError = agenciesCalledTodayErrors[keyof agenciesCalledTodayErrors];
+
+export type agenciesCalledTodayResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyOut;
+};
+
+export type agenciesCalledTodayResponse = agenciesCalledTodayResponses[keyof agenciesCalledTodayResponses];
 
 export type jobmapJobMapData = {
     body?: never;

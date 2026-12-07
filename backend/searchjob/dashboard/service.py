@@ -194,6 +194,21 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
         every = "ogni settimana" if weeks == 1 else f"ogni {weeks} settimane"
         items.append(TodoItem(kind="risentirsi", text=f"Risentiti con {contact_title_of(contact)} ({every})",
                               link=f"/contatti?c={contact.id}"))
+    from searchjob.companies.agency import (
+        next_recall,
+    )
+    from searchjob.companies.agency import (
+        today as agency_today,  # agenzie: il richiamo scade a giornata italiana
+    )
+    from searchjob.companies.models import AgencyEnrollment, Company
+
+    for row, name in session.exec(select(AgencyEnrollment, Company.name)
+                                  .join(Company, col(Company.id) == col(AgencyEnrollment.company_id))
+                                  .where(AgencyEnrollment.profile_id == profile.id)).all():
+        due = next_recall(row)
+        if due and due <= agency_today(now):
+            items.append(TodoItem(kind="agenzia", text=f"Richiama l'agenzia {name} (ogni {row.recall_every_days} giorni)",
+                                  link=f"/aziende?c={row.company_id}"))
     return items
 
 
