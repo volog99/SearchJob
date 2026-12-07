@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { AutoSendNotice } from "./AutoSendNotice"
+import { AutoSendNotice, ExportNotice } from "./AutoSendNotice"
 import MovedToLinks from "./MovedToLinks"
 import { PrivacyNoteField } from "./PrivacyNoteField"
 import { SettingsGroup } from "./SettingsGroup"
@@ -77,6 +77,7 @@ export default function ApplicationsSection({ admin }: { admin: boolean }) {
         after={
           <>
             <AutoSendNotice autoApply={data?.auto_apply} />
+            <ExportNotice on={data?.export_after_run} />
             <PrivacyNoteField
               value={data?.privacy_note ?? ""}
               save={save}

@@ -1,6 +1,7 @@
 // Linguette della pagina Candidature (prototipo `P.candidature`): Tutte, Da fare entro domani, In attesa di risposta,
 // Chiuse. Ogni candidatura sta in una sola delle ultime tre; il conteggio e l'elenco usano la stessa funzione.
 import type { ApplicationOut } from "@/client"
+import { isUncertain } from "./outcome"
 
 export type Filter = "tutte" | "fare" | "attesa" | "chiuse" | "da_solo"
 export const FILTERS: [Filter, string][] = [
@@ -14,7 +15,8 @@ export const FILTERS: [Filter, string][] = [
 type Slim = Pick<
   ApplicationOut,
   "status" | "interview_at" | "followup_draft" | "followup_sent_at" | "sent_by"
->
+> &
+  Pick<ApplicationOut, "outcome">
 
 /** Fine di domani nell'ora del PC: un colloquio più in là è «in attesa», non «da fare». */
 function endOfTomorrow(now: Date): number {
@@ -28,6 +30,7 @@ export function bucketOf(
   app: Slim,
   now: Date = new Date(),
 ): Exclude<Filter, "tutte" | "da_solo"> {
+  if (isUncertain(app)) return "fare"
   switch (app.status) {
     case "rifiutata":
     case "ritirata":

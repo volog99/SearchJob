@@ -132,7 +132,14 @@ export default function ApplicationsTable({
                       className="h-auto whitespace-normal py-0.5 text-left leading-4"
                     />
                     {outcomeWord(a.outcome) && (
-                      <span className="mt-1 block text-xs text-muted-foreground">
+                      <span
+                        className={cn(
+                          "mt-1 block text-xs",
+                          a.outcome === "incerto"
+                            ? "font-semibold text-warning"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {outcomeWord(a.outcome)}
                       </span>
                     )}

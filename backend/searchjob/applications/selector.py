@@ -93,7 +93,7 @@ def _signature_line(line: str, known: Known) -> bool:
                             (len(digits) >= 6 and any(digits.endswith(p) for p in known.phones)))
 
 
-def split_signature(body: str, known: Known, note_line: str = privacy_note.LINE) -> tuple[str, str]:
+def split_signature(body: str, known: Known, note_line: str) -> tuple[str, str]:
     """La lettera e la firma in coda (nome, telefono, email del profilo): la firma non va né alla verifica dei
     fatti né all'AI. Profilo vuoto: nessuna firma riconosciuta. La riga dell'informativa del primo contatto (I3)
     sta dopo la firma e resta nella coda."""
@@ -167,6 +167,6 @@ def rewrite(session: Session, profile: Any, app: Application, shown: Preview,
         from searchjob.applications.quick_apply import greet
 
         paragraphs = greet(paragraphs, name)  # I3: la lettera rifatta resta indirizzata al referente, in locale
-    signature = split_signature(shown.body, Known.of(profile))[1]
+    signature = split_signature(shown.body, Known.of(profile), privacy_note.line(session))[1]
     return preview_mod.edit(session, app, shown.subject, "\n\n".join(paragraphs) + signature,
                             cited=cited_of(paragraphs))

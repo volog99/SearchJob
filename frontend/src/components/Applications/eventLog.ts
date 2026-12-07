@@ -99,3 +99,23 @@ export function sendFacts(
     return detail ? [[title, detail] as [string, string]] : []
   })
 }
+
+/** I tre segnali dell'invio, uno per riga; `null` se il testo non ha la forma attesa. */
+export function signalLines(
+  detail: string,
+): { label: string; value: string }[] | null {
+  const lines: { label: string; value: string }[] = []
+  for (const part of detail.split(" · ")) {
+    const [, label, value] = /^(.+?) (sì|non ancora|no)$/.exec(part) ?? []
+    if (!label || !value) return null
+    lines.push({ label: label.charAt(0).toUpperCase() + label.slice(1), value })
+  }
+  return lines
+}
+
+/** «greenhouse ditta-finta, versione 2» senza l'identificativo (il nome dell'azienda è già nel dettaglio). */
+export function recipeText(detail: string): string {
+  const [, ats, version] = /^(\S+)(?: \S+)?, versione (\d+)$/.exec(detail) ?? []
+  if (!ats) return detail
+  return `Modulo ${ats === "sito" ? "del sito" : ats}, versione ${version}`
+}

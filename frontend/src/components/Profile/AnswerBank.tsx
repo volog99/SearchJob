@@ -4,10 +4,13 @@ import { useState } from "react"
 import { ProfileDataService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import useCustomToast from "@/hooks/useCustomToast"
 import { profileKey } from "@/lib/queryKeys"
+import { handleError } from "@/utils"
 
 export default function AnswerBank({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
   const { data } = useQuery({
     queryKey: profileKey(profileId, "answers"),
     queryFn: () =>
@@ -40,6 +43,7 @@ export default function AnswerBank({ profileId }: { profileId: string }) {
         path: { profile_id: profileId, pending_id: s.pending_id },
         body: { answer_id: s.answer_id },
       }),
+    onError: handleError.bind(showErrorToast),
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: profileKey(profileId, "answers"),

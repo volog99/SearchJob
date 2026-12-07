@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
-from searchjob.applications import gate
+from searchjob.applications import export_blocked, gate, remove_exports
 from searchjob.catalog.portals import portal_ids
 from searchjob.jobs.levels import CRITERIA_KEYS, RELIABILITY_KEYS, check_levels
 from searchjob.settings.models import AppSettings
@@ -132,20 +132,28 @@ def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
 class AutoSendOut(BaseModel):
     available: bool  # tutti i pezzi dell'invio automatico ci sono (spec dell'invio §6.3)
     enabled: bool  # disponibile e acceso dal capo: «Da solo» invia davvero
+    export_blocked: bool = False  # cartella dei dati sincronizzata: niente file automatico
 
 
 @router.get("/auto-send", response_model=AutoSendOut)
 def read_auto_send(session: SessionDep, _: CurrentUser) -> AutoSendOut:
     """Impostazioni mostra «Invio automatico non ancora disponibile» se «Da solo» è acceso ma manca un pezzo."""
-    return AutoSendOut(available=not gate.missing_pieces(), enabled=gate.auto_send_enabled(session))
+    return AutoSendOut(available=not gate.missing_pieces(), enabled=gate.auto_send_enabled(session),
+                       export_blocked=export_blocked())
 
 
 @router.put("", response_model=AppSettings)
 def put_app_settings(body: AppSettingsIn, session: SessionDep, user: AdminUser) -> AppSettings:
-    return update_settings(session, body.model_dump(exclude_unset=True), user.full_name or "")
+    saved = update_settings(session, body.model_dump(exclude_unset=True), user.full_name or "")
+    if "export_after_run" in body.model_fields_set and not saved.export_after_run:
+        remove_exports(session)
+    return saved
 
 
 @router.post("/reset", response_model=AppSettings)
 def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, user: AdminUser) -> AppSettings:
     """«Ripristina predefiniti» di una sezione: mai chiavi, account o connettori."""
-    return reset_section(session, body.section, user.full_name or "")
+    saved = reset_section(session, body.section, user.full_name or "")
+    if body.section == "candidature":
+        remove_exports(session)
+    return saved

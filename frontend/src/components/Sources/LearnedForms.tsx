@@ -1,6 +1,7 @@
 // «Moduli imparati» (spec dell'invio §8): versione, stato, ultimo invio, conferma dei campi collegati dall'AI (§4.3,
-// scelta 1C) e «Dimentica la ricetta». Senza moduli il riquadro non compare.
+// scelta 1C) e «Dimentica la ricetta». La cancellazione chiede conferma.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 
 import { AutoSendService, type FormRecipeOut } from "@/client"
 import Box from "@/components/Box/Box"
@@ -45,7 +46,11 @@ function Recipe({ row }: { row: FormRecipeOut }) {
     onError: handleError.bind(showErrorToast),
     onSettled: refresh,
   })
-  const name = row.tenant ? `${row.ats} · ${row.tenant}` : `${row.ats} (base)`
+  const [asking, setAsking] = useState(false)
+  const site = row.ats === "sito" ? "sito dell'azienda" : row.ats
+  const name = row.tenant
+    ? `${row.company ?? row.tenant} · ${site}`
+    : `${site} (modulo di base)`
   return (
     <li className="flex flex-col gap-2 border-b py-3 text-sm last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -62,11 +67,34 @@ function Recipe({ row }: { row: FormRecipeOut }) {
           variant="ghost"
           disabled={forget.isPending}
           aria-label={`Dimentica la ricetta: ${name}`}
-          onClick={() => forget.mutate()}
+          onClick={() => setAsking(true)}
         >
           Dimentica la ricetta
         </Button>
       </div>
+      {asking && (
+        <fieldset className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive-soft px-2 py-1 text-[13px]">
+          <legend className="sr-only">
+            Conferma: dimentica la ricetta di {name}
+          </legend>
+          <span>
+            Si cancella ciò che SearchJob ha imparato su questo modulo. Non si
+            può annullare.
+          </span>
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={forget.isPending}
+            onClick={() => forget.mutate()}
+            autoFocus
+          >
+            Sì, dimentica
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setAsking(false)}>
+            No, tienila
+          </Button>
+        </fieldset>
+      )}
       {row.pending.length > 0 && (
         <div className="rounded-[10px] border border-warning p-3">
           <p className="font-medium">
@@ -98,9 +126,15 @@ export default function LearnedForms() {
     queryKey: KEY,
     queryFn: () => AutoSendService.sendListFormRecipes().then((r) => r.data),
   })
-  if (!recipes.data?.length) return null
+  if (!recipes.data) return null
   return (
     <Box title="Moduli imparati" id="moduli-imparati">
+      {recipes.data.length === 0 && (
+        <p className="px-4 py-3 text-sm text-muted-foreground">
+          Nessun modulo imparato: compaiono qui dopo il primo invio da un modulo
+          online.
+        </p>
+      )}
       <ul className="flex flex-col px-4" data-testid="moduli-imparati">
         {recipes.data.map((row) => (
           <Recipe key={row.id} row={row} />

@@ -26,6 +26,20 @@ def export_after_run(session: Session, profile_id: Any) -> None:
     export.after_run(session, profile_id)
 
 
+def remove_exports(session: Session) -> None:
+    """«Esporta dopo ogni giro» spento: cancella i file scritti da sé."""
+    from searchjob.applications import export  # solo qui
+
+    export.remove_files(session)
+
+
+def export_blocked() -> bool:
+    """La cartella dei dati è sincronizzata: l'esportazione automatica non scrive."""
+    from searchjob.applications import export  # solo qui
+
+    return export.blocked()
+
+
 def schedule_auto_prepare(profile_id: Any) -> None:
     """«Da solo» acceso: dopo una ricerca si accoda il lavoro che prepara e invia le migliori candidature."""
     from searchjob.applications import auto_apply  # solo qui

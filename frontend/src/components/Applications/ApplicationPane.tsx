@@ -9,6 +9,7 @@ import StatusBadge from "@/components/Common/StatusBadge"
 import KnownContacts, {
   useKnownContacts,
 } from "@/components/Jobs/KnownContacts"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate, formatShort } from "@/lib/dates"
@@ -22,6 +23,7 @@ import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
 import { outcomeWord, waitsForPreferred } from "./outcome"
 import PostingCopy from "./PostingCopy"
+import SendFact from "./SendFact"
 import UncertainBanner from "./UncertainBanner"
 import useAppEvents from "./useAppEvents"
 
@@ -189,9 +191,11 @@ export default function ApplicationPane({
         </div>
       )}
       {waitsForPreferred(app) && (
-        <p className="mx-4 mt-4 rounded-[10px] border border-warning p-3">
-          Azienda preferita: aspetta la tua conferma
-        </p>
+        <div className="p-4 pb-0">
+          <Alert variant="warning">
+            <AlertTitle>Azienda preferita: aspetta la tua conferma</AlertTitle>
+          </Alert>
+        </div>
       )}
       {app.status === "serve_intervento" && app.outcome !== "incerto" && (
         <div className="p-4 pb-0">
@@ -244,11 +248,19 @@ export default function ApplicationPane({
           )}
         </Row>
         {outcomeWord(app.outcome) && (
-          <Row label="Esito">{outcomeWord(app.outcome)}</Row>
+          <Row label="Esito">
+            <span
+              className={
+                app.outcome === "incerto" ? "font-semibold text-warning" : ""
+              }
+            >
+              {outcomeWord(app.outcome)}
+            </span>
+          </Row>
         )}
         {sendFacts(events.data ?? []).map(([title, detail]) => (
           <Row key={title} label={title}>
-            {detail}
+            <SendFact title={title} detail={detail} />
           </Row>
         ))}
         <Row label="Azienda">

@@ -15,3 +15,8 @@ export const waitsForPreferred = (app: {
 }) =>
   ["anteprima", "pronta"].includes(app.status) &&
   !!app.reason?.startsWith("Azienda tra le preferite")
+
+/** Esito incerto ancora da decidere: tocca al capo, anche se lo stato è «inviata». */
+export const isUncertain = (app: { status: string; outcome?: string | null }) =>
+  app.outcome === "incerto" &&
+  ["inviata", "serve_intervento", "pronta", "anteprima"].includes(app.status)

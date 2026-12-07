@@ -1697,6 +1697,10 @@ export type AutoSendOut = {
      * Enabled
      */
     enabled: boolean;
+    /**
+     * Export Blocked
+     */
+    export_blocked?: boolean;
 };
 
 /**
@@ -4798,6 +4802,10 @@ export type FormRecipeOut = {
      * Tenant
      */
     tenant: string;
+    /**
+     * Company
+     */
+    company?: string | null;
     /**
      * Version
      */

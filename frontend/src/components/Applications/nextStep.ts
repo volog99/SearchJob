@@ -2,6 +2,7 @@
 // che il server già manda (stato, colloquio fissato, sollecito pronto, motivo del blocco). Mai un codice.
 import type { ApplicationOut } from "@/client"
 import { formatDateTime, formatShort } from "@/lib/dates"
+import { isUncertain } from "./outcome"
 
 type Step = Pick<
   ApplicationOut,
@@ -11,10 +12,12 @@ type Step = Pick<
   | "followup_draft"
   | "followup_sent_at"
   | "self_reported"
+  | "outcome"
 >
 
 /** Frase breve per la colonna «Prossimo passo»; `now` serve ai test. */
 export function nextStep(app: Step, now: Date = new Date()): string {
+  if (isUncertain(app)) return "Controlla se è partita"
   const interview = app.interview_at ? new Date(app.interview_at) : null
   if (interview && interview.getTime() >= now.getTime())
     return `Colloquio il ${formatDateTime(app.interview_at as string)}`
@@ -61,6 +64,7 @@ export function nextStepLines(
   now: Date = new Date(),
 ): StepLines {
   const what = nextStep(app, now)
+  if (isUncertain(app)) return { when: "Oggi", what, urgent: true }
   const urgent = ["anteprima", "pronta", "serve_intervento"].includes(
     app.status,
   )

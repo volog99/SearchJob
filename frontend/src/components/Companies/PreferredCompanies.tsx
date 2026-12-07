@@ -116,6 +116,7 @@ export default function PreferredCompanies({
                 type="button"
                 aria-label={`Togli dai preferiti: ${r.name}`}
                 className="text-muted-foreground hover:text-foreground"
+                disabled={remove.isPending}
                 onClick={() => remove.mutate(r)}
               >
                 ×

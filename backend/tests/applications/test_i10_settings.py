@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from searchjob.applications.forms.outcome import Evidence
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import files
 from searchjob.core.config import settings
+from searchjob.core.paths import is_synced
 from searchjob.jobs.models import Job
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -23,7 +25,8 @@ FIELDS = ("auto_apply_site_gap_min", "auto_apply_company_wait_days", "auto_learn
 
 
 @pytest.fixture(autouse=True)
-def _clean(db: Session) -> Generator[None]:
+def _clean(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
+    monkeypatch.setattr(files, "FILES_DIR", tmp_path / "files")  # il repo può stare in una cartella sincronizzata
     yield
     update_settings(db, dict.fromkeys(FIELDS), log=False)
 
@@ -70,7 +73,7 @@ def test_a_locked_export_file_never_stops_the_run(db: Session, monkeypatch: pyte
     def locked(*a: object, **k: object) -> str:
         raise PermissionError("file aperto in Excel")
 
-    monkeypatch.setattr(export, "save_file", locked)
+    monkeypatch.setattr(files, "save_file", locked)
     update_settings(db, {"export_after_run": True}, log=False)
     export.after_run(db, _app(db).profile_id)
 
@@ -88,3 +91,35 @@ def test_the_list_says_who_sent(client: TestClient, superuser_token_headers: dic
     out = client.get(f"{settings.API_V1_STR}/profiles/{app.profile_id}/applications",
                      headers=superuser_token_headers).json()
     assert [a["sent_by"] for a in out] == ["da_solo"]
+
+
+def test_turning_export_off_deletes_the_automatic_file(client: TestClient, superuser_token_headers: dict[str, str],
+                                                       db: Session) -> None:
+    app = _app(db)
+    path = f"{app.profile_id}/esportazioni/candidature.xlsx"
+    update_settings(db, {"export_after_run": True}, log=False)
+    export.after_run(db, app.profile_id)
+    assert (files.FILES_DIR / path).exists()
+    client.put(URL, headers=superuser_token_headers, json={"daily_apply_cap": 3})  # un'altra voce: il file resta
+    assert (files.FILES_DIR / path).exists()
+    assert client.put(URL, headers=superuser_token_headers, json={"export_after_run": False}).status_code == 200
+    assert not (files.FILES_DIR / path).exists()
+
+
+@pytest.mark.parametrize("folder", ["OneDrive", "OneDrive - Ditta Finta", "Desktop", "Documenti", "Dropbox"])
+def test_no_automatic_export_in_a_synced_data_folder(db: Session, client: TestClient, tmp_path: Path,
+                                                    superuser_token_headers: dict[str, str],
+                                                    monkeypatch: pytest.MonkeyPatch, folder: str) -> None:
+    monkeypatch.setattr(files, "FILES_DIR", tmp_path / folder / "SearchJob" / "data" / "files")
+    app = _app(db)
+    update_settings(db, {"export_after_run": True}, log=False)
+    export.after_run(db, app.profile_id)
+    assert not list(tmp_path.rglob("*.xlsx"))
+    assert client.get(f"{URL}/auto-send", headers=superuser_token_headers).json()["export_blocked"] is True
+
+
+def test_synced_folder_recognition(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert not is_synced(tmp_path / "SearchJob" / "data")  # falso positivo: una cartella normale
+    assert not is_synced(tmp_path / "mio-desktop-vecchio" / "data")
+    monkeypatch.setenv("OneDrive", str(tmp_path / "nuvola"))
+    assert is_synced(tmp_path / "nuvola" / "data")

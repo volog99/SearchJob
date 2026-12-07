@@ -136,6 +136,20 @@ export default function ApplicationsPage({
           />
         </div>
       )
+    if (filter === "da_solo" && shown.length === 0)
+      return (
+        <EmptyState
+          title="Nessuna candidatura inviata da solo"
+          description="Qui compaiono quelle che SearchJob invia senza chiedere, quando «Invia senza chiedere» è acceso."
+          action={
+            <Button asChild variant="outline">
+              <Link to="/settings/$section" params={{ section: "candidature" }}>
+                Apri le impostazioni
+              </Link>
+            </Button>
+          }
+        />
+      )
     return (
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <ApplicationsTable

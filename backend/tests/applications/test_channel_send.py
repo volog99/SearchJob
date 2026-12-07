@@ -214,3 +214,29 @@ def test_empty_profile_by_itself_stops_without_errors(env) -> None:  # type: ign
     save_contacts(db, job)
     app = qa.quick_apply(db, empty, job.id, auto=True)
     assert app.status in ("serve_intervento", preview.KIND)
+
+
+def test_rewritten_letter_keeps_signature_and_custom_privacy_note(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.applications import letter as letter_mod
+    from searchjob.applications import privacy_note, redact, selector
+    from searchjob.settings.service import update_settings
+
+    db, profile = env["db"], env["profile"]
+    _quick._account(db, profile.owner_id)
+    update_settings(db, {"privacy_note": "Dati usati solo per questa candidatura."}, log=False)
+    try:
+        job = _job(db, profile, REFERENT, description=REFERENT)
+        save_contacts(db, job)
+        app = qa.quick_apply(db, profile, job.id, auto=True)
+        shown = preview.latest(db, app)
+        assert shown is not None
+        custom = privacy_note.line(db)
+        assert shown.body.endswith(custom)
+        tail = selector.split_signature(shown.body, redact.Known.of(profile), custom)[1]
+        assert tail.strip() != custom  # c'è anche la firma
+        monkeypatch.setattr(letter_mod, "write_letter",
+                            lambda *a, **k: ["Gentili responsabili,", "Lettera rifatta e mirata."])
+        again = selector.rewrite(db, profile, app, shown, ("Lettera generica",))
+        assert again is not None and again.body.endswith(tail)
+    finally:
+        update_settings(db, {"privacy_note": None}, log=False)

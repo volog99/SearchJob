@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from searchjob.applications import privacy_note
 from searchjob.applications.forms.models import FormRecipe
+from searchjob.applications.forms.recipe import NO_ATS
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core.config import settings
 from searchjob.jobs.models import Job
@@ -174,3 +175,20 @@ def test_privacy_note_text(client: TestClient, superuser_token_headers: Headers,
         assert privacy_note.line(db) == privacy_note.LINE  # vuoto: testo di serie
     finally:
         update_settings(db, {"privacy_note": None}, log=False)
+
+
+def test_learned_forms_show_the_company_name(client: TestClient, superuser_token_headers: Headers,
+                                             db: Session) -> None:
+    profile = _profile(db)
+    tenant = f"sito-{uuid.uuid4().hex[:8]}.example"
+    app = _app(db, profile, status="inviata")
+    job = db.get(Job, app.job_id)
+    assert job is not None
+    job.data = {"company": "Ditta Finta", "apply_url": f"https://{tenant}/candidati"}
+    row = FormRecipe(owner_id=profile.owner_id, ats=NO_ATS, tenant=tenant, version=1)
+    db.add(job)
+    db.add(row)
+    db.commit()
+    listed = client.get(f"{API}/form-recipes", headers=superuser_token_headers).json()
+    assert next(r["company"] for r in listed if r["tenant"] == tenant) == "Ditta Finta"
+    client.delete(f"{API}/form-recipes/{row.id}", headers=superuser_token_headers)

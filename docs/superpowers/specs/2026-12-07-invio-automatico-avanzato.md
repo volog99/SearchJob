@@ -499,6 +499,10 @@ Il mockup è l'artefatto dello spec principale e qui non si ridisegna.
 - **Fonti › «Moduli imparati»:** ATS e tenant, versione, stato, ultimo invio, «Dimentica la ricetta».
 - **Notifiche** solo quando serve il capo: CAPTCHA, accesso, domanda, blocco del selezionatore, esito incerto, primo
   campo collegato dall'LLM. Più un riepilogo del giorno.
+- **Decisione del capo del 07/12/2026 (esportazione automatica):** il file resta in chiaro, ma si salva solo
+  nella cartella dei dati di SearchJob e mai in cartelle sincronizzate (OneDrive, Desktop, Documenti, Dropbox e
+  simili), anche quando è la cartella dei dati a stare lì: in quel caso non si scrive e Impostazioni lo dice.
+  Spegnendo l'opzione il file si cancella. Lo scaricamento da «Candidature › Esporta» non cambia.
 - **Esportazione** (Excel e CSV): annuncio, azienda, data, canale, stato, esito, voto, variante, risposte.
 
 ## 9. Rischi e limiti

@@ -10,8 +10,8 @@ from sqlmodel import Session, col, select
 
 from searchjob import jobs
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.core import clock
-from searchjob.core.files import save_file
+from searchjob.core import clock, files
+from searchjob.core.paths import is_synced
 from searchjob.insights.models import ApplicationVariant
 from searchjob.insights.service import CHANNELS
 from searchjob.jobs import vote_from_score
@@ -52,15 +52,29 @@ def export_applications(session: Session, profile: Any, fmt: Literal["xlsx", "cs
     return jobs.table_file("Candidature", HEADERS, [_row(session, a) for a in apps], fmt)
 
 
+def blocked() -> bool:
+    """La cartella dei dati è sincronizzata: il file in chiaro non si scrive."""
+    return is_synced(files.FILES_DIR)
+
+
+def remove_files(session: Session) -> None:
+    """«Esporta dopo ogni giro» spento: via i file automatici, che sono in chiaro. Quelli scaricati restano."""
+    for profile_id in session.exec(select(Profile.id)).all():
+        try:  # un file aperto in Excel non ferma gli altri
+            files.delete_file(f"{profile_id}/esportazioni/candidature.xlsx")
+        except OSError:
+            logging.getLogger("searchjob").warning("Esportazione delle candidature non cancellata", exc_info=True)
+
+
 def after_run(session: Session, profile_id: uuid.UUID) -> None:
     """«Esporta dopo ogni giro»: riscrive `<profilo>/esportazioni/candidature.xlsx`, nella cartella del profilo (si
     cancella con lui). Un errore (file aperto in Excel, disco pieno) resta qui: il giro non si ferma."""
     try:
         profile = session.get(Profile, profile_id)
-        if profile is None or not get_settings(session).export_after_run:
+        if profile is None or not get_settings(session).export_after_run or blocked():
             return
-        save_file(f"{profile.id}/esportazioni/candidature.xlsx", export_applications(session, profile, "xlsx"),
-                  encrypted=False)
+        files.save_file(f"{profile.id}/esportazioni/candidature.xlsx", export_applications(session, profile, "xlsx"),
+                        encrypted=False)
     except Exception:  # noqa: BLE001
         session.rollback()
         logging.getLogger("searchjob").warning("Esportazione delle candidature non scritta", exc_info=True)
