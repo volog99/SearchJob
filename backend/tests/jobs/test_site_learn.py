@@ -396,7 +396,7 @@ def test_ai_login_is_replaced_by_the_one_the_user_gave(db: Session, source: Sour
     _evil_provider(monkeypatch, site)
     done = _go(_learning(db, source, site), site)
     assert (done.draft or {})["recipe"]["login"]["url"] == f"{site}/login"
-    assert EVIL not in json.dumps(done.draft)
+    assert EVIL not in json.dumps(done.draft, ensure_ascii=False)
 
 
 def test_learning_never_saves_the_recipe_before_the_preview_is_accepted(db: Session, source: Source, site: str,
