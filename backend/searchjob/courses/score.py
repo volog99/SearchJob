@@ -6,11 +6,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel
 
-from searchjob.affinity import model
-from searchjob.jobs.geo import distance_km
+from searchjob.affinity import title_similarity
+from searchjob.jobs import distance_km
 
 NEUTRAL = 0.5
 PARTS = ("pertinenza", "prezzo", "modalita", "certificato", "durata", "scadenza")
@@ -32,14 +32,13 @@ class Context:
 
 @lru_cache(maxsize=1)
 def weights() -> dict[str, Any]:
-    return yaml.safe_load((Path(__file__).parent / "data" / "pesi.yaml").read_text(encoding="utf-8"))
+    data: dict[str, Any] = yaml.safe_load((Path(__file__).parent / "data" / "pesi.yaml").read_text(encoding="utf-8"))
+    return data
 
 
 def _pertinence(title: str, missing: tuple[str, ...]) -> float:
-    if not missing or not model.available():
-        return NEUTRAL
-    vectors = model.encode([title, *missing])
-    return round(float(max(0.0, min(1.0, (vectors[1:] @ vectors[0]).max()))), 3)
+    similarity = title_similarity(title, missing)
+    return NEUTRAL if similarity is None else round(similarity, 3)
 
 
 def _price(item: Any) -> float:
@@ -47,7 +46,7 @@ def _price(item: Any) -> float:
         return 1.0
     if item.price_eur is None:
         return NEUTRAL
-    return round(1 / (1 + item.price_eur / weights()["prezzo_medio_eur"]), 3)
+    return round(1 / (1 + item.price_eur / float(weights()["prezzo_medio_eur"])), 3)
 
 
 def _mode(item: Any, ctx: Context) -> float:

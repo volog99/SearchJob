@@ -3835,6 +3835,40 @@ export type CourseItem = {
     summary?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Price Eur
+     */
+    price_eur?: number | null;
+    /**
+     * Hours
+     */
+    hours?: number | null;
+    /**
+     * Mode
+     */
+    mode?: string | null;
+    /**
+     * Place
+     */
+    place?: string | null;
+    /**
+     * Certificate
+     */
+    certificate?: string | null;
+    /**
+     * Kind
+     */
+    kind?: string;
+    /**
+     * Score
+     */
+    score?: number;
+    /**
+     * Parts
+     */
+    parts?: {
+        [key: string]: number;
+    };
 };
 
 /**
@@ -3909,6 +3943,14 @@ export type CoursesOut = {
      * Summary Tokens
      */
     summary_tokens?: number;
+    /**
+     * Links
+     */
+    links?: Array<SearchLink>;
+    /**
+     * Hidden
+     */
+    hidden?: number;
 };
 
 /**
@@ -8219,6 +8261,18 @@ export type Preferences = {
      */
     fx_date?: string | null;
     /**
+     * Courses Free Only
+     */
+    courses_free_only?: boolean | null;
+    /**
+     * Courses Budget Eur
+     */
+    courses_budget_eur?: number | null;
+    /**
+     * Courses Weekly
+     */
+    courses_weekly?: boolean | null;
+    /**
      * Sostegni
      */
     sostegni?: Array<Support>;
@@ -9370,6 +9424,26 @@ export type SearchEventOut = {
 };
 
 /**
+ * SearchLink
+ *
+ * Portale che non si legge in automatico: solo un link già compilato.
+ */
+export type SearchLink = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Gap
+     */
+    gap?: string;
+};
+
+/**
  * SearchRun
  *
  * Riepilogo di una ricerca: raccolti → nuovi → esclusi → valutati → sopra soglia.
@@ -10052,6 +10126,32 @@ export type StoryIn = {
      * Confermata
      */
     confermata?: boolean;
+};
+
+/**
+ * SuggestOut
+ */
+export type SuggestOut = {
+    /**
+     * Items
+     */
+    items?: Array<CourseItem>;
+    /**
+     * Notice
+     */
+    notice?: string | null;
+    /**
+     * Links
+     */
+    links?: Array<SearchLink>;
+    /**
+     * Summary Tokens
+     */
+    summary_tokens?: number;
+    /**
+     * Hidden
+     */
+    hidden?: number;
 };
 
 /**
@@ -18566,6 +18666,66 @@ export type coursesSearchCoursesResponses = {
 };
 
 export type coursesSearchCoursesResponse = coursesSearchCoursesResponses[keyof coursesSearchCoursesResponses];
+
+export type coursesSavedSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/suggestions';
+};
+
+export type coursesSavedSuggestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesSavedSuggestionsError = coursesSavedSuggestionsErrors[keyof coursesSavedSuggestionsErrors];
+
+export type coursesSavedSuggestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestOut;
+};
+
+export type coursesSavedSuggestionsResponse = coursesSavedSuggestionsResponses[keyof coursesSavedSuggestionsResponses];
+
+export type coursesSuggestCoursesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/suggest';
+};
+
+export type coursesSuggestCoursesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesSuggestCoursesError = coursesSuggestCoursesErrors[keyof coursesSuggestCoursesErrors];
+
+export type coursesSuggestCoursesResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestOut;
+};
+
+export type coursesSuggestCoursesResponse = coursesSuggestCoursesResponses[keyof coursesSuggestCoursesResponses];
 
 export type coursesListTakenData = {
     body?: never;

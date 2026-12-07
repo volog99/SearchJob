@@ -17,6 +17,8 @@ __all__ = [
     "default_reliability_levels",
     "delete_raw_data",
     "detect_ats",
+    "blocked_portals",
+    "find_comune",
     "due_jobs",
     "distance_km",
     "learning_attention",
@@ -115,3 +117,15 @@ def deadline_text(days: int) -> str:
     from searchjob.jobs import deadlines
 
     return deadlines.when(days)
+
+
+def find_comune(name: str) -> Any:
+    from searchjob.jobs import geo
+
+    return geo.find_comune(name)
+
+
+def blocked_portals() -> dict[str, Any]:
+    from searchjob.jobs import limits
+
+    return limits.blocked_portals()

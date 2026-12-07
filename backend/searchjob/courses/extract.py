@@ -4,7 +4,7 @@ import re
 
 from pydantic import BaseModel
 
-from searchjob.jobs.geo import find_comune
+from searchjob.jobs import find_comune
 
 
 class Facts(BaseModel):

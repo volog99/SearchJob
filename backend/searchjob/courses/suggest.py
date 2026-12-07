@@ -10,13 +10,12 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from searchjob.affinity import skills
+from searchjob.affinity import prepare_skills, run_prepare_skills
 from searchjob.core import task_labels, tasks
 from searchjob.core.config import settings
 from searchjob.courses import search as courses
 from searchjob.courses.models import CourseResult
 from searchjob.courses.summary import ESTIMATE_TOKENS
-from searchjob.jobs.websearch import SearchBackend
 from searchjob.profiles import Preferences
 from searchjob.profiles.models import Profile
 
@@ -51,11 +50,11 @@ def _view(session: Session, profile: Any, now: datetime, gaps: list[str] | None 
                       links=[link for name in names for link in courses.links_for(name)])
 
 
-def suggest(session: Session, profile: Any, *, backend: SearchBackend | None = None, now: datetime | None = None,
+def suggest(session: Session, profile: Any, *, backend: courses.Backend | None = None, now: datetime | None = None,
             max_age: timedelta = courses.KEEP) -> SuggestOut:
     """Le prime 5 competenze «manca» diventano ricerche."""
     now = now or datetime.now(UTC)
-    view = skills.prepare(session, profile)  # se le competenze non sono pronte le mette in preparazione
+    view = prepare_skills(session, profile)  # se le competenze non sono pronte le mette in preparazione
     if view.status != "ok" or not view.items:
         return SuggestOut(notice=view.message or None)
     missing = [i.course_query for i in view.items if not i.have][:MAX_SKILLS]
@@ -103,7 +102,7 @@ def run_weekly(payload: dict[str, Any]) -> dict[str, Any]:
         if profile is None or not Preferences.model_validate(profile.preferences or {}).courses_weekly:
             return {"found": 0}
         # nel lavoro settimanale le competenze si preparano qui, altrimenti il giro andrebbe a vuoto
-        skills.run_prepare({"profile_id": payload["profile_id"]})
+        run_prepare_skills({"profile_id": payload["profile_id"]})
         tasks.report(95, "Cerco corsi per le competenze che mancano")
         return {"found": len(suggest(session, profile, max_age=EVERY - timedelta(hours=1)).items)}
 

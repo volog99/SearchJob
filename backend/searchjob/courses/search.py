@@ -17,13 +17,13 @@ from searchjob.courses.extract import facts
 from searchjob.courses.models import CourseResult
 from searchjob.courses.score import Context, score
 from searchjob.courses.summary import ESTIMATE_TOKENS
-from searchjob.jobs import webpolicy
+from searchjob.jobs import blocked_portals, webpolicy
 from searchjob.jobs.geo import region_of
 from searchjob.jobs.learning import courses_for
-from searchjob.jobs.limits import blocked_portals
 from searchjob.jobs.websearch import SearchBackend, get_backend
 from searchjob.profiles import Preferences
 
+Backend = SearchBackend  # usato anche da `suggest`
 KEEP = timedelta(days=30)
 _FREE = re.compile(r"gratuit|finanziat|\bgol\b|fse\s?\+|\bfse\b|voucher|garanzia giovani|senza costi|a costo zero", re.I)
 _DEADLINE_NEAR = re.compile(r"entro il|scadenz|iscrizion\w* (?:fino|entro|aperte fino)|termine", re.I)
@@ -159,11 +159,11 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
                 deadline=_deadline(text, now.astimezone(ROME)), found_at=now, kind=kind, broad=not free_only,
                 summary=summaries.get(url), **facts(text).model_dump()))
         if found:  # senza risultati resta ciò che c'era: al prossimo clic si cerca di nuovo
-            session.exec(delete(CourseResult).where(col(CourseResult.profile_id) == profile.id,  # type: ignore[call-overload]
+            session.exec(delete(CourseResult).where(col(CourseResult.profile_id) == profile.id,
                                                     col(CourseResult.gap) == key))
             session.add_all(found)
             session.commit()
-            fresh = session.exec(select(CourseResult).where(*where)).all()
+            fresh = list(session.exec(select(CourseResult).where(*where)).all())
     elif kind == "proposta" and any(r.kind != kind for r in fresh):
         for row in fresh:
             row.kind = kind
