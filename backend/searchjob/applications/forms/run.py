@@ -479,10 +479,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
-    attempt = uuid.uuid4().hex[:8]  # un tentativo nuovo non sovrascrive le immagini dei precedenti
-    for i, shot in enumerate(replayed.screenshots if replayed is not None else result.screenshots if result else []):
-        path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
-        _event(session, app, "screenshot", None, path)
+    _keep_screenshots(session, app, replayed.screenshots if replayed is not None else result.screenshots if result else [])
     if replayed is not None and row is not None:
         if replayed.submitted:
             _freeze(app, job, sent_cv)  # annuncio e CV com'erano all'invio (R10a), prima del commit di «inviata»
@@ -497,6 +494,19 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
         return stop(session, app, result.code, result.reason or "Invio fermato prima del clic")
     return _set(session, app, "serve_intervento", result.reason)
+
+
+def _keep_screenshots(session: Session, app: Application, shots: list[bytes]) -> None:
+    """Le immagini del modulo, cifrate. Non cambiano mai l'esito: con la cassaforte richiusa durante il modulo o il
+    disco non scrivibile un modulo partito resta «inviata», senza immagini (mai «in_compilazione»)."""
+    attempt = uuid.uuid4().hex[:8]  # un tentativo nuovo non sovrascrive le immagini dei precedenti
+    for i, shot in enumerate(shots):
+        try:
+            path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
+        except (VaultLocked, OSError):
+            logger.warning("Immagini del modulo non salvate: cassaforte chiusa o disco non scrivibile")
+            return
+        _event(session, app, "screenshot", None, path)
 
 
 def _freeze(app: Application, job: Job, sent_cv: bytes | None) -> None:

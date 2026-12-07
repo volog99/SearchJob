@@ -205,6 +205,37 @@ def test_replay_sent_keeps_the_ad_and_the_cv_as_they_left(env: dict[str, Any]) -
     assert "invio_in_corso" in _kinds(db, again)
 
 
+@pytest.mark.parametrize("trouble", ["vault", "disk"])
+def test_screenshots_that_cannot_be_saved_never_leave_a_sent_form_in_progress(
+        env: dict[str, Any], monkeypatch: pytest.MonkeyPatch, trouble: str) -> None:
+    """Le immagini si salvano cifrate: con la cassaforte richiusa durante la riesecuzione, o il disco pieno, il modulo
+    partito resta «inviata» (mai «in_compilazione»), senza le immagini."""
+    from searchjob.applications.forms import run as run_mod
+    from searchjob.core.vault import vault
+
+    db, fake = env["db"], env["fake"]
+
+    def sends_with_shots(**hooks: Any) -> ReplayResult:
+        result = _sends(**hooks)
+        result.screenshots = [b"png-finto-1", b"png-finto-2"]
+        if trouble == "vault":
+            vault.lock()
+        return result
+
+    if trouble == "disk":
+        def full(*_a: Any, **_k: Any) -> str:
+            raise OSError("disco pieno")
+
+        monkeypatch.setattr(run_mod, "save_file", full)
+    fake.replay_does = sends_with_shots
+    vault.reset()
+    vault.setup("password-test")
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    db.expire_all()
+    assert app.status == "inviata", app.reason
+    assert "screenshot" not in _kinds(db, app) and _claim_active(db, app)
+
+
 def test_a_free_step_does_not_mark_the_started_path(env: dict[str, Any]) -> None:
     db, fake = env["db"], env["fake"]
 
