@@ -5,31 +5,34 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 
 import { ConcorsiService, type ConcorsoRow, JobsService } from "@/client"
+import { costOf, useAiReady } from "@/components/Common/AiCost"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import DisabledHint from "@/components/Common/DisabledHint"
 import QueryState from "@/components/Common/QueryState"
-import { Badge, type BadgeTone } from "@/components/ui/badge"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { formatDate } from "@/lib/dates"
+import { romeDay } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import { K, profileKey, refetchAfterWrite } from "@/lib/queryKeys"
 import {
+  AI_HINT_NO_AI,
+  deadlineInfo,
+  displayTitle,
   ESITO_FILTERS,
   ESITO_LABEL,
   type Esito,
+  FOLLOW_HINT,
+  FOLLOW_HINT_NO_AI,
+  outcomeBadge,
   outcomeDetail,
   requirementText,
   SCADENZA_FILTERS,
   type Scadenza,
   STATE_MARK,
+  sourceName,
   sourceText,
 } from "./concorsiText"
 
-const TONE: Record<Esito, BadgeTone> = {
-  ok: "success",
-  missing: "destructive",
-  unknown: "neutral",
-}
 const SELECT =
   "bg-card border-border-strong text-foreground h-8 rounded-[7px] border px-2 text-sm"
 
@@ -45,6 +48,9 @@ export default function Concorsi({ profileId }: { profileId: string }) {
       }).then((r) => r.data),
   })
   const rows = query.data ?? []
+  const today = romeDay(new Date())
+  const aiReady = useAiReady("estrattore")
+  const evalReady = useAiReady("valutatore")
   return (
     <div className="flex flex-col gap-3" data-testid="concorsi">
       <div className="flex flex-wrap items-center gap-2">
@@ -87,7 +93,14 @@ export default function Concorsi({ profileId }: { profileId: string }) {
       >
         <ul className="flex flex-col gap-2">
           {rows.map((row) => (
-            <ConcorsoCard key={row.job_id} profileId={profileId} row={row} />
+            <ConcorsoCard
+              key={row.job_id}
+              profileId={profileId}
+              row={row}
+              today={today}
+              aiReady={aiReady}
+              evalReady={evalReady}
+            />
           ))}
         </ul>
       </QueryState>
@@ -98,9 +111,15 @@ export default function Concorsi({ profileId }: { profileId: string }) {
 function ConcorsoCard({
   profileId,
   row,
+  today,
+  aiReady,
+  evalReady,
 }: {
   profileId: string
   row: ConcorsoRow
+  today: string // giorno di Roma, aaaa-mm-gg
+  aiReady: boolean // c'è un'AI per l'Estrattore
+  evalReady: boolean // c'è un'AI per il Valutatore: senza, l'annuncio non sarà valutato
 }) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
@@ -137,10 +156,10 @@ function ConcorsoCard({
     onSuccess: refresh,
   })
   const askAi = async () => {
+    const cost = await costOf("estrattore")
     const ok = await confirm({
       title: "Leggere i requisiti con l'AI?",
-      description:
-        "All'AI va solo il testo del bando, senza dati del tuo profilo; il confronto resta sul PC. Costa pochi token, una volta sola per bando.",
+      description: `All'AI va solo il testo del bando, senza dati del tuo profilo; il confronto resta sul PC. Una volta sola per bando. Costo stimato: ${cost ?? "non disponibile"}.`,
       confirmLabel: "Leggi con l'AI",
       destructive: false,
     })
@@ -149,6 +168,10 @@ function ConcorsoCard({
   const busy = follow.isPending || upload.isPending || readAi.isPending
   const error = follow.error ?? upload.error ?? readAi.error
   const hintId = `concorso-${row.job_id}-segui`
+  const aiHintId = `concorso-${row.job_id}-ai`
+  const title = displayTitle(row)
+  const badge = outcomeBadge(row)
+  const deadline = deadlineInfo(row.scadenza, today)
   return (
     <li
       className="flex flex-col gap-2 rounded-lg border bg-card p-3"
@@ -156,20 +179,26 @@ function ConcorsoCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium break-words">{row.titolo ?? "Bando"}</p>
+          <p className="font-medium break-words" title={title.tooltip}>
+            {title.text}
+          </p>
           <p className="text-sm text-muted-foreground break-words">
-            {[
-              row.ente,
-              row.scadenza
-                ? `scade il ${formatDate(row.scadenza)}`
-                : "scadenza non indicata",
-              row.fonte === "inpa" ? "inPA" : "Gazzetta Ufficiale",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {row.ente && <>{row.ente} · </>}
+            <span
+              className={
+                deadline.tone === "destructive"
+                  ? "font-medium text-destructive"
+                  : deadline.tone === "warning"
+                    ? "font-medium text-warning"
+                    : undefined
+              }
+            >
+              {deadline.text}
+            </span>
+            {` · ${sourceName(row.fonte)}`}
           </p>
         </div>
-        <Badge tone={TONE[row.esito]}>{ESITO_LABEL[row.esito]}</Badge>
+        <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>
       <p className="text-sm">{outcomeDetail(row)}</p>
       {row.requisiti.length > 0 && (
@@ -219,7 +248,13 @@ function ConcorsoCard({
           }}
         />
         {row.ai_possibile && (
-          <Button size="sm" variant="outline" disabled={busy} onClick={askAi}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || !aiReady}
+            aria-describedby={aiReady ? undefined : aiHintId}
+            onClick={askAi}
+          >
             Leggi i requisiti con l'AI
           </Button>
         )}
@@ -234,10 +269,12 @@ function ConcorsoCard({
       <DisabledHint
         id={hintId}
         reason={
-          row.valutato
-            ? null
-            : "Si può seguire dopo la valutazione dell'annuncio, alla prossima ricerca."
+          row.valutato ? null : evalReady ? FOLLOW_HINT : FOLLOW_HINT_NO_AI
         }
+      />
+      <DisabledHint
+        id={aiHintId}
+        reason={row.ai_possibile && !aiReady ? AI_HINT_NO_AI : null}
       />
       {error && (
         <p role="alert" className="text-sm text-destructive">
