@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { Link } from "@tanstack/react-router"
+import { Copy } from "lucide-react"
+import { type ReactNode, useEffect, useState } from "react"
 
 import { type ContactPatch, ContactsService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
@@ -36,14 +38,43 @@ const FIELDS: [keyof ContactPatch, string][] = [
   ["notes", "Note"],
 ]
 
+function Kv({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0">{children ?? "—"}</dd>
+    </>
+  )
+}
+
+/** «Copia» come icona accanto al valore: niente scritta con l'email per intero. */
+function CopyButton({ what, value }: { what: string; value: string }) {
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="ghost"
+      className="size-6 shrink-0"
+      aria-label={`Copia ${what}`}
+      title={`Copia ${what}`}
+      onClick={() => navigator.clipboard?.writeText(value)}
+    >
+      <Copy className="size-3.5" aria-hidden />
+    </Button>
+  )
+}
+
 /** Scheda contatto (spec Contatti §7): dati modificabili, azioni rapide, storico, promemoria. */
 export default function ContactSheet({
   contactId,
   onClose,
   inline,
+  onDirtyChange,
 }: {
   contactId?: string
   onClose: () => void
+  /** Modifiche non salvate nei campi: la pagina le usa per chiedere conferma prima di cambiare riga (due colonne). */
+  onDirtyChange?: (dirty: boolean) => void
   /** Due colonne: la scheda sta accanto all'elenco invece che in un pannello laterale. */
   inline?: boolean
 }) {
@@ -51,7 +82,12 @@ export default function ContactSheet({
   const returnFocus = useFocusReturn(Boolean(contactId))
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const [values, setValues] = useState<Record<string, string>>({})
+  // i campi con l'id del contatto a cui appartengono: cambiando riga non si confrontano con il contatto sbagliato
+  const [form, setForm] = useState<{
+    id?: string
+    values: Record<string, string>
+  }>({ values: {} })
+  const values = form.values
   const [writing, setWriting] = useState(false)
   const [calling, setCalling] = useState(false)
   const detail = useQuery({
@@ -65,10 +101,23 @@ export default function ContactSheet({
   const c = detail.data?.contact
   useEffect(() => {
     if (c)
-      setValues(
-        Object.fromEntries(FIELDS.map(([k]) => [k, (c[k] as string) ?? ""])),
-      )
+      setForm({
+        id: c.id,
+        values: Object.fromEntries(
+          FIELDS.map(([k]) => [k, (c[k] as string) ?? ""]),
+        ),
+      })
   }, [c])
+  const dirty = Boolean(
+    c &&
+      form.id === c.id &&
+      FIELDS.some(([k]) => (values[k] ?? "") !== ((c[k] as string) ?? "")),
+  )
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+  // la scheda sparisce (un'altra riga, la pagina cambia): niente «modifiche» rimaste appese
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: [K.contact, contactId] })
     queryClient.invalidateQueries({ queryKey: [K.contacts] })
@@ -97,6 +146,10 @@ export default function ContactSheet({
     onError: handleError.bind(showErrorToast),
   })
   const blocked = detail.data?.blocked_reason
+  const application = detail.data?.links.find((l) => l.application_id)
+  const nextStep = [...(detail.data?.reminders ?? [])]
+    .filter((r) => !r.done)
+    .sort((a, b) => a.due_at.localeCompare(b.due_at))[0]
   const content = detail.data && c && (
     <div className="flex flex-col gap-5 p-4">
       <SheetHeader className="p-0">
@@ -133,29 +186,58 @@ export default function ContactSheet({
         <Button size="sm" variant="outline" onClick={() => setCalling(true)}>
           Segna chiamata
         </Button>
-        {[c.email, c.phone].filter(Boolean).map((v) => (
-          <Button
-            key={v}
-            size="sm"
-            variant="ghost"
-            onClick={() => navigator.clipboard?.writeText(v ?? "")}
-          >
-            Copia {v}
-          </Button>
-        ))}
-        <Button
-          size="sm"
-          variant={c.status === "do_not_contact" ? "outline" : "destructive"}
-          onClick={() =>
-            patch.mutate({
-              status:
-                c.status === "do_not_contact" ? "normal" : "do_not_contact",
-            })
-          }
-        >
-          {c.status === "do_not_contact" ? "Riattiva" : "Non contattare"}
-        </Button>
       </div>
+      <dl
+        className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm"
+        data-testid="contatto-riepilogo"
+      >
+        <Kv label="Email">
+          {c.email ? (
+            <span className="flex items-center gap-1">
+              <span className="min-w-0 truncate">{c.email}</span>
+              <CopyButton what="l'email" value={c.email} />
+            </span>
+          ) : null}
+        </Kv>
+        <Kv label="Telefono">
+          {c.phone ? (
+            <span className="flex items-center gap-1">
+              <span className="font-mono">{c.phone}</span>
+              <CopyButton what="il telefono" value={c.phone} />
+            </span>
+          ) : null}
+        </Kv>
+        <Kv label="Azienda">
+          {c.company_name ? (
+            c.company_id ? (
+              <Link
+                to="/aziende"
+                className="underline-offset-2 hover:underline"
+              >
+                {c.company_name}
+              </Link>
+            ) : (
+              c.company_name
+            )
+          ) : null}
+        </Kv>
+        <Kv label="Candidatura">
+          {application ? (
+            <Link
+              to="/candidature"
+              search={{ app: application.application_id ?? undefined }}
+              className="underline-offset-2 hover:underline"
+            >
+              {application.job_title ?? "Apri la candidatura"}
+            </Link>
+          ) : null}
+        </Kv>
+        <Kv label="Prossimo passo">
+          {nextStep
+            ? `${formatDate(nextStep.due_at)}${nextStep.text ? ` · ${nextStep.text}` : ""}`
+            : null}
+        </Kv>
+      </dl>
       {blocked && <p className="text-sm text-destructive">{blocked}</p>}
       <form
         className="grid gap-2"
@@ -171,7 +253,10 @@ export default function ContactSheet({
               id={`contatto-${k}`}
               value={values[k] ?? ""}
               onChange={(e) =>
-                setValues((v) => ({ ...v, [k]: e.target.value }))
+                setForm((f) => ({
+                  ...f,
+                  values: { ...f.values, [k]: e.target.value },
+                }))
               }
             />
           </div>
@@ -189,17 +274,32 @@ export default function ContactSheet({
       <FromNotes kind="contact" targetId={c.id ?? ""} />
       <ContactHistory detail={detail.data} />
       <Reminders contactId={c.id ?? ""} items={detail.data.reminders} />
-      <Button
-        size="sm"
-        variant="ghost"
-        className="self-start text-destructive"
-        onClick={async () => {
-          if (await confirm("Eliminare il contatto con il suo storico?"))
-            remove.mutate()
-        }}
-      >
-        Elimina contatto
-      </Button>
+      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        <Button
+          size="sm"
+          variant={c.status === "do_not_contact" ? "outline" : "ghost"}
+          className={c.status === "do_not_contact" ? "" : "text-destructive"}
+          onClick={() =>
+            patch.mutate({
+              status:
+                c.status === "do_not_contact" ? "normal" : "do_not_contact",
+            })
+          }
+        >
+          {c.status === "do_not_contact" ? "Riattiva" : "Non contattare"}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-destructive"
+          onClick={async () => {
+            if (await confirm("Eliminare il contatto con il suo storico?"))
+              remove.mutate()
+          }}
+        >
+          Elimina contatto
+        </Button>
+      </div>
       <WriteEmailDialog
         contactId={c.id ?? ""}
         bounced={c.email_bounced ?? false}
@@ -232,9 +332,6 @@ export default function ContactSheet({
       onOpenChange={async (o) => {
         if (o) return
         // modifiche non salvate: Esc o il clic fuori non le buttano via in silenzio (G10)
-        const dirty =
-          c &&
-          FIELDS.some(([k]) => (values[k] ?? "") !== ((c[k] as string) ?? ""))
         if (
           dirty &&
           !(await confirm({

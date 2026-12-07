@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
-import { outcomeText } from "./companyText"
+import { matchesOutreach, outcomeText } from "./companyText"
 
 const STATUS: Record<string, string> = {
   draft: "Da approvare",
@@ -24,7 +24,13 @@ const STATUS: Record<string, string> = {
 }
 
 /** Scheda «Da inviare»: bozze da approvare (modalità B) e stato della coda. */
-export default function ToSendTab({ profileId }: { profileId: string }) {
+export default function ToSendTab({
+  profileId,
+  filter = "",
+}: {
+  profileId: string
+  filter?: string
+}) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [chosen, setChosen] = useState<Set<string>>(new Set())
@@ -42,6 +48,7 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
         (r) => r.data,
       ),
   })
+  const byId = new Map((companies.data ?? []).map((c) => [c.company.id, c]))
   const names = new Map(
     (companies.data ?? []).map((c) => [
       c.company.id,
@@ -61,7 +68,9 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
     },
     onError: handleError.bind(showErrorToast),
   })
-  const items = (outreach.data ?? []).filter((o) => o.status !== "manual")
+  const items = (outreach.data ?? []).filter(
+    (o) => o.status !== "manual" && matchesOutreach(o, byId, filter),
+  )
   // «Nessuna candidatura» solo a dati letti: non mentre caricano o se la lettura fallisce (F12)
   if (outreach.isLoading || outreach.isError)
     return (
@@ -73,6 +82,12 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
       >
         {null}
       </QueryState>
+    )
+  if (items.length === 0 && filter.trim())
+    return (
+      <p className="text-muted-foreground text-sm">
+        Nessuna azienda da inviare con «{filter.trim()}».
+      </p>
     )
   if (items.length === 0)
     return (

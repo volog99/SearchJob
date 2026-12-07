@@ -20,6 +20,16 @@ export function forgetContact(queryClient: QueryClient, contactId: string) {
   queryClient.invalidateQueries({ queryKey: [K.contacts] })
 }
 
+/** Il contatto da mostrare dopo aver eliminato `removedId`: il successivo, o il precedente se era l'ultimo. */
+export function nextAfterRemoval<T extends { id?: string }>(
+  rows: T[],
+  removedId?: string,
+): T | undefined {
+  const i = rows.findIndex((r) => r.id === removedId)
+  if (i < 0) return rows.find((r) => r.id !== removedId)
+  return rows[i + 1] ?? rows[i - 1]
+}
+
 /** Rubrica a due colonne (elenco e scheda affiancati) da 1360 px: sotto, la scheda resta un pannello laterale. */
 export const SPLIT_FROM = 1360
 export const isSplit = (width: number) => width >= SPLIT_FROM

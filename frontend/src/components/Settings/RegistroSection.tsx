@@ -11,6 +11,13 @@ import QueryState from "@/components/Common/QueryState"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -39,6 +46,8 @@ type Preview = {
   skipped: { key: string; reason: string }[]
   applied: number
 }
+
+const ALL = "tutte" // Radix non accetta un valore vuoto per una voce
 
 const STATUS_TEXT = {
   annullabile: null,
@@ -144,22 +153,27 @@ function Log({ admin }: { admin: boolean }) {
           <span className="text-muted-foreground text-sm">
             ultimi 30 giorni
           </span>
-          <label htmlFor="registro-sezione" className="sr-only">
-            Sezione
-          </label>
-          <select
-            id="registro-sezione"
-            className="bg-background h-8 w-52 rounded-md border px-2 text-sm"
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
+          <Select
+            value={section || ALL}
+            onValueChange={(v) => setSection(v === ALL ? "" : v)}
           >
-            <option value="">Tutte le sezioni</option>
-            {SECTIONS.filter((s) => s.id !== "registro").map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id="registro-sezione"
+              aria-label="Sezione"
+              size="sm"
+              className="w-52"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Tutte le sezioni</SelectItem>
+              {SECTIONS.filter((s) => s.id !== "registro").map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       }
     >

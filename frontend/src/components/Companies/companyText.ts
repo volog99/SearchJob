@@ -61,6 +61,28 @@ export function preparedSummary(
 const plain = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
+type Named = {
+  company: {
+    name?: string | null
+    municipality?: string | null
+    domain?: string | null
+  }
+}
+
+/** Una riga «da inviare» o «a mano» passa il filtro se la sua azienda lo passa; senza azienda nota, solo a filtro vuoto. */
+export function matchesOutreach(
+  o: { company_id: string },
+  byId: Map<string | undefined, Named>,
+  query: string,
+): boolean {
+  const c = byId.get(o.company_id)
+  return c ? matchesCompany(c, query) : !query.trim()
+}
+
+/** Numero accanto alla linguetta: «N» o, con un filtro attivo, «N di M». */
+export const countText = (shown: number, total: number, query: string) =>
+  query.trim() ? `${shown} di ${total}` : String(total)
+
 /** Filtro «per nome o comune» della pagina Aziende: senza accenti né maiuscole; vuoto = tutte. */
 export function matchesCompany(
   row: {
