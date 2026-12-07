@@ -116,6 +116,24 @@ def test_short_province_code_masks_only_the_code(db: Session) -> None:
     assert "RESIDENZA: <LUOGO_" in out
 
 
+# --- uscite del server MCP (il client è un'AI cloud) ------------------------------------------------------------
+
+def test_mcp_outputs_drop_excluded_keys_and_mask_known_values(db: Session) -> None:
+    from searchjob.api.mcp_server.context import masked
+
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name=f"I0 mcp {uuid.uuid4().hex[:8]}", sheet=SHEET)  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    out = masked(db, profile.id, {"link": "https://lavoro.example/annuncio/1", "scheda": SHEET,
+                                  "righe": ({"basics": {"cittadinanza": "Utopiana"}}, "Vivo a Borgoliveto")},
+                 public=("link",))
+    sent = json.dumps(out, ensure_ascii=False)
+    for gone in ("Utopiana", "Tigli", "20199", "PF-4471", "1987", "Borgoliveto", "giulia-finta-77"):
+        assert gone not in sent, gone
+    assert '"birthDate"' not in sent and '"albi"' not in sent and out["link"] == "https://lavoro.example/annuncio/1"
+
+
 # --- nel runner ---------------------------------------------------------------------------------------------------
 
 ROLE_YAML = """

@@ -46,6 +46,6 @@ def drop_excluded(value: Any) -> Any:
     """Il payload senza le chiavi di `CLOUD_EXCLUDED_BASICS`, a ogni livello di dizionari e liste; il resto com'è."""
     if isinstance(value, dict):
         return {k: drop_excluded(v) for k, v in value.items() if not excluded(k)}
-    if isinstance(value, list):
+    if isinstance(value, list | tuple):
         return [drop_excluded(v) for v in value]
     return value
