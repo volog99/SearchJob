@@ -1,15 +1,18 @@
 import { Switch } from "@/components/ui/switch"
+import type { Channels } from "../Notices/browserNotices"
+import { BrowserNoticesSwitch } from "./BrowserNoticesSwitch"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
 import { useAppSettings } from "./useAppSettings"
 
-type Channels = { app?: boolean; email?: boolean } // email: salvata, non ancora usata dal server
-
 // Eventi delle notifiche (spec §8.2), solo quelli che l'app emette davvero. Vuoto = tutti accesi.
-const EVENTS: [string, string][] = [
+export const EVENTS: [string, string][] = [
   ["sopra_soglia", "Annuncio sopra soglia"],
   ["documento", "Documento analizzato"],
   ["risposta", "Risposta di un'azienda"],
+  ["colloquio", "Colloquio: invito o promemoria del giorno prima"],
+  ["scadenza", "Annuncio o concorso seguito in scadenza"],
+  ["obbligo", "Scadenze del sostegno al reddito"],
   ["sollecito", "Sollecito da fare"],
   ["serve_intervento", "Una candidatura ha bisogno di te"],
   ["chiave", "Chiave API non valida"],
@@ -19,6 +22,13 @@ const EVENTS: [string, string][] = [
   ["tetto_spesa", "Budget AI del mese all'80% o esaurito"],
   ["manutenzione", "Manutenzione del database (problemi o spazio da liberare)"],
 ]
+
+const CHANNELS: [keyof Channels, string][] = [
+  ["app", "In app"],
+  ["sistema", "Sistema"],
+  ["browser", "Browser"],
+]
+const FOLLOWS_ID = "notifiche-canali-nota"
 
 function EventTable({
   value,
@@ -35,32 +45,50 @@ function EventTable({
         <thead>
           <tr className="text-left text-muted-foreground">
             <th className="py-1 font-normal">Evento</th>
-            <th className="w-20 py-1 font-normal">In app</th>
+            {CHANNELS.map(([, head]) => (
+              <th key={head} className="w-20 py-1 font-normal">
+                {head}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {EVENTS.map(([id, label]) => (
-            <tr key={id} className="border-t">
-              <td className="py-2">{label}</td>
-              <td>
-                <Switch
-                  aria-label={`${label}: in app`}
-                  checked={value[id]?.app ?? true}
-                  disabled={disabled}
-                  // solo la voce toccata: il server la unisce alle altre
-                  onCheckedChange={(on) =>
-                    save({ notify_events: { [id]: { app: on } } })
-                  }
-                />
-              </td>
-            </tr>
-          ))}
+          {EVENTS.map(([id, label]) => {
+            const appOn = value[id]?.app ?? true
+            return (
+              <tr key={id} className="border-t">
+                <td className="py-2">{label}</td>
+                {CHANNELS.map(([channel, head]) => {
+                  const follows = channel !== "app" && !appOn // ripete la notifica in app: senza, tace
+                  return (
+                    <td key={channel}>
+                      <Switch
+                        aria-label={`${label}: ${head.toLowerCase()}`}
+                        aria-describedby={follows ? FOLLOWS_ID : undefined}
+                        checked={!follows && (value[id]?.[channel] ?? true)}
+                        disabled={disabled || follows}
+                        // solo la voce toccata: il server la unisce alle altre
+                        onCheckedChange={(on) =>
+                          save({ notify_events: { [id]: { [channel]: on } } })
+                        }
+                      />
+                    </td>
+                  )
+                })}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
-      <span className="text-xs text-muted-foreground">
-        Gli eventi accesi compaiono nella campanella in alto. Per email arriva
-        solo il riepilogo settimanale, se lo attivi qui sotto.
+      <span id={FOLLOWS_ID} className="text-xs text-muted-foreground">
+        «In app» è la campanella in alto. «Sistema» mostra l'avviso di Windows,
+        macOS o Linux anche a browser chiuso, se SearchJob è avviato; «Browser»
+        lo mostra con la pagina aperta. Sistema e browser ripetono la notifica
+        in app: con «In app» spento tacciono anche loro. Fuori dall'app va solo
+        il titolo, mai i dettagli. Per email arriva solo il riepilogo
+        settimanale, se lo attivi qui sotto.
       </span>
+      <BrowserNoticesSwitch />
     </div>
   )
 }
