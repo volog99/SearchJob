@@ -1,10 +1,9 @@
 """esito_invio
 
 Esito dell'invio sulla candidatura (spec dell'invio automatico §4.6): confermata | in_attesa | incerto.
-Unisce anche le due teste del ramo dell'invio (0116 cancello, 0120 ricette).
 
-Revision ID: 0124
-Revises: 0116, 0120
+Revision ID: 0130
+Revises: 0129
 Create Date: 2026-12-07 18:00:00.000000
 
 """
@@ -14,8 +13,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0124'
-down_revision = ('0116', '0120')
+revision = '0130'
+down_revision = '0129'
 branch_labels = None
 depends_on = None
 

@@ -106,6 +106,13 @@ def test_signature_is_split_from_the_letter() -> None:
     assert signature == "\n\nMario Bianchi\n333 123 4567\nmario@esempio.it"
     assert selector.split_signature("Solo testo.", known) == ("Solo testo.", "")
     assert selector.split_signature("Testo.", Known()) == ("Testo.", "")  # profilo vuoto: nessuna firma
+    # la riga dell'informativa del primo contatto (I3) sta dopo la firma e resta nella coda, anche senza firma
+    from searchjob.applications.privacy_note import LINE
+
+    assert selector.split_signature(f"{body}\n\n{LINE}", known) == (letter, f"{signature}\n\n{LINE}")
+    assert selector.split_signature(f"Testo.\n\n{LINE}", Known()) == ("Testo.", f"\n\n{LINE}")
+    # falso positivo: una lettera che parla di trattamento dei dati senza la riga intera resta lettera
+    assert selector.split_signature("Testo sul trattamento dei dati.", Known())[1] == ""
 
 
 def test_privacy_note_stays_with_the_signature_not_with_the_facts() -> None:

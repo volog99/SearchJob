@@ -28,3 +28,12 @@ def first_contact(session: Session, profile_id: UUID, address: str) -> bool:
 def with_note(session: Session, profile_id: UUID, address: str, body: str) -> str:
     """Il testo con la riga dell'informativa in fondo, solo al primo contatto."""
     return f"{body}\n\n{LINE}" if first_contact(session, profile_id, address) else body
+
+
+def split_note(body: str) -> tuple[str, str]:
+    """Il testo e la riga dell'informativa in coda (vuota se manca): la riga non è un fatto della lettera."""
+    text = body.rstrip()
+    if not text.endswith(LINE):
+        return body, ""
+    rest = text[: -len(LINE)].rstrip()
+    return rest, text[len(rest):]

@@ -1,13 +1,14 @@
 """Riesecuzione di un modulo da una ricetta (spec invio automatico §4.4, §13 «Mai due invii») su una pagina finta con
 Chromium vero: nessun sito reale, nessun invio."""
 
+import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
 
-from searchjob.applications.forms import locators
+from searchjob.applications.forms import locators, relearn
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
 from searchjob.applications.forms.outcome import verdict
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
@@ -201,3 +202,31 @@ def test_captcha_stops_before_touching_the_form(page: Any, server: str, steps: l
     result = replay(page, _Recipe([s.model_dump() for s in steps]), VALUES, {}, before_submit=calls.before_submit,
                     answer=_answer, on_advance=calls.on_advance)
     assert result.code == "captcha" and not result.submitted and calls.advances == []
+
+
+class _NoBase:
+    """Sessione finta: nessuna ricetta di base."""
+
+    def exec(self, _query: Any) -> Any:
+        return type("R", (), {"first": lambda self: None})()
+
+
+def test_a_renamed_question_is_relearned_and_the_new_version_submits(page: Any, server: str,
+                                                                      steps: list[RecipeStep]) -> None:
+    """Deriva al passo 2: dalla struttura vista prima di compilare nasce il passo nuovo, senza AI (è una domanda)."""
+    seen: dict[int, relearn.Seen] = {}
+    known = [v.text for v in VALUES.values()]
+    calls = _Calls()
+    row: Any = _Recipe([s.model_dump() for s in steps])
+    row.owner_id = uuid.uuid4()
+    page.goto(f"{server}/replay.html?rotto=1")
+    broken = replay(page, row, VALUES, {}, before_submit=calls.before_submit, answer=_answer,
+                    on_step=lambda i, snap: seen.__setitem__(i, relearn.capture(page, snap, known)))
+    assert not broken.submitted and broken.step == 2 and sorted(seen) == [0, 1]
+    new = relearn._step(_NoBase(), None, row, steps[1], seen[1], known, last=True)  # type: ignore[arg-type]
+    assert new is not None and new.fields[0].canonical == "Perché proprio noi? *"
+    page.goto(f"{server}/replay.html?rotto=1")
+    done = replay(page, _Recipe([steps[0].model_dump(), new.model_dump()]), VALUES, {},
+                  before_submit=calls.before_submit,
+                  answer=lambda q, k: Resolved("Mi piace la logistica.", "banca", "risposta-1"))
+    assert done.submitted and page.evaluate("window.__invii") == 1

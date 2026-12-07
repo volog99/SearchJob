@@ -10,7 +10,8 @@ superato, altrimenti esito incerto). Lo stato finale lo dà solo `outcome.verdic
 `values`: nome canonico → `Resolved`, con la provenienza (diventa `Filled.source` e `Filled.ref`); `files`: nome
 canonico (`cv`, `lettera`) → percorso del file. `on_advance(indice, commits_on_advance)` parte subito **prima** del
 clic su ogni «Avanti» (chi chiama vi scrive `percorso_avviato`: un crash dopo il clic lo trova già scritto);
-`after_click()` dopo ogni clic (i redirect della pagina, come in `fill_form`)."""
+`after_click()` dopo ogni clic (i redirect della pagina, come in `fill_form`). `on_step(indice, snapshot)` riceve la
+struttura di ogni passo **prima** di compilarlo: serve a ripararlo o reimpararlo (`forms/relearn.py`)."""
 
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -29,7 +30,7 @@ from searchjob.applications.forms.outcome import (
     body_text,
     wait_signals,
 )
-from searchjob.applications.forms.snapshot import read_fields
+from searchjob.applications.forms.snapshot import Snapshot, read_fields
 from searchjob.applications.forms.widgets import WidgetKind, fill_widget
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
@@ -164,7 +165,8 @@ def _shows(page: Any, signal: str, until: float) -> bool:
 def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files: Mapping[str, str], *,
            before_submit: BeforeSubmit, answer: AnswerFn, on_advance: OnAdvance | None = None,
            after_click: Callable[[], None] | None = None, deadline_s: float = DEADLINE_S,
-           before_advance: BeforeSubmit | None = None) -> ReplayResult:
+           before_advance: BeforeSubmit | None = None,
+           on_step: Callable[[int, Snapshot], None] | None = None) -> ReplayResult:
     """`before_advance(filled)`: il cancello sui campi scritti fin lì, prima di un «Avanti» con
     `commits_on_advance=True` (può già registrare la candidatura); un `Block` ferma senza clic."""
     steps = recipes.steps_of(recipe)
@@ -193,6 +195,8 @@ def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files:
             if reason := _blocker(page):
                 return end(number, reason, "captcha" if "CAPTCHA" in reason else "accesso")
             snap = read_fields(page)
+            if on_step is not None:
+                on_step(index, snap)
             fp_strict, _ = fingerprint(elements(snap), known)
             step = recipes.step_for(recipe, fp_strict, index)
             if step is None or step.fp_strict != fp_strict or step != expected:  # deriva o pagina ferma

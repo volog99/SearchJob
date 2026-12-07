@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.applications import preview as preview_mod
@@ -21,7 +21,7 @@ from searchjob.core.vault import VaultLocked
 from searchjob.cv import FidelityError
 from searchjob.insights.service import assign, param_for
 from searchjob.jobs import posting_for_ai
-from searchjob.jobs.models import Job, JobPosting
+from searchjob.jobs.models import Job, JobContact, JobPosting
 from searchjob.privacy import Data
 from searchjob.profiles import Sheet
 
@@ -95,16 +95,17 @@ def _signature_line(line: str, known: Known) -> bool:
 
 def split_signature(body: str, known: Known) -> tuple[str, str]:
     """La lettera e la firma in coda (nome, telefono, email del profilo): la firma non va né alla verifica dei
-    fatti né all'AI. Profilo vuoto: nessuna firma riconosciuta."""
-    text = body.rstrip().removesuffix(privacy_note.LINE).rstrip()  # l'informativa non è un fatto né va all'AI
-    lines = text.split("\n")
+    fatti né all'AI. Profilo vuoto: nessuna firma riconosciuta. La riga dell'informativa del primo contatto (I3)
+    sta dopo la firma e resta nella coda."""
+    body, note = privacy_note.split_note(body)
+    lines = body.rstrip().split("\n")
     cut = len(lines)
     while cut > 0 and (_signature_line(lines[cut - 1], known) or (not lines[cut - 1].strip() and cut < len(lines))):
         cut -= 1
     if cut == len(lines):
-        return text, body.rstrip()[len(text):]
+        return body.rstrip(), note
     letter = "\n".join(lines[:cut]).rstrip()
-    return letter, body.rstrip()[len(letter):]
+    return letter, body.rstrip()[len(letter):] + note
 
 
 # Saluto d'apertura (anche con il nome di un referente, email di I3): parola di saluto e una riga che finisce con
@@ -126,11 +127,25 @@ def letter_payload(profile: Any, job: Job, letter: str) -> dict[str, Any]:
             "profilo": sheet.model_dump(mode="json", exclude_none=True, exclude={"basics"}), "lettera": letter}
 
 
+def _referent_name(session: Session, job: Job, recipient: str | None) -> str | None:
+    """Il nome del referente se l'anteprima va proprio a lui (email di I3), come lo scrive `quick_apply`."""
+    from searchjob.applications import (
+        channel,  # import ritardato: channel → gate → quick_apply
+    )
+
+    rows = list(session.exec(select(JobContact).where(JobContact.job_id == job.id)).all())
+    person = channel.referent(rows)
+    if person is None or not recipient or (person.person_email or "").lower() != recipient.lower():
+        return None
+    return " ".join(person.value.split()) or None
+
+
 def rewrite(session: Session, profile: Any, app: Application, shown: Preview,
             weaknesses: tuple[str, ...]) -> Preview | None:
     """Rifà la lettera una volta con le debolezze come istruzione (§4.7) e salva un'anteprima nuova, con la stessa
-    firma; per il modulo anche il PDF della lettera. `None` se non si può rifare: decide il capo."""
-    from searchjob.applications.letter import write_letter
+    firma; per il modulo anche il PDF della lettera. `None` se non si può rifare: decide il capo. Vale anche per i
+    fatti senza la voce della scheda (§6.5): `weaknesses` sono allora le frasi da correggere."""
+    from searchjob.applications.letter import cited_of, write_letter
 
     job = session.get(Job, app.job_id)
     if job is None:
@@ -148,5 +163,10 @@ def rewrite(session: Session, profile: Any, app: Application, shown: Preview,
         log.warning("Selezionatore: lettera non rifatta", exc_info=True)
         session.rollback()
         return None
+    if shown.channel == "email" and (name := _referent_name(session, job, shown.recipient)):
+        from searchjob.applications.quick_apply import greet
+
+        paragraphs = greet(paragraphs, name)  # I3: la lettera rifatta resta indirizzata al referente, in locale
     signature = split_signature(shown.body, Known.of(profile))[1]
-    return preview_mod.edit(session, app, shown.subject, "\n\n".join(paragraphs) + signature)
+    return preview_mod.edit(session, app, shown.subject, "\n\n".join(paragraphs) + signature,
+                            cited=cited_of(paragraphs))

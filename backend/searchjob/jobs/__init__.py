@@ -18,10 +18,12 @@ __all__ = [
     "detect_ats",
     "due_jobs",
     "distance_km",
+    "learning_attention",
     "min_score_for_vote",
     "net_monthly",
     "posting_for_ai",
     "site_key",
+    "text_for_ai",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -133,6 +135,18 @@ def posting_for_ai(posting: Any, *, max_description: int | None = None) -> dict[
     return clean.posting_for_ai(posting, max_description=max_description)
 
 
+def learning_attention(session: Any, profile_id: Any) -> list[tuple[str, bool]]:
+    """«Impara un sito»: le fonti del profilo che aspettano una risposta o un'anteprima, come (nome, è un'anteprima)."""
+    from sqlmodel import col, select
+
+    from searchjob.jobs import site_learning as sl
+    from searchjob.jobs.models import Source
+
+    rows = session.exec(select(sl.SiteLearning, Source).join(Source, col(Source.id) == col(sl.SiteLearning.source_id))
+                        .where(sl.SiteLearning.profile_id == profile_id)).all()
+    return [(src.name or src.kind, row.status == "anteprima") for row, src in rows if sl.needs_attention(row)]
+
+
 def due_jobs(session: Any, profile: Any, now: Any, days: int | None) -> list[Any]:
     """Annunci salvati o con una bozza in scadenza entro `days` giorni: (giorni mancanti, fine, nome, annuncio)."""
     from searchjob.jobs import deadlines
@@ -152,3 +166,8 @@ def table_file(name: str, headers: list[str], rows: list[list[Any]], fmt: Any) -
     from searchjob.jobs import export
 
     return export.table_file(name, headers, rows, fmt)
+def text_for_ai(text: str) -> str:
+    """Testo libero esterno ripulito per un ruolo AI, senza contatti né referenti (`jobs.clean.clean_text`)."""
+    from searchjob.jobs import clean
+
+    return clean.clean_text(text)[0]

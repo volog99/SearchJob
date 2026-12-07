@@ -100,6 +100,7 @@ def test_a_challenge_opened_by_the_click_is_uncertain(env: dict[str, Any], monke
         _fills(env, monkeypatch, FormResult("serve_intervento", reason, clicked=True, code="captcha", evidence=NONE))
     app = form_run.run_form(db, _app(env), True, auto=True)
     assert app.status == "serve_intervento" and app.outcome == "incerto" and (app.reason or "").startswith(reason)
+    assert app.sent_at is not None  # il clic è partito: conta nel tetto del giorno e nel ritmo
     assert "verifica sul sito" in (app.reason or "") and _claim_active(db, app)
     form_run.run_form(db, _again(db, app), True, auto=True)
     assert fake.launched == 1  # mai un secondo tentativo
@@ -119,6 +120,19 @@ def test_a_crash_after_the_click_is_uncertain(env: dict[str, Any], monkeypatch: 
     db.expire_all()
     stored = db.get(Application, app.id)
     assert stored is not None and stored.outcome == "incerto" and "RuntimeError" not in (stored.reason or "")
+    assert stored.sent_at is not None  # dopo `invio_in_corso`: conta nel tetto
+
+
+def test_a_crash_after_a_committing_advance_without_click_keeps_sent_at_empty(env: dict[str, Any]) -> None:
+    """Falso positivo: un «Avanti» prudente senza clic su «Invia» è incerto, ma non è un invio per il tetto."""
+    db = env["db"]
+    app = _app(env)
+    db.add(ApplicationEvent(application_id=app.id, kind="percorso_avviato"))
+    db.commit()
+    form_run.run_form_task({"application_id": str(app.id), "submit": True, "url": None, "auto": True})
+    db.expire_all()
+    stored = db.get(Application, app.id)
+    assert stored is not None and stored.outcome == "incerto" and stored.sent_at is None
 
 
 def test_a_stop_before_the_click_leaves_no_outcome(env: dict[str, Any]) -> None:

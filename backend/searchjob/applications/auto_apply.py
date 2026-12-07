@@ -38,6 +38,7 @@ from searchjob.settings.service import get_settings
 
 log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
+WAITING = "attesa_preferita"  # il segno di una preferita finché il capo non conferma: non conta nel tetto
 ID_STOP = gate.ID_STOP
 # Una passata alla volta: il tetto del giorno non si supera con lavori concorrenti. Vale dentro un solo processo: un
 # riavvio durante una passata (o un secondo processo) lo fa sbagliare per difetto: il conto si fa sui segni `EVENT`
@@ -61,7 +62,16 @@ def _handled_today(session: Session, profile_id: uuid.UUID) -> int:
     since = clock.day_start()
     return len(session.exec(select(ApplicationEvent.id).join(Application, col(Application.id) == col(ApplicationEvent.application_id))
                             .where(Application.profile_id == profile_id, ApplicationEvent.kind == EVENT,
-                                   ApplicationEvent.created_at >= since)).all())
+                                   ApplicationEvent.created_at >= since)).all()) + _confirmed_today(session, profile_id)
+
+
+def _confirmed_today(session: Session, profile_id: uuid.UUID) -> int:
+    """Le preferite in attesa che il capo ha confermato: contano il giorno in cui risultano inviate (§6.6), per
+    ogni canale (anche il modulo, che diventa «inviata» più tardi, nel suo lavoro)."""
+    waited = select(ApplicationEvent.application_id).where(ApplicationEvent.kind == WAITING)
+    return len(session.exec(select(Application.id).where(
+        Application.profile_id == profile_id, col(Application.id).in_(waited),
+        col(Application.sent_at) >= clock.day_start())).all())
 
 
 def _mark(session: Session, app: Application) -> None:
@@ -81,6 +91,19 @@ def _stay_in_confirm(session: Session, app: Application, reason: str) -> None:
     session.add(ApplicationEvent(application_id=app.id, kind="invio_non_riuscito", detail=reason))
     session.commit()
     notify(session, app.profile_id, "serve_intervento", "Una candidatura ha bisogno di te", reason,
+           link=f"/candidature?app={app.id}")
+
+
+def _wait_for_boss(session: Session, app: Application, reason: str) -> None:
+    """Azienda preferita (§6.6): l'anteprima resta pronta, non è un errore e non conta nel tetto finché non parte."""
+    for mark in session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                            ApplicationEvent.kind == EVENT)).all():
+        mark.kind = WAITING  # il segno torna a contare quando risulta inviata (`_confirmed_today`)
+        session.add(mark)
+    app.reason, app.updated_at = reason, datetime.now(UTC)
+    session.add(app)
+    session.commit()
+    notify(session, app.profile_id, "pronta", "Candidatura pronta: serve la tua conferma", reason,
            link=f"/candidature?app={app.id}")
 
 
@@ -130,12 +153,16 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
             break
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
-        job = session.get(Job, match.job_id)
-        if job is None:
-            continue
-        if (verdict := gate.before_prepare(session, profile, job)) is not None:
-            if verdict.code in HAND_OVER:
+        try:
+            job = session.get(Job, match.job_id)
+            verdict = gate.before_prepare(session, profile, job) if job is not None else None
+            if job is not None and verdict is not None and verdict.code in HAND_OVER:
                 _hand_over(session, profile, job, verdict)  # spec §3: «no» → «Serve intervento» con notifica
+        except Exception:  # noqa: BLE001 - un annuncio rotto resta su quell'annuncio, il giro va avanti
+            session.rollback()
+            log.exception("Da solo: controllo prima di preparare non riuscito")
+            continue
+        if job is None or verdict is not None:
             continue  # nessun token, nessun segno, il tetto resta intero; azienda occupata o esclusa: salto e basta
         try:
             with automatic():
@@ -149,10 +176,14 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
                 continue  # fermata da quick_apply, che ha già scritto il motivo e avvisato
             with automatic():  # il Selezionatore spende token: contano nel tetto della spesa automatica
                 verdict = gate.pre(session, profile, app, shown)  # mai un documento d'identità senza la tua mano
-                if verdict.code == "selezionatore":  # §4.7: la lettera si rifà una volta, con le debolezze
+                if verdict.code in gate.REWRITE:  # §4.7, §6.5: la lettera si rifà una volta, con le debolezze
                     again = selector.rewrite(session, profile, app, shown, verdict.reasons[1:])
                     if again is not None:
                         shown, verdict = again, gate.pre(session, profile, app, again)
+            if verdict.code == "azienda_preferita":
+                _wait_for_boss(session, app, "; ".join(verdict.reasons))
+                room += 1
+                continue
             if not gate.may_send(verdict):
                 _stay_in_confirm(session, app, "; ".join(verdict.reasons))
                 continue

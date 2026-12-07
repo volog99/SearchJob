@@ -78,7 +78,7 @@ test("aziende: trova, prepara, invia, contatto a mano e spontanea", async ({
     outreach = outreach.filter((o) => o.id !== "o2")
     return r.fulfill({ json: { id: "o2", status: "sent" } })
   })
-  await page.goto("/aziende")
+  await page.goto("/aziende?tab=trova")
   await page.getByRole("button", { name: "Trova aziende" }).click()
   const table = page.getByTestId("aziende-trovate")
   await expect(table).toContainText("Logistica Rossi")

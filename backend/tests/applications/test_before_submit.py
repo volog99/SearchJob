@@ -150,6 +150,17 @@ def test_a_yes_before_next_clicks_next(tmp_path: Any, monkeypatch: pytest.Monkey
     assert page.clicks == ["n1"]
 
 
+def test_a_preview_never_clicks_next(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza ricetta un «Avanti» può già registrare la candidatura e la conferma ricompila da capo: l'anteprima si
+    ferma prima, o la conferma lo cliccherebbe una seconda volta (§1, mai due invii)."""
+    monkeypatch.setattr(agent, "read_fields", lambda page: Snapshot(fields=FIELDS, buttons={"Avanti": "n1"}))
+    page, asked = _Page(), []
+    result = agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=False,
+                             before_advance=lambda filled: asked.append(True))  # type: ignore[func-returns-value]
+    assert result.status == "pronta" and page.clicks == [] and asked == []
+    assert "Avanti" in (result.reason or "")
+
+
 def test_without_submit_before_submit_is_never_called(tmp_path: Any) -> None:
     called: list[bool] = []
     result = agent.fill_form(_Page(), _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=False,

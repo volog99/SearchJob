@@ -115,7 +115,14 @@ from searchjob.assistant.models import ChatMessage, Conversation  # noqa: E402,F
 from searchjob.catalog.decisions import CatalogDecision  # noqa: E402,F401
 from searchjob.checks.models import Finding  # noqa: E402,F401
 from searchjob.commute.models import FuelPrice, RouteCache  # noqa: E402,F401
-from searchjob.companies.models import Company, CompanyBlock, CompanyContact, Outreach  # noqa: E402,F401
+from searchjob.companies.models import (  # noqa: E402,F401
+    AgencyEnrollment,
+    Company,
+    CompanyBlock,
+    CompanyContact,
+    CompanyPreferred,
+    Outreach,
+)
 from searchjob.connectors.models import Connector  # noqa: E402,F401
 from searchjob.contacts.models import (  # noqa: E402,F401
     Contact,
@@ -140,7 +147,7 @@ from searchjob.notifications.models import Notification  # noqa: E402,F401
 from searchjob.obligations.models import ObligationDone, ObligationNotice, Summons  # noqa: E402,F401
 from searchjob.offers.models import OfferDetails  # noqa: E402,F401
 from searchjob.plugins.models import Plugin  # noqa: E402,F401
-from searchjob.profiles.answers import Answer  # noqa: E402,F401
+from searchjob.profiles.answers import Answer, AnswerAlias  # noqa: E402,F401
 from searchjob.profiles.models import Profile  # noqa: E402,F401
 from searchjob.profiles.proposals import Proposal  # noqa: E402,F401
 from searchjob.profiles.stories import Story  # noqa: E402,F401

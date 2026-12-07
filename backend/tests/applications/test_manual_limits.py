@@ -71,3 +71,17 @@ def test_daily_cap_counts_only_what_searchjob_sent(db: Session) -> None:
     _app(db, p, status="inviata", sent_at=now)
     reason = qa._limit_reason(db, p, app, _match(app, 90)) or ""
     assert "(3)" in reason and "Impostazioni › Candidature" in reason
+
+
+def test_correcting_the_status_of_a_real_send_keeps_it_in_the_cap(db: Session) -> None:
+    """Un invio vero di SearchJob (segno `invio_in_corso`) poi corretto a mano conta ancora nel tetto."""
+    from searchjob.applications.models import ApplicationEvent
+
+    p = _profile(db)
+    now = datetime.now(UTC)
+    for _ in range(3):
+        sent = _app(db, p, status="colloquio", sent_at=now, status_manual=True)
+        db.add(ApplicationEvent(application_id=sent.id, kind="invio_in_corso"))
+    db.commit()
+    app = _app(db, p)
+    assert "(3)" in (qa._limit_reason(db, p, app, _match(app, 90)) or "")

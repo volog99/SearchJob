@@ -1,0 +1,38 @@
+<html><head><meta charset="utf-8"><title>Candidatura - Ditta Finta</title></head><body><h1>Magazziniere - Ditta Finta</h1>
+<!-- Pagina finta per la prima ricetta (spec invio automatico §4.3, tappa I5b): due passi, un pulsante che mostra il
+     nome del candidato («Non sei …?»), una domanda aperta e il CV. window.__invii conta i clic su «Invia». -->
+<form id=f>
+<div id=s1>
+<p id=chi></p>
+<label for=nome>Nome *</label><input id=nome required>
+<label for=cog>Cognome *</label><input id=cog required>
+<label for=em>Email *</label><input id=em type=email required>
+<label for=tel>Telefono *</label><input id=tel type=tel required>
+<button type=button id=esci></button>
+<button type=button id=next>Avanti</button>
+</div>
+<div id=s2 hidden>
+<h2>Passo 2</h2>
+<label for=mot>Perché vuoi lavorare con noi? *</label><textarea id=mot required></textarea>
+<label for=cv>Carica il tuo CV</label><input id=cv type=file>
+<button type=submit>Invia candidatura</button>
+</div>
+</form>
+<script>
+const q = new URLSearchParams(location.search);
+window.__invii = 0;
+document.getElementById("esci").textContent = "Non sei " + (q.get("chi") || "tu") + "? Esci";
+document.getElementById("next").addEventListener("click", () => {
+  for (const id of ["nome", "cog", "em", "tel"]) if (!document.getElementById(id).value) return;
+  document.getElementById("s1").hidden = true;
+  document.getElementById("s2").hidden = false;
+});
+document.getElementById("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  window.__invii += 1;
+  document.getElementById("f").hidden = true;
+  const h = document.createElement("h2");
+  h.textContent = "Grazie! La tua candidatura è stata inviata.";
+  document.body.appendChild(h);
+});
+</script></body></html>

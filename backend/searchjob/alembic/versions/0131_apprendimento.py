@@ -1,10 +1,10 @@
 """apprendimento
 
-Unisce le teste 0122 e 0124. Motivo nel registro delle modifiche; esperimenti: 30 invii per variante e tetto 60
+Motivo nel registro delle modifiche; esperimenti: 30 invii per variante e tetto 60
 (solo se ancora di serie); tetto di «Da solo» al massimo 5 al giorno (spec dell'invio automatico §7).
 
-Revision ID: 0125
-Revises: 0122, 0124
+Revision ID: 0131
+Revises: 0130
 Create Date: 2026-12-07 21:00:00.000000
 
 """
@@ -14,8 +14,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0125'
-down_revision = ('0122', '0124')
+revision = '0131'
+down_revision = '0130'
 branch_labels = None
 depends_on = None
 

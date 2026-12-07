@@ -1,6 +1,7 @@
 """`run_form` con la riesecuzione (spec invio automatico §4.4, §6.3, §13 «Mai due invii»): browser e pagina finti,
 ricetta vera nel database, nessun invio."""
 
+import json
 import tempfile
 import uuid
 from collections.abc import Callable, Iterator
@@ -11,15 +12,15 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from searchjob.applications import claims, gate
 from searchjob.applications.claims import SendClaim
-from searchjob.applications.forms import network, outcome, recipe
+from searchjob.applications.forms import first_recipe, network, outcome, recipe, relearn
 from searchjob.applications.forms import run as form_run
-from searchjob.applications.forms.agent import FormResult
+from searchjob.applications.forms.agent import MORE_STEPS, FormResult
 from searchjob.applications.forms.drift import Element
-from searchjob.applications.forms.fields import profile_answers
+from searchjob.applications.forms.fields import FormField, profile_answers
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
 from searchjob.applications.forms.replay import ReplayResult
 from searchjob.applications.models import Application, ApplicationEvent
@@ -185,6 +186,24 @@ def test_replay_sends_once_and_marks_the_started_path(env: dict[str, Any]) -> No
     kinds = _kinds(db, app)
     assert kinds.index("percorso_avviato") < kinds.index("invio_in_corso") < kinds.index("inviata")
     assert "esito" in kinds and _claim_active(db, app)  # inviata: l'azienda resta occupata
+
+
+def test_replay_sent_keeps_the_ad_and_the_cv_as_they_left(env: dict[str, Any]) -> None:
+    """R10a anche per la riesecuzione: annuncio e CV com'erano all'invio, come per il modulo compilato."""
+    from searchjob.applications.snapshot import read_cv
+    from searchjob.core.vault import vault
+
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+    vault.reset()
+    vault.setup("password-test")
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "inviata" and app.job_snapshot is not None
+    assert read_cv(app) == b"%PDF-1.4 finto"
+    vault.lock()  # la cassaforte si richiude durante il modulo: la candidatura partita resta «inviata»
+    again = form_run.run_form(db, _app(env, "Altra Ditta"), True, auto=True)
+    assert again.status == "inviata" and again.job_snapshot is not None and again.cv_snapshot is None
+    assert "invio_in_corso" in _kinds(db, again)
 
 
 def test_a_free_step_does_not_mark_the_started_path(env: dict[str, Any]) -> None:
@@ -412,6 +431,36 @@ def test_the_agent_asks_the_gate_before_next_too(env: dict[str, Any], monkeypatc
     assert seen == [None] and "invio_in_corso" not in _kinds(db, app)
 
 
+def test_a_next_passed_by_the_agent_is_never_run_again(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza ricetta ogni «Avanti» può registrare la candidatura: dopo il sì del cancello resta `percorso_avviato`,
+    il passo dopo che fallisce dà «esito incerto» e il task rilanciato non ricompila (mai due invii, §4.4)."""
+    db, fake = env["db"], env["fake"]
+
+    def fill(*_a: Any, before_advance: Any, **_k: Any) -> FormResult:
+        fake.fills += 1
+        assert before_advance([]) is None  # il cancello dice sì: l'«Avanti» parte
+        return FormResult("serve_intervento", "Campi da compilare a mano: Patente")
+
+    monkeypatch.setattr(form_run, "open_and_fill", fill)
+    app = form_run.run_form(db, _app(env), True, auto=False)
+    assert "percorso_avviato" in _kinds(db, app) and "invio_in_corso" not in _kinds(db, app)
+    assert app.status == "serve_intervento" and "verifica sul sito" in (app.reason or "") and _claim_active(db, app)
+    app.status = "in_compilazione"  # il task riparte o il capo conferma di nuovo: nessuna corsa nuova
+    db.add(app)
+    db.commit()
+    again = form_run.run_form(db, app, True, auto=False)
+    assert again.status == "serve_intervento" and fake.fills == 1 and fake.launched == 1
+
+
+def test_a_preview_that_stops_before_next_says_so(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    monkeypatch.setattr(form_run, "open_and_fill", lambda *a, **k: FormResult("pronta", MORE_STEPS))
+    monkeypatch.setattr(form_run, "_keep_approved", lambda *a: None)  # CV e lettera cifrati: qui senza cassaforte
+    app = form_run.run_form(db, _app(env), False, auto=False)
+    assert app.status == "pronta" and app.reason == MORE_STEPS
+    assert "percorso_avviato" not in _kinds(db, app)
+
+
 def test_the_final_phase_starts_only_after_the_gate_says_yes(monkeypatch: pytest.MonkeyPatch) -> None:
     log = network.RequestLog(URL)
     phases: list[int] = []
@@ -514,3 +563,143 @@ def test_profile_answers_of_an_empty_profile_are_empty() -> None:
     assert profile_answers(Profile(owner_id=uuid.uuid4(), name="", sheet={})) == {}
     full = profile_answers(Profile(owner_id=uuid.uuid4(), name="Lucia Verdi", sheet={"basics": {"name": "Lucia Verdi"}}))
     assert full["nome"].text == "Lucia" and full["nome"].ref == "profilo.nome" and full["nome"].source == "profilo"
+
+
+def _adapts(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch, *, mapped_by: str = "regole") -> list[int]:
+    """`relearn.adapt` finto: salva una versione nuova con il campo collegato da `mapped_by`."""
+    asked: list[int] = []
+
+    def adapt(session: Session, profile: Profile, row: Any, index: int, seen: Any, known: Any) -> relearn.Adapted:
+        asked.append(index)
+        step = _step("Nome *")
+        step.fields[0].mapped_by = mapped_by  # type: ignore[assignment]
+        return relearn.Adapted(recipe.save_version(session, row.owner_id, row.ats, row.tenant, [step]))
+
+    monkeypatch.setattr(relearn, "adapt", adapt)
+    return asked
+
+
+def test_a_repaired_recipe_runs_again_once_from_the_start(env: dict[str, Any],
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    db, fake = env["db"], env["fake"]
+    asked = _adapts(env, monkeypatch)
+    runs = iter([_fails_first, _sends])
+    fake.replay_does = lambda **hooks: next(runs)(**hooks)
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "inviata" and asked == [0] and (fake.replays, fake.launched, fake.prepared) == (2, 2, 1)
+    fake.replay_does = _fails_first  # fallisce anche la versione riparata: mai una terza corsa
+    app = form_run.run_form(db, _app(env, "Altra Ditta"), True, auto=True)
+    assert app.status == "serve_intervento" and fake.replays == 4
+    assert recipe.current(db, env["recipe"].owner_id, "sito", SITE).status == "da_reimparare"  # type: ignore[union-attr]
+
+
+def test_fields_linked_by_the_ai_ask_the_capo_before_running_again(env: dict[str, Any],
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    db, fake = env["db"], env["fake"]
+    _adapts(env, monkeypatch, mapped_by="llm")
+    fake.replay_does = _fails_first
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "serve_intervento" and fake.replays == 1
+    assert "«Nome *» come nome" in (app.reason or "") and fake.fills == 0
+
+
+@pytest.mark.parametrize("does", [_fails_after_commit, _sends])
+def test_never_relearns_after_a_started_path_or_a_send(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                       does: Callable[..., ReplayResult]) -> None:
+    db, fake = env["db"], env["fake"]
+    asked = _adapts(env, monkeypatch)
+    fake.replay_does = does
+    form_run.run_form(db, _app(env), True, auto=True)
+    assert asked == [] and fake.replays == 1
+
+
+def test_a_captcha_does_not_relearn(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = _adapts(env, monkeypatch)
+    env["fake"].replay_does = lambda **_h: ReplayResult(False, 1, "CAPTCHA", "captcha", None)
+    form_run.run_form(env["db"], _app(env), True, auto=True)
+    assert asked == []
+
+
+# I5b: la prima ricetta nasce dalla corsa riuscita di `fill_form` (spec §4.3, §5)
+ANSWER = "Organizzo magazzini da sei anni"
+FIRST = [relearn.Seen(items=[Element("textbox", "Nome *", "text", True), Element("textbox", "Perché noi? *", "textarea",
+                                                                                True),
+                             Element("button", "Invia", "button", False)],
+                      fields=[(FormField("e1", "textbox", "Nome *", True), [Locator(by="label", value="Nome *")]),
+                              (FormField("e2", "textbox", "Perché noi? *", True, kind="textarea"),
+                               [Locator(by="label", value="Perché noi? *"),
+                                Locator(by="text", value=f"Bozza: {ANSWER}")])],  # la risposta scritta, mai salvata
+                      buttons=["Invia"], submit="Invia")]
+
+
+def _fills(status: str, fake: Fake, *, page: bool = True) -> Callable[..., FormResult]:
+    """`open_and_fill` finto: vede un passo con «Nome *» e finisce con `status`; «inviata» è il clic fatto, con la
+    conferma sulla pagina se `page` (I8)."""
+    def fill(*_a: Any, seen: list[Any], known: list[str], **_k: Any) -> FormResult:
+        fake.fills += 1
+        assert "Lucia" in known  # i valori noti arrivano a chi legge la struttura
+        seen.extend(FIRST)
+        reason = None if status == "inviata" else "Fermato"
+        result = FormResult(status, reason, [], {"Nome *": "Lucia", "Perché noi? *": ANSWER})  # type: ignore[arg-type]
+        if status == "inviata":
+            result.clicked, result.evidence = True, outcome.Evidence(page=page, request=True, email=None)
+        return result
+    return fill
+
+
+def _without_recipe(env: dict[str, Any]) -> None:
+    env["db"].exec(delete(recipe.FormRecipe))  # anche le versioni lasciate dai test prima (errore I5-1)
+    env["db"].commit()
+
+
+def test_a_confirmed_send_of_the_capo_saves_the_first_recipe(env: dict[str, Any],
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"]))
+    assert form_run.run_form(db, _app(env), True, auto=False).status == "inviata"
+    row = recipe.current(db, env["profile"].owner_id, "sito", SITE)
+    assert row is not None and row.version == 1 and row.status == "nuova"
+    step = recipe.steps_of(row)[0]
+    assert step.fields[0].canonical == "nome" and step.advance.name == "Invia" and step.commits_on_advance
+    dump = json.dumps(row.steps, ensure_ascii=False).casefold()
+    assert "lucia" not in dump and ANSWER.casefold() not in dump
+    assert [f.canonical for f in step.fields] == ["nome", "Perché noi? *"]
+
+
+@pytest.mark.parametrize("status", ["pronta", "serve_intervento"])
+def test_a_run_without_a_confirmed_send_saves_no_recipe(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                        status: str) -> None:
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills(status, env["fake"]))
+    monkeypatch.setattr(form_run, "_keep_approved", lambda *_a: None)  # CV e lettera cifrati: qui niente cassaforte
+    form_run.run_form(env["db"], _app(env), status == "serve_intervento", auto=False)
+    assert recipe.current(env["db"], env["profile"].owner_id, "sito", SITE) is None
+
+
+def test_a_click_not_confirmed_by_the_page_saves_no_recipe(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Solo la richiesta d'invio, senza conferma sulla pagina: «in attesa», nessuna prima ricetta (I5b con I8)."""
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"], page=False))
+    assert form_run.run_form(env["db"], _app(env), True, auto=False).status == "inviata"
+    assert recipe.current(env["db"], env["profile"].owner_id, "sito", SITE) is None
+
+
+def test_a_send_never_replaces_the_recipe_already_there(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"]))
+    form_run.run_form(env["db"], _app(env), True, auto=False)
+    row = recipe.current(env["db"], env["profile"].owner_id, "sito", SITE)
+    assert row is not None and row.id == env["recipe"].id
+
+
+def test_a_first_recipe_error_keeps_the_send(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    _without_recipe(env)
+    monkeypatch.setattr(form_run, "open_and_fill", _fills("inviata", env["fake"]))
+
+    def broken(*_a: Any, **_k: Any) -> None:
+        raise RuntimeError("database occupato")
+
+    monkeypatch.setattr(first_recipe, "save_first", broken)
+    app = _app(env)
+    payload = {"application_id": str(app.id), "submit": True, "url": None, "auto": False}
+    assert form_run.run_form_task(payload) == {"status": "inviata"}

@@ -26,6 +26,10 @@ from searchjob.applications.stops import StopCode
 
 CAPTCHA_REASON = "Il modulo ha un CAPTCHA: completalo tu"
 ROBOT_CHECK_REASON = "Il sito fa un controllo anti-robot (CAPTCHA): completa tu la candidatura"
+# anteprima ferma prima del primo «Avanti»: senza ricetta può già registrare la candidatura, e la conferma ricompila
+# da capo (mai due invii, spec dell'invio §1)
+MORE_STEPS = ("Prima pagina del modulo compilata: dopo «Avanti» il resto si compila alla conferma, con il controllo "
+              "prima di ogni passo")
 
 
 @dataclass
@@ -112,13 +116,15 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
               before_submit: BeforeSubmit | None = None,
               after_click: Callable[[], None] | None = None,
               before_advance: BeforeSubmit | None = None,
-              outcome_wait_s: float = REQUEST_WINDOW_S) -> FormResult:
+              outcome_wait_s: float = REQUEST_WINDOW_S,
+              on_step: Callable[[Snapshot], None] | None = None) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
     `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
     `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
     un `Block` ferma senza cliccare (spec dell'invio §6.1). `before_advance(filled)`: lo stesso prima di ogni
     «Avanti», che senza ricetta può già registrare la candidatura (§4.3). `outcome_wait_s`: attesa massima dei
-    segnali dopo il clic su «Invia» (`outcome.wait_signals`)."""
+    segnali dopo il clic su «Invia» (`outcome.wait_signals`). `on_step(snapshot)` riceve la struttura di ogni passo
+    **prima** di compilarlo, una volta per clic: da una corsa riuscita nasce la prima ricetta (I5b)."""
     if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
         raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
@@ -135,6 +141,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         if reason := _blocker(page):
             return stop(reason)
         snap = read_fields(page)
+        if on_step is not None:
+            on_step(snap)
         plan = plan_builder(snap.fields)
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)
@@ -144,6 +152,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
         submit_ref = snap.submit_ref()
         if next_ref:
+            if not submit:  # anteprima: nessun «Avanti», che la conferma ripeterebbe (mai due invii, §1)
+                return FormResult("pronta", MORE_STEPS, shots, filled)
             if before_advance and (block := before_advance(list(items.values()))) is not None:
                 result = stop(block.reason)  # il cancello dice di no: nessun «Avanti»
                 result.code = block.code

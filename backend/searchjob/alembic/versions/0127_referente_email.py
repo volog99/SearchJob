@@ -1,7 +1,7 @@
 """referente_email
 
-Revision ID: 0122
-Revises: 0116
+Revision ID: 0127
+Revises: 0126
 Create Date: 2026-12-07 13:34:57.394940
 
 """
@@ -11,8 +11,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0122'
-down_revision = '0116'
+revision = '0127'
+down_revision = '0126'
 branch_labels = None
 depends_on = None
 

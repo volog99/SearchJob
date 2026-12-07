@@ -17,6 +17,7 @@ from searchjob.applications.forms.agent import FormResult
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.stops import Block
 from searchjob.core import files
+from searchjob.core.vault import vault
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -27,6 +28,8 @@ FILLED = [gate.Filled("telefono", "333 123 4567", "profilo", "profilo.telefono")
 @pytest.fixture()
 def env(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(files, "FILES_DIR", tmp_path / "files")
+    vault.reset()
+    vault.setup("password-test")  # il CV inviato si salva cifrato (R10a)
 
     def fake_files(_s: Session, _p: Profile, _j: Job) -> dict[str, str]:
         folder = Path(tempfile.mkdtemp(dir=tmp_path))
@@ -62,7 +65,7 @@ def _clicks_if_allowed(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     clicked: list[bool] = []
 
     def open_and_fill(page: Any, url: str, builder: Any, *, files: dict, submit: bool, before_submit: Any,
-                      before_advance: Any) -> Any:  # noqa: ARG001 - il cancello prima di «Avanti» (I4b)
+                      before_advance: Any, **_k: Any) -> Any:  # noqa: ARG001 - il cancello prima di «Avanti» (I4b)
         if (block := before_submit(FILLED)) is not None:
             return FormResult("serve_intervento", block.reason, [], {}, code=block.code)
         clicked.append(True)
