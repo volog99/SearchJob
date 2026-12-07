@@ -1,3 +1,0 @@
-| # | Errore | Gravità | Fase/Task | Regola applicata |
-|---|---|---|---|---|
-| R7-1 | `profile-r7.spec.ts` aspettava `getByText(/Salvato/).first()`: finché il modulo dice «Salvataggio…» lo trova solo «Salvato alle …» della barra di stato, rimasto dal salvataggio precedente; il reload partiva con la modifica ancora in attesa e la perdeva (rosso solo se tra due campi passano più di 800 ms) | Medio | Pulizia R7 | Prima di un reload si aspetta `data-state="saved"` dell'indicatore del modulo (`data-testid="stato-salvataggio"`), mai il testo «Salvato» su tutta la pagina: controllo in `scripts/e2e-schemi.sh`, schema 9 (errore 315) |
