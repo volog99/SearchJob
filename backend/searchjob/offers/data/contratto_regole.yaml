@@ -1,0 +1,83 @@
+# Regole per la lettura del contratto o della lettera d'offerta (spec Funzioni prima del collaudo §2.4).
+# Il confronto è senza AI: l'AI estrae le voci con la citazione, queste regole le giudicano.
+# Ogni cifra con la fonte e la data in cui è stata riletta sul testo in vigore (Normattiva, Brocardi).
+# Un elemento assente si dice «non trovato nel testo: chiedilo», mai «illegale».
+verificato_il: "2026-12-07"
+consiglio: >-
+  Questa lettura non è una consulenza: prima di firmare fallo vedere a un CAF, a un sindacato o a un
+  consulente del lavoro.
+
+# Voci estratte, in ordine di pagina. `se_manca`: «chiedi» = da chiedere all'azienda; «bene» = la sua assenza va bene.
+voci:
+  ccnl: {etichetta: "Contratto collettivo (CCNL)", se_manca: chiedi}
+  livello: {etichetta: "Livello", se_manca: chiedi}
+  ral: {etichetta: "Retribuzione annua lorda", se_manca: chiedi}
+  mensilita: {etichetta: "Mensilità", se_manca: chiedi}
+  durata: {etichetta: "Durata del contratto", se_manca: chiedi}
+  prova: {etichetta: "Periodo di prova", se_manca: chiedi}
+  preavviso: {etichetta: "Preavviso", se_manca: chiedi}
+  orario: {etichetta: "Orario settimanale", se_manca: chiedi}
+  sede: {etichetta: "Sede di lavoro", se_manca: chiedi}
+  trasferte: {etichetta: "Trasferte", se_manca: bene, assente: "Nessuna trasferta scritta nel testo"}
+  ferie: {etichetta: "Ferie", se_manca: chiedi}
+  non_concorrenza: {etichetta: "Patto di non concorrenza", se_manca: bene,
+                    assente: "Nessun patto di non concorrenza nel testo"}
+  non_concorrenza_compenso: {etichetta: "Compenso del patto di non concorrenza", se_manca: patto}
+  non_concorrenza_luogo: {etichetta: "Luogo del patto di non concorrenza", se_manca: patto}
+  patto_stabilita: {etichetta: "Patto di stabilità", se_manca: bene, assente: "Nessun patto di stabilità nel testo"}
+  welfare: {etichetta: "Welfare e benefit", se_manca: bene, assente: "Nessun welfare o benefit scritto nel testo"}
+
+testi:
+  manca: "Non trovato nel testo: chiedilo all'azienda"
+  citazione: "La frase citata non si ritrova nel documento: controlla tu questa voce"
+
+regole:
+  prova:
+    mesi_massimi: 6
+    testo: "Il periodo di prova non può superare 6 mesi (o meno, se lo dice il CCNL)"
+    fonte: "D.Lgs. 104/2022, art. 7, c. 1"
+    url: "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2022-06-27;104~art7"
+  prova_a_termine:
+    giorni_di_calendario_per_giorno: 15
+    giorni_minimi: 2
+    giorni_massimi_fino_a_6_mesi: 15
+    giorni_massimi_fino_a_12_mesi: 30
+    testo: >-
+      Nei contratti a termine la prova è di un giorno di lavoro ogni 15 di calendario: da 2 a 15 giorni fino a
+      6 mesi di contratto, al massimo 30 fino a 12 mesi (salvo un CCNL più favorevole)
+    fonte: "D.Lgs. 104/2022, art. 7, c. 2"
+    url: "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2022-06-27;104~art7"
+  durata:
+    mesi_senza_condizioni: 12
+    mesi_massimi: 24
+    testo: >-
+      Un contratto a termine dura al massimo 12 mesi; fino a 24 solo con una delle condizioni dell'art. 19
+      (casi del CCNL, sostituzione di altri lavoratori…): chiedi quale
+    fonte: "D.Lgs. 81/2015, art. 19, c. 1"
+    url: "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-06-15;81~art19"
+  orario:
+    ore_normali: 40
+    media_massima: 48
+    testo: "Orario normale 40 ore a settimana; in media non più di 48, straordinari compresi"
+    fonte: "D.Lgs. 66/2003, artt. 3 e 4"
+    url: "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2003-04-08;66~art4"
+  ferie:
+    settimane_minime: 4
+    giorni_minimi: 20  # 4 settimane con la settimana corta (5 giorni); 24 con 6 giorni
+    testo: "Almeno 4 settimane di ferie pagate l'anno (20 giorni lavorativi su 5 giorni, 24 su 6)"
+    fonte: "D.Lgs. 66/2003, art. 10"
+    url: "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2003-04-08;66~art10"
+  non_concorrenza:
+    anni_massimi: 3
+    anni_massimi_dirigenti: 5
+    testo: >-
+      Il patto vale solo se scritto, pagato e limitato per oggetto, tempo e luogo; al massimo 3 anni (5 per i
+      dirigenti)
+    fonte: "Codice civile, art. 2125"
+    url: "https://www.brocardi.it/codice-civile/libro-quinto/titolo-ii/capo-i/sezione-iii/art2125.html"
+  minimo:
+    testo: "La RAL si confronta con il minimo tabellare del livello nel CCNL"
+    fonte: "Minimi tabellari dei CCNL (decreti del Ministero del Lavoro e accordi firmati)"
+  patto_stabilita:
+    testo: "Ti impegni a non dimetterti per un periodo: chiedi quanto dura e cosa paghi se te ne vai prima"
+    fonte: "Accordo tra le parti (nessun limite fissato dalla legge)"
