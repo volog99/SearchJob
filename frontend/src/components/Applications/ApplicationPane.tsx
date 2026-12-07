@@ -227,6 +227,8 @@ export default function ApplicationPane({
         <Row label="Azienda">
           {!app.company ? (
             <span className="text-muted-foreground">non indicata</span>
+          ) : app.self_reported ? (
+            app.company
           ) : (
             // la scheda dell'azienda raccoglie annunci, candidature e contatti (R10a)
             <Link
