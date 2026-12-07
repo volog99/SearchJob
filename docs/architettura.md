@@ -280,10 +280,18 @@ comportarsi come le altre.
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
   è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
   (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
-- **Esito dell'invio (tappa I8):** prima parte: `forms/outcome.py` con `verdict` a tre segnali, `page_signal` e `RequestWatch` (la
-  prima POST/PUT d'invio allo stesso sito o all'ATS, analytics esclusi); `forms/captcha.py::detect`, usato da
-  `forms/agent._blocker`, rileva hCaptcha, Turnstile, «Just a moment», reCAPTCHA v3 e v2 (mai risolve, badge
-  passivo ignorato). Non ancora collegati a `forms/run.py` né salvati sulla candidatura.
+- **Esito dell'invio (tappa I8):** `forms/outcome.py` con `verdict` a tre segnali, `page_signal` e `RequestWatch` (la
+  prima POST/PUT d'invio allo stesso sito o all'ATS, analytics esclusi) e `wait_signals` (dopo il clic, fino a 15 s;
+  visto un segnale, l'altro ancora per 1 s); `forms/captcha.py::detect`, usato da `forms/agent._blocker` prima e
+  dopo il clic, ferma solo una sfida a vista (mai risolve). `fill_form` e `replay` cliccano «Invia» una volta dentro
+  `RequestWatch`: `FormResult.clicked`/`ReplayResult.submitted` dicono «clic fatto» e `evidence` porta i segnali (mai
+  «inviata» dal solo testo). `run_form` salva il verdetto con `applications/sent_outcome.record` nel campo
+  `Application.outcome` (migrazione 0124: `confermata`, `in_attesa`, `incerto`; vuoto = non tracciato); il periodico
+  `poll_outcomes` (ogni 5 minuti) decide le `in_attesa`: risposta dell'azienda dopo il clic → `confermata`, 30 minuti
+  senza → `incerto`. `incerto` avvisa («Invio da verificare») e `blocks_auto` ferma ogni nuovo invio automatico di
+  quella candidatura (`gate.pre`, `gate.final`, `run_form` prima del browser). Una sfida aperta dal clic, un crash
+  dopo `invio_in_corso` e ogni `stops.stop(…, "esito_incerto", …)` (anche il canale email di I3) segnano `incerto`.
+  Il pezzo `outcome` non è registrato (lo fa I11).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

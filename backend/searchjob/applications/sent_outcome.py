@@ -7,6 +7,7 @@ automatico di quella candidatura (`blocks_auto`, in `gate.pre`, `gate.final` e `
 capo. Anche `stops.stop(…, "esito_incerto", …)` lo segna: crash dopo il clic, clic dubbio, email persa dopo il DATA
 (canale email, tappa I3: lì basta fermare con quel codice)."""
 
+import logging
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -79,15 +80,22 @@ def settle(session: Session, *, now: datetime | None = None) -> int:
     """Le candidature `in_attesa`: confermate dall'email, incerte dopo 30 minuti senza. Quante ne ha decise."""
     now = now or datetime.now(UTC)
     decided = 0
-    for app in session.exec(select(Application).where(Application.outcome == "in_attesa")).all():
-        clicked = _clicked_at(session, app)
-        if email_arrived(session, app):
-            _save(session, app, "confermata")
-        elif clicked is None or now - clicked >= EMAIL_WINDOW:
-            _save(session, app, UNCERTAIN)
-        else:
-            continue
-        decided += 1
+    for app_id in session.exec(select(Application.id).where(Application.outcome == "in_attesa")).all():
+        try:  # un errore resta su quella candidatura: le altre si decidono lo stesso
+            app = session.get(Application, app_id)
+            if app is None or app.outcome != "in_attesa":
+                continue
+            clicked = _clicked_at(session, app)
+            if email_arrived(session, app):
+                _save(session, app, "confermata")
+            elif clicked is None or now - clicked >= EMAIL_WINDOW:
+                _save(session, app, UNCERTAIN)
+            else:
+                continue
+            decided += 1
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logging.getLogger("searchjob").exception("Esito dell'invio non deciso")
     return decided
 
 

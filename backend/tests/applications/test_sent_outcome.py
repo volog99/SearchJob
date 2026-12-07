@@ -106,6 +106,25 @@ def test_the_periodic_settles_waiting_sends_after_30_minutes(db: Session, profil
     assert (late.outcome, mailed.outcome) == ("incerto", "confermata")
 
 
+def test_an_error_on_one_send_does_not_stop_the_others(db: Session, profile: Profile,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    broken, fine = _sent(db, profile, minutes_ago=31), _sent(db, profile, minutes_ago=31)
+    for app in (broken, fine):
+        sent_outcome.record(db, app, Evidence(page=True, request=False, email=None))
+    real = sent_outcome.email_arrived
+
+    def flaky(session: Session, app: Application) -> bool:
+        if app.id == broken.id:
+            raise RuntimeError("guasto finto")
+        return real(session, app)
+
+    monkeypatch.setattr(sent_outcome, "email_arrived", flaky)
+    sent_outcome.settle(db, now=NOW)
+    db.refresh(broken)
+    db.refresh(fine)
+    assert (broken.outcome, fine.outcome) == ("in_attesa", "incerto")
+
+
 def test_an_email_before_30_minutes_confirms_on_the_next_round(db: Session, profile: Profile) -> None:
     app = _sent(db, profile, minutes_ago=5)
     sent_outcome.record(db, app, Evidence(page=False, request=True, email=None))
