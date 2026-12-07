@@ -6,6 +6,7 @@ import csv
 import html
 import io
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -47,76 +48,103 @@ def _day(value: datetime | None) -> date | None:
 _REPLY = {"risposta_rifiuto": "non selezionato", "risposta_colloquio": "invito al colloquio",
           "risposta_documenti": "richiesta di informazioni o documenti", "risposta_conferma": "conferma di ricezione",
           "risposta_altro": "risposta"}
+_Span = tuple[date, date]
+
+
+def _in(d: date | None, span: _Span) -> date | None:
+    """Il giorno, se cade nel periodo."""
+    return d if d and span[0] <= d <= span[1] else None
+
+
+def _who(data: dict[str, Any]) -> str:
+    return data.get("company") or data.get("title") or "Azienda non indicata"
+
+
+def _application_rows(a: Application, data: dict[str, Any], offer_day: datetime | None, span: _Span) -> Iterator[JournalRow]:
+    who, link = _who(data), data.get("url")
+    if d := _in(_day(a.sent_at), span):
+        if label := outside_channel_label(a.channel):  # fatta fuori da SearchJob, segnata dall'utente
+            yield JournalRow(day=d, kind="Candidatura fatta fuori", who=who, channel=label, outcome="segnata da te", link=link)
+        else:
+            kind = "Candidatura spontanea" if a.kind == "spontaneous" else "Candidatura"
+            channel = {"email": "email", "form": "modulo online"}.get(a.channel, a.channel)
+            yield JournalRow(day=d, kind=kind, who=who, channel=channel, outcome=_STATUS.get(a.status, a.status), link=link)
+    if d := _in(_day(a.followup_sent_at), span):
+        yield JournalRow(day=d, kind="Sollecito", who=who, channel="email", outcome="inviato", link=link)
+    if d := _in(_day(a.interview_at), span):
+        yield JournalRow(day=d, kind="Colloquio", who=who, channel=a.interview_location or "—",
+                         outcome=_INTERVIEW.get(a.interview_outcome or "", "fissato"))
+    if a.status == "offerta" and (d := _in(_day(offer_day or a.updated_at), span)):
+        yield JournalRow(day=d, kind="Offerta", who=who, channel="—", outcome="ricevuta, da valutare", link=link)
+
+
+def _offer_days(session: Session, apps: list[Application]) -> dict[uuid.UUID, datetime]:
+    """Giorno del passaggio a «offerta» (l'ultimo, se cambia più volte)."""
+    events = session.exec(select(ApplicationEvent).where(
+        col(ApplicationEvent.application_id).in_([a.id for a in apps]), ApplicationEvent.kind == "stato_manuale",
+        ApplicationEvent.detail == "offerta").order_by(col(ApplicationEvent.created_at))).all() if apps else []
+    return {ev.application_id: ev.created_at for ev in events}
+
+
+def _reply_rows(session: Session, by_app: dict[uuid.UUID, Application], jobs: dict[uuid.UUID, Job],
+                span: _Span) -> Iterator[JournalRow]:
+    """Risposte delle aziende (lette dalle email)."""
+    events = session.exec(select(ApplicationEvent).where(col(ApplicationEvent.application_id).in_(list(by_app)),
+                                                         col(ApplicationEvent.kind).in_(list(_REPLY)))).all() if by_app else []
+    for e in events:
+        if d := _in(_day(e.created_at), span):
+            job = jobs.get(by_app[e.application_id].job_id)
+            data = (job.data if job else None) or {}
+            yield JournalRow(day=d, kind="Risposta", who=_who(data), channel="email", outcome=_REPLY[e.kind],
+                             link=data.get("url"))
+
+
+def _applications_and_replies(session: Session, profile: Any, span: _Span) -> Iterator[JournalRow]:
+    apps = list(session.exec(select(Application).where(Application.profile_id == profile.id)).all())
+    jobs = {j.id: j for j in session.exec(select(Job).where(col(Job.id).in_([a.job_id for a in apps])))} if apps else {}
+    offer_at = _offer_days(session, apps)
+    for a in apps:
+        yield from _application_rows(a, (jobs[a.job_id].data if a.job_id in jobs else None) or {}, offer_at.get(a.id), span)
+    yield from _reply_rows(session, {a.id: a for a in apps}, jobs, span)
+
+
+def _job_rows(session: Session, profile: Any, span: _Span, saved_jobs: bool) -> Iterator[JournalRow]:
+    for job in session.exec(select(Job).where(Job.profile_id == profile.id, Job.source == "manuale")):
+        if d := _in(_day(job.created_at), span):  # annuncio che l'utente ha aggiunto a mano
+            data = job.data or {}
+            yield JournalRow(day=d, kind="Annuncio aggiunto a mano", who=_who(data), channel="inserimento a mano",
+                             outcome="aggiunto", link=data.get("url") or job.url)
+    for match, job in (session.exec(select(JobMatch, Job).where(
+            JobMatch.profile_id == profile.id, JobMatch.job_id == Job.id, JobMatch.status == "salvato")).all()
+            if saved_jobs else []):
+        if d := _in(_day(match.saved_at), span):
+            data = job.data or {}
+            yield JournalRow(day=d, kind="Annuncio salvato", who=_who(data), channel=job.source, outcome="salvato",
+                             link=data.get("url") or job.url)
+
+
+def _own_activity_rows(session: Session, profile: Any, span: _Span) -> Iterator[JournalRow]:
+    """Corsi, convocazioni e obblighi fatti."""
+    for c in session.exec(select(CourseTaken).where(CourseTaken.profile_id == profile.id)):
+        if d := _in(c.started_on or _day(c.created_at), span):
+            yield JournalRow(day=d, kind="Corso", who=c.title, channel="formazione",
+                             outcome="seguito" + (f" ({c.certificate})" if c.certificate else ""), link=c.url)
+    for s in session.exec(select(Summons).where(Summons.profile_id == profile.id)):
+        if d := _in(_day(s.at), span):
+            yield JournalRow(day=d, kind="Convocazione", who=s.place or "Centro per l'impiego", channel="in sede",
+                             outcome="presente" if s.done else "programmata")
+    titles = {(k, r["chiave"]): r["titolo"] for k, rules in load_rules().items() for r in rules}
+    for o in session.exec(select(ObligationDone).where(ObligationDone.profile_id == profile.id)):
+        if _in(o.done_on, span):
+            yield JournalRow(day=o.done_on, kind="Obbligo", who=titles.get((o.kind, o.key), o.key),
+                             channel=o.kind.upper(), outcome="fatto")
 
 
 def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: bool = False) -> list[JournalRow]:
     """`saved_jobs`: anche gli annunci salvati (interruttore, spento nel PDF per il Centro per l'impiego)."""
-    rows: list[JournalRow] = []
-    apps = session.exec(select(Application).where(Application.profile_id == profile.id)).all()
-    jobs = {j.id: j for j in session.exec(select(Job).where(col(Job.id).in_([a.job_id for a in apps])))} if apps else {}
-    offer_at: dict[uuid.UUID, datetime] = {}  # giorno del passaggio a «offerta» (l'ultimo, se cambia più volte)
-    for ev in session.exec(select(ApplicationEvent).where(
-            col(ApplicationEvent.application_id).in_([a.id for a in apps]), ApplicationEvent.kind == "stato_manuale",
-            ApplicationEvent.detail == "offerta").order_by(col(ApplicationEvent.created_at))).all() if apps else []:
-        offer_at[ev.application_id] = ev.created_at
-    for a in apps:
-        data = (jobs[a.job_id].data if a.job_id in jobs else None) or {}
-        who = data.get("company") or data.get("title") or "Azienda non indicata"
-        if (d := _day(a.sent_at)) and start <= d <= end:
-            if label := outside_channel_label(a.channel):  # fatta fuori da SearchJob, segnata dall'utente
-                rows.append(JournalRow(day=d, kind="Candidatura fatta fuori", who=who, channel=label,
-                                       outcome="segnata da te", link=data.get("url")))
-            else:
-                kind = "Candidatura spontanea" if a.kind == "spontaneous" else "Candidatura"
-                rows.append(JournalRow(day=d, kind=kind, who=who, channel={"email": "email", "form": "modulo online"}.get(
-                    a.channel, a.channel), outcome=_STATUS.get(a.status, a.status), link=data.get("url")))
-        if (d := _day(a.followup_sent_at)) and start <= d <= end:
-            rows.append(JournalRow(day=d, kind="Sollecito", who=who, channel="email", outcome="inviato",
-                                   link=data.get("url")))
-        if (d := _day(a.interview_at)) and start <= d <= end:
-            rows.append(JournalRow(day=d, kind="Colloquio", who=who, channel=a.interview_location or "—",
-                                   outcome=_INTERVIEW.get(a.interview_outcome or "", "fissato")))
-        if a.status == "offerta" and (d := _day(offer_at.get(a.id) or a.updated_at)) and start <= d <= end:
-            rows.append(JournalRow(day=d, kind="Offerta", who=who, channel="—", outcome="ricevuta, da valutare",
-                                   link=data.get("url")))
-    by_app = {a.id: a for a in apps}
-    events = session.exec(select(ApplicationEvent).where(col(ApplicationEvent.application_id).in_(list(by_app)),
-                                                         col(ApplicationEvent.kind).in_(list(_REPLY)))).all() if apps else []
-    for e in events:  # risposte delle aziende (lette dalle email)
-        if (d := _day(e.created_at)) and start <= d <= end:
-            data = (jobs[by_app[e.application_id].job_id].data if by_app[e.application_id].job_id in jobs else None) or {}
-            rows.append(JournalRow(day=d, kind="Risposta", who=data.get("company") or data.get("title") or
-                                   "Azienda non indicata", channel="email", outcome=_REPLY[e.kind], link=data.get("url")))
-    for job in session.exec(select(Job).where(Job.profile_id == profile.id, Job.source == "manuale")):
-        if (d := _day(job.created_at)) and start <= d <= end:  # annuncio che l'utente ha aggiunto a mano
-            data = job.data or {}
-            rows.append(JournalRow(day=d, kind="Annuncio aggiunto a mano", who=data.get("company")
-                                   or data.get("title") or "Azienda non indicata", channel="inserimento a mano",
-                                   outcome="aggiunto", link=data.get("url") or job.url))
-    if saved_jobs:
-        for match, job in session.exec(select(JobMatch, Job).where(JobMatch.profile_id == profile.id,
-                                                                   JobMatch.job_id == Job.id,
-                                                                   JobMatch.status == "salvato")).all():
-            if (d := _day(match.saved_at)) and start <= d <= end:
-                data = job.data or {}
-                rows.append(JournalRow(day=d, kind="Annuncio salvato", who=data.get("company") or data.get("title")
-                                       or "Azienda non indicata", channel=job.source, outcome="salvato",
-                                       link=data.get("url") or job.url))
-    for c in session.exec(select(CourseTaken).where(CourseTaken.profile_id == profile.id)):
-        d = c.started_on or _day(c.created_at)
-        if d and start <= d <= end:
-            rows.append(JournalRow(day=d, kind="Corso", who=c.title, channel="formazione",
-                                   outcome="seguito" + (f" ({c.certificate})" if c.certificate else ""), link=c.url))
-    for s in session.exec(select(Summons).where(Summons.profile_id == profile.id)):
-        d = _day(s.at)
-        if d and start <= d <= end:
-            rows.append(JournalRow(day=d, kind="Convocazione", who=s.place or "Centro per l'impiego", channel="in sede",
-                                   outcome="presente" if s.done else "programmata"))
-    titles = {(k, r["chiave"]): r["titolo"] for k, rules in load_rules().items() for r in rules}
-    for o in session.exec(select(ObligationDone).where(ObligationDone.profile_id == profile.id)):
-        if start <= o.done_on <= end:
-            rows.append(JournalRow(day=o.done_on, kind="Obbligo", who=titles.get((o.kind, o.key), o.key),
-                                   channel=o.kind.upper(), outcome="fatto"))
+    span = (start, end)
+    rows = [*_applications_and_replies(session, profile, span), *_job_rows(session, profile, span, saved_jobs),
+            *_own_activity_rows(session, profile, span)]
     return sorted(rows, key=lambda r: r.day, reverse=True)
 
 
