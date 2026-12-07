@@ -74,6 +74,15 @@ def test_excerpt_where_the_name_survives_does_not_leave(
     assert [p["n"] for p in _payload(fake)["prove"]] == [2, 4, 5]
 
 
+def test_words_that_only_look_like_the_name_stay(db: Session, profile: Profile,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: «Verdiana» e «Giuliano» non sono la persona, la prova parte intera."""
+    fake = _fake(monkeypatch, EMPTY)
+    synthesis.synthesize(db, [COMPANY, PERSON], [_ev(1, "Sede a Verdiana, responsabile Giuliano.")], [],
+                         profile_id=profile.id)
+    assert _payload(fake)["prove"][0]["estratto"] == "Sede a Verdiana, responsabile Giuliano."
+
+
 def test_site_with_the_name_does_not_leave(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _fake(monkeypatch, EMPTY)
     evidence = [Evidence(n=1, category="community", site="giuliaverdi.it", excerpt="Blog personale.", match="certa"),
