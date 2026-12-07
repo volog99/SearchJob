@@ -49,6 +49,18 @@ function Kv({ label, children }: { label: string; children: ReactNode }) {
 
 /** «Copia» come icona accanto al valore: niente scritta con l'email per intero. */
 function CopyButton({ what, value }: { what: string; value: string }) {
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard")
+      await navigator.clipboard.writeText(value)
+      showSuccessToast(`Ho copiato ${what}`)
+    } catch {
+      showErrorToast(
+        `Non sono riuscito a copiare ${what}: selezionalo e copialo a mano`,
+      )
+    }
+  }
   return (
     <Button
       type="button"
@@ -57,7 +69,7 @@ function CopyButton({ what, value }: { what: string; value: string }) {
       className="size-6 shrink-0 touch:size-10"
       aria-label={`Copia ${what}`}
       title={`Copia ${what}`}
-      onClick={() => navigator.clipboard?.writeText(value)}
+      onClick={copy}
     >
       <Copy className="size-3.5" aria-hidden />
     </Button>
@@ -90,6 +102,10 @@ export default function ContactSheet({
   const values = form.values
   const [writing, setWriting] = useState(false)
   const [calling, setCalling] = useState(false)
+  // i 7 campi si aprono solo con «Modifica»: il riepilogo sopra basta per leggere (R10a)
+  const [editing, setEditing] = useState(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: si richiude a ogni cambio di contatto
+  useEffect(() => setEditing(false), [contactId])
   const detail = useQuery({
     queryKey: [K.contact, contactId],
     queryFn: () =>
@@ -99,7 +115,7 @@ export default function ContactSheet({
     enabled: Boolean(contactId),
   })
   const c = detail.data?.contact
-  useEffect(() => {
+  const resetValues = () => {
     if (c)
       setForm({
         id: c.id,
@@ -107,7 +123,8 @@ export default function ContactSheet({
           FIELDS.map(([k]) => [k, (c[k] as string) ?? ""]),
         ),
       })
-  }, [c])
+  }
+  useEffect(resetValues, [c])
   const dirty = Boolean(
     c &&
       form.id === c.id &&
@@ -130,6 +147,7 @@ export default function ContactSheet({
       }),
     onSuccess: () => {
       showSuccessToast("Contatto aggiornato")
+      setEditing(false)
       refresh()
     },
     onError: handleError.bind(showErrorToast),
@@ -186,6 +204,17 @@ export default function ContactSheet({
         <Button size="sm" variant="outline" onClick={() => setCalling(true)}>
           Segna chiamata
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-expanded={editing}
+          onClick={() => {
+            if (editing) resetValues()
+            setEditing((e) => !e)
+          }}
+        >
+          {editing ? "Annulla le modifiche" : "Modifica"}
+        </Button>
       </div>
       <dl
         className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm"
@@ -209,16 +238,14 @@ export default function ContactSheet({
         </Kv>
         <Kv label="Azienda">
           {c.company_name ? (
-            c.company_id ? (
-              <Link
-                to="/aziende"
-                className="underline-offset-2 hover:underline"
-              >
-                {c.company_name}
-              </Link>
-            ) : (
-              c.company_name
-            )
+            // senza id si cerca per nome: la pagina Aziende dice chiaro se non la trova, mai un'altra azienda
+            <Link
+              to="/aziende"
+              search={{ c: c.company_id ?? c.company_name }}
+              className="underline-offset-2 hover:underline"
+            >
+              {c.company_name}
+            </Link>
           ) : null}
         </Kv>
         <Kv label="Candidatura">
@@ -239,37 +266,39 @@ export default function ContactSheet({
         </Kv>
       </dl>
       {blocked && <p className="text-sm text-destructive">{blocked}</p>}
-      <form
-        className="grid gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          patch.mutate(values as ContactPatch)
-        }}
-      >
-        {FIELDS.map(([k, label]) => (
-          <div key={k} className="grid gap-1">
-            <Label htmlFor={`contatto-${k}`}>{label}</Label>
-            <Input
-              id={`contatto-${k}`}
-              value={values[k] ?? ""}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  values: { ...f.values, [k]: e.target.value },
-                }))
-              }
-            />
-          </div>
-        ))}
-        <Button
-          type="submit"
-          size="sm"
-          variant="outline"
-          disabled={patch.isPending}
+      {editing && (
+        <form
+          className="grid gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            patch.mutate(values as ContactPatch)
+          }}
         >
-          Salva modifiche
-        </Button>
-      </form>
+          {FIELDS.map(([k, label]) => (
+            <div key={k} className="grid gap-1">
+              <Label htmlFor={`contatto-${k}`}>{label}</Label>
+              <Input
+                id={`contatto-${k}`}
+                value={values[k] ?? ""}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    values: { ...f.values, [k]: e.target.value },
+                  }))
+                }
+              />
+            </div>
+          ))}
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            disabled={patch.isPending}
+          >
+            Salva modifiche
+          </Button>
+        </form>
+      )}
       <Relationship contact={c} lastContact={detail.data.events[0]?.at} />
       <FromNotes kind="contact" targetId={c.id ?? ""} />
       <ContactHistory detail={detail.data} />
