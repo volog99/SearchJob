@@ -39,6 +39,8 @@ GUARDS = [
           "if doc is None:", "tests/offers/test_contract.py::test_not_ready_other_profile_and_empty_profile"),
     Guard("T4-3", "searchjob/offers/contract_rules.py", "and not figure_quoted(entry, quote):", "and False:",
           "tests/offers/test_contract_figures.py::test_figure_missing_from_the_quote_is_not_judged"),
+    Guard("T4-3", "searchjob/offers/contract_rules.py", "or not quoted(quote, text):", ":",
+          "tests/offers/test_contract_rules.py::test_invented_quote_is_not_verifiable"),
     # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
     Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
           "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),

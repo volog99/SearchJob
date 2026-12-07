@@ -33,10 +33,23 @@ export function countLine(items: ClauseCheck[]): string {
   return parts.length ? parts.join(" · ") : "Nessuna voce da guardare"
 }
 
-export type ConsentAsk = { detail: string; provider: string }
+/** Ogni 1,5 s finché un documento è ancora in lettura (né pronto né fermo con un motivo), poi `idle`. */
+export function docsPoll(
+  docs: ContractDocument[] | undefined,
+  idle: number | false = false,
+): number | false {
+  return docs?.some((d) => !d.ready && !d.note) ? 1500 : idle
+}
+
+/** La conferma vale solo per `documentId`: è quello che si manda quando l'utente accetta. */
+export type ConsentAsk = {
+  detail: string
+  provider: string
+  documentId: string
+}
 
 /** La domanda di conferma (409 con `ask`) o null per gli altri errori. */
-export function consentAsk(error: unknown): ConsentAsk | null {
+export function consentAsk(error: unknown, documentId = ""): ConsentAsk | null {
   const answer = (
     error as {
       response?: {
@@ -49,6 +62,7 @@ export function consentAsk(error: unknown): ConsentAsk | null {
   return {
     detail: answer.data.detail ?? "Serve la tua conferma",
     provider: answer.data.provider ?? "AI",
+    documentId,
   }
 }
 

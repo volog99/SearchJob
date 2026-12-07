@@ -79,3 +79,15 @@ def test_truncated_text_never_says_missing() -> None:
     assert by_name["preavviso"].status == "non_verificabile" and "prima parte" in by_name["preavviso"].rule
     assert by_name["non_concorrenza"].status == "non_verificabile"  # «nessun patto» non si può dire
     assert by_name["prova"].status == "non_verificabile"  # la durata può stare nella parte non letta
+
+
+def test_quote_matches_whole_words_only() -> None:
+    item = _by_name(evaluate({"clausole": [_c("prova", "6 mesi", "6 mesi", 6, "mesi")]}, "Prova di 16 mesi"))["prova"]
+    assert item.status == "non_verificabile" and item.found is False
+
+
+def test_minimum_is_compared_with_the_quoted_words_not_the_values_of_the_ai() -> None:
+    wrong = {"ccnl": "Metalmeccanici", "livello": "1", "orario": "part-time 20 ore"}
+    answer = {"clausole": [{**c, "valore": wrong.get(c["nome"], c["valore"])} for c in EXTRACTED["clausole"]]}
+    ral = _by_name(evaluate(answer, TEXT))["ral"]
+    assert ral.status == "attenzione" and "Confcommercio), livello 4" in ral.rule

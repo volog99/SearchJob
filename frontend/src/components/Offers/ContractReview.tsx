@@ -13,7 +13,12 @@ import { Button } from "@/components/ui/button"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import ContractItems from "./ContractItems"
-import { type ConsentAsk, consentAsk, readBlock } from "./contractRows"
+import {
+  type ConsentAsk,
+  consentAsk,
+  docsPoll,
+  readBlock,
+} from "./contractRows"
 
 const box = "rounded-[10px] border bg-card"
 const ACCEPT = ".pdf,.docx,.doc,.odt,.txt,.jpg,.jpeg,.png,.heic,.webp"
@@ -40,7 +45,7 @@ export default function ContractReview({ appId }: { appId: string }) {
       OffersService.contractDocuments({
         path: { application_id: appId },
       }).then((r) => r.data),
-    refetchInterval: poll,
+    refetchInterval: (query) => docsPoll(query.state.data, poll),
     meta: { errorToast: false },
   })
   const list = docs.data ?? []
@@ -52,23 +57,24 @@ export default function ContractReview({ appId }: { appId: string }) {
         path: { application_id: appId },
         body: { file },
       }).then((r) => r.data),
+    onMutate: () => setAsk(null), // un file nuovo: la conferma di prima non vale
     onSuccess: (doc) => doc && setPicked(doc.id),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [...key, "documents"] }),
     meta: { errorToast: false },
   })
   const read = useMutation({
-    mutationFn: (consent: boolean) =>
+    mutationFn: (sent: { documentId: string; consent: boolean }) =>
       OffersService.readContract({
         path: { application_id: appId },
-        body: { document_id: chosenId, consent },
+        body: { document_id: sent.documentId, consent: sent.consent },
       }).then((r) => r.data),
     onMutate: () => setAsk(null),
     onSuccess: (data) => {
       queryClient.setQueryData(key, data)
       setChoosing(false)
     },
-    onError: (e) => setAsk(consentAsk(e)),
+    onError: (e, sent) => setAsk(consentAsk(e, sent.documentId)),
     meta: { errorToast: false },
   })
   const aiReady = useAiReady("lettore_contratto")
@@ -162,7 +168,9 @@ export default function ContractReview({ appId }: { appId: string }) {
                 aria-describedby={block ? "contratto-spento" : undefined}
                 pending={read.isPending}
                 pendingLabel="Leggo…"
-                onClick={() => read.mutate(false)}
+                onClick={() =>
+                  read.mutate({ documentId: chosenId, consent: false })
+                }
               >
                 Leggi il contratto
               </Button>
@@ -224,7 +232,9 @@ export default function ContractReview({ appId }: { appId: string }) {
                   <Button
                     size="sm"
                     disabled={busy || !aiReady}
-                    onClick={() => read.mutate(true)}
+                    onClick={() =>
+                      read.mutate({ documentId: ask.documentId, consent: true })
+                    }
                   >
                     Invia solo il testo, questa volta
                   </Button>

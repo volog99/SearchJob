@@ -65,7 +65,7 @@ def _plain(text: str | None) -> str:
 
 def quoted(quote: str | None, text: str) -> bool:
     plain = _plain(quote)
-    return bool(plain) and plain in _plain(text)
+    return bool(plain) and f" {plain} " in f" {_plain(text)} "  # a parole intere: «6 mesi» non è in «16 mesi»
 
 
 def figure_quoted(item: dict[str, Any], quote: str) -> bool:
@@ -193,15 +193,16 @@ def _non_compete(found: dict[str, dict[str, Any]]) -> tuple[Status, str, dict[st
 
 def _pay(found: dict[str, dict[str, Any]]) -> tuple[Status, str, dict[str, Any]] | None:
     ral = _number(found.get("ral"))
-    ccnl, level = (found.get("ccnl") or {}).get("valore"), (found.get("livello") or {}).get("valore")
+    # il confronto legge le frasi citate (ritrovate nel documento), non il riassunto che ne fa l'AI
+    ccnl, level, time, term = ((found.get(name) or {}).get("citazione") or ""
+                               for name in ("ccnl", "livello", "orario", "durata"))
     if ral is None:
         return None
     rule = _rule("minimo")
     hours = _number(found.get("orario"))  # minimi a tempo pieno: con un part-time il confronto non vale
     weekly = f", {round(hours)} ore settimanali" if hours is not None and 0 < hours < 100 else ""
     # «part-time» può essere scritto senza ore nell'orario o nella durata
-    words = "".join(f", {v}" for name in ("orario", "durata") if (v := (found.get(name) or {}).get("valore")))
-    label, status, _ = minimum_status(f"CCNL {ccnl or ''} livello {level or ''}{weekly}{words}", ral)
+    label, status, _ = minimum_status(f"CCNL {ccnl}, {level}{weekly}, {time}, {term}", ral)
     if status == "sotto":
         return _warn(rule, f"RAL sotto il minimo del CCNL {label}")
     if status is None:

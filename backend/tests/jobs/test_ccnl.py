@@ -58,7 +58,8 @@ def test_score_uses_ccnl_months_and_malus(db: Session) -> None:
 
 @pytest.mark.parametrize("text", ["CCNL Commercio Confcommercio 4° livello, part-time 20 ore settimanali",
                                   "CCNL Commercio Confcommercio 4° livello, orario 24h/settimana",
-                                  "CCNL Commercio Confcommercio 4° livello, Part time verticale"])
+                                  "CCNL Commercio Confcommercio 4° livello, Part time verticale",
+                                  "CCNL Commercio Confcommercio 4° livello, assunzione a tempo parziale"])
 def test_part_time_not_compared_with_full_time_minimum(text: str) -> None:
     from searchjob.settings.models import AppSettings
 

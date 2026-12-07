@@ -73,7 +73,7 @@ def match_ccnl(text: str) -> CcnlMatch | None:
     return CcnlMatch(code, c["nome"], int(c["mensilita"]), _level(folded))
 
 
-_PART_TIME_WORDS = re.compile(r"part[\s-]?time")
+_PART_TIME_WORDS = re.compile(r"part[\s-]?time|tempo\s+parziale")
 _WEEKLY_HOURS = re.compile(r"\b(\d{1,2})\s*(?:h|ore)\s*(?:settimanali|/\s*settimana|a\s+settimana|alla\s+settimana)")
 FULL_TIME_HOURS = 36  # i CCNL a tempo pieno vanno da 36 a 40 ore: sotto è un part-time
 

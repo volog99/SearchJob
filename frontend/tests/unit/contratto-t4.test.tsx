@@ -11,6 +11,7 @@ import ContractReviewSection from "../../src/components/Offers/ContractReview"
 import {
   consentAsk,
   countLine,
+  docsPoll,
   readBlock,
   sortedItems,
 } from "../../src/components/Offers/contractRows"
@@ -107,7 +108,7 @@ describe("scelta del documento e conferma", () => {
     const conflict = (data: object) => ({ response: { status: 409, data } })
     expect(
       consentAsk(conflict({ ask: "identita", provider: "cloud", detail: "D" })),
-    ).toEqual({ detail: "D", provider: "cloud" })
+    ).toEqual({ detail: "D", provider: "cloud", documentId: "" })
     expect(consentAsk(conflict({ detail: "Sto ancora leggendo" }))).toBeNull()
     expect(
       consentAsk({ response: { status: 422, data: { ask: "identita" } } }),
@@ -157,5 +158,26 @@ describe("rilievi del critico", () => {
     expect(
       renderToStaticMarkup(<ContractItems review={review} />),
     ).not.toContain("solo la prima parte")
+  })
+})
+
+describe("documento caricato e conferma", () => {
+  const doc = { id: "d1", name: "offerta.pdf", ready: false }
+
+  test("si rilegge l'elenco finché un documento è in lettura", () => {
+    expect(docsPoll([doc])).toBe(1500)
+    expect(docsPoll([{ ...doc, ready: true }], 4000)).toBe(4000)
+    expect(docsPoll([{ ...doc, note: "Serve la tua conferma" }])).toBe(false)
+    expect(docsPoll(undefined)).toBe(false)
+  })
+
+  test("la conferma ricorda il documento per cui è stata chiesta", () => {
+    const error = {
+      response: {
+        status: 409,
+        data: { ask: "identita", provider: "cloud", detail: "D" },
+      },
+    }
+    expect(consentAsk(error, "d7")?.documentId).toBe("d7")
   })
 })
