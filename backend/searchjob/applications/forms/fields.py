@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles import Sheet, split_name
+from searchjob.profiles import Resolved, Sheet, split_name
 from searchjob.profiles.answers import AnswerSource, find_answer, normalize_question
 from searchjob.profiles.contacts import effective_contacts
 
@@ -120,6 +120,12 @@ def _profile_values(profile: Any) -> dict[str, str | None]:
     full = " ".join(x for x in (first, last) if x) or None
     return {"nome": first, "cognome": last, "nome_completo": full, "email": contacts.email, "telefono": contacts.phone,
             "citta": sheet.basics.location.city, "linkedin": url if "linkedin" in url.lower() else None}
+
+
+def profile_answers(profile: Any) -> dict[str, Resolved]:
+    """I dati del profilo per la riesecuzione (`forms/replay.py`), con la provenienza; solo quelli presenti."""
+    return {key: Resolved(text=value, source="profilo", ref=f"profilo.{key}")
+            for key, value in _profile_values(profile).items() if value}
 
 
 _PREVIEW_LABELS = (("nome", "Nome"), ("cognome", "Cognome"), ("email", "Email"), ("telefono", "Telefono"),

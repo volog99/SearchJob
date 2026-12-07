@@ -140,8 +140,12 @@ def pace_wait(session: Session, profile_id: uuid.UUID, host: str, gap_min: int, 
     now = now or datetime.now(UTC)
     query = select(SendClaim.created_at).where(SendClaim.profile_id == profile_id, SendClaim.host == host,
                                                SendClaim.created_at > now - timedelta(minutes=gap_min))
-    if app_id is not None:  # il proprio claim non fa aspettare
-        query = query.where(SendClaim.application_id != app_id)
+    if app_id is not None:  # il proprio claim non fa aspettare, né quelli messi in coda dopo il proprio (I4b): due
+        query = query.where(SendClaim.application_id != app_id)  # moduli in coda insieme non si aspettano a vicenda
+        own = session.exec(select(SendClaim.created_at).where(SendClaim.application_id == app_id)
+                           .order_by(col(SendClaim.created_at).desc())).first()
+        if own is not None:
+            query = query.where(SendClaim.created_at < own)
     last = session.exec(query.order_by(col(SendClaim.created_at).desc())).first()
     if last is None:
         return None

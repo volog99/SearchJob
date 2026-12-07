@@ -10,14 +10,21 @@ from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, select
 
+from searchjob import jobs
 from searchjob.ai.runner import AllModelsFailed, automatic
-from searchjob.applications import gate
+from searchjob.applications import claims, gate
 from searchjob.applications import preview as preview_mod
+from searchjob.applications.forms import network, outcome
+from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import FormResult, fill_form
-from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
+from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill, profile_answers
+from searchjob.applications.forms.models import FormRecipe
+from searchjob.applications.forms.outcome import Evidence
+from searchjob.applications.forms.replay import AnswerFn, OnAdvance, ReplayResult, replay
 from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
@@ -44,7 +51,7 @@ from searchjob.jobs.webpolicy import (
     never_read,
 )
 from searchjob.notifications.service import notify
-from searchjob.profiles import Sheet
+from searchjob.profiles import Resolved, Sheet, resolve
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
@@ -217,9 +224,36 @@ MAX_REDIRECTS = 5
 
 def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]], FillPlan], *,
                   files: dict[str, str], submit: bool, before_submit: BeforeSubmit | None = None) -> FormResult:
-    """Apre il modulo e lo compila. I redirect della pagina (all'apertura e dopo ogni clic, anche dopo l'invio) si
-    seguono uno alla volta con `goto`: ogni passo ripassa dal filtro del browser, che Playwright chiama solo per il
-    primo indirizzo di una catena (errore J2-1), e la pagina finale ha il suo indirizzo."""
+    """Apre il modulo e lo compila."""
+    follow = _open(page, url)
+    return fill_form(page, plan_builder, files=files, submit=submit, before_submit=before_submit, after_click=follow)
+
+
+def open_and_replay(page: Any, url: str, row: FormRecipe, values: dict[str, Resolved], files: dict[str, str], *,
+                    before_submit: BeforeSubmit, answer: AnswerFn, on_advance: OnAdvance,
+                    log: network.RequestLog) -> ReplayResult:
+    """Apre il modulo e lo riesegue dalla ricetta, annotando le scritture di ogni fase nel registro `log`."""
+    log.attach(page)  # prima di aprire: si vede ogni richiesta
+    follow = _open(page, url)
+    final = len(row.steps) - 1
+
+    def advance(index: int, commits: bool) -> None:
+        log.mark(index, page.url)
+        on_advance(index, commits)
+
+    def submit_ok(filled: list[gate.Filled]) -> Block | None:
+        log.mark(final, page.url)
+        return before_submit(filled)
+
+    return replay(page, row, values, files, before_submit=submit_ok, answer=answer, on_advance=advance,
+                  after_click=follow)
+
+
+def _open(page: Any, url: str) -> Callable[[], None]:
+    """Apre il modulo; restituisce la funzione che segue i redirect dopo ogni clic. I redirect della pagina
+    (all'apertura e dopo ogni clic, anche dopo l'invio) si seguono uno alla volta con `goto`: ogni passo ripassa dal
+    filtro del browser, che Playwright chiama solo per il primo indirizzo di una catena (errore J2-1), e la pagina
+    finale ha il suo indirizzo."""
     hops: list[str] = []
     guard_requests(page, url, on_redirect=hops.append)
 
@@ -237,25 +271,100 @@ def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]],
 
     page.goto(url, timeout=PAGE_TIMEOUT_MS)
     follow()
-    return fill_form(page, plan_builder, files=files, submit=submit, before_submit=before_submit, after_click=follow)
+    return follow
+
+
+# segni che la candidatura può essere già registrata sul sito: da lì mai una ripetizione né un rinvio (§4.4)
+STARTED = ("invio_in_corso", "percorso_avviato")
+INTERRUPTED = ("SearchJob si è interrotto durante l'invio: verifica sul sito se la candidatura è arrivata prima di "
+               "riprovare")
+HALFWAY = "Un passo già superato può aver registrato la candidatura: verifica sul sito prima di riprovare"
 
 
 def _submit_started(session: Session, app: Application) -> bool:
     events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
                           .order_by(col(ApplicationEvent.created_at))).all()
     started = [e.created_at for e in events if e.kind == "in_compilazione"]
-    return any(e.kind == "invio_in_corso" and (not started or e.created_at >= started[-1]) for e in events)
+    return any(e.kind in STARTED and (not started or e.created_at >= started[-1]) for e in events)
+
+
+def _site(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower().removeprefix("www.")  # come `gate._host`, dove nasce il claim
+
+
+def _recipe(session: Session, profile: Profile, url: str) -> FormRecipe | None:
+    """La ricetta dell'azienda, se c'è e non è da reimparare (la ricetta di base dell'ATS la usa il mappatore, I5)."""
+    key = recipes.recipe_key(url, jobs.detect_ats(url))
+    row = recipes.current(session, profile.owner_id, *key) if key else None
+    return row if row is not None and row.status != "da_reimparare" and row.steps else None
+
+
+def _email_before_send(session: Session, app: Application) -> bool:
+    """Un'email di conferma dell'azienda è arrivata prima del clic finale (§4.3, segnale 2)."""
+    events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)).all()
+    sent = [e.created_at for e in events if e.kind == "invio_in_corso"]
+    return bool(sent) and any(e.kind == "risposta_conferma" and e.created_at <= max(sent) for e in events)
+
+
+def _after_replay(session: Session, app: Application, row: FormRecipe, result: ReplayResult,
+                  log: network.RequestLog, known: list[str]) -> Application:
+    """Esito della riesecuzione: mai un'altra corsa dopo un passo che può aver registrato la candidatura."""
+    if result.submitted:
+        app.attachments = sorted(f.canonical for f in result.filled if f.file)
+        app = _set(session, app, "inviata", None)  # al clic: vale per tetto e ritmo (§4.6)
+        verdict = outcome.verdict(result.evidence or Evidence(page=False, request=False, email=None))
+        _event(session, app, "esito", verdict)
+        session.commit()
+        if verdict == "confermata":
+            steps = recipes.steps_of(row)
+            learned = log.submit_pattern(len(steps) - 1)
+            quiet = network.quiet_steps(log, len(steps), steps[-1].submit_request or learned,
+                                        email_before_final=_email_before_send(session, app))
+            recipes.record_confirmed(session, row.owner_id, row.id, quiet=quiet, submit_request=learned, known=known)
+        return app
+    reason = result.reason or "Invio fermato prima del clic"
+    if result.code not in (None, "altro", "esito_incerto"):  # cancello, domanda, CAPTCHA, accesso: il capo decide
+        return stop(session, app, result.code, reason)
+    if _submit_started(session, app):
+        return stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
+    if result.code == "altro":  # campo, «Avanti» o segnale mancati, deriva: si reimpara fuori dal flusso (I5)
+        recipes.mark_relearn(session, row.owner_id, row.id)
+    return stop(session, app, result.code or "altro", reason)
+
+
+def _release_if_unsent(session: Session, app: Application) -> None:
+    """Il modulo è finito senza invio e senza un passo che può aver registrato la candidatura: l'azienda torna
+    libera (claim di «Da solo», §6.1). Un modulo rimandato per il ritmo resta «in_compilazione» e la tiene."""
+    if app.status not in ("inviata", "in_compilazione") and not _submit_started(session, app):
+        claims.release(session, app.id)
 
 
 def run_form(session: Session, app: Application, submit: bool, url: str | None = None, *,
              auto: bool = False) -> Application:
     """`auto`: invio di «Da solo»; `gate.final` è più severo (spec dell'invio §6.1)."""
+    app = _run_form(session, app, submit, url, auto=auto)
+    _release_if_unsent(session, app)
+    return app
+
+
+def _run_form(session: Session, app: Application, submit: bool, url: str | None, *, auto: bool) -> Application:
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return _set(session, app, "serve_intervento", "Annuncio o profilo non più disponibili")
     if _submit_started(session, app):
-        return _set(session, app, "serve_intervento", "SearchJob si è interrotto durante l'invio: verifica sul "
-                                                      "sito se la candidatura è arrivata prima di riprovare")
+        return stop(session, app, "esito_incerto", INTERRUPTED)
+    shown_url = url
+    url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
+    if auto and submit and (wait := claims.pace_wait(session, app.profile_id, _site(url),
+                                                     gate.limits_for(session).per_site_gap_min, app_id=app.id)):
+        # ritmo per sito (§6.3): prima di preparare e di aprire il browser, il task si rimanda
+        tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": shown_url,
+                                          "auto": auto}, delay=wait.total_seconds())
+        _event(session, app, "rimandata", f"Un altro invio allo stesso sito da poco: riprovo tra "
+                                          f"{max(1, round(wait.total_seconds() / 60))} minuti")
+        session.commit()
+        return app
+    row = _recipe(session, profile, url) if auto and submit and gate.auto_send_enabled(session) else None
     try:
         files = _approved_files(session, app) or prepare_files(session, profile, job)
     except VaultLocked:
@@ -264,7 +373,6 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
         return _set(session, app, "serve_intervento", "CV o lettera non hanno superato la verifica di fedeltà")
     except AllModelsFailed as exc:
         return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
-    url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
 
     def before_submit(filled: list[gate.Filled]) -> Block | None:
         """Subito prima del clic: il cancello sui campi compilati (§6.1); se dice sì si traccia l'invio, così dopo
@@ -276,6 +384,16 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
             session.commit()
         return block
 
+    def on_advance(index: int, commits: bool) -> None:
+        """Prima del clic su un «Avanti» che può registrare la candidatura: da qui mai un'altra corsa (§4.4)."""
+        if commits:
+            _event(session, app, "percorso_avviato", f"Passo {index + 1}")
+            session.commit()
+
+    values = profile_answers(profile)
+    log = network.RequestLog(url)
+    result: FormResult | None = None
+    replayed: ReplayResult | None = None
     try:
         from playwright.sync_api import (
             sync_playwright,  # dentro il try: senza Playwright i file si cancellano lo stesso
@@ -286,19 +404,27 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
             try:
                 page = new_page(browser)
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
-                result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                       before_submit=before_submit)
+                if row is not None:  # solo «Da solo» con l'interruttore acceso (§6.3)
+                    replayed = open_and_replay(
+                        page, url, row, values, files, before_submit=before_submit, on_advance=on_advance, log=log,
+                        answer=lambda q, kind: resolve(session, profile, q, kind, auto=True))
+                else:
+                    result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
+                                           before_submit=before_submit)
             finally:
                 browser.close()  # sempre chiuso, anche dopo un errore
-        if result.status == "pronta":
+        if result is not None and result.status == "pronta":
             _keep_approved(session, app, files)
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     attempt = uuid.uuid4().hex[:8]  # un tentativo nuovo non sovrascrive le immagini dei precedenti
-    for i, shot in enumerate(result.screenshots):
+    for i, shot in enumerate(replayed.screenshots if replayed is not None else result.screenshots if result else []):
         path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)
+    if replayed is not None and row is not None:
+        return _after_replay(session, app, row, replayed, log, [r.text for r in values.values()])
+    assert result is not None
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))
         return _set(session, app, "inviata", None)
@@ -321,7 +447,9 @@ def run_form_task(payload: dict) -> dict:
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
             app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")
+            _release_if_unsent(session, app)
         return {"status": app.status}
 
 
-tasks.register("application.form", run_form_task, lane="interactive")
+# un solo tentativo: il modulo può aver già registrato la candidatura, mai ripetuto da solo (spec dell'invio §13)
+tasks.register("application.form", run_form_task, lane="interactive", max_attempts=1)
