@@ -14,9 +14,15 @@ from searchjob.privacy.destination import (
     route,
     strip_mrz,
 )
+from searchjob.privacy.excluded import (
+    CLOUD_EXCLUDED_BASICS,
+    CloudExcluded,
+    drop_excluded,
+)
 from searchjob.privacy.identity_fields import strip_identity
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.privacy.sanitize import sanitize_external, strip_hidden
 
-__all__ = ["IDENTITY", "IMAGES", "Consent", "Data", "PiiMap", "Route", "Verdict", "consent_tokens", "give_consents",
-           "pseudonymize", "route", "sanitize_external", "strip_hidden", "strip_identity", "strip_mrz", "take_consents"]
+__all__ = ["CLOUD_EXCLUDED_BASICS", "IDENTITY", "IMAGES", "CloudExcluded", "Consent", "Data", "PiiMap", "Route",
+           "Verdict", "consent_tokens", "drop_excluded", "give_consents", "pseudonymize", "route", "sanitize_external",
+           "strip_hidden", "strip_identity", "strip_mrz", "take_consents"]

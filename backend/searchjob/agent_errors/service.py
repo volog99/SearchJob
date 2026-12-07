@@ -135,7 +135,8 @@ def _all_known(session: Session) -> dict[str, str]:
 def _without_personal_data(session: Session, rule: str) -> str:
     """Le regole valgono per tutti i profili e vanno al cloud nelle istruzioni: niente dati di nessun profilo."""
     if pseudonymize(rule, PiiMap(), _all_known(session)) != rule:
-        raise RuleRejected("La regola non può contenere dati personali (nomi, email, telefoni, indirizzi)")
+        raise RuleRejected("La regola non può contenere dati personali (nomi, email, telefoni, indirizzi, "
+                           "città, date di nascita, link dei profili)")
     return rule
 
 
