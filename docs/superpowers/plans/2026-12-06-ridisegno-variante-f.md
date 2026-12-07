@@ -242,27 +242,29 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R2 | #147 | fatta: guscio (menu a gruppi, testata, barra di stato, Avvisi, Le mie azioni, Ctrl K ampliato, focus e annuncio di pagina); critico indipendente in `docs/design/migliorie/R2.md` |
 | R3 | #152 | fatta: componenti base (voto, livelli, Box, avvisi), soglia come voto, «Da solo», criteri a 4 livelli; critico in `docs/design/migliorie/R3.md` |
 | R4 | #156 | fatta: voto negli Annunci e nel dettaglio, Salva con Annulla per annuncio, Pannello e Statistiche, mappa, limite d'età; critico in `docs/design/migliorie/R4.md` (barra filtri e righe → R5, agenda e Spesa AI → R9, Candidati → R8) |
-| R5 | — | — |
+| R5 | #161 | fatta: Nuova ricerca, ricerche salvate complete, ferma e rimanda, eventi per fonte, barra Annunci compatta (F12–F16, migrazione 0106) |
 | R6 | #160 | fatta: CV con sezioni nuove, lingue QCER, 1-2 pagine, «Per stampare», TXT, versioni (Duplica, Elimina), ATS con un clic, «Rendi più concreto» con guardia di fedeltà, «Ingrandisci»; critico in `docs/design/migliorie/R6.md` (segnaposto e «risposta tua» → R7, adatta e usa → R8, contatori → R10) |
-| R7 | — | — |
+| R7 | #159 | fatta in parte (resto in R7b): Profilo con Suggerimenti (F34), elimina con Annulla (F35), documento illeggibile con percentuale (F38), Preferenze in due colonne, valuta a menu (F42), consiglio sull'AI al primo avvio (F41); critico in `docs/design/migliorie/R7.md` |
 | R9 | #167 | parziale: chiavi in un livello a parte con DPAPI e recupero da `keys.key` illeggibile, spesa AI (barra e Pannello), agenda, criteri e affidabilità a 4 livelli nel punteggio con i livelli di serie che danno i voti di prima; critico in `docs/design/migliorie/R9.md` |
-| R9b | — | resto di R9: le 10 sezioni di Impostazioni con i rinvii dei vecchi indirizzi; pagina Valutazione con i selettori dei livelli (che accendono i criteri nuovi); F50-F52, F55-F58; «Impara un sito»; Collegamenti con la guida in 3 passi; script documentato per `downgrade_keys_tier`; ordine dell'agenda con il blocco largo (con R8b); redazione dei traceback di uvicorn |
+| R9b | #172 | fatta: dieci sezioni di Impostazioni, Valutazione a 4 livelli, Registro delle modifiche (F51) e degli invii al cloud (F55), redazione dei traceback, ritorno dalle chiavi; critico in `docs/design/migliorie/R9b.md` |
+| R9c | #176, #198 | fatta in due parti: tabella Fonti, guida degli avvisi email (C34), Collegamenti a riquadri, privacy del registro delle modifiche; critico in `docs/design/migliorie/R9c.md` |
+| R9d | #189, #196, #217 | fatta: motivi di scarto e Indeed (F57–F58), Impara un sito backend (F56) e frontend (dalla PR #211, entrata nella #217) |
 | R8 | #165 | fatta in parte: Aggiungi a quattro schede (la foto resta sul PC senza ok, errore R8-7), lettera e titolo modificabili prima di «Conferma», «Elimina bozza», «Inviata (segnata da te)» senza solleciti, colonna «Prossimo passo», avviso dopo l'invio, Registro con annunci a mano e candidature fatte fuori; il resto è in R8b; critico in `docs/design/migliorie/R8.md` |
-| R7b | — | da fare: seconda parte di R7 (Profilo e Preferenze); file e dettaglio nel piano della tappa, in parallelo con R8b |
-| R8b | — | proposta approvata da Carlo il 06/12/2026. File: `components/Applications/*` (due colonne con linguette Tutte, Da fare, In attesa, Chiuse; «Candidati» che crea solo la bozza, con un test che senza conferma non parte nessun invio), `components/Companies/*`, `components/Contacts/*`, `components/Offers/*`, `components/Obligations/*` (solo grafica), le sottopagine `routes/_layout/candidatura/colloquio.$id.tsx` e `offerta.$id.tsx`; backend: «Da solo» con limiti 3/75 e email trattenuta 10 minuti (F20-F22), `applications/mail_check.py` per la fine di «segnata da te» (F24), copia dell'annuncio (F26), tipo ed esito del colloquio e campo «Nota» (F31, migrazione), «rispetto al mercato» (F32-F33), agenzie, «Chi conosco qui», mappe ATS (F45-F47) |
-| R10 | — | — |
+| R7b | #168 | fatta: primo avvio in 4 passi con il CV letto senza AI, lettura animata (F36), attestati completi (F37), «inserito a mano» con Annulla (F39); non fatti: lettura durante il caricamento, esperienze lette senza AI |
+| R8b | #170 | fatta: Candidature a due colonne con linguette, «Candidati» che crea solo la bozza, pagine Colloquio e Offerta, nota, tipo ed esito del colloquio, «rispetto al mercato»; il resto in R10(a) |
+| R10 | #206, #209, #212, #217, #244 | (a) unite: audit senza email, conferma dalla posta (F24), copia dell'annuncio (F26), «Chi conosco qui», Contatti a due colonne, Registro, «Da solo» con invio diretto, formato date per utente. In coda: #217 (panoramica per azienda, agenzie, CV inviato) e #244 (Monitor, Collaudo, Admin a linguette). Chiusura sul branch `r10b-chiusura`: restano immagini, migliorie, errori, retrospettiva |
 
 ### Orari delle tappe (regola del capo, 06/12/2026)
 Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una tappa supera la fine prevista si scrive la causa vera e il rimedio.
 
 | Tappa | Inizio | Fine prevista | Fine reale | Causa del ritardo e rimedio |
 |---|---|---|---|---|
-| R8b (giri di correzione) | 06/12 16:20 | 06/12 19:00 | | |
-| R9b (giri di correzione) | 06/12 16:05 | 06/12 19:15 | | |
+| R8b (giri di correzione) | 06/12 16:20 | 06/12 19:00 | 06/12 17:37 (unione) | |
+| R9b (giri di correzione) | 06/12 16:05 | 06/12 19:15 | 07/12 00:20 (unione) | Giri di CI di circa 30 minuti e conflitti tra unioni in parallelo |
 | R9c (prima parte) | 06/12 16:41 | 06/12 23:30 | 06/12 17:05 | |
 | R9d | 06/12 17:45 | 06/12 23:00 | | |
 | R9d PR1 (motivi di scarto e Indeed) | 06/12 19:45 | 06/12 21:00 | 06/12 21:10 | |
-| R10 | 06/12 23:30 | 07/12 04:00 | | |
+| R10 | 06/12 23:30 | 07/12 04:00 | in corso il 07/12 | CI di circa 30 minuti per giro, coda piena per i blocchi aperti in parallelo, conflitti tra unioni e rifinitura da svuotare; rimedio: CI in bozza con un solo giro e chiusura preparata prima dell'unione di PR1 |
 | CI veloce (PR fuori tappa: bozza 1 giro, pronta 3 giri, E2E in 3 parti) | 06/12 16:47 | 06/12 18:30 | 06/12 17:45 | Obiettivo di 10 minuti non raggiunto con la sola divisione degli E2E (pronta 24 minuti, Backend Windows 16): secondo passo, backend diviso in 3 parti e giri dentro lo stesso job |
 
 Stima della regia 04:00 del 07/12 contro l'1:00 di Carlo. Ritardo dovuto a CI di circa 30 minuti per giro, conflitti tra unioni in parallelo e rifinitura da svuotare in R10.
