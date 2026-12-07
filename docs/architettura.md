@@ -229,7 +229,7 @@ comportarsi come le altre.
   (`preview.files`) e, per il modulo, i dati del profilo che si compilano (`forms/fields.py::preview_values`).
 - **Invio automatico avanzato (contratti, tappa C0 del 07/12/2026):** tipi e firme che le tappe I1–I11 riempiono
   (spec `2026-12-07-invio-automatico-avanzato.md`): cancello `applications/gate.py` (`pre`, `final`,
-  `GateVerdict` con `needs_confirmation`, `may_send`, `Filled`, `BeforeSubmit`, `SendLimits`, `REQUIRED_PIECES`,
+  `GateVerdict` con `needs_confirmation` e `code`, `may_send`, `Filled` con `ref`, `BeforeSubmit` → `stops.Block`, `SendLimits`, `REQUIRED_PIECES`,
   `auto_send_enabled`), canale `applications/channel.py`, esito `forms/outcome.py`, riesecuzione `forms/replay.py`
   (ricetta tipizzata con il Protocol `RecipeLike`), widget `forms/widgets.py`, schema del mappatore
   `forms/mapping.py`, `resolve` in `profiles/answers.py`, `provenance` in `cv/fidelity.py`, aziende preferite in

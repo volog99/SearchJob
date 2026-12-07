@@ -11,26 +11,30 @@ from sqlmodel import Session
 
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
+from searchjob.applications.stops import Block, StopCode
 from searchjob.profiles import AnswerSource
 from searchjob.settings.service import get_settings
 
 # Pezzi che devono esserci prima di inviare da solo; li registra solo I11 (§6.3), le tappe consegnano il codice.
 REQUIRED_PIECES: frozenset[str] = frozenset({"gate_final", "provenance", "resolve_exact", "selector_on_filled",
-                                             "outcome", "accensione"})
+                                             "outcome", "preferite", "accensione"})
 REGISTERED_PIECES: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
 class GateVerdict:
-    """`ok=False` blocca, con i motivi. `needs_confirmation`: tutto pronto, ma decide il capo (es. azienda
-    preferita): non è un blocco, ma da solo non parte nulla."""
+    """`ok=False` blocca, con i motivi e il codice. `needs_confirmation`: tutto pronto, ma decide il capo (codice
+    `azienda_preferita`): non è un blocco, ma da solo non parte nulla."""
     ok: bool
     reasons: tuple[str, ...] = ()
     needs_confirmation: bool = False
+    code: StopCode | None = None
 
     def __post_init__(self) -> None:
         if not self.ok and not self.reasons:
             raise ValueError("un blocco senza motivo non si vede")
+        if (not self.ok or self.needs_confirmation) and self.code is None:
+            raise ValueError("una fermata senza codice non si conta in «Andamento»")
 
 
 def may_send(verdict: GateVerdict) -> bool:
@@ -44,12 +48,13 @@ class Filled:
     canonical: str
     text: str
     source: AnswerSource
+    ref: str  # da dove viene (come `Resolved.ref`); vuoto = nessuna prova, in «Da solo» blocca
     file: bool = False
 
 
-# `before_submit(filled) -> str | None` (§4.4): il motivo per non cliccare, `None` = si clicca. Il cambio di
-# firma nel codice esistente (`forms/run.py`, `forms/agent.py`) lo fa solo I1b.
-BeforeSubmit = Callable[[list[Filled]], str | None]
+# `before_submit(filled) -> Block | None` (§4.4): perché non cliccare, `None` = si clicca. Il cambio di firma nel
+# codice esistente (`forms/run.py`, `forms/agent.py`) lo fa solo I1b.
+BeforeSubmit = Callable[[list[Filled]], Block | None]
 
 
 @dataclass(frozen=True)
@@ -68,13 +73,15 @@ _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da i
 
 def pre(session: Session, profile: Any, app: Application, shown: Preview) -> GateVerdict:  # noqa: ARG001 - firma del contratto C0
     """Controlli prima di `send_preview` (§6.1, punti 1–7). Contratto (C0): blocca sempre; la logica è di I1a."""
-    return GateVerdict(ok=False, reasons=(_NOT_READY,))
+    return GateVerdict(ok=False, reasons=(_NOT_READY,), code="altro")
 
 
-def final(session: Session, app: Application, filled: list[Filled]) -> str | None:  # noqa: ARG001 - firma del contratto C0
-    """Controllo subito prima del clic su «Invia» (§6.1): il motivo per non cliccare, `None` = si clicca.
-    Contratto (C0): non clicca mai; la logica è di I1b."""
-    return _NOT_READY
+def final(session: Session, app: Application, filled: list[Filled], *,  # noqa: ARG001 - firma del contratto C0
+          auto: bool) -> Block | None:  # noqa: ARG001 - firma del contratto C0
+    """Controllo subito prima del clic su «Invia» (§6.1): perché non cliccare, `None` = si clicca. Con
+    `auto=True` (invio da solo) `source="somiglianza"` o un `ref` vuoto bloccano; un'azienda preferita dà
+    `Block("azienda_preferita", …)`: serve la conferma del capo. Contratto (C0): non clicca mai; la logica è di I1b."""
+    return Block(code="altro", reason=_NOT_READY)
 
 
 def missing_pieces() -> frozenset[str]:

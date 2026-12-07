@@ -4,6 +4,7 @@ riempiono. Finché un pezzo manca, la firma fallisce in modo sicuro: nessun invi
 import inspect
 import typing
 import uuid
+from collections.abc import Mapping
 
 import pytest
 from sqlmodel import Session, select
@@ -12,9 +13,11 @@ from searchjob.applications import channel, gate
 from searchjob.applications.forms import mapping, outcome, replay, widgets
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
+from searchjob.applications.stops import STOP_CODES, Block
 from searchjob.core.config import settings
 from searchjob.jobs.models import Job, JobContact, JobPosting
 from searchjob.models import User
+from searchjob.profiles import Missing, Resolved
 from searchjob.profiles.models import Profile
 from searchjob.settings.models import AppSettings
 
@@ -45,17 +48,22 @@ def _shown() -> Preview:
 
 # --- cancello (§6.1) ---
 
-def test_a_blocked_verdict_always_says_why() -> None:
+def test_a_blocked_verdict_always_says_why_and_has_a_code() -> None:
     with pytest.raises(ValueError):
-        gate.GateVerdict(ok=False)
-    assert gate.GateVerdict(ok=False, reasons=("Annuncio scaduto",)).reasons == ("Annuncio scaduto",)
+        gate.GateVerdict(ok=False, code="truffa")  # senza motivo
+    with pytest.raises(ValueError):
+        gate.GateVerdict(ok=False, reasons=("Annuncio scaduto",))  # senza codice
+    with pytest.raises(ValueError):
+        gate.GateVerdict(ok=True, needs_confirmation=True)  # conferma senza codice
+    v = gate.GateVerdict(ok=False, reasons=("Annuncio scaduto",), code="annuncio_sparito")
+    assert (v.reasons, v.code) == (("Annuncio scaduto",), "annuncio_sparito")
 
 
 @pytest.mark.parametrize(("verdict", "sends"), [
     (gate.GateVerdict(ok=True), True),
-    (gate.GateVerdict(ok=True, needs_confirmation=True), False),  # azienda preferita: decide il capo
-    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",)), False),
-    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), needs_confirmation=True), False),
+    (gate.GateVerdict(ok=True, needs_confirmation=True, code="azienda_preferita"), False),  # decide il capo
+    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), code="altro"), False),
+    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), code="altro", needs_confirmation=True), False),
 ])
 def test_only_an_ok_verdict_without_confirmation_sends(verdict: gate.GateVerdict, sends: bool) -> None:
     assert gate.may_send(verdict) is sends
@@ -66,25 +74,37 @@ def test_pre_with_an_empty_profile_blocks_and_says_why(db: Session) -> None:
     verdict = gate.pre(db, p, _app(db, p), _shown())
     assert not gate.may_send(verdict)
     assert verdict.reasons and all(isinstance(r, str) and r for r in verdict.reasons)
+    assert verdict.code in STOP_CODES
 
 
 def test_final_with_an_empty_profile_does_not_click(db: Session) -> None:
     p = _profile(db)
-    filled = [gate.Filled(canonical="aperta", text="Mi piace il lavoro di squadra.", source="somiglianza", file=False)]
-    for answers in (filled, []):
-        reason = gate.final(db, _app(db, p), answers)
-        assert isinstance(reason, str) and reason  # un motivo: nessun clic su «Invia»
+    filled = [gate.Filled(canonical="aperta", text="Mi piace il lavoro di squadra.", source="somiglianza",
+                          ref="", file=False)]
+    for answers, auto in ((filled, True), (filled, False), ([], True)):
+        block = gate.final(db, _app(db, p), answers, auto=auto)
+        assert isinstance(block, Block) and block.reason and block.code in STOP_CODES  # nessun clic su «Invia»
+
+
+def test_block_needs_a_known_code_and_a_reason() -> None:
+    assert Block(code="azienda_preferita", reason="Azienda preferita: serve la tua conferma").code == "azienda_preferita"
+    for code, reason in (("boh", "motivo"), ("captcha", "")):
+        with pytest.raises(ValueError):
+            Block(code=code, reason=reason)  # type: ignore[arg-type]
 
 
 def test_before_submit_type_matches_final() -> None:
-    """`before_submit(filled) -> str | None` (§4.4): il tipo c'è, il cambio di firma nel codice lo fa I1b."""
-    assert typing.get_args(gate.BeforeSubmit) == ([list[gate.Filled]], str | None)
-    assert list(inspect.signature(gate.final).parameters) == ["session", "app", "filled"]
+    """`before_submit(filled) -> Block | None` (§4.4): il tipo c'è, il cambio di firma nel codice lo fa I1b."""
+    assert typing.get_args(gate.BeforeSubmit) == ([list[gate.Filled]], Block | None)
+    params = inspect.signature(gate.final).parameters
+    assert list(params) == ["session", "app", "filled", "auto"]
+    assert params["auto"].kind is inspect.Parameter.KEYWORD_ONLY and params["auto"].default is inspect.Parameter.empty
 
 
 def test_answer_sources_are_the_same_for_filled_and_resolved() -> None:
     from searchjob.profiles import answers
-    assert typing.get_type_hints(gate.Filled)["source"] is answers.AnswerSource
+    hints = typing.get_type_hints(gate.Filled)
+    assert hints["source"] is answers.AnswerSource and hints["ref"] is str
     assert set(answers.AUTO_SOURCES) == {"profilo", "banca", "alias", "lettera"}  # «somiglianza» mai da solo
 
 
@@ -92,7 +112,7 @@ def test_answer_sources_are_the_same_for_filled_and_resolved() -> None:
 
 def test_required_pieces_are_the_ones_of_the_spec() -> None:
     assert gate.REQUIRED_PIECES == {"gate_final", "provenance", "resolve_exact", "selector_on_filled", "outcome",
-                                    "accensione"}
+                                    "preferite", "accensione"}  # «preferite»: aziende preferite (§6.6, I1c)
     assert gate.REGISTERED_PIECES == frozenset()  # li registra solo I11
     assert gate.missing_pieces() == gate.REQUIRED_PIECES
 
@@ -125,15 +145,22 @@ def test_default_limits_are_the_ones_of_the_spec() -> None:
 
 # --- canale (§4.2) ---
 
-def test_channel_without_data_is_by_hand() -> None:
-    assert channel.choose_channel(JobPosting(), []) == "a_mano"
+def test_channel_without_data_is_by_hand(db: Session) -> None:
+    for auto in (True, False):
+        assert channel.choose_channel(db, JobPosting(), [], auto=auto) == "a_mano"
     assert set(typing.get_args(channel.Channel)) == {"modulo", "email_annuncio", "email_referente", "a_mano"}
 
 
-def test_channel_never_sends_to_a_contact_while_auto_send_is_off() -> None:
-    posting = JobPosting(title="Magazziniere", company="Ditta Finta")
-    contacts = [JobContact(job_id=uuid.uuid4(), kind="email", value="mario.rossi@ditta-finta.example")]
-    assert channel.choose_channel(posting, contacts) not in {"modulo", "email_referente"}
+def test_channel_never_sends_by_itself_while_auto_send_is_off(db: Session) -> None:
+    _auto_apply(db, True)  # «Da solo» acceso, ma i pezzi mancano: l'interruttore resta spento
+    try:
+        assert gate.auto_send_enabled(db) is False
+        posting = JobPosting(title="Magazziniere", company="Ditta Finta", apply_channel="form",
+                             apply_url="https://lavora.ditta-finta.example/candidati")
+        contacts = [JobContact(job_id=uuid.uuid4(), kind="email", value="mario.rossi@ditta-finta.example")]
+        assert channel.choose_channel(db, posting, contacts, auto=True) not in {"modulo", "email_referente"}
+    finally:
+        _auto_apply(db, False)
 
 
 # --- esito (§4.6) ---
@@ -176,21 +203,27 @@ class _Page:
 def test_replay_never_submits_when_before_submit_says_no() -> None:
     asked: list[list[gate.Filled]] = []
 
-    def before_submit(filled: list[gate.Filled]) -> str | None:
+    def before_submit(filled: list[gate.Filled]) -> Block | None:
         asked.append(filled)
-        return "Il selezionatore ha bloccato la candidatura"
+        return Block(code="selezionatore", reason="Il selezionatore ha bloccato la candidatura")
+
+    def answer(question: str, kind: str) -> Resolved | Missing:  # noqa: ARG001
+        return Missing(question=question)  # profilo vuoto: nessuna risposta
 
     page = _Page()
-    result = replay.replay(page, _Recipe(), {}, {}, before_submit=before_submit)
-    assert result.submitted is False and result.reason
+    result = replay.replay(page, _Recipe(), {}, {}, before_submit=before_submit, answer=answer)
+    assert result.submitted is False and result.reason and result.code in STOP_CODES
     assert result.evidence is None  # nessun clic, nessun segnale
     assert page.calls == []
 
 
 def test_replay_result_fields_are_the_ones_of_the_spec() -> None:
     assert list(typing.get_type_hints(replay.ReplayResult)) == [
-        "submitted", "step", "reason", "evidence", "screenshots", "filled"]
+        "submitted", "step", "reason", "code", "evidence", "screenshots", "filled"]
     assert isinstance(_Recipe(), replay.RecipeLike)
+    assert typing.get_args(replay.AnswerFn) == ([str, str], Resolved | Missing)
+    assert inspect.signature(replay.replay).parameters["answer"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert typing.get_type_hints(replay.replay)["values"] == Mapping[str, Resolved]  # con la provenienza
 
 
 # --- widget (§5) ---

@@ -244,6 +244,14 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # C0: l'invio da solo resta spento finché manca un pezzo, anche con «Da solo» acceso (spec dell'invio §6.3)
+    Guard("C0", "searchjob/applications/gate.py", "return not missing_pieces() and get_settings(session).auto_apply",
+          "return get_settings(session).auto_apply",
+          "tests/applications/test_invio_contratti.py::test_auto_send_stays_off_while_a_piece_is_missing"),
+    # C0: in «Da solo» vale solo una risposta con provenienza esatta e citata (spec dell'invio §4.5)
+    Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
+          "return bool(found.ref)",
+          "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
 ]
 
 
