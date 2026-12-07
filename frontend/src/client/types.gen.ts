@@ -1764,6 +1764,20 @@ export type Body_plugins_install_plugin = {
 };
 
 /**
+ * Body_profiles-apply_connections
+ */
+export type Body_profiles_apply_connections = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Scope
+     */
+    scope?: 'all' | 'known_companies';
+};
+
+/**
  * Body_profiles-preview_import
  */
 export type Body_profiles_preview_import = {
@@ -2936,6 +2950,46 @@ export type ConnectionIn = {
 };
 
 /**
+ * ConnectionsApplyOut
+ */
+export type ConnectionsApplyOut = {
+    summary: NetworkImportSummary;
+};
+
+/**
+ * ConnectionsPreview
+ *
+ * Connessioni di LinkedIn trovate nel file: dati di terzi, si mostrano solo qui e non si salvano finché l'utente
+ * non sceglie «Aggiungi alla rubrica».
+ */
+export type ConnectionsPreview = {
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Importable
+     */
+    importable: number;
+    /**
+     * In Known Companies
+     */
+    in_known_companies?: number;
+    /**
+     * With Email
+     */
+    with_email: number;
+    /**
+     * Sample
+     */
+    sample: Array<LinkedInConnection>;
+    /**
+     * Missing
+     */
+    missing?: Array<string>;
+};
+
+/**
  * ConnectorIn
  */
 export type ConnectorIn = {
@@ -3080,7 +3134,8 @@ export type ConnectorSetupSaved = {
 /**
  * Contact
  *
- * Almeno uno tra email e telefono; tutto il resto è facoltativo. `expires_at` None = permanente.
+ * Almeno uno tra email e telefono, tranne le connessioni di LinkedIn (`origin="linkedin"`: URL del profilo, o nome
+ * e azienda); tutto il resto è facoltativo. `expires_at` None = permanente.
  */
 export type Contact = {
     /**
@@ -3151,6 +3206,10 @@ export type Contact = {
      * Expires At
      */
     expires_at?: string | null;
+    /**
+     * Origin
+     */
+    origin?: string;
     /**
      * Created At
      */
@@ -3516,6 +3575,10 @@ export type ContactRow = {
      * Tie Strength
      */
     tie_strength?: number | null;
+    /**
+     * Origin
+     */
+    origin?: string;
 };
 
 /**
@@ -5015,6 +5078,7 @@ export type ImportPreviewOut = {
      * Notes
      */
     notes?: Array<string>;
+    connections?: ConnectionsPreview | null;
 };
 
 /**
@@ -6036,6 +6100,14 @@ export type KnownContact = {
      * Last Contact
      */
     last_contact: string | null;
+    /**
+     * Origin
+     */
+    origin?: string;
+    /**
+     * Linkedin Url
+     */
+    linkedin_url?: string | null;
 };
 
 /**
@@ -6432,6 +6504,40 @@ export type LinkView = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * LinkedInConnection
+ */
+export type LinkedInConnection = {
+    /**
+     * First Name
+     */
+    first_name?: string | null;
+    /**
+     * Last Name
+     */
+    last_name?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Company
+     */
+    company?: string | null;
+    /**
+     * Position
+     */
+    position?: string | null;
+    /**
+     * Connected On
+     */
+    connected_on?: string | null;
 };
 
 /**
@@ -7010,6 +7116,38 @@ export type MonitorStatus = {
      * Running
      */
     running: number;
+};
+
+/**
+ * NetworkImportSummary
+ */
+export type NetworkImportSummary = {
+    /**
+     * Created
+     */
+    created?: number;
+    /**
+     * Merged
+     */
+    merged?: number;
+    /**
+     * Skipped
+     */
+    skipped?: number;
+    /**
+     * Out Of Scope
+     */
+    out_of_scope?: number;
+};
+
+/**
+ * NetworkSize
+ */
+export type NetworkSize = {
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -13760,6 +13898,36 @@ export type profilesPreviewImportResponses = {
 
 export type profilesPreviewImportResponse = profilesPreviewImportResponses[keyof profilesPreviewImportResponses];
 
+export type profilesApplyConnectionsData = {
+    body: Body_profiles_apply_connections;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/import/connections';
+};
+
+export type profilesApplyConnectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesApplyConnectionsError = profilesApplyConnectionsErrors[keyof profilesApplyConnectionsErrors];
+
+export type profilesApplyConnectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectionsApplyOut;
+};
+
+export type profilesApplyConnectionsResponse = profilesApplyConnectionsResponses[keyof profilesApplyConnectionsResponses];
+
 export type profilesApplyImportData = {
     body: ImportApplyIn;
     path: {
@@ -17715,6 +17883,10 @@ export type contactsListContactsData = {
          * Filter
          */
         filter?: 'candidato' | 'risposta' | 'solo_annuncio' | 'non_contattare' | 'promemoria' | null;
+        /**
+         * Rete Linkedin
+         */
+        rete_linkedin?: boolean;
     };
     url: '/api/v1/profiles/{profile_id}/address-book';
 };
@@ -17858,6 +18030,66 @@ export type contactsUpdateContactResponses = {
 };
 
 export type contactsUpdateContactResponse = contactsUpdateContactResponses[keyof contactsUpdateContactResponses];
+
+export type contactsRemoveLinkedinNetworkData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsRemoveLinkedinNetworkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsRemoveLinkedinNetworkError = contactsRemoveLinkedinNetworkErrors[keyof contactsRemoveLinkedinNetworkErrors];
+
+export type contactsRemoveLinkedinNetworkResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type contactsRemoveLinkedinNetworkResponse = contactsRemoveLinkedinNetworkResponses[keyof contactsRemoveLinkedinNetworkResponses];
+
+export type contactsLinkedinNetworkSizeData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsLinkedinNetworkSizeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsLinkedinNetworkSizeError = contactsLinkedinNetworkSizeErrors[keyof contactsLinkedinNetworkSizeErrors];
+
+export type contactsLinkedinNetworkSizeResponses = {
+    /**
+     * Successful Response
+     */
+    200: NetworkSize;
+};
+
+export type contactsLinkedinNetworkSizeResponse = contactsLinkedinNetworkSizeResponses[keyof contactsLinkedinNetworkSizeResponses];
 
 export type contactsListMergeProposalsData = {
     body?: never;
