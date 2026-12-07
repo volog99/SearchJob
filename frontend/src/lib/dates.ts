@@ -48,6 +48,12 @@ export function formatDate(iso: string): string {
     : chosenDay(romeParts(d).day, format)
 }
 
+/** «09:12» nell'ora di Roma (per «Aperta dalle 09:12»); un testo non leggibile resta com'è. */
+export function formatTime(iso: string): string {
+  const d = serverDate(iso)
+  return Number.isNaN(d.getTime()) ? iso : romeParts(d).time
+}
+
 /** Giorno «2026-12-03» scritto nel formato scelto (esteso: «3 dic 2026»). */
 function chosenDay(day: string, format: DateFormat): string {
   if (format === "iso") return day

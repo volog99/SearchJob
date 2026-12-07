@@ -34,11 +34,11 @@ def _group(rows: list[Any]) -> list[ContactIn]:
 
 
 def _ingest(session: Session, profile_id: uuid.UUID, items: list[ContactIn], link: LinkIn,
-            expires: datetime | None) -> list[Contact]:
+            expires: datetime | None, *, commit: bool = True) -> list[Contact]:
     out = []
     for data in items:
         existing = find(session, profile_id, (data.email or "").lower() or None, normalize_phone(data.phone))
-        contact = upsert_contact(session, profile_id, data, link)
+        contact = upsert_contact(session, profile_id, data, link, commit=commit)
         if expires is None or existing is None:
             contact.expires_at = expires  # nuovo contatto d'annuncio scade; azienda o risposta: permanente
         elif contact.expires_at is not None:  # ritrovato in un altro annuncio: la scadenza si allunga
@@ -46,15 +46,18 @@ def _ingest(session: Session, profile_id: uuid.UUID, items: list[ContactIn], lin
             contact.expires_at = max(current, expires)
         session.add(contact)
         out.append(contact)
-    session.commit()
+    if commit:
+        session.commit()
     return out
 
 
-def ingest_job(session: Session, job: Any, found: list[Any]) -> list[Contact]:
+def ingest_job(session: Session, job: Any, found: list[Any], *, commit: bool = True) -> list[Contact]:
+    """Con `commit=False` niente commit: il lotto della ricerca salva tutto in una volta (SAVEPOINT per annuncio)."""
     company = (job.data or {}).get("company")
     items = [i.model_copy(update={"company_name": company}) for i in _group(found)]
     expires = datetime.now(UTC) + timedelta(days=JOB_CONTACT_DAYS)
-    return _ingest(session, job.profile_id, items, LinkIn(origin="annuncio", job_id=job.id, source_url=job.url), expires)
+    return _ingest(session, job.profile_id, items, LinkIn(origin="annuncio", job_id=job.id, source_url=job.url), expires,
+                   commit=commit)
 
 
 def ingest_company(session: Session, company: Any, found: list[Any]) -> list[Contact]:
