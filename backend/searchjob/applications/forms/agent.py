@@ -101,11 +101,13 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
               submit: bool, max_actions: int = 15, deadline_s: float = 300,
               before_submit: BeforeSubmit | None = None,
-              after_click: Callable[[], None] | None = None) -> FormResult:
+              after_click: Callable[[], None] | None = None,
+              before_advance: BeforeSubmit | None = None) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
     `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
     `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
-    un `Block` ferma senza cliccare (spec dell'invio §6.1)."""
+    un `Block` ferma senza cliccare (spec dell'invio §6.1). `before_advance(filled)`: lo stesso prima di ogni
+    «Avanti», che senza ricetta può già registrare la candidatura (§4.3)."""
     if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
         raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
@@ -131,6 +133,10 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
         submit_ref = snap.submit_ref()
         if next_ref:
+            if before_advance and (block := before_advance(list(items.values()))) is not None:
+                result = stop(block.reason)  # il cancello dice di no: nessun «Avanti»
+                result.code = block.code
+                return result
             page.get_by_ref(next_ref).click()
             page.wait_for_timeout(300)
             settle()

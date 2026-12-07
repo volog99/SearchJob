@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -14,7 +15,7 @@ from sqlmodel import Session, select
 
 from searchjob.applications import claims, gate
 from searchjob.applications.claims import SendClaim
-from searchjob.applications.forms import outcome, recipe
+from searchjob.applications.forms import network, outcome, recipe
 from searchjob.applications.forms import run as form_run
 from searchjob.applications.forms.agent import FormResult
 from searchjob.applications.forms.drift import Element
@@ -372,6 +373,107 @@ class _Resp:
 
     def __init__(self, url: str) -> None:
         self.request = _Req(url)
+
+
+def test_before_a_committing_next_the_gate_runs_without_the_send_mark(env: dict[str, Any],
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    db, fake = env["db"], env["fake"]
+    asked: list[bool] = []
+
+    def final(session: Session, app: Application, filled: list[Any], auto: bool) -> gate.Block:
+        asked.append(auto)
+        return gate.Block(code="selezionatore", reason="Il selezionatore ha bloccato la candidatura")
+
+    monkeypatch.setattr(gate, "final", final)
+
+    def checks_first(**hooks: Any) -> ReplayResult:
+        block = hooks["before_advance"]([])
+        assert block is not None  # come `replay`: nessun «Avanti», nessun segno
+        return ReplayResult(False, 1, block.reason, block.code, None)
+
+    fake.replay_does = checks_first
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    kinds = _kinds(db, app)
+    assert asked == [True] and "invio_in_corso" not in kinds and "percorso_avviato" not in kinds
+    assert app.reason == "Il selezionatore ha bloccato la candidatura" and not _claim_active(db, app)
+    assert recipe.current(db, env["recipe"].owner_id, "sito", SITE).status == "nuova"  # type: ignore[union-attr]
+
+
+def test_the_agent_asks_the_gate_before_next_too(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    seen: list[Any] = []
+
+    def fill(*_a: Any, before_advance: Any, **_k: Any) -> FormResult:
+        seen.append(before_advance([]))
+        return FormResult("serve_intervento", "Fermato")
+
+    monkeypatch.setattr(form_run, "open_and_fill", fill)
+    app = form_run.run_form(db, _app(env), True, auto=False)
+    assert seen == [None] and "invio_in_corso" not in _kinds(db, app)
+
+
+def test_the_final_phase_starts_only_after_the_gate_says_yes(monkeypatch: pytest.MonkeyPatch) -> None:
+    log = network.RequestLog(URL)
+    phases: list[int] = []
+
+    def fake_replay(_page: Any, _row: Any, _values: Any, _files: Any, *, before_submit: Any, **_k: Any) -> ReplayResult:
+        before_submit([])
+        phases.append(log.phase)
+        return ReplayResult(False, 2, None, None, None)
+
+    monkeypatch.setattr(form_run, "replay", fake_replay)
+    monkeypatch.setattr(form_run, "_open", lambda page, url: lambda: None)
+    row = SimpleNamespace(steps=[{}, {}])
+    for answer in (gate.Block(code="selezionatore", reason="No"), None):
+        form_run.open_and_replay(_Page(), URL, row, {}, {}, before_submit=lambda _f, a=answer: a,  # type: ignore[arg-type]
+                                 before_advance=lambda _f: None, answer=lambda q, k: None,  # type: ignore[arg-type,return-value]
+                                 on_advance=lambda i, c: None, log=log)
+    assert phases == [-1, 1]  # col no del cancello nessun clic finale: la fase non cambia
+
+
+def test_a_deferred_form_runs_only_from_its_own_task(env: dict[str, Any]) -> None:
+    """Il rinvio per il ritmo lascia un solo task valido: quello vecchio, rilanciato, non apre nulla."""
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+    _app(env, "Prima Ditta", claim_at=datetime.now(UTC) - timedelta(minutes=5))
+    second = _app(env, "Seconda Ditta", claim_at=datetime.now(UTC))
+    old = {"application_id": str(second.id), "submit": True, "url": None, "auto": True}
+    assert form_run.run_form_task(old) == {"status": "in_compilazione"}
+    [(_kind, payload, _delay)] = fake.submitted
+    assert payload["turn"]
+    assert form_run.run_form_task(old) == {"saltata": True} and fake.launched == 0
+    db.expire_all()
+    for claim in db.exec(select(SendClaim).where(SendClaim.application_id != second.id)):
+        claim.created_at = datetime.now(UTC) - timedelta(hours=1)  # il ritmo ora è rispettato
+        db.add(claim)
+    db.commit()
+    assert form_run.run_form_task(payload) == {"status": "inviata"} and fake.replays == 1
+
+
+def test_a_recipe_update_error_after_the_send_keeps_it_sent(env: dict[str, Any],
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+
+    def broken(*_a: Any, **_k: Any) -> None:
+        raise RuntimeError("database occupato")
+
+    monkeypatch.setattr(recipe, "record_uncertain", broken)
+    app = _app(env)
+    payload = {"application_id": str(app.id), "submit": True, "url": None, "auto": True}
+    assert form_run.run_form_task(payload) == {"status": "inviata"}
+    assert _claim_active(db, app)
+
+
+def test_a_new_recipe_with_fields_mapped_by_the_ai_is_not_replayed_alone(env: dict[str, Any]) -> None:
+    """Ricetta `nuova` con un campo del mappatore: serve la conferma del capo una volta (§4.3, scelta 1C)."""
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+    step = _step("Nome *")
+    llm = step.model_copy(update={"fields": [step.fields[0].model_copy(update={"mapped_by": "llm"})]})
+    recipe.save_version(db, env["recipe"].owner_id, "sito", SITE, [llm, _step("Motivazione *", last=True)])
+    form_run.run_form(db, _app(env), True, auto=True)
+    assert fake.replays == 0 and fake.fills == 1
 
 
 def test_profile_answers_of_an_empty_profile_are_empty() -> None:

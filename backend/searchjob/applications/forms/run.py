@@ -2,6 +2,7 @@
 screenshot cifrati. I portali (LinkedIn, Indeed) restano sempre a invio manuale in questa fase."""
 
 import json
+import logging
 import shutil
 import tempfile
 import uuid
@@ -68,6 +69,7 @@ from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 
 PAGE_TIMEOUT_MS = 30_000
+logger = logging.getLogger(__name__)
 
 
 def portal_of(url: str | None) -> str | None:
@@ -233,15 +235,17 @@ MAX_REDIRECTS = 5
 
 
 def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]], FillPlan], *,
-                  files: dict[str, str], submit: bool, before_submit: BeforeSubmit | None = None) -> FormResult:
+                  files: dict[str, str], submit: bool, before_submit: BeforeSubmit | None = None,
+                  before_advance: BeforeSubmit | None = None) -> FormResult:
     """Apre il modulo e lo compila."""
     follow = _open(page, url)
-    return fill_form(page, plan_builder, files=files, submit=submit, before_submit=before_submit, after_click=follow)
+    return fill_form(page, plan_builder, files=files, submit=submit, before_submit=before_submit, after_click=follow,
+                     before_advance=before_advance)
 
 
 def open_and_replay(page: Any, url: str, row: FormRecipe, values: dict[str, Resolved], files: dict[str, str], *,
-                    before_submit: BeforeSubmit, answer: AnswerFn, on_advance: OnAdvance,
-                    log: network.RequestLog) -> ReplayResult:
+                    before_submit: BeforeSubmit, before_advance: BeforeSubmit, answer: AnswerFn,
+                    on_advance: OnAdvance, log: network.RequestLog) -> ReplayResult:
     """Apre il modulo e lo riesegue dalla ricetta, annotando le scritture di ogni fase nel registro `log`."""
     log.attach(page)  # prima di aprire: si vede ogni richiesta
     follow = _open(page, url)
@@ -252,11 +256,12 @@ def open_and_replay(page: Any, url: str, row: FormRecipe, values: dict[str, Reso
         on_advance(index, commits)
 
     def submit_ok(filled: list[gate.Filled]) -> Block | None:
-        log.mark(final, page.url)
-        return before_submit(filled)
+        if (block := before_submit(filled)) is None:
+            log.mark(final, page.url)  # dopo il sì del cancello, subito prima del clic finale
+        return block
 
     return replay(page, row, values, files, before_submit=submit_ok, answer=answer, on_advance=advance,
-                  after_click=follow)
+                  after_click=follow, before_advance=before_advance)
 
 
 def _open(page: Any, url: str) -> Callable[[], None]:
@@ -303,10 +308,16 @@ def _site(url: str) -> str:
 
 
 def _recipe(session: Session, profile: Profile, url: str) -> FormRecipe | None:
-    """La ricetta dell'azienda, se c'è e non è da reimparare (la ricetta di base dell'ATS la usa il mappatore, I5)."""
+    """La ricetta dell'azienda, se c'è e non è da reimparare (la ricetta di base dell'ATS la usa il mappatore, I5).
+    Una ricetta `nuova` con un campo del mappatore chiede prima la conferma del capo (§4.3, scelta 1C)."""
     key = recipes.recipe_key(url, jobs.detect_ats(url))
     row = recipes.current(session, profile.owner_id, *key) if key else None
-    return row if row is not None and row.status != "da_reimparare" and row.steps else None
+    if row is None or row.status == "da_reimparare" or not row.steps:
+        return None
+    steps = recipes.steps_of(row)
+    if row.status == "nuova" and any(f.mapped_by == "llm" for s in steps for f in s.fields):
+        return None
+    return row
 
 
 def _email_before_send(session: Session, app: Application) -> bool:
@@ -314,6 +325,18 @@ def _email_before_send(session: Session, app: Application) -> bool:
     events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)).all()
     sent = [e.created_at for e in events if e.kind == "invio_in_corso"]
     return bool(sent) and any(e.kind == "risposta_conferma" and e.created_at <= max(sent) for e in events)
+
+
+def _learn(session: Session, app: Application, row: FormRecipe, log: network.RequestLog, known: list[str], *,
+           confirmed: bool) -> None:
+    if not confirmed:  # nel dubbio (anche «in attesa») la serie di corse confermate si interrompe: si resta prudenti
+        recipes.record_uncertain(session, row.owner_id, row.id)
+        return
+    steps = recipes.steps_of(row)
+    learned = log.submit_pattern(len(steps) - 1)
+    quiet = network.quiet_steps(log, len(steps), steps[-1].submit_request or learned,
+                                email_before_final=_email_before_send(session, app))
+    recipes.record_confirmed(session, row.owner_id, row.id, quiet=quiet, submit_request=learned, known=known)
 
 
 def _after_replay(session: Session, app: Application, row: FormRecipe, result: ReplayResult,
@@ -325,14 +348,11 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
         verdict = outcome.verdict(result.evidence or Evidence(page=False, request=False, email=None))
         _event(session, app, "esito", verdict)
         session.commit()
-        if verdict == "confermata":
-            steps = recipes.steps_of(row)
-            learned = log.submit_pattern(len(steps) - 1)
-            quiet = network.quiet_steps(log, len(steps), steps[-1].submit_request or learned,
-                                        email_before_final=_email_before_send(session, app))
-            recipes.record_confirmed(session, row.owner_id, row.id, quiet=quiet, submit_request=learned, known=known)
-        else:  # nel dubbio (anche «in attesa») la serie di corse confermate si interrompe: si resta prudenti
-            recipes.record_uncertain(session, row.owner_id, row.id)
+        try:  # la candidatura è inviata: un errore sulla ricetta non la cambia mai
+            _learn(session, app, row, log, known, confirmed=verdict == "confermata")
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.exception("Ricetta del modulo non aggiornata dopo l'invio")
         return app
     reason = result.reason or "Invio fermato prima del clic"
     started = _submit_started(session, app)
@@ -370,12 +390,16 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
     if auto and submit and (wait := claims.pace_wait(session, app.profile_id, _site(url),
                                                      gate.limits_for(session).per_site_gap_min, app_id=app.id)):
-        # ritmo per sito (§6.3): prima di preparare e di aprire il browser, il task si rimanda
-        tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": shown_url,
-                                          "auto": auto}, delay=wait.total_seconds())
-        _event(session, app, "rimandata", f"Un altro invio allo stesso sito da poco: riprovo tra "
-                                          f"{max(1, round(wait.total_seconds() / 60))} minuti")
+        # ritmo per sito (§6.3): prima di preparare e di aprire il browser, il task si rimanda. Il gettone del turno
+        # (l'id dell'evento) fa valere solo il task nuovo: quello vecchio, rilanciato, non apre nulla
+        turn = ApplicationEvent(application_id=app.id, kind="rimandata",
+                                detail=f"Un altro invio allo stesso sito da poco: riprovo tra "
+                                       f"{max(1, round(wait.total_seconds() / 60))} minuti")
+        app.updated_at = datetime.now(UTC)
+        session.add_all([turn, app])
         session.commit()
+        tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": shown_url,
+                                          "auto": auto, "turn": str(turn.id)}, delay=wait.total_seconds())
         return app
     row = _recipe(session, profile, url) if auto and submit and gate.auto_send_enabled(session) else None
     try:
@@ -396,6 +420,12 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
             _event(session, app, "invio_in_corso")
             session.commit()
         return block
+
+    def before_advance(filled: list[gate.Filled]) -> Block | None:
+        """Prima di un «Avanti» che può registrare la candidatura: il cancello sui campi scritti fin lì, senza il
+        segno `invio_in_corso` (nessun clic su «Invia»)."""
+        with automatic() if auto else nullcontext():
+            return gate.final(session, app, filled, auto=auto)
 
     def on_advance(index: int, commits: bool) -> None:
         """Prima del clic su un «Avanti» che può registrare la candidatura: da qui mai un'altra corsa (§4.4)."""
@@ -419,11 +449,12 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
                 if row is not None:  # solo «Da solo» con l'interruttore acceso (§6.3)
                     replayed = open_and_replay(
-                        page, url, row, values, files, before_submit=before_submit, on_advance=on_advance, log=log,
+                        page, url, row, values, files, before_submit=before_submit, before_advance=before_advance,
+                        on_advance=on_advance, log=log,
                         answer=lambda q, kind: resolve(session, profile, q, kind, auto=True))
                 else:
                     result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                           before_submit=before_submit)
+                                           before_submit=before_submit, before_advance=before_advance)
             finally:
                 browser.close()  # sempre chiuso, anche dopo un errore
         if result is not None and result.status == "pronta":
@@ -448,10 +479,19 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     return _set(session, app, "serve_intervento", result.reason)
 
 
+def _my_turn(session: Session, app: Application, turn: str | None) -> bool:
+    """Dopo un rinvio per il ritmo vale solo il task con il gettone dell'ultimo rinvio (mai due corse insieme)."""
+    events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
+                          .order_by(col(ApplicationEvent.created_at))).all()
+    opened = [e.created_at for e in events if e.kind == "in_compilazione"]
+    deferred = [e for e in events if e.kind == "rimandata" and (not opened or e.created_at >= opened[-1])]
+    return not deferred or turn == str(deferred[-1].id)
+
+
 def run_form_task(payload: dict) -> dict:
     with Session(engine) as session:
         app = session.get(Application, uuid.UUID(payload["application_id"]))
-        if app is None or app.status != "in_compilazione":
+        if app is None or app.status != "in_compilazione" or not _my_turn(session, app, payload.get("turn")):
             return {"saltata": True}
         try:
             tasks.report(10, "Apro il modulo dell'azienda e lo compilo con i tuoi dati")

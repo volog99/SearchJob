@@ -36,9 +36,15 @@ class _Calls:
     advances: list[tuple[int, bool]] = field(default_factory=list)
     asked: list[list[Filled]] = field(default_factory=list)
     block: Block | None = None
+    checked: list[list[Filled]] = field(default_factory=list)
+    advance_block: Block | None = None
 
     def on_advance(self, index: int, commits: bool) -> None:
         self.advances.append((index, commits))
+
+    def before_advance(self, filled: list[Filled]) -> Block | None:
+        self.checked.append(filled)
+        return self.advance_block
 
     def before_submit(self, filled: list[Filled]) -> Block | None:
         self.asked.append(filled)
@@ -81,7 +87,25 @@ def _run(page: Any, server: str, steps: list[RecipeStep], calls: _Calls, query: 
          values: dict[str, Resolved] | None = None, recipe: _Recipe | None = None) -> Any:
     page.goto(f"{server}/replay.html{query}")
     return replay(page, recipe or _Recipe([s.model_dump() for s in steps]), VALUES if values is None else values, {},
-                  before_submit=calls.before_submit, answer=_answer, on_advance=calls.on_advance)
+                  before_submit=calls.before_submit, answer=_answer, on_advance=calls.on_advance,
+                  before_advance=calls.before_advance)
+
+
+def test_a_committing_next_asks_the_gate_first_and_a_no_stays_on_the_step(page: Any, server: str,
+                                                                          steps: list[RecipeStep]) -> None:
+    calls = _Calls(advance_block=Block(code="selezionatore", reason="Il selezionatore ha bloccato la candidatura"))
+    result = _run(page, server, steps, calls)
+    assert not result.submitted and result.step == 1 and result.code == "selezionatore"
+    assert calls.advances == [] and calls.asked == []  # nessun «Avanti», nessun segno, nessun invio
+    assert [(f.canonical, f.ref) for f in calls.checked[0]] == [("nome", "profilo.nome"), ("email", "profilo.email")]
+    assert not page.get_by_text("Passo 2").is_visible() and page.evaluate("window.__invii") == 0
+
+
+def test_a_free_next_does_not_ask_the_gate(page: Any, server: str, steps: list[RecipeStep]) -> None:
+    calls = _Calls()
+    free = [steps[0].model_copy(update={"commits_on_advance": False}), steps[1]]
+    assert _run(page, server, free, calls).submitted
+    assert calls.checked == [] and calls.advances == [(0, False)]
 
 
 def test_replay_fills_every_step_and_clicks_submit_once(page: Any, server: str, steps: list[RecipeStep]) -> None:
@@ -90,6 +114,7 @@ def test_replay_fills_every_step_and_clicks_submit_once(page: Any, server: str, 
     assert result.submitted and result.code is None and result.step == 2, result.reason
     assert result.evidence is not None and result.evidence.page  # «Grazie…» nuovo nella pagina
     assert calls.advances == [(0, True)]  # ricetta nuova: l'«Avanti» può aver registrato la candidatura
+    assert len(calls.checked) == 1  # il cancello prima di quell'«Avanti»
     assert [(f.canonical, f.source, f.ref) for f in calls.asked[0]] == [
         ("nome", "profilo", "profilo.nome"), ("email", "profilo", "profilo.email"),
         ("Motivazione", "banca", "risposta-1")]

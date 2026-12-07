@@ -163,7 +163,10 @@ def _shows(page: Any, signal: str, until: float) -> bool:
 
 def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files: Mapping[str, str], *,
            before_submit: BeforeSubmit, answer: AnswerFn, on_advance: OnAdvance | None = None,
-           after_click: Callable[[], None] | None = None, deadline_s: float = DEADLINE_S) -> ReplayResult:
+           after_click: Callable[[], None] | None = None, deadline_s: float = DEADLINE_S,
+           before_advance: BeforeSubmit | None = None) -> ReplayResult:
+    """`before_advance(filled)`: il cancello sui campi scritti fin lì, prima di un «Avanti» con
+    `commits_on_advance=True` (può già registrare la candidatura); un `Block` ferma senza clic."""
     steps = recipes.steps_of(recipe)
     if not steps:  # nessuna ricetta: la pagina non si tocca
         return ReplayResult(submitted=False, step=0, evidence=None, code="altro", reason=NO_RECIPE)
@@ -205,6 +208,9 @@ def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files:
             return end(number, f"Il modulo non si compila al passo {number}: {friendly(exc)}", "altro")
         if index == last:
             return _submit(page, button, before_submit, filled, settle, until, end, number)
+        if step.commits_on_advance and before_advance is not None and (
+                block := before_advance(list(filled))) is not None:
+            return end(number, block.reason, block.code)  # nessun «Avanti»: niente può essere registrato
         if on_advance is not None:
             on_advance(index, step.commits_on_advance)  # prima del clic: un crash dopo lo trova già scritto
         try:

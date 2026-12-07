@@ -164,6 +164,9 @@ replay(page, recipe, values, files, *, before_submit) -> ReplayResult(
   `_submit_started` (`forms/run.py:217-221`) legge insieme a `invio_in_corso`: da lì non c'è mai una riesecuzione da
   capo né un rinvio per il ritmo. Se un passo successivo fallisce, l'esito è `incerto` e si chiede al capo.
   Il ritmo per host si controlla in `run_form` **prima** di aprire il browser (§6.3), non dopo.
+- Prima di ogni «Avanti» con `commits_on_advance=True` (e di ogni «Avanti» di `fill_form`, che non ha ricetta) si
+  chiama `gate.final` sui campi compilati fin lì (`before_advance(filled)`), **senza** scrivere `invio_in_corso`: se
+  dice no ci si ferma senza clic (revisione di I4b).
 - `before_submit(filled) -> str | None` sostituisce la funzione senza argomenti di oggi (`forms/run.py:241-243`; il
   cambio di firma si fa **solo in I1b**, I4b lo usa). Restituisce il motivo per non cliccare (§6.1 `gate.final`); se
   restituisce `None`, salva il segno `invio_in_corso`.

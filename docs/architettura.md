@@ -272,7 +272,9 @@ comportarsi come le altre.
   `invio_in_corso` o `percorso_avviato` dopo l'ultimo `in_compilazione`: mai una corsa nuova), poi il ritmo per sito
   (`claims.pace_wait`, il task si rimanda con `tasks.submit(delay=)` prima di preparare e di aprire il browser), poi
   la ricetta dell'azienda (`forms/recipe.current`) solo con `gate.auto_send_enabled()`: `open_and_replay` →
-  `replay(on_advance=)` scrive `percorso_avviato` prima di ogni «Avanti» con `commits_on_advance`, e il registro
+  `replay(on_advance=)` scrive `percorso_avviato` prima di ogni «Avanti» con `commits_on_advance`, dopo il sì di
+  `gate.final` sui campi scritti fin lì (`before_advance`, anche in `fill_form`; il rinvio per il ritmo porta un
+  gettone `turn`, così vale un solo task); scritture fuori dal sito o da analytics sono dubbie, e il registro
   delle richieste (`forms/network.RequestLog`) libera un passo (`commits_on_advance=False`) solo dopo due corse
   `confermata` consecutive con tutti i segnali (`quiet_steps`, `record_confirmed`; un esito diverso:
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
