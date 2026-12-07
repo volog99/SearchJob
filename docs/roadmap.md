@@ -37,6 +37,14 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - Residui da ricontrollare dopo #238, #249 e #253 (ancora aperte): `applications/letter.py` `answer_questions` e le
     funzioni di `classifications` senza chiamanti (`occupation`, `occupations_for_isco`, `activity`,
     `ccnl_for_ateco`). `jobs/salary.py` `forfettario` resta (decisione del capo).
+- **Indagine online su chi assume (07/12/2026):** N0–N4 unite (#250)
+  ([piano](superpowers/plans/2026-12-07-indagine-online.md), [retrospettiva](ottimizzazione/indagine-online.md)).
+  Da fare:
+  - [ ] prova reale su 3 datori con il capo al PC, compresa la finestra con Chromium vero (mai provata);
+  - [ ] riga nel mockup, variante F (Carlo);
+  - [ ] avviso del CAPTCHA visibile anche senza il dettaglio dell'annuncio aperto;
+  - [ ] quota di Places sotto lo stesso lucchetto di `companies/finders/places.py`;
+  - [ ] test instabile `user-settings.spec.ts:190` (`ottimizzazione/instabili.md`).
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);

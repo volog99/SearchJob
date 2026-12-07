@@ -43,3 +43,4 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro-<n>/test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
 | tests/core/test_task_progress.py::test_partial_scoring_failure_does_not_lock_the_progress | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/profiles/test_linkedin_review.py::test_invented_facts_are_removed_and_explained | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3) |  |
+| tests/user-settings.spec.ts:190 › Update password with weak passwords | 07/12/2026 | CI del blocco «Indagine online» (#250) | non nota |
