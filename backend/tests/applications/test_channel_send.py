@@ -58,6 +58,15 @@ def test_referent_gets_the_email_and_the_ai_never_sees_him(env) -> None:  # type
     assert sent and "Giulia" not in sent and "giulia.rossi" not in sent  # dati di terzi: mai al provider
 
 
+def test_greeting_replaces_only_a_generic_greeting() -> None:
+    assert qa.greet(["Gentili responsabili,", "Sono carrellista."], "Giulia Rossi") == [
+        "Gentile Giulia Rossi,", "Sono carrellista."]
+    # falso positivo: «Carrellista…» comincia come «Cara» ma non è un saluto, resta
+    assert qa.greet(["Carrellista con patente B.", "Disponibile da subito."], "Giulia Rossi") == [
+        "Gentile Giulia Rossi,", "Carrellista con patente B.", "Disponibile da subito."]
+    assert qa.greet([], "Giulia Rossi") == ["Gentile Giulia Rossi,"]  # lettera vuota: nessun errore
+
+
 def test_ad_email_wins_over_the_referent(env) -> None:  # type: ignore[no-untyped-def]
     db, profile = env["db"], env["profile"]
     _quick._account(db, profile.owner_id)
