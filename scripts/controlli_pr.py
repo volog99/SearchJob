@@ -62,6 +62,23 @@ def _base(name: str) -> str:
     return name.replace(FULL, "#").replace(SHORT, "#")
 
 
+def _dedupe(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """Più run sulla stessa head (es. bozza poi pronta) danno lo stesso nome due volte: conta lo stato peggiore.
+    Un doppione dello stesso run (o senza run) resta, e il conteggio lo rifiuta."""
+    rank = {"ko": 3, "att": 2, "skip": 1, "ok": 0}
+    worst: dict[str, tuple[str, str, str]] = {}
+    out: list[tuple[str, str, str]] = []
+    for c in checks:
+        prev = worst.get(c[0])
+        if prev is None or not c[2] or not prev[2] or c[2] == prev[2]:
+            out.append(c)
+            worst.setdefault(c[0], c)
+        elif rank[c[1]] > rank[prev[1]]:
+            out[out.index(prev)] = c
+            worst[c[0]] = c
+    return out
+
+
 def _drop_short(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
     """Toglie gli E2E «1 giro» (corsa in bozza, stessa head) se la stessa parte e lo stesso SO hanno il «3 giri»
     verde: valgono solo i «3 giri»."""
@@ -94,7 +111,7 @@ def _mergeable(checks: list[tuple[str, str, str]], docs: bool, draft: bool = Fal
 
 
 def verdict(rollup: list[dict], docs: bool, draft: bool = False) -> str:
-    checks = _drop_short([_norm(c) for c in rollup])
+    checks = _drop_short(_dedupe([_norm(c) for c in rollup]))
     if not checks:
         return "no nessun controllo: la CI non è partita"
     pending = [c[0] for c in checks if c[1] == "att"]
