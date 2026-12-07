@@ -8,6 +8,7 @@ import pytest
 from searchjob.applications.forms import agent
 from searchjob.applications.forms.fields import FillPlan, FormField
 from searchjob.applications.forms.snapshot import Snapshot
+from searchjob.applications.forms.widgets import WidgetResult
 from searchjob.applications.gate import Filled
 from searchjob.applications.stops import Block
 
@@ -16,20 +17,13 @@ class _El:
     def __init__(self, page: _Page, ref: str) -> None:
         self.page, self.ref = page, ref
 
-    def fill(self, value: str, timeout: float | None = None) -> None:
-        self.page.written[self.ref] = value
-
-    def set_input_files(self, path: str, timeout: float | None = None) -> None:
-        self.page.written[self.ref] = path
-
     def click(self) -> None:
         self.page.clicks.append(self.ref)
 
-    def check(self, timeout: float | None = None) -> None:
-        self.page.written[self.ref] = "true"
 
-    def uncheck(self, timeout: float | None = None) -> None:
-        self.page.written[self.ref] = "false"
+def _widget(target: _El, kind: str, value: str, **_k: Any) -> WidgetResult:  # `forms/widgets.fill_widget` finto
+    target.page.written[target.ref] = value
+    return WidgetResult(ok=True, readback=value)
 
 
 class _Body:
@@ -80,6 +74,8 @@ FIELDS = [FormField(ref="e1", role="textbox", label="Telefono", required=True),
 @pytest.fixture(autouse=True)
 def _snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(agent, "read_fields", lambda page: Snapshot(fields=FIELDS, buttons={"Invia candidatura": "b1"}))
+    monkeypatch.setattr(agent, "widget_kind", lambda target, kind: "file" if kind == "file" else "text")
+    monkeypatch.setattr(agent, "fill_widget", _widget)
 
 
 def _plan(fields: list[FormField]) -> FillPlan:

@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from searchjob.applications.forms.fields import checkbox_state
 
@@ -327,6 +327,22 @@ def _checkbox(target: Any, value: str) -> WidgetResult:
     if target.is_checked(timeout=_TIMEOUT_MS) != wanted:
         return WidgetResult(ok=False, reason=_REFUSED)
     return WidgetResult(ok=True, readback="sì" if wanted else "no")
+
+
+def widget_kind(target: Any, field_kind: str) -> WidgetKind:
+    """Il widget dal tipo dello snapshot (`FormField.kind`, `FieldRule.kind`) e dall'elemento: lo snapshot chiama
+    «select» sia il `<select>` nativo sia il menu a tendina scritto (React-Select), e «text» anche la data."""
+    if field_kind in ("checkbox", "file"):
+        return cast(WidgetKind, field_kind)
+    from playwright.sync_api import Error as PlaywrightError
+
+    try:
+        tag, kind = target.evaluate("e => [e.tagName, (e.type || '').toLowerCase()]")
+    except PlaywrightError:  # campo sparito: `fill_widget` lo dirà su questo campo
+        tag, kind = "SELECT", ""
+    if field_kind == "select":
+        return "select" if tag == "SELECT" else "combobox"
+    return "date" if kind == "date" else "text"
 
 
 _FILLERS = {"select": _select, "combobox": _combobox, "date": _date, "file": _file, "checkbox": _checkbox,

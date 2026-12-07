@@ -21,10 +21,12 @@ from searchjob.applications.forms.outcome import (
     wait_signals,
 )
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
+from searchjob.applications.forms.widgets import fill_widget, widget_kind
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 
 CAPTCHA_REASON = "Il modulo ha un CAPTCHA: completalo tu"
+SLOW = "Il modulo richiede troppo tempo: completalo tu"
 ROBOT_CHECK_REASON = "Il sito fa un controllo anti-robot (CAPTCHA): completa tu la candidatura"
 # anteprima ferma prima del primo «Avanti»: senza ricetta può già registrare la candidatura, e la conferma ricompila
 # da capo (mai due invii, spec dell'invio §1)
@@ -72,43 +74,47 @@ def _item(f: FormField, plan: FillPlan, value: str) -> Filled:
     return Filled(canonical=canonical, text=value, source=source, ref=ref, label=f.label)
 
 
+def _put(target: Any, field_kind: str, value: str, label: str) -> str | None:
+    """Scrive con il widget giusto (`forms/widgets.py`) e rilegge; il motivo, con il nome del campo, se non tiene."""
+    done = fill_widget(target, widget_kind(target, field_kind), value)
+    return None if done.ok else f"Campo «{label}»: {done.reason or 'da compilare a mano'}"
+
+
 def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str], *,
-          until: float = float("inf"), items: dict[str, Filled] | None = None) -> bool:
-    """Compila i campi; restituisce False se il tempo del modulo finisce a metà (ogni azione aspetta al massimo
-    il tempo rimasto, mai 30 secondi per campo oltre il limite). `items`: etichetta → campo scritto, con la
+          until: float = float("inf"), items: dict[str, Filled] | None = None) -> str | None:
+    """Compila i campi con i widget, ognuno riletto dalla pagina; il motivo per fermarsi se il tempo del modulo
+    finisce a metà (controllato prima di ogni campo; un widget aspetta al massimo pochi secondi per azione) o se un
+    campo non tiene il valore (l'errore resta su quel campo). `items`: etichetta → campo scritto, con la
     provenienza, per `before_submit`."""
     items = {} if items is None else items
     by_ref: dict[str, FormField] = {f.ref: f for f in snap.fields}
 
-    def left() -> float | None:
-        remaining = until - time.monotonic()
-        return None if remaining <= 0 else min(30_000.0, remaining * 1000)
-
     for ref, value in plan.values.items():
-        if (ms := left()) is None:
-            return False
+        if time.monotonic() >= until:
+            return SLOW
         f, el = by_ref[ref], page.get_by_ref(ref)
-        if f.kind == "radio":
-            page.get_by_ref(snap.option_refs[ref][value]).check(timeout=ms)
-        elif f.kind == "checkbox":
-            if (state := checkbox_state(value)) is None:
-                continue  # risposta non chiara: la casella resta all'utente
-            el.check(timeout=ms) if state else el.uncheck(timeout=ms)
-        elif f.kind == "select":
-            el.select_option(label=value, timeout=ms)
-        elif not (f.prefilled and el.input_value(timeout=ms) == value):  # già giusto: non si riscrive a ogni giro
-            el.fill(value, timeout=ms)
+        if f.kind == "radio":  # l'opzione del gruppo, spuntata e riletta come una casella
+            reason = _put(page.get_by_ref(snap.option_refs[ref][value]), "checkbox", "sì", f.label)
+        elif f.kind == "checkbox" and checkbox_state(value) is None:
+            continue  # risposta non chiara: la casella resta all'utente
+        elif f.kind not in ("checkbox", "select") and f.prefilled and el.input_value(timeout=3000) == value:
+            reason = None  # già giusto: non si riscrive a ogni giro
+        else:
+            reason = _put(el, f.kind, value, f.label)
+        if reason is not None:
+            return reason
         filled[f.label] = value
         items[f.label] = _item(f, plan, value)
     for ref, kind in plan.files.items():
         if kind in files:
-            if (ms := left()) is None:
-                return False
-            page.get_by_ref(ref).set_input_files(files[kind], timeout=ms)
+            if time.monotonic() >= until:
+                return SLOW
+            if (reason := _put(page.get_by_ref(ref), "file", files[kind], by_ref[ref].label)) is not None:
+                return reason
             filled[by_ref[ref].label] = kind
             items[by_ref[ref].label] = Filled(canonical=kind, text=kind, source="lettera" if kind == "lettera"
                                               else "profilo", ref=kind, file=True, label=by_ref[ref].label)
-    return True
+    return None
 
 
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
@@ -137,7 +143,7 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
 
     for _ in range(max_actions):
         if time.monotonic() - start > deadline_s:
-            return stop("Il modulo richiede troppo tempo: completalo tu")
+            return stop(SLOW)
         if reason := _blocker(page):
             return stop(reason)
         snap = read_fields(page)
@@ -146,8 +152,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         plan = plan_builder(snap.fields)
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)
-        if not _fill(page, snap, plan, files, filled, until=start + deadline_s, items=items):
-            return stop("Il modulo richiede troppo tempo: completalo tu")
+        if reason := _fill(page, snap, plan, files, filled, until=start + deadline_s, items=items):
+            return stop(reason)
         shots.append(page.screenshot(full_page=True))
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
         submit_ref = snap.submit_ref()

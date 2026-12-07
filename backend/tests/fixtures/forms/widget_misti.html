@@ -1,0 +1,28 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"></head><body><h1>Magazziniere - Ditta Finta</h1><form>
+<label for=fn>Nome *</label><input id=fn name=first_name required>
+<div><label for=city>Città *</label><div id=chosen></div>
+<input id=city role=combobox aria-controls=list aria-required=true autocomplete=off><input type=hidden id=city-value name=city>
+<ul id=list role=listbox hidden></ul></div>
+<label for=reg>Regione</label>
+<select id=reg name=reg><option value="">Scegli…</option><option value=1>Lombardia</option><option value=2>Piemonte</option></select>
+<label for=day>Disponibile dal</label><input id=day type=date name=day>
+<fieldset><legend>Turno preferito</legend>
+<label><input type=radio name=turno value=m> Mattina</label><label><input type=radio name=turno value=p> Pomeriggio</label></fieldset>
+<label for=cv>Resume/CV *</label><input id=cv type=file name=resume required>
+<label><input type=checkbox name=gdpr required> Accetto l'informativa privacy</label>
+<button type=submit>Invia candidatura</button></form>
+<script>
+const all = ["Milano", "Monza", "Torino"];
+function show() {
+  list.hidden = false; list.innerHTML = "";
+  for (const t of all.filter(t => t.toLowerCase().includes(city.value.toLowerCase()))) {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = t;
+    li.onclick = () => { chosen.textContent = t; document.getElementById("city-value").value = t; city.value = "";
+                         list.hidden = true; };
+    list.append(li);
+  }
+}
+city.onclick = show; city.oninput = () => setTimeout(show, 100);
+document.querySelector("form").addEventListener("submit", e => { e.preventDefault();
+  document.body.innerHTML = "<h1>Grazie! La tua candidatura è stata inviata.</h1>"; });
+</script></body></html>
