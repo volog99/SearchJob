@@ -13,15 +13,18 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { plural } from "@/lib/italian"
 import { K, profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
-import { foundBy, preparedSummary } from "./companyText"
+import { foundBy, matchesCompany, preparedSummary } from "./companyText"
 
 /** Scheda «Trova»: aziende del settore nel raggio, escluse quelle da non contattare. */
 export default function FindTab({
   profileId,
   mode,
   onPrepared,
+  filter = "",
 }: {
   profileId: string
+  /** Filtro «per nome o comune» dell'intestazione: nasconde solo righe, non cambia i dati. */
+  filter?: string
   mode: "B" | "C"
   onPrepared: (tab: "invio" | "mano") => void
 }) {
@@ -96,6 +99,7 @@ export default function FindTab({
     },
     onError: handleError.bind(showErrorToast),
   })
+  const shown = (companies.data ?? []).filter((c) => matchesCompany(c, filter))
   const row = (c: CompanyOut) => {
     const id = c.company.id ?? ""
     return (
@@ -228,10 +232,13 @@ export default function FindTab({
                   <th className="p-1">Stato</th>
                 </tr>
               </thead>
-              <tbody className="max-md:block">
-                {(companies.data ?? []).map(row)}
-              </tbody>
+              <tbody className="max-md:block">{shown.map(row)}</tbody>
             </table>
+            {shown.length === 0 && (
+              <p className="text-muted-foreground p-3 text-sm">
+                Nessuna azienda con «{filter.trim()}»: prova con meno lettere.
+              </p>
+            )}
           </div>
           <Button
             className="self-start"
