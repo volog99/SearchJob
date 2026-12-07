@@ -19,6 +19,7 @@ _override: Encoder | None = None
 _loaded: Any = None  # StaticModel, importato solo quando serve
 _last_used = 0.0
 _lock = threading.Lock()
+on_release: list[Callable[[], None]] = []  # altro che esce dalla memoria insieme al modello (vettori ESCO)
 
 
 def model_dir() -> Path:
@@ -86,6 +87,8 @@ def release_idle() -> None:
     with _lock:
         if _loaded is not None and time.monotonic() - _last_used > IDLE_SECONDS:
             _loaded = None
+            for release in on_release:
+                release()
 
 
 def download(_payload: dict[str, Any]) -> dict[str, Any]:

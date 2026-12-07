@@ -6,6 +6,7 @@ import { toast } from "sonner"
 
 import { reportNetworkError, reportServerError } from "@/hooks/useOnline"
 import { markErrorShown } from "@/lib/notices"
+import { noteRejected } from "@/lib/sessionRejected"
 import { extractErrorMessage } from "@/utils"
 
 // rete assente o server irraggiungibile (502/503/504) ripetuto → striscia «Senza connessione».
@@ -37,9 +38,21 @@ export function shouldRetry(failureCount: number, error: Error): boolean {
   return failureCount < 1 // un solo nuovo tentativo: l'errore compare in ~1 s, non dopo 8 (G7)
 }
 
+// una pagina conta il rifiuto una volta sola, anche con dieci richieste rifiutate insieme
+let counted = false
+let leaving = false
+
 function logout() {
   localStorage.removeItem("access_token")
-  if (window.location.pathname !== "/login") window.location.href = "/login"
+  if (leaving || window.location.pathname === "/login") return
+  leaving = true
+  // l'utente può annullare l'uscita (confirmClose): dopo un po' un 401 deve poter riprovare
+  setTimeout(() => {
+    leaving = false
+  }, 3_000)
+  if (!counted) noteRejected()
+  counted = true
+  window.location.href = "/login"
 }
 
 function notify(title: string, error: Error) {
