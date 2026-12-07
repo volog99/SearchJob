@@ -20,10 +20,10 @@ import {
   marketSentence,
   REPLIES,
   type ReplyKind,
-  referenceSentence,
   replyText,
 } from "./offerReply"
 import { ROWS } from "./offerRows"
+import ReferencePayRow from "./ReferencePayRow"
 
 const box = "rounded-[10px] border bg-card"
 
@@ -356,21 +356,9 @@ export default function OfferPage({
               <p className="text-sm text-foreground-secondary">
                 {marketSentence(market.data, app.company)}
               </p>
-              {market.data.reference && (
-                <p className="border-t border-row-divider pt-2 text-[13px] text-muted-foreground">
-                  {referenceSentence(market.data.reference)}{" "}
-                  <a
-                    href={market.data.reference.source_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline underline-offset-4"
-                  >
-                    Fonte: tabella Eurostat
-                  </a>
-                </p>
-              )}
             </>
           )}
+          <ReferencePayRow appId={app.id} offerRal={savedRal} />
         </div>
       </section>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">

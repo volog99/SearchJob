@@ -8,6 +8,7 @@ Dati ISTAT, licenza CC BY 4.0; gli estratti si rigenerano con `scripts/raccordi_
 
 import csv
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -67,6 +68,41 @@ def occupations_for_isco(isco: str | None) -> list[Occupation]:
     if len(group) != 3 or not group.isdigit():
         return []
     return [o for o in all_occupations() if o.isco == group]
+
+
+# parole che da sole non dicono il mestiere: valgono solo dentro un nome intero
+_GENERIC = {"addett", "operai", "operator", "tecnic", "responsabil", "assistent", "agent", "specialist", "espert",
+            "direttor", "impiegat", "collaborator"}
+_SMALL = {"di", "da", "del", "della", "dei", "degli", "delle", "in", "ed", "al", "alla", "per", "con"}
+
+
+def _stems(text: str) -> list[str]:
+    """Radici senza genere e numero: «Cuochi» e «cuoco», «programmatrice» e «programmatori»."""
+    plain = unicodedata.normalize("NFD", text.lower())
+    words = re.findall(r"[a-z]+", "".join(c for c in plain if not unicodedata.combining(c)))
+    return [re.sub(r"tric[ei]$", "tor", w).rstrip("aeio").removesuffix("h") for w in words
+            if len(w) > 1 and w not in _SMALL]
+
+
+@cache
+def _names() -> tuple[tuple[tuple[str, ...], str], ...]:
+    return tuple((tuple(_stems(re.sub(r"\s+ed? (?:professioni )?assimilat\w+$", "", o.name))), o.isco)
+                 for o in all_occupations())
+
+
+def isco_of_title(title: str | None) -> str | None:
+    """Gruppo ISCO-08 (3 cifre) dal titolo, con i nomi CP2021: il nome intero dentro il titolo, altrimenti la prima
+    parola se tutti i nomi che cominciano così stanno nello stesso grande gruppo. Nel dubbio `None`."""
+    words = tuple(_stems(title or ""))
+    if not words:
+        return None
+    whole = [(len(n), isco) for n, isco in _names()
+             if n and any(words[i:i + len(n)] == n for i in range(len(words)))]
+    longest = max((size for size, _ in whole), default=0)
+    found = [isco for size, isco in whole if size == longest]
+    if not found and words[0] not in _GENERIC:
+        found = [isco for n, isco in _names() if n[:1] == words[:1]]
+    return found[0] if len({isco[:1] for isco in found}) == 1 else None
 
 
 def _prefixes(code: str) -> list[str]:
