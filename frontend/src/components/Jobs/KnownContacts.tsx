@@ -12,6 +12,19 @@ import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 
+/** Contatti della rubrica nella stessa azienda dell'annuncio (la stessa lettura serve al dettaglio delle candidature). */
+export function useKnownContacts(profileId: string, jobId: string) {
+  return useQuery({
+    queryKey: [K.knownContacts, profileId, jobId],
+    queryFn: () =>
+      ContactsService.knownContacts({
+        path: { profile_id: profileId, job_id: jobId },
+      }).then((r) => r.data),
+    enabled: Boolean(profileId && jobId),
+    meta: { errorToast: false }, // un aiuto in più: se manca, il dettaglio resta com'è
+  })
+}
+
 export default function KnownContacts({
   profileId,
   jobId,
@@ -22,15 +35,7 @@ export default function KnownContacts({
   jobTitle?: string | null
 }) {
   const [asking, setAsking] = useState<KnownContact | null>(null)
-  const { data } = useQuery({
-    queryKey: [K.knownContacts, profileId, jobId],
-    queryFn: () =>
-      ContactsService.knownContacts({
-        path: { profile_id: profileId, job_id: jobId },
-      }).then((r) => r.data),
-    enabled: Boolean(profileId && jobId),
-    meta: { errorToast: false }, // un aiuto in più: se manca, il dettaglio resta com'è
-  })
+  const { data } = useKnownContacts(profileId, jobId)
   if (!data?.length) return null
   return (
     <section aria-labelledby="chi-conosco" className="flex flex-col gap-2">

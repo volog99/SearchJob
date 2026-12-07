@@ -54,3 +54,9 @@ def similar_jobs(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, 
 def skill_demand(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> skills.SkillDemandView:
     """Competenze più richieste negli annunci raccolti, con quelle che il profilo ha già (tutto sul PC)."""
     return skills.demand_view(session, get_owned_profile(session, user, profile_id))
+
+
+@router.post("/profiles/{profile_id}/skill-demand/prepare", response_model=skills.SkillDemandView)
+def skill_demand_prepare(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> skills.SkillDemandView:
+    """Prepara in background vettori ESCO e lettura degli annunci (anche «Riprova» dopo un errore)."""
+    return skills.prepare(session, get_owned_profile(session, user, profile_id))

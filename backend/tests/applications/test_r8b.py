@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core.config import settings
+from searchjob.jobs.models import Job
 from searchjob.obligations.journal import journal
 from tests.applications.test_r8_candidature import _app, _profile
 from tests.applications.test_send_confirmation import (  # noqa: F401  (fixture condivisa)
@@ -116,3 +117,27 @@ def test_register_has_the_interview_outcome_and_the_offer(client: Any, superuser
     db.commit()
     rows = journal(db, profile, date(2026, 11, 1), date(2026, 11, 30))
     assert any(r.kind == "Offerta" for r in rows)
+
+
+def test_posting_copy_of_the_announcement(client: Any, superuser_token_headers: dict[str, str], db: Session,
+                                          normal_user_token_headers: dict[str, str]) -> None:
+    """F26: la copia dell'annuncio (testo salvato) si legge dalla candidatura; senza testo non si inventa nulla."""
+    h = superuser_token_headers
+    pid = _profile(client, h)
+    job = Job(profile_id=pid, url="https://esempio.example/lavoro/1",
+              data={"title": "Magazziniere", "company": "Acme Finta", "description": "Carico e scarico merci.",
+                    "requirements": ["Patentino carrelli"]})
+    db.add(job)
+    db.commit()
+    app = Application(profile_id=pid, job_id=job.id, status="inviata")
+    db.add(app)
+    db.commit()
+    out = client.get(f"{API}/applications/{app.id}/posting", headers=h)
+    assert out.status_code == 200
+    body = out.json()
+    assert body["text"] == "Carico e scarico merci." and body["requirements"] == ["Patentino carrelli"]
+    assert body["url"] == "https://esempio.example/lavoro/1" and body["title"] == "Magazziniere"
+    assert client.get(f"{API}/applications/{app.id}/posting", headers=normal_user_token_headers).status_code == 404
+    bare = _app(db, pid, status="inviata")  # annuncio senza testo (es. candidatura fatta fuori)
+    empty = client.get(f"{API}/applications/{bare.id}/posting", headers=h).json()
+    assert empty["text"] is None and empty["requirements"] == []

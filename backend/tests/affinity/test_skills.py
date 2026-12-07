@@ -61,11 +61,17 @@ def _profile(db: Session, sheet: dict[str, Any] | None = None) -> Profile:
     return profile
 
 
-def _job(db: Session, profile: Profile, requirements: list[str], description: str = "", days: int = 1) -> None:
-    db.add(Job(profile_id=profile.id, dedup_key=uuid.uuid4().hex,
-               data={"title": "Magazziniere", "requirements": requirements, "description": description},
-               created_at=datetime.now(UTC) - timedelta(days=days)))
+def _job(db: Session, profile: Profile, requirements: list[str], description: str = "", days: int = 1,
+         code: str | None = None) -> None:
+    db.add(Job(profile_id=profile.id, data={"title": "Magazziniere", "requirements": requirements,
+                                            "description": description},
+               created_at=datetime.now(UTC) - timedelta(days=days), occupation_code=code))
     db.commit()
+
+
+def _queued() -> int:
+    with Session(tasks._engine()) as s:
+        return len(s.exec(select(tasks.Task).where(tasks.Task.kind == skills.KIND)).all())
 
 
 @pytest.mark.usefixtures("esco_dir", "clean_tasks")
@@ -149,7 +155,11 @@ def test_api_prepares_then_answers(client: TestClient, superuser_token_headers: 
     _job(db, profile, ["Microsoft Excel"])
     url = f"{settings.API_V1_STR}/profiles/{profile.id}/skill-demand"
     first = client.get(url, headers=superuser_token_headers).json()
-    assert first["status"] == "preparing" and first["items"] == [] and first["message"]
+    assert first["status"] == "todo" and first["items"] == [] and first["message"]
+    assert _queued() == 0  # la GET non scrive (regole 68 e 110)
+    assert client.post(f"{url}/prepare", headers=superuser_token_headers).json()["status"] == "preparing"
+    assert client.post(f"{url}/prepare", headers=superuser_token_headers).json()["status"] == "preparing"
+    assert _queued() == 1
     tasks.run_pending(ignore_schedule=True, lane="background")
     second = client.get(url, headers=superuser_token_headers).json()
     assert second["status"] == "ok" and [i["label"] for i in second["items"]] == ["Microsoft Excel"]
@@ -164,7 +174,8 @@ def test_many_new_ads_are_read_in_background(db: Session, monkeypatch: pytest.Mo
     profile = _profile(db)
     _job(db, profile, ["Microsoft Excel"])
     _job(db, profile, ["patentino muletto"])
-    assert skills.demand_view(db, profile).status == "preparing"
+    assert skills.demand_view(db, profile).status == "todo"
+    assert skills.prepare(db, profile).status == "preparing"
     tasks.run_pending(ignore_schedule=True, lane="background")
     assert skills.demand_view(db, profile).status == "ok"
 
@@ -177,10 +188,79 @@ def test_failed_preparation_is_said_in_italian_and_not_repeated(db: Session) -> 
     model.set_encoder(broken)
     profile = _profile(db)
     _job(db, profile, ["Microsoft Excel"])
-    assert skills.demand_view(db, profile).status == "preparing"
+    assert skills.prepare(db, profile).status == "preparing"
     for _ in range(tasks.MAX_ATTEMPTS):
         tasks.run_pending(ignore_schedule=True, lane="background")
     view = skills.demand_view(db, profile)
     assert view.status == "error" and "RuntimeError" not in view.message and view.items == []
-    with Session(tasks._engine()) as s:
-        assert len(s.exec(select(tasks.Task).where(tasks.Task.kind == skills.KIND)).all()) == 1
+    assert skills.skills_in("Microsoft Excel") == [] and _queued() == 1  # da sola non riparte per un'ora
+    model.set_encoder(fake_encode)
+    assert skills.prepare(db, profile).status == "preparing"  # «Riprova» sblocca l'attesa
+    tasks.run_pending(ignore_schedule=True, lane="background")
+    assert skills.demand_view(db, profile).status == "ok"
+
+
+@pytest.mark.usefixtures("esco_dir")
+def test_only_the_ads_of_the_profile_occupation_when_there_are(esco_dir: Path, db: Session) -> None:
+    (esco_dir / "occupations_it.csv").write_text(
+        "conceptUri,preferredLabel,altLabels,iscoGroup\nurn:mag,magazziniere,,4321\n", encoding="utf-8")
+    esco.load_index.cache_clear()
+    try:
+        skills.build_vectors()
+        profile = _profile(db)
+        profile.preferences = {"roles_wanted": ["Magazziniere"]}
+        _job(db, profile, ["preparare pietanze"], code="urn:cuoco")
+        view = skills.demand_view(db, profile)
+        assert view.all_ads and [i.uri for i in view.items] == ["urn:cucina"]  # nessuno della mansione: tutti
+        _job(db, profile, ["Microsoft Excel"], code="urn:mag")
+        view = skills.demand_view(db, profile)
+        assert not view.all_ads and [i.uri for i in view.items] == ["urn:excel"]
+    finally:
+        esco.load_index.cache_clear()
+
+
+@pytest.mark.usefixtures("esco_dir")
+def test_ads_read_once_even_after_a_restart(esco_dir: Path, db: Session) -> None:
+    seen: list[str] = []
+
+    def encode(texts: list[str]) -> np.ndarray:
+        seen.extend(texts)
+        return fake_encode(texts)
+
+    model.set_encoder(encode)
+    skills.build_vectors()
+    profile = _profile(db)
+    _job(db, profile, ["patentino muletto urgentissimo"])
+    first = skills.skill_demand(db, profile)
+    saved = list((esco_dir / "vectors").glob("*/annunci-*.json"))
+    assert len(saved) == 1 and "urgentissimo" not in saved[0].read_text(encoding="utf-8")
+    skills.clear_cache()  # come dopo un riavvio
+    seen.clear()
+    assert skills.skill_demand(db, profile) == first and "patentino muletto urgentissimo" not in seen
+    saved[0].write_text("{rotto", encoding="utf-8")
+    skills.clear_cache()
+    assert skills.skill_demand(db, profile) == first  # file rovinato: si rilegge
+
+
+@pytest.mark.parametrize("content", ["conceptUri;preferredLabel;altLabels\nurn:x;cucire;\n",
+                                     "conceptUri,preferredLabel,altLabels\n"])
+@pytest.mark.usefixtures("clean_tasks")
+def test_skills_file_without_labels_never_queues_work(content: str, esco_dir: Path, db: Session) -> None:
+    (esco_dir / "skills_it.csv").write_text(content, encoding="utf-8")
+    profile = _profile(db)
+    _job(db, profile, ["cucire"])
+    view = skills.demand_view(db, profile)
+    assert view.status == "no_esco" and "ESCO" in view.message
+    assert skills.prepare(db, profile).status == "no_esco"
+    assert skills.skills_in("cucire") == [] and skills.skill_demand(db, profile) == [] and _queued() == 0
+
+
+@pytest.mark.usefixtures("esco_dir")
+def test_vectors_leave_memory_with_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    skills.build_vectors()
+    skills.skills_in("Microsoft Excel")
+    assert skills._load.cache_info().currsize == 1
+    monkeypatch.setattr(model, "_loaded", object())
+    monkeypatch.setattr(model, "_last_used", -1e9)
+    model.release_idle()
+    assert skills._load.cache_info().currsize == 0

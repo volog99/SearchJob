@@ -257,6 +257,17 @@ def test_weekly_is_off_by_default_and_once_a_week(db: Session, clean_tasks: None
     assert queued() == [str(on.id)] * 2
 
 
+def test_weekly_run_prepares_skills_first_and_respects_the_switch(db: Session,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    order: list[str] = []
+    monkeypatch.setattr(skills, "run_prepare", lambda payload: order.append("prepara") or {})
+    monkeypatch.setattr(skills, "demand_view", lambda *a: order.append("leggi") or _demand("Excel"))
+    monkeypatch.setattr(search, "get_backend", lambda: _Backend())
+    off, on = _profile(db), _profile(db, {"courses_weekly": True})
+    assert suggest.run_weekly({"profile_id": str(off.id)}) == {"found": 0} and not order
+    assert suggest.run_weekly({"profile_id": str(on.id)})["found"] > 0 and order == ["prepara", "leggi"]
+
+
 def test_routes_owner_only(client: TestClient, superuser_token_headers: dict[str, str],
                            normal_user_token_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(skills, "demand_view", lambda *a: _demand("Excel"))

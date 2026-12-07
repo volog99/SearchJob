@@ -6,8 +6,10 @@ Idea (non il codice) da esco-skill-extractor e Nesta ojd_daps_skills, entrambi M
 
 import hashlib
 import json
+import os
 import re
 import shutil
+import threading
 import uuid
 from collections import Counter
 from datetime import UTC, datetime, timedelta
@@ -25,6 +27,8 @@ from searchjob.core import task_labels, tasks
 from searchjob.jobs import esco
 from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
+from searchjob.jobs.occupation import occupation
+from searchjob.jobs.related_roles import candidate_roles
 from searchjob.profiles import Sheet
 
 CONFIG = Path(__file__).parent / "data" / "competenze.yaml"
@@ -41,7 +45,9 @@ NO_ESCO = ("Per le competenze richieste serve la classificazione europea ESCO in
            "scarica lo zip CSV da esco.ec.europa.eu (guida di avvio, sezione ESCO).")
 NO_MODEL = "Per le competenze richieste serve il modello locale: scaricalo da Impostazioni, sezione Valutazione."
 PREPARING = "Sto preparando le competenze sul tuo PC: la prima volta ci vuole qualche minuto."
-FAILED = "Non sono riuscito a preparare le competenze. Riprovo tra un'ora."
+FAILED = "Non sono riuscito a preparare le competenze."
+BAD_ESCO = ("Il file delle competenze ESCO non si legge: scarica di nuovo lo zip in formato CSV, lingua italiano "
+            "(guida di avvio, sezione ESCO).")
 NO_ADS = "Nessun annuncio raccolto negli ultimi 60 giorni: fai una ricerca e torna qui."
 NONE_FOUND = "Negli annunci raccolti non ho riconosciuto competenze."
 
@@ -62,17 +68,19 @@ class SkillDemand(BaseModel):
 
 
 class SkillDemandView(BaseModel):
-    status: Literal["ok", "no_esco", "no_model", "preparing", "error"]
+    status: Literal["ok", "no_esco", "no_model", "todo", "preparing", "error"]
     message: str = ""
     items: list[SkillDemand] = []
+    all_ads: bool = False  # nessun annuncio della mansione del profilo: contati tutti
 
 
-_cache: dict[tuple[str, str], dict[str, float]] = {}  # (impronta, testo dell'annuncio) → competenze
+_lock = threading.Lock()  # annunci già letti: richiesta e lavoro in background li aggiornano insieme
 
 
 def clear_cache() -> None:
-    _cache.clear()
+    """Toglie dalla memoria vettori e annunci letti (restano su disco)."""
     _load.cache_clear()
+    _stored.cache_clear()
 
 
 @lru_cache
@@ -88,8 +96,14 @@ def _folder(fingerprint: str) -> Path:
     return esco.ESCO_DIR / "vectors" / fingerprint
 
 
+@lru_cache(maxsize=4)
+def _has_labels(_fingerprint: str) -> bool:
+    return bool(esco.skill_labels())
+
+
 def _possible() -> bool:
-    return bool(esco.skills_fingerprint()) and model.available()
+    fp = esco.skills_fingerprint()
+    return bool(fp) and _has_labels(fp) and model.available()
 
 
 def _ready() -> str | None:
@@ -183,30 +197,66 @@ def skills_in(text: str) -> list[SkillHit]:
     return [SkillHit(uri=u, label=labels[u], score=s) for u, s in sorted(hits.items(), key=lambda x: -x[1])]
 
 
-def _job_texts(session: Session, profile: Any, days: int) -> list[str]:
+def _ad_text(job: Job) -> str:
+    posting = posting_for_ai(job.data or {})
+    return "\n".join([*(posting.get("requirements") or []), posting.get("description") or ""]).strip()
+
+
+def _job_texts(session: Session, profile: Any, days: int) -> tuple[list[str], bool]:
+    """Testi degli annunci della mansione del profilo; se non ce ne sono, di tutti (e `True`)."""
     since = datetime.now(UTC) - timedelta(days=days)
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.created_at >= since)).all()
-    texts = []
-    for job in jobs:
-        posting = posting_for_ai(job.data or {})
-        text = "\n".join([*(posting.get("requirements") or []), posting.get("description") or ""]).strip()
-        if text:
-            texts.append(text)
-    return texts
+    wanted = {uri for name in candidate_roles(profile) if (uri := occupation(name)[0])}
+    mine = [text for job in jobs if job.occupation_code in wanted and (text := _ad_text(job))]
+    if mine:
+        return mine, False
+    return [text for job in jobs if (text := _ad_text(job))], True
 
 
-def _key(fp: str, text: str) -> tuple[str, str]:
-    return fp, hashlib.sha256(text.encode()).hexdigest()
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _ads_file(fp: str) -> Path:
+    """Annunci già letti, accanto ai vettori: solo impronte dei testi, URI e punteggi."""
+    return _folder(fp) / f"annunci-{threshold()}-{_config()['per_frase']}.json"
+
+
+@lru_cache(maxsize=1)
+def _stored(path: Path) -> dict[str, dict[str, float]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save(path: Path, data: dict[str, dict[str, float]]) -> None:
+    tmp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(json.dumps(data), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:  # solo una cache: la volta dopo si rilegge
+        tmp.unlink(missing_ok=True)
 
 
 def _read_ads(fp: str, texts: list[str]) -> list[dict[str, float]]:
-    todo = list(dict.fromkeys(t for t in texts if _key(fp, t) not in _cache))
-    fresh = dict(zip(todo, _match(fp, todo), strict=True))
-    out = [fresh[t] if t in fresh else _cache[_key(fp, t)] for t in texts]
-    if len(_cache) + len(fresh) > MAX_CACHED:
-        _cache.clear()
-    _cache.update({_key(fp, t): hits for t, hits in fresh.items()})
-    return out
+    path = _ads_file(fp)
+    keys = [_digest(t) for t in texts]
+    with _lock:
+        known = _stored(path)
+        found = {k: known[k] for k in keys if k in known}
+    todo = {k: t for k, t in zip(keys, texts, strict=True) if k not in found}
+    if todo:
+        fresh = dict(zip(todo, _match(fp, list(todo.values())), strict=True))
+        found.update(fresh)
+        with _lock:
+            known = _stored(path)
+            if len(known) + len(fresh) > MAX_CACHED:
+                known.clear()
+            known.update(fresh)
+            _save(path, known)
+    return [found[k] for k in keys]
 
 
 def _owned(fp: str, profile: Any) -> set[str]:
@@ -223,7 +273,11 @@ def skill_demand(session: Session, profile: Any, days: int = DAYS) -> list[Skill
         if _possible():
             _prepare({"profile_id": str(profile.id), "days": days})
         return []
-    ads = _read_ads(fp, _job_texts(session, profile, days))
+    return _demand(fp, profile, _job_texts(session, profile, days)[0])
+
+
+def _demand(fp: str, profile: Any, texts: list[str]) -> list[SkillDemand]:
+    ads = _read_ads(fp, texts)
     counts: Counter[str] = Counter(uri for hits in ads for uri in hits)
     if not counts:
         return []
@@ -239,35 +293,53 @@ def _last_task() -> tasks.Task | None:
                       .order_by(col(tasks.Task.created_at).desc())).first()
 
 
-def _prepare(payload: dict[str, Any]) -> bool:
-    """Mette in coda la preparazione (una sola alla volta); `False` se è appena fallita."""
+def _active(task: tasks.Task | None) -> bool:
+    return task is not None and task.status in ("queued", "running")
+
+
+def _failed_recently(task: tasks.Task | None) -> bool:
+    if task is None or task.status != "error":
+        return False
+    updated = task.updated_at if task.updated_at.tzinfo else task.updated_at.replace(tzinfo=UTC)
+    return datetime.now(UTC) - updated < RETRY_AFTER
+
+
+def _prepare(payload: dict[str, Any]) -> None:
+    """Per `skills_in` e `skill_demand`: una preparazione alla volta, non subito dopo un fallimento."""
     last = _last_task()
-    if last is not None and last.status in ("queued", "running"):
-        return True
-    if last is not None and last.status == "error":
-        updated = last.updated_at if last.updated_at.tzinfo else last.updated_at.replace(tzinfo=UTC)
-        if datetime.now(UTC) - updated < RETRY_AFTER:
-            return False
-    tasks.submit(KIND, payload)
-    return True
+    if not _active(last) and not _failed_recently(last):
+        tasks.submit(KIND, payload)
 
 
 def demand_view(session: Session, profile: Any) -> SkillDemandView:
-    """Per la pagina: lo stato detto all'utente, senza farlo aspettare su letture lunghe."""
-    if not esco.skills_fingerprint():
+    """Per la pagina: lo stato detto all'utente, senza scrivere nulla né farlo aspettare su letture lunghe."""
+    current = esco.skills_fingerprint()
+    if not current:
         return SkillDemandView(status="no_esco", message=NO_ESCO)
+    if not _has_labels(current):
+        return SkillDemandView(status="no_esco", message=BAD_ESCO)
     if not model.available():
         return SkillDemandView(status="no_model", message=NO_MODEL)
-    texts = _job_texts(session, profile, DAYS)
+    texts, all_ads = _job_texts(session, profile, DAYS)
     if not texts:
         return SkillDemandView(status="ok", message=NO_ADS)
     fp = _ready()
-    if fp is None or len({t for t in texts if _key(fp, t) not in _cache}) > MAX_INLINE:
-        if _prepare({"profile_id": str(profile.id), "days": DAYS}):
-            return SkillDemandView(status="preparing", message=PREPARING)
-        return SkillDemandView(status="error", message=FAILED)
-    items = skill_demand(session, profile)
-    return SkillDemandView(status="ok", message="" if items else NONE_FOUND, items=items)
+    if fp is None or len({_digest(t) for t in texts} - _stored(_ads_file(fp)).keys()) > MAX_INLINE:
+        last = _last_task()
+        if _failed_recently(last):
+            return SkillDemandView(status="error", message=FAILED)
+        return SkillDemandView(status="preparing" if _active(last) else "todo", message=PREPARING)
+    items = _demand(fp, profile, texts)
+    return SkillDemandView(status="ok", message="" if items else NONE_FOUND, items=items, all_ads=all_ads)
+
+
+def prepare(session: Session, profile: Any) -> SkillDemandView:
+    """Avvia la preparazione se serve; «Riprova» passa anche l'attesa dopo un fallimento."""
+    view = demand_view(session, profile)
+    if view.status not in ("todo", "error"):
+        return view
+    tasks.submit(KIND, {"profile_id": str(profile.id), "days": DAYS})
+    return SkillDemandView(status="preparing", message=PREPARING)
 
 
 def run_prepare(payload: dict[str, Any]) -> dict[str, Any]:
@@ -281,9 +353,10 @@ def run_prepare(payload: dict[str, Any]) -> dict[str, Any]:
             profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
             if profile is not None:
                 tasks.report(90, "Leggo le competenze negli annunci")
-                _read_ads(fp, _job_texts(session, profile, int(payload.get("days") or DAYS)))
+                _read_ads(fp, _job_texts(session, profile, int(payload.get("days") or DAYS))[0])
     return {"labels": labels}
 
 
+model.on_release.append(clear_cache)
 task_labels.LABELS[KIND] = "Preparazione delle competenze richieste"
 tasks.register(KIND, run_prepare, lane="background")

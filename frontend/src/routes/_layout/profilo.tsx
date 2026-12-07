@@ -10,6 +10,7 @@ import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Archive from "@/components/Profile/Archive"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
+import CourseProposals from "@/components/Profile/CourseProposals"
 import CvAtsCheck, { type AtsPdf } from "@/components/Profile/CvAtsCheck"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
@@ -24,6 +25,7 @@ import Proposals from "@/components/Profile/Proposals"
 import ProposalsBand from "@/components/Profile/ProposalsBand"
 import RecentAdditions from "@/components/Profile/RecentAdditions"
 import RelatedRoles from "@/components/Profile/RelatedRoles"
+import SkillDemand from "@/components/Profile/SkillDemand"
 import Stories from "@/components/Profile/Stories"
 import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
@@ -239,6 +241,8 @@ function Profilo() {
         </div>
         <div className="flex flex-col gap-4">
           <Improvements profileId={id} />
+          <SkillDemand profileId={id} />
+          <CourseProposals profileId={id} />
           <Gaps profileId={id} tipsOnly />
           <DropZone profileId={id} />
           <ImportDialog profileId={id} />

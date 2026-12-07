@@ -328,3 +328,12 @@ def test_identity_documents_shown_in_the_preview_then_attached(env) -> None:  # 
     assert env["mail"].sent == []
     sent = send_preview(db, env["profile"], app, shown.id, user_email="u")
     assert sent.status == "inviata" and env["mail"].sent[0]["attachments"] == shown.attachments
+
+
+def test_audit_candidatura_email_senza_indirizzo_email(env) -> None:  # type: ignore[no-untyped-def]
+    """R9c2-1: nell'audit non resta l'email dell'utente, ma «Amministratore» (come `connector_setup`)."""
+    _account(env["db"], env["profile"].owner_id)
+    app = apply_and_send(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
+    assert app.status == "inviata", app.reason
+    entry = env["db"].exec(select(Audit).where(Audit.what == "candidatura_email")).first()
+    assert entry is not None and entry.who == "Amministratore" and "@" not in entry.who

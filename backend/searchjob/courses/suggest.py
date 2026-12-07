@@ -47,7 +47,7 @@ def _ranked(items: list[courses.CourseItem]) -> list[courses.CourseItem]:
 def suggest(session: Session, profile: Any, *, backend: SearchBackend | None = None, now: datetime | None = None,
             max_age: timedelta = courses.KEEP) -> SuggestOut:
     """Le prime 5 competenze «manca» diventano ricerche."""
-    view = skills.demand_view(session, profile)
+    view = skills.prepare(session, profile)  # se le competenze non sono pronte le mette in preparazione
     if view.status != "ok" or not view.items:
         return SuggestOut(notice=view.message or None)
     missing = [i.course_query for i in view.items if not i.have][:MAX_SKILLS]
@@ -100,7 +100,9 @@ def run_weekly(payload: dict[str, Any]) -> dict[str, Any]:
         # l'interruttore può essere stato spento mentre il lavoro era in coda
         if profile is None or not Preferences.model_validate(profile.preferences or {}).courses_weekly:
             return {"found": 0}
-        tasks.report(10, "Cerco corsi per le competenze che mancano")
+        # nel lavoro settimanale le competenze si preparano qui, altrimenti il giro andrebbe a vuoto
+        skills.run_prepare({"profile_id": payload["profile_id"]})
+        tasks.report(95, "Cerco corsi per le competenze che mancano")
         return {"found": len(suggest(session, profile, max_age=EVERY - timedelta(hours=1)).items)}
 
 
