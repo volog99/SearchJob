@@ -301,6 +301,29 @@ def test_errore_imprevisto_su_un_annuncio_non_ferma_gli_altri(env, monkeypatch):
     assert [a.job_id for a in out] == [env["job"].id]
 
 
+@pytest.mark.parametrize("where", ["before_prepare", "_hand_over"])
+def test_a_malformed_posting_before_preparing_does_not_stop_the_round(env, monkeypatch, where):  # type: ignore[no-untyped-def]
+    """Un annuncio rotto nei controlli prima di preparare resta su quell'annuncio: gli altri partono lo stesso."""
+    db, profile, mail = _ready(env)
+    bad = _job(db, profile, 99, "Inviare copia del documento d'identità")  # per arrivare anche a `_hand_over`
+    real_check, real_hand = gate.before_prepare, auto_apply._hand_over
+
+    def check(session, prof, job):  # type: ignore[no-untyped-def]
+        if where == "before_prepare" and job.id == bad.id:
+            raise ValueError("annuncio rotto")
+        return real_check(session, prof, job)
+
+    def hand(session, prof, job, verdict):  # type: ignore[no-untyped-def]
+        if job.id == bad.id:
+            raise ValueError("annuncio rotto")
+        return real_hand(session, prof, job, verdict)
+
+    monkeypatch.setattr(gate, "before_prepare", check)
+    monkeypatch.setattr(auto_apply, "_hand_over", hand)
+    out = auto_apply.send_due(db, profile)
+    assert [a.job_id for a in out] == [env["job"].id] and len(mail.sent) == 1
+
+
 def test_dopo_la_ricerca_si_accoda_solo_se_acceso(env, monkeypatch):  # type: ignore[no-untyped-def]
     from searchjob.core import tasks
     from searchjob.jobs import search

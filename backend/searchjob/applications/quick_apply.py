@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import update
+from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -189,10 +189,12 @@ def _limit_reason(session: Session, profile: Any, app: Application, match: JobMa
                 "la cambi in Impostazioni › Candidature")
     if app_settings.daily_apply_cap is not None:
         today = clock.day_start()  # mezzanotte di Roma, non UTC (regola 57)
+        # un invio vero di SearchJob lascia `invio_in_corso`: correggerne lo stato a mano non libera un posto
+        started = select(ApplicationEvent.application_id).where(ApplicationEvent.kind == "invio_in_corso")
         sent = session.exec(select(Application.id).where(
             Application.profile_id == profile.id, Application.id != app.id,
             Application.sent_at >= today,  # type: ignore[operator]
-            col(Application.status_manual).is_(False),
+            or_(col(Application.status_manual).is_(False), col(Application.id).in_(started)),  # corretto a mano
             col(Application.channel).not_like(f"{outside_prefix}%"))).all()
         if len(sent) >= app_settings.daily_apply_cap:
             return (f"Limite giornaliero di candidature raggiunto ({app_settings.daily_apply_cap}): "

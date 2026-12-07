@@ -129,12 +129,16 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
             break
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
-        job = session.get(Job, match.job_id)
-        if job is None:
-            continue
-        if (verdict := gate.before_prepare(session, profile, job)) is not None:
-            if verdict.code in HAND_OVER:
+        try:
+            job = session.get(Job, match.job_id)
+            verdict = gate.before_prepare(session, profile, job) if job is not None else None
+            if job is not None and verdict is not None and verdict.code in HAND_OVER:
                 _hand_over(session, profile, job, verdict)  # spec §3: «no» → «Serve intervento» con notifica
+        except Exception:  # noqa: BLE001 - un annuncio rotto resta su quell'annuncio, il giro va avanti
+            session.rollback()
+            log.exception("Da solo: controllo prima di preparare non riuscito")
+            continue
+        if job is None or verdict is not None:
             continue  # nessun token, nessun segno, il tetto resta intero; azienda occupata o esclusa: salto e basta
         try:
             with automatic():
