@@ -3,17 +3,20 @@
 # soglia `CHALLENGE_FRAME_PLACEHOLDER_AREA`, commit 7a33296a). Entrambi AGPL-3.0 (third_party/*/LICENSE).
 """CAPTCHA e controlli anti-robot nel modulo (spec dell'invio automatico §6.2): solo rilevare, mai risolvere.
 
-Ordine di ApplyPilot (hCaptcha prima di reCAPTCHA, perché usa anche `data-sitekey`): hCaptcha → Turnstile →
-controllo «Just a moment» di Cloudflare → reCAPTCHA v3 → v2 → FunCaptcha e PerimeterX. Poi i riquadri a vista il
-cui indirizzo nomina un fornitore di sfide (firma di Skyvern), escluso il badge passivo di reCAPTCHA invisibile, e
-il testo della pagina («non sono un robot»), esclusa l'avvertenza «protetto da reCAPTCHA»."""
+Ferma solo ciò che chiede qualcosa a una persona. Ordine di ApplyPilot: casella hCaptcha → Turnstile → controllo
+«Just a moment» di Cloudflare → casella reCAPTCHA v2 → FunCaptcha e PerimeterX. Poi i riquadri a vista (oltre
+256 px²) il cui indirizzo nomina un fornitore di sfide (firma di Skyvern), escluso il badge passivo di reCAPTCHA
+invisibile, e il testo della pagina («non sono un robot»), esclusa l'avvertenza «protetto da reCAPTCHA».
+reCAPTCHA v3 e le versioni invisibili non fermano (scelta del 07/12/2026): si invia normalmente, senza nulla per
+alzare il punteggio; se poi il sito rifiuta o la conferma non arriva l'esito è «incerto» (`outcome.verdict`). Una sfida
+che compare solo dopo il clic su «Invia» la vede `agent._blocker`, richiamato subito dopo."""
 
 import re
 from typing import Any, Literal, cast
 from urllib.parse import parse_qs, urlsplit
 
-Challenge = Literal["hcaptcha", "turnstile", "cloudflare", "recaptcha_v3", "recaptcha_v2", "funcaptcha",
-                    "perimeterx", "riquadro", "testo"]
+Challenge = Literal["hcaptcha", "turnstile", "cloudflare", "recaptcha_v2", "funcaptcha", "perimeterx", "riquadro",
+                    "testo"]
 
 VENDOR_SIGNATURE = re.compile(r"captcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha|datadome|perimeterx"
                               r"|verify you are human|security challenge", re.I)
@@ -27,20 +30,16 @@ _RECAPTCHA_HOSTS = ("google.com", "recaptcha.net")
 _DETECT_JS = """() => {
   const q = s => document.querySelector(s);
   let type = null;
-  if (q('.h-captcha, [data-hcaptcha-sitekey]')
-      || (q('script[src*="hcaptcha.com"], iframe[src*="hcaptcha.com"]') && q('[data-sitekey]'))) type = 'hcaptcha';
+  const box = ':not([data-size="invisible"])';  // la casella da spuntare; l'invisibile non chiede nulla
+  if (q('div.h-captcha' + box)
+      || (q('script[src*="hcaptcha.com"]') && q('div[data-sitekey]' + box + ':not(.g-recaptcha)'))) type = 'hcaptcha';
   else if (q('.cf-turnstile, [data-turnstile-sitekey], script[src*="challenges.cloudflare.com"]')) type = 'turnstile';
   else if (q('#challenge-form, #challenge-stage, #cf-challenge-running')
            || q('script[src*="/cdn-cgi/challenge-platform/"][src*="orchestrate"]')
            || /^\\s*(just a moment|attention required|(solo )?un momento)/i.test(document.title)) type = 'cloudflare';
-  else {
-    const v3 = q('script[src*="recaptcha"][src*="render="]');
-    const key = v3 && (v3.src.match(/render=([^&]+)/) || [])[1];
-    if (key && key !== 'explicit') type = 'recaptcha_v3';
-    else if (q('.g-recaptcha') || (q('script[src*="recaptcha"]') && q('[data-sitekey]'))) type = 'recaptcha_v2';
-    else if (q('#FunCaptcha, [data-pkey], .funcaptcha')) type = 'funcaptcha';
-    else if (q('#px-captcha')) type = 'perimeterx';
-  }
+  else if (q('div.g-recaptcha' + box)) type = 'recaptcha_v2';  // v3 e il pulsante .g-recaptcha non fermano
+  else if (q('#FunCaptcha, [data-pkey], .funcaptcha')) type = 'funcaptcha';
+  else if (q('#px-captcha')) type = 'perimeterx';
   const frames = [...document.querySelectorAll('iframe')].map(f => {
     const r = f.getBoundingClientRect();
     const styled = !f.checkVisibility || f.checkVisibility({opacityProperty: true, visibilityProperty: true});

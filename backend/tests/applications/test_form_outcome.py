@@ -2,6 +2,7 @@
 richiesta d'invio, senza browser (le pagine finte vere sono in `test_form_outcome_browser.py`)."""
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any
 
 import pytest
@@ -40,10 +41,23 @@ def test_page_signal_counts_only_new_confirmation_text() -> None:
     assert not page_signal(old, old, "https://x.it/a", "https://x.it/a")
 
 
-@pytest.mark.parametrize("after", ["https://ditta.it/lavora/thank-you", "https://ditta.it/apply?status=success",
-                                   "https://ditta.it/candidatura/grazie", "https://ditta.it/apply/confirmation"])
+@pytest.mark.parametrize("after", ["https://ditta.it/lavora/thank-you", "https://ditta.it/apply/success",
+                                   "https://ditta.it/candidatura/grazie", "https://ditta.it/apply/confirmation",
+                                   "https://ditta.it/application-confirmed?id=7", "https://ditta.it/thanks"])
 def test_page_signal_from_a_confirmation_url(after: str) -> None:
     assert page_signal("Modulo", "Modulo", "https://ditta.it/lavora/apply", after)
+
+
+@pytest.mark.parametrize("after", [
+    "https://ditta.it/apply/unsuccessful", "https://ditta.it/apply/not-successful",
+    "https://ditta.it/apply/thank-you?success=false", "https://ditta.it/apply/thank-you?success=0",
+    "https://ditta.it/apply/failed-confirmation", "https://ditta.it/apply/confirmation/error",
+    "https://ditta.it/account/confirm-email", "https://ditta.it/confirm_account/grazie",
+    "https://ditta.it/apply?status=success",  # nella query non conta: solo i segmenti del percorso
+    "https://ditta.it/apply/thankfulness-week", "https://ditta.it/lavora/confirmatory-tests",  # non parole intere
+])
+def test_page_signal_ignores_negated_or_partial_confirmation_urls(after: str) -> None:
+    assert not page_signal("Modulo", "Modulo", "https://ditta.it/lavora/apply", after)
 
 
 def test_page_signal_ignores_a_confirmation_word_already_in_the_url() -> None:
@@ -75,7 +89,7 @@ class _Resp:
     body: Any = None
     headers: dict[str, str] = field(default_factory=dict)
 
-    @property
+    @cached_property  # stesso oggetto a ogni lettura, come in Playwright
     def request(self) -> _Req:
         return _Req(self.url, self.method, self.resource_type)
 
@@ -111,6 +125,7 @@ def _watch(*responses: _Resp, clock: _Clock | None = None, form_url: str = FORM)
     page = _Page()
     with RequestWatch(page, form_url, clock=clock or _Clock()) as watch:
         for r in responses:
+            page.handlers["request"](r.request)
             page.handlers["response"](r)
     assert not page.handlers  # l'ascolto finisce con il blocco
     return watch
@@ -157,10 +172,24 @@ def test_request_to_the_ats_of_an_embedded_form_counts() -> None:
 def test_a_request_after_15_seconds_does_not_count() -> None:
     clock = _Clock()
     page = _Page()
+    late = _Resp("https://lavora.ditta-finta.it/api/apply", 200)
     with RequestWatch(page, FORM, clock=clock) as watch:
+        page.handlers["request"](late.request)
         clock.now += outcome.REQUEST_WINDOW_S + 0.1
-        page.handlers["response"](_Resp("https://lavora.ditta-finta.it/api/apply", 200))
+        page.handlers["response"](late)
     assert not watch.signal and watch.found is None
+
+
+def test_a_request_started_before_the_click_does_not_count() -> None:
+    """Un salvataggio partito prima del clic che risponde dopo non è l'invio, e non nasconde quello vero."""
+    early, real = _Resp("https://lavora.ditta-finta.it/api/bozza", 200), _Resp("https://lavora.ditta-finta.it/api/apply",
+                                                                              422)
+    page = _Page()
+    with RequestWatch(page, FORM, clock=_Clock()) as watch:
+        page.handlers["request"](real.request)
+        page.handlers["response"](early)  # la sua richiesta è nata prima dell'ascolto
+        page.handlers["response"](real)
+    assert watch.found is not None and watch.found.status == 422 and not watch.signal
 
 
 def test_empty_form_url_counts_only_ats_requests() -> None:

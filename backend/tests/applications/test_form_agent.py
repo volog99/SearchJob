@@ -83,6 +83,13 @@ def test_captcha_stops_with_screenshot(browser: Any, server: str, cv: dict[str, 
     page.close()
 
 
+def test_captcha_shown_only_after_submit_stops(browser: Any, server: str, cv: dict[str, str]) -> None:
+    """reCAPTCHA invisibile apre la sfida solo al clic su «Invia»: `_blocker` la vede subito dopo."""
+    result, page = _run(browser, f"{server}/captcha_dopo_invio.html", cv)
+    assert result.status == "serve_intervento" and "CAPTCHA" in (result.reason or ""), result.reason
+    page.close()
+
+
 def test_login_page_stops(browser: Any, server: str, cv: dict[str, str]) -> None:
     result, page = _run(browser, f"{server}/login.html", cv)
     assert result.status == "serve_intervento" and "accesso" in (result.reason or "").lower()

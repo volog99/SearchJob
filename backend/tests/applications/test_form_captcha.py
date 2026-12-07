@@ -49,8 +49,6 @@ def _load(page: Any, body: str, title: str = "Candidati") -> Any:
     ('<div id="challenge-stage"></div><p>Verifying you are human. This may take a few seconds.</p>',
      "Just a moment...", "cloudflare"),
     ("<p>Attendere prego</p>", "Solo un momento...", "cloudflare"),
-    ('<script src="https://www.google.com/recaptcha/api.js?render=6Lc_finta"></script>', "Candidati",
-     "recaptcha_v3"),
     ('<div class="g-recaptcha" data-sitekey="k-finta"></div>', "Candidati", "recaptcha_v2"),
     ('<iframe src="https://www.google.com/recaptcha/api2/bframe?k=x" width="400" height="580"></iframe>',
      "Candidati", "riquadro"),
@@ -75,6 +73,13 @@ def test_challenge_is_detected_and_stops_the_form(page: Any, body: str, title: s
     # riquadro di sfida precaricato piccolo (1×1): cresce solo quando chiede qualcosa
     '<iframe src="https://challenges.cloudflare.com/cdn-cgi/finto" width="1" height="1"></iframe>',
     '<script src="https://www.google.com/recaptcha/api.js?render=explicit"></script>',  # nessun widget
+    # reCAPTCHA v3 e le versioni invisibili non chiedono nulla: si invia, l'esito dirà se il sito ha rifiutato
+    '<script src="https://www.google.com/recaptcha/api.js?render=6Lc_finta"></script>',
+    '<div class="g-recaptcha" data-sitekey="k-finta" data-size="invisible"></div>',
+    '<script src="https://www.google.com/recaptcha/api.js"></script><button class="g-recaptcha" '
+    'data-sitekey="k-finta" data-callback="invia" data-action="submit">Conferma</button>',
+    '<script src="https://hcaptcha.com/1/api.js"></script><div class="h-captcha" data-sitekey="k-finta" '
+    'data-size="invisible"></div>',
     '<div data-sitekey="k-finta"></div>',  # chiave di un altro servizio, senza script di hCaptcha o reCAPTCHA
     "<p>Questo sito è protetto da reCAPTCHA e si applicano le Norme sulla privacy e i Termini di servizio di "
     "Google.</p>",

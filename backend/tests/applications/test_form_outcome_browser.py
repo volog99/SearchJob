@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 
+from searchjob.applications.forms import captcha
+from searchjob.applications.forms.agent import _blocker
 from searchjob.applications.forms.outcome import (
     Evidence,
     RequestWatch,
@@ -39,8 +41,12 @@ PAGES = {
     "/redirect": _FORM.format(form='<form method="post" action="/invia"><input name="nome" value="Lucia">'
                                    '<button type="submit">Invia</button></form>', script=""),
     "/grazie": "<!doctype html><html><body><h1>Candidatura ricevuta</h1></body></html>",
+    # reCAPTCHA v3: nessuna sfida a vista, il sito rifiuta dopo il clic per il punteggio basso
+    "/v3-rifiuto": _FORM.format(form='<script src="/recaptcha/api.js?render=6Lc_finta"></script>' + _FETCH_FORM,
+                                script=_SUBMIT.format(before="", url="/api/rifiuta")),
 }
 POSTS = {"/api/candidature": (201, {"id": 7}), "/graphql": (200, {"data": None, "errors": [{"message": "nome"}]}),
+         "/api/rifiuta": (403, {"errors": [{"message": "punteggio"}]}),
          "/analytics/collect": (204, None), "/beacon": (204, None)}
 
 
@@ -109,6 +115,20 @@ def test_form_post_with_302_to_a_thank_you_page_is_confirmed(browser: Any, site:
 def test_graphql_200_with_errors_is_not_a_request_signal(browser: Any, site: str) -> None:
     seen, watch = _submit(browser, f"{site}/graphql-errori", "Controlla i campi")
     assert not seen and watch.found is not None and watch.found.status == 200 and not watch.signal
+    assert verdict(Evidence(page=seen, request=watch.signal, email=None)) == "incerto"
+
+
+def test_recaptcha_v3_sends_normally_and_a_rejection_is_uncertain(browser: Any, site: str) -> None:
+    """v3 non ferma il modulo (nessuna sfida a vista); il sito rifiuta dopo il clic: esito «incerto», si chiede al
+    capo. Il «mai un secondo tentativo automatico» sta nella seconda parte di I8 (`forms/run.py`)."""
+    page = browser.new_page()
+    try:
+        page.goto(f"{site}/v3-rifiuto")
+        assert captcha.detect(page) is None and _blocker(page) is None
+    finally:
+        page.close()
+    seen, watch = _submit(browser, f"{site}/v3-rifiuto", "Controlla i campi")
+    assert not seen and watch.found is not None and watch.found.status == 403 and not watch.signal
     assert verdict(Evidence(page=seen, request=watch.signal, email=None)) == "incerto"
 
 

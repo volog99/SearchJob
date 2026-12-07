@@ -19,7 +19,12 @@ Verdict = Literal["confermata", "in_attesa", "incerto"]
 
 CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
                        r"thank you", re.I)
-CONFIRM_URL = re.compile(r"thank|success|grazie|confirm", re.I)
+# parola intera in un segmento del percorso (mai nella query): /grazie, /thank-you, /application-confirmed
+CONFIRM_URL = re.compile(r"(?<![a-z0-9])(thanks?([-_]?you)?|success(ful(ly)?)?|grazie|"
+                         r"confirm(ed|ation|ata|ato|a)?)(?![a-z0-9])", re.I)
+# negazioni nell'indirizzo intero: l'invio non è andato, oppure si chiede di confermare l'email o l'account
+NEGATED_URL = re.compile(r"(?<![a-z0-9])((un|not?[-_]?)success(ful)?|fail(ed|ure)?|errors?|errore|"
+                         r"confirm[-_]?(e-?mail|mail|account)|success=(false|0))(?![a-z0-9])", re.I)
 REQUEST_WINDOW_S = 15.0
 # analytics dello stesso sito (quelli di altri siti non contano comunque): percorso con una parola intera
 ANALYTICS_PATH = re.compile(r"(^|[/._-])(collect|analytics|track(ing)?|beacon|telemetry|metrics|pixel|rum|"
@@ -50,7 +55,13 @@ def page_signal(before_text: str, after_text: str, before_url: str, after_url: s
     old = set(before_text.splitlines())
     if CONFIRMED.search("\n".join(line for line in after_text.splitlines() if line not in old)):
         return True
-    return bool(CONFIRM_URL.search(after_url)) and not CONFIRM_URL.search(before_url)
+    return _confirm_url(after_url) and not _confirm_url(before_url)
+
+
+def _confirm_url(url: str) -> bool:
+    if NEGATED_URL.search(url):
+        return False
+    return any(CONFIRM_URL.search(segment) for segment in urlsplit(url).path.split("/"))
 
 
 def url_model(url: str) -> str:
@@ -92,21 +103,29 @@ class RequestWatch:
         self.page, self.form_url, self.window_s, self.clock = page, form_url, window_s, clock
         self.found: SubmitRequest | None = None
         self._start = 0.0
+        self._born: list[Any] = []  # richieste nate dopo l'inizio dell'ascolto (Playwright tiene lo stesso oggetto)
 
     def __enter__(self) -> Self:
         self._start = self.clock()
+        self.page.on("request", self._on_request)
         self.page.on("response", self._on_response)
         return self
 
     def __exit__(self, exc_type: type[BaseException] | None, exc: BaseException | None,
                  tb: TracebackType | None) -> None:
+        self.page.remove_listener("request", self._on_request)
         self.page.remove_listener("response", self._on_response)
+
+    def _on_request(self, request: Any) -> None:
+        self._born.append(request)
 
     @property
     def signal(self) -> bool:
         return self.found is not None and self.found.ok
 
     def _counts(self, request: Any) -> bool:
+        if not any(request is born for born in self._born):  # partita prima del clic: non è l'invio
+            return False
         if request.method not in ("POST", "PUT") or request.resource_type not in ("document", "fetch", "xhr"):
             return False
         if not (same_site(request.url, self.form_url) or is_ats(request.url)):

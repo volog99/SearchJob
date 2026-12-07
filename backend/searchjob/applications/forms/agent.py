@@ -23,11 +23,13 @@ class FormResult:
     filled: dict[str, str] = field(default_factory=dict)  # etichetta → valore scritto
 
 
-def _blocker(page: Any) -> str | None:
-    """Solo rilevare (spec dell'invio §6.2): CAPTCHA e controlli anti-robot fermano il modulo, mai si risolvono."""
+def _blocker(page: Any, *, login: bool = True) -> str | None:
+    """Solo rilevare (spec dell'invio §6.2): CAPTCHA e controlli anti-robot fermano il modulo, mai si risolvono.
+    Dopo il clic su «Invia» `login=False`: la pagina di ringraziamento che propone di creare un account non è
+    un accesso richiesto."""
     if kind := captcha.detect(page):
         return ROBOT_CHECK_REASON if kind == "cloudflare" else CAPTCHA_REASON
-    if page.locator("input[type='password']").count():
+    if login and page.locator("input[type='password']").count():
         return "Il sito chiede l'accesso con un account: candidati tu"
     return None
 
@@ -121,6 +123,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         page.wait_for_load_state()
         settle()
         page.wait_for_timeout(500)
+        if reason := _blocker(page, login=False):  # sfida comparsa solo dopo il clic: l'invio non è partito
+            return stop(reason)
         shots.append(page.screenshot(full_page=True))
         after = (page.locator("body").inner_text(timeout=5000) or "").splitlines()
         if CONFIRMED.search("\n".join(line for line in after if line not in before)):  # solo testo nuovo
