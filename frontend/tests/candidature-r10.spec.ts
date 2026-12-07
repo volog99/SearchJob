@@ -209,7 +209,7 @@ test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si rip
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(
     detail.getByRole("link", { name: "Ditta Finta" }),
-  ).toHaveAttribute("href", /annunci/)
+  ).toHaveAttribute("href", /aziende.*c=Ditta/)
   await expect(
     detail.getByRole("link", { name: /anna@ditta-finta/ }),
   ).toHaveAttribute("href", /contatti.*c=k1/)
@@ -219,4 +219,57 @@ test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si rip
   await expect(gestione.getByRole("combobox", { name: "Stato" })).toBeHidden()
   await gestione.locator("summary").click()
   await expect(gestione.getByRole("combobox", { name: "Stato" })).toBeVisible()
+})
+
+test("gestione con bozza del sollecito aperta e sollecito fermato: il riquadro resta entro 768 px", async ({
+  page,
+}) => {
+  await mock(
+    page,
+    {
+      ...BASE,
+      id: "a8",
+      status: "inviata",
+      followup_draft: "Buongiorno, ho inviato la candidatura il 3 novembre.",
+    },
+    STOPPED,
+  )
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  const detail = page.getByTestId("dettaglio-candidatura")
+  await expect(page.getByLabel("Testo del sollecito")).toBeVisible()
+  await expect(detail).toContainText("Sollecito fermato")
+  const summary = page.getByTestId("gestione-candidatura").locator("summary")
+  const box = await summary.boundingBox()
+  expect(box && box.y + box.height).toBeLessThanOrEqual(768)
+})
+
+test("«Apri il CV inviato» legge il CV com'è partito, solo per le candidature che lo hanno", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a9", status: "inviata", has_cv: true })
+  await page.route("**/api/v1/applications/a9/cv", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/pdf",
+      body: "%PDF-1.4 finto",
+    }),
+  )
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  const detail = page.getByTestId("dettaglio-candidatura")
+  const asked = page.waitForRequest("**/api/v1/applications/a9/cv")
+  await detail.getByRole("button", { name: "Apri il CV inviato" }).click()
+  await asked
+})
+
+test("senza CV salvato (candidatura più vecchia) il pulsante non c'è", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a10", status: "inviata", has_cv: false })
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  await expect(
+    page.getByRole("button", { name: "Apri il CV inviato" }),
+  ).toHaveCount(0)
 })

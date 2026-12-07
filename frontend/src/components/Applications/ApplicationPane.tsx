@@ -85,6 +85,15 @@ export default function ApplicationPane({
       })
       window.open(URL.createObjectURL(res.data as unknown as Blob), "_blank")
     })
+  // il CV com'è partito con la candidatura (R10a): non quello di oggi
+  const sentCv = () =>
+    runDownload(`cv-inviato:${app.id}`, async () => {
+      const res = await ApplicationsService.readSentCv({
+        path: { application_id: app.id },
+        responseType: "blob",
+      })
+      window.open(URL.createObjectURL(res.data as unknown as Blob), "_blank")
+    })
   const draft = isDraft(app)
   const place = [app.company ?? "Azienda non indicata", app.location]
     .filter(Boolean)
@@ -199,11 +208,6 @@ export default function ApplicationPane({
           )}
         </div>
       )}
-      {app.status === "inviata" && app.followup_draft && (
-        <div className="border-b p-4">
-          <FollowupCard app={app} profileId={profileId} />
-        </div>
-      )}
       <dl className="grid grid-cols-[116px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b p-4">
         <Row label="Prossimo passo">
           {step.when !== "—" && `${step.when} · `}
@@ -223,13 +227,11 @@ export default function ApplicationPane({
         <Row label="Azienda">
           {!app.company ? (
             <span className="text-muted-foreground">non indicata</span>
-          ) : app.self_reported ? (
-            app.company
           ) : (
-            // non c'è una scheda dell'azienda: si apre l'annuncio, che la descrive
+            // la scheda dell'azienda raccoglie annunci, candidature e contatti (R10a)
             <Link
-              to="/annunci"
-              search={{ annuncio: app.job_id }}
+              to="/aziende"
+              search={{ c: app.company }}
               className="underline underline-offset-4"
             >
               {app.company}
@@ -268,6 +270,17 @@ export default function ApplicationPane({
               Apri il CV
             </Button>
           )}
+          {!draft && app.has_cv && (
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              onClick={sentCv}
+            >
+              <FileText aria-hidden="true" />
+              Apri il CV inviato
+            </Button>
+          )}
         </Row>
         <Row label="Annuncio">
           {app.self_reported ? (
@@ -294,6 +307,12 @@ export default function ApplicationPane({
         profileId={profileId}
         onDeleted={onDeleted}
       />
+      {/* sotto «Gestisci»: con la bozza aperta il riquadro resta entro 768 px (R10a) */}
+      {app.status === "inviata" && app.followup_draft && (
+        <div className="border-b p-4">
+          <FollowupCard app={app} profileId={profileId} />
+        </div>
+      )}
       {!app.self_reported && !draft && <PostingCopy appId={app.id} />}
       {app.company && (
         <div className="border-b p-4 empty:hidden">
