@@ -53,6 +53,14 @@ const EVENTS: Record<string, string> = {
   risposta_documenti: "Risposta: richiesta di documenti",
   risposta_conferma: "Risposta: conferma di ricezione",
   risposta_altro: "Risposta dell'azienda",
+  conferma_da_posta: "Confermata dalla posta",
+}
+
+/** F24: la posta ha trovato una risposta dell'azienda per una candidatura segnata a mano (data della conferma). */
+export function mailConfirmation(
+  events: { kind: string; created_at: string }[],
+): string | null {
+  return events.find((e) => e.kind === "conferma_da_posta")?.created_at ?? null
 }
 
 function label(kind: string): string {
