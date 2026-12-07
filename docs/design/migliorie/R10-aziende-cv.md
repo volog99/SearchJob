@@ -1,6 +1,6 @@
 # R10(a) Aziende e CV: voci chiuse (07/12/2026)
 
-Branch `r10-aziende-cv`, sopra `r10-aziende`, `r10-candidature` e `r9d-pr3`. Migrazione `0115` (una sola head, sopra la `0114`).
+Branch `r10-aziende-cv`, sopra `r10-aziende`, `r10-candidature` e `r9d-pr3`. Migrazione `0116` (una sola head, sopra la `0115`).
 Le voci chiuse sono tolte da `rifinitura.md`. Niente immagini: le fa R10(b).
 
 ## Voce 22: panoramica per azienda

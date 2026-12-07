@@ -184,7 +184,7 @@ test("agenzie: iscrizione, «Ho chiamato oggi» e richiamo in ritardo", async ({
   await box.getByRole("button", { name: "Modifica" }).click()
   await expect(box.getByLabel("Richiama ogni (giorni)")).toHaveValue("14")
   // il referente si sceglie con il Select del progetto, non con un select nativo
-  await expect(box.locator("select")).toHaveCount(0)
+  await expect(box.locator("select:not([aria-hidden])")).toHaveCount(0)
   await box.getByRole("combobox", { name: "Referente" }).click()
   await expect(
     page.getByRole("option", { name: "Nessuno per ora" }),

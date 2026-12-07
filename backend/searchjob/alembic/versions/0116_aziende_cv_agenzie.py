@@ -1,7 +1,7 @@
 """aziende_cv_agenzie
 
-Revision ID: 0115
-Revises: 0114
+Revision ID: 0116
+Revises: 0115
 Create Date: 2026-12-07 09:39:38.384867
 
 """
@@ -11,8 +11,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0115'
-down_revision = '0114'
+revision = '0116'
+down_revision = '0115'
 branch_labels = None
 depends_on = None
 
