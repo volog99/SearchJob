@@ -50,7 +50,16 @@ _DOC_HEADING_WORDS = {"REPUBBLICA", "ITALIANA", "MINISTERO", "CARTA", "PATENTE",
 _ADDRESS_RE = re.compile(
     r"\b(?:via|viale|piazza|piazzale|corso|vicolo|largo|strada|contrada|localit[aà])\s+"
     r"[A-ZÀ-Ý][\w'’ .]{1,40}?\s\d{1,4}[a-zA-Z]?\b", re.I)
-_KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL"}
+# Matricola solo con l'etichetta («matricola:», «n. matricola», «numero di matricola») e un codice con almeno una
+# cifra: «la matricola aziendale» resta (spec invio automatico avanzato §6.1, tappa I0)
+_MATRICOLA_RE = re.compile(
+    r"(?<![\w'’])(?:(?:n(?:r|um)?\.?|n[°º]|numero)\s*(?:di\s+)?)?matricola\s*(?:n(?:r|um)?\.?|n[°º]|numero)?\s*[:.#]?\s*"
+    r"(?=[A-Z/-]*\d)([A-Z0-9][A-Z0-9/-]{2,19})(?![\w/-])", re.I)
+# Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «albo_nome_0»
+_KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL",
+               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP",
+               "albo": "ALBO"}
+_PLACE_KINDS = {"LUOGO"}  # una sigla o un comune corto («MI», «Ne») vale solo scritto così o in maiuscolo
 
 _CF_ODD = dict(zip("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
                    [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3,
@@ -137,16 +146,32 @@ def fold(text: str) -> str:
     return "".join(unicodedata.normalize("NFD", c)[0].lower() if c not in "’‘`´" else "'" for c in text)
 
 
+def _kind_of(key: str) -> str:
+    return next((_KNOWN_KIND[p] for p in key.split("_") if p in _KNOWN_KIND), "NOME")
+
+
 def _known_spans(text: str, known: dict[str, str]) -> list[Span]:
     folded, spans = fold(text), []
     for key, value in known.items():
         value = (value or "").strip()
         if len(value) < 2:
             continue
+        kind = _kind_of(key)
+        if kind in _PLACE_KINDS and len(value) <= 3:  # falso positivo: «mi» di «mi chiamo» con la sigla «MI»
+            for form in {value, value.upper()}:
+                spans += [Span(m.start(), m.end(), kind) for m in re.finditer(rf"(?<!\w){re.escape(form)}(?!\w)", text)]
+            continue
         pattern = r"\s+".join(re.escape(part) for part in fold(value).split())
         for m in re.finditer(rf"(?<!\w){pattern}(?!\w)", folded):
-            spans.append(Span(m.start(), m.end(), _KNOWN_KIND.get(key, "NOME")))
+            spans.append(Span(m.start(), m.end(), kind))
     return spans
+
+
+def _cf_spans(text: str) -> list[Span]:
+    """Codice fiscale per forma, anche con la cifra di controllo errata; con tutte lettere (omocodia completa, o un
+    codice prodotto di 16 lettere) serve il controllo giusto."""
+    return [Span(m.start(), m.end(), "CF") for m in _CF_RE.finditer(text)
+            if any(c.isdigit() for c in m.group(0)) or cf_valid(m.group(0))]
 
 
 def _heading_name_spans(text: str) -> list[Span]:
@@ -173,7 +198,8 @@ def find_pii(text: str, known: dict[str, str]) -> list[Span]:
     spans += [Span(m.start(1), m.end(1), "NOME") for m in _LABELLED_NAME_RE.finditer(text)]
     spans += [Span(m.start(2), m.end(2), _FIELD_KIND[m.group(1).lower()]) for m in _LABELLED_FIELD_RE.finditer(text)
               if not {w.upper().strip(".") for w in m.group(2).split()} & _COMPANY_WORDS]
-    spans += [Span(m.start(), m.end(), "CF") for m in _CF_RE.finditer(text) if cf_valid(m.group(0))]
+    spans += _cf_spans(text)
+    spans += [Span(m.start(1), m.end(1), "MATRICOLA") for m in _MATRICOLA_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "EMAIL") for m in _EMAIL_RE.finditer(text)]
     spans += _phone_spans(text)
     spans += [Span(m.start(), m.end(), "DOC") for r in _DOC_RES for m in r.finditer(text)]
