@@ -17,7 +17,7 @@ def test_e2e_backend_never_reaches_the_network() -> None:
     """EURES e le fonti remote sono accese di serie (03/12/2026): il backend delle prove non le legge davvero."""
     script = (REPO / "scripts" / "e2e.sh").read_text(encoding="utf-8")
     code = "\n".join(line.split("#")[0] for line in script.splitlines())
-    for var in ("SOURCES_ONLINE=false", "ROUTING_ENABLED=false", "SCHEDULE_SEARCH=false"):
+    for var in ("SOURCES_ONLINE=false", "ROUTING_ENABLED=false", "SCHEDULE_SEARCH=false", "SYSTEM_NOTICES=false"):
         assert f" {var} " in code, var
 
 

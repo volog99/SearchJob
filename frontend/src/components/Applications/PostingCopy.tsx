@@ -81,9 +81,11 @@ export default function PostingCopy({ appId }: { appId: string }) {
       ) : (
         <div className="mt-2 flex flex-col gap-2">
           <p className="text-[13px] text-muted-foreground">
-            {data.saved_at
-              ? `Come era il ${formatDate(data.saved_at)}, quando hai preparato la candidatura.`
-              : "Come l'ha salvato SearchJob."}
+            {data.frozen && data.saved_at
+              ? `Copia congelata il ${formatDate(data.saved_at)}, quando l'hai inviata: non cambia, anche se l'annuncio viene riletto.`
+              : data.saved_at
+                ? `Come era il ${formatDate(data.saved_at)}, quando hai preparato la candidatura.`
+                : "Come l'ha salvato SearchJob."}
           </p>
           {data.text && (
             <p className="max-h-60 overflow-y-auto whitespace-pre-line text-[13px] leading-5">

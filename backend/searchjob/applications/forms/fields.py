@@ -9,7 +9,14 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles.answers import RESERVED, find_answer, profile_values
+from searchjob.profiles import Resolved
+from searchjob.profiles.answers import (
+    RESERVED,
+    AnswerSource,
+    find_answer,
+    normalize_question,
+    profile_values,
+)
 
 # L'ordine conta: prima ciò che non va mai compilato in automatico
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for kind, rx in [
@@ -54,6 +61,8 @@ class FillPlan:
     human: list[str] = field(default_factory=list)  # campi obbligatori che SearchJob non sa compilare
     sensitive: list[str] = field(default_factory=list)  # mai compilati in automatico
     open: list[FormField] = field(default_factory=list)  # domande aperte senza risposta in banca
+    # ref → (nome canonico, provenienza, prova) di ogni valore: diventa `gate.Filled` per `before_submit` (§6.1)
+    origins: dict[str, tuple[str, AnswerSource, str]] = field(default_factory=dict)
 
 
 def classify(f: FormField) -> str:
@@ -100,6 +109,12 @@ def _pick(options: list[str], value: str) -> str | None:
     return partial[0] if len(partial) == 1 else None  # più candidate: non si indovina
 
 
+def profile_answers(profile: Any) -> dict[str, Resolved]:
+    """I dati del profilo per la riesecuzione (`forms/replay.py`), con la provenienza; solo quelli presenti."""
+    return {key: Resolved(text=value, source="profilo", ref=f"profilo.{key}")
+            for key, value in profile_values(profile).items() if value}
+
+
 _PREVIEW_LABELS = (("nome", "Nome"), ("cognome", "Cognome"), ("email", "Email"), ("telefono", "Telefono"),
                    ("citta", "Città"), ("linkedin", "LinkedIn"))
 
@@ -130,6 +145,8 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
                     plan.human.append(f.label)
             elif f.required:
                 plan.values[f.ref] = "true"
+            if f.ref in plan.values:  # regola fissa, non un dato: solo i consensi obbligatori, sempre «sì»
+                plan.origins[f.ref] = (kind, "profilo", "consenso")
             continue
         if kind == "ral_attuale":  # D.Lgs. 96/2026: non si chiede e non si compila mai
             from searchjob.agent_errors import service as agent_errors
@@ -139,6 +156,7 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             plan.human.append(f"{f.label} (richiesta non consentita dal D.Lgs. 96/2026: indica la RAL desiderata)")
             continue
         value: str | None = known.get(kind)
+        origin: tuple[str, AnswerSource, str] = (kind, "profilo", f"profilo.{kind}")
         if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
             answer = find_answer(session, profile.id, f.label)
             value = answer.answer if answer and answer.answer else None
@@ -148,10 +166,14 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             if value is None and kind in ("aperta", "lettera"):
                 plan.open.append(f)
                 continue
+            exact = answer is not None and answer.question_norm == normalize_question(f.label)
+            # la somiglianza cita la risposta usata (da dove viene), ma non vale mai da sola in «Da solo»
+            origin = (kind, "banca" if exact else "somiglianza", str(answer.id)) if answer else origin
         if f.kind == "checkbox" and value is not None and checkbox_state(value) is None:
             plan.human.append(f.label)  # risposta non chiara per una casella: decide l'utente
         elif value is not None and (picked := _pick(f.options, value)) is not None:
             plan.values[f.ref] = picked
+            plan.origins[f.ref] = origin
         elif f.required:
             plan.human.append(f.label)
     return plan

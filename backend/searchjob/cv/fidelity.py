@@ -5,14 +5,14 @@
 import math
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 
 from rapidfuzz import fuzz, utils
 
 from searchjob.core import clock
-from searchjob.cv import claims
 from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 
@@ -25,11 +25,13 @@ class Violation:
 
 @dataclass(frozen=True)
 class Provenance:
-    """Origine di una frase (spec 2026-12-07 §6.5). `fatto`: ruoli, datori, date, titoli, competenze, numeri;
-    `libera`: cortesia e motivazione. `ref` è il punto della scheda che la sostiene (es. `work[0]`)."""
+    """Origine di una frase (spec 2026-12-07 §6.5). `fatto`: nomi, numeri, date, ruoli, competenze; `libera`:
+    cortesia e motivazione. `ref` è la voce citata dal ruolo che scrive, se la verifica la conferma (es. `work[0]`,
+    `work[0]+patenti[0]`); `missing`: i fatti che la voce citata non ha (tutti, se manca il riferimento)."""
     sentence: str
     ref: str | None
     kind: Literal["fatto", "libera"]
+    missing: tuple[str, ...] = ()
 
 
 def unsupported(items: list[Provenance]) -> list[Provenance]:
@@ -63,7 +65,8 @@ def experience_years(master: Sheet, today: date | None = None) -> float:
     return months / 12
 
 
-_PATENTE_RE = claims.PATENTE_RE
+_CAT = r"(?:[A-E]{1,2}[0-9]?|CQC)"
+_PATENTE_RE = re.compile(rf"\bpatent[ei]\s+({_CAT}(?:\s*(?:,|/|\be\b)\s*{_CAT})*)\b", re.I)
 _YEARS_RE = re.compile(r"\b(\d{1,2})\s+anni\s+di\s+esperienza|\besperienza\s+(?:di|da)\s+(\d{1,2})\s+anni", re.I)
 _CERT_RE = re.compile(
     r"\b(certificazion[ei]|attestat[oi]|patentino|corso|laurea|diploma|master|dottorato)\s+(?:di\s+|in\s+|per\s+|del\s+|della\s+|sulla\s+)?"
@@ -150,14 +153,110 @@ def check_fidelity(master: Sheet, candidate: Sheet | str) -> list[Violation]:
     return _check_sheet(master, candidate)
 
 
-# Voci della scheda come insieme di fatti: adattato da applypilot/scoring/validator.py (_build_skills_set), AGPL-3.0,
-# idea riscritta (b). Una frase è un fatto solo se ha appigli (`claims.hooks`); gli appigli di lavoro e di studio
-# devono stare tutti nella stessa voce, competenze, lingue e strumenti si possono aggiungere da `skills`/`languages`.
-_MAIN_LISTS = ("work", "education", "certificates", "attestati", "patenti")
-_ADDABLE_LISTS = ("skills", "languages")
-_ADDABLE_KINDS = frozenset({"competenza", "lingua", "nome"})
-_NAME_FIELDS = {"work": ("name", "location"), "education": ("institution",), "skills": ("name", "keywords"),
-                "languages": ("language",), "certificates": ("name", "issuer"), "attestati": ("nome", "ente")}
+# Provenienza con i riferimenti (spec 2026-12-07 §6.5; decisione tecnica di Carlo del 07/12/2026): il ruolo che scrive
+# cita per ogni frase la voce della scheda, qui nomi, numeri, date, ruoli e competenze si cercano solo in quella voce.
+# Le voci come insiemi di fatti: adattato da applypilot/scoring/validator.py (_build_skills_set), AGPL-3.0, idea
+# riscritta (b).
+_MAIN = ("work", "education", "certificates", "attestati")  # al massimo una voce di lavoro o di studio per frase
+# riferimento a tutta la scheda: solo per i testi che SearchJob compone da sé unendo più voci (`seed_from_sheet`), mai
+# da un ruolo AI (il segno `[[…]]` del Copywriter non può contenere `*`)
+WHOLE_SHEET = "*"
+_LISTS = (*_MAIN, "skills", "languages", "patenti")
+_PHRASE_FIELDS = {"work": ("position",), "education": ("studyType", "area"), "skills": ("name", "keywords"),
+                  "languages": ("language",), "certificates": ("name",), "attestati": ("nome",)}
+_TOKEN_RE = re.compile(r"[^\W\d_]+|\d+(?:[.,]\d{3})*")
+_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[\"«A-ZÀ-Ý])")
+_ABBREV_RE = re.compile(r"\b(?:dott|sig|ing|avv|prof|geom|rag|spett|gent)\.$", re.I)
+# titoli abbreviati scritti per intero: il nome che segue un titolo è del destinatario, non un fatto sul capo
+_TITLE_FORMS = ((re.compile(r"\bdott\.\s*ssa\b", re.I), "Dottoressa"), (re.compile(r"\bsig\.\s*ra\b", re.I), "Signora"),
+                (re.compile(r"\bspett\.\s*le\b", re.I), "Spettabile"), (re.compile(r"\bgent\.\s*m[oa]\b", re.I), "Gentile"))
+_HONORIFICS = frozenset({"gentile", "gentili", "egregio", "egregia", "egregi", "spettabile", "spett", "dott", "dottore",
+                         "dottoressa", "sig", "signor", "signore", "signora", "ing", "avv", "prof", "geom", "rag", "caro",
+                         "cara", "cari", "care"})
+# maiuscole di cortesia e sigle di ogni lettera: non dicono nulla sul capo
+_COURTESY = frozenset({"la", "le", "lei", "vi", "voi", "vostra", "vostro", "vostre", "vostri", "sua", "suo", "sue", "suoi",
+                       "responsabile", "responsabili", "cordiali", "distinti", "saluti", "cv", "curriculum", "vitae",
+                       "ufficio", "risorse", "umane", "personale", "selezione", "oggetto"})
+# parole di ogni annuncio: in una frase che cita una voce non sono un requisito copiato
+_GENERIC = frozenset("""esperienza esperienze lavoro lavorare lavorato lavoratore lavoratori azienda aziende settore
+    attivita mansioni capacita competenze competenza conoscenza conoscenze ambito disponibilita disponibile persona
+    persone candidato candidata candidati candidatura candidature ricerca ricerchiamo cerchiamo cercasi offerta offriamo
+    contratto inserimento requisiti richiesti richiesta richiede preferibile preferibilmente gradita gradito ottime ottima
+    ottimo ottimi interessati interessato interessata inviare curriculum squadra motivazione motivato motivata serieta
+    precisione affidabilita puntualita crescita professionale professionali ambiente dinamico dinamica giovane nostro
+    nostra nostri nostre risorsa figura posizione annuncio orario tempo indeterminato determinato immediata possesso
+    almeno minimo attenzione colloquio conoscitivo ringrazio ringraziamo ringraziando ringraziamento interesse
+    disposizione trasferirmi trasferimento contribuire opportunita possibilita contattare contattati contatto cordiali
+    saluti distinti presente proporre proposta proporre valutare valutazione considerazione occasione conoscere
+    approfondire incontro trasformazione ampliamento organico selezionati selezione profili profilo pubblicata
+    pubblicato leader offre offriamo sede proprio propria entusiasmo felice lieto grato mettere""".split())
+_UNITS = {"due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9}
+_TEENS = {"dieci": 10, "undici": 11, "dodici": 12, "tredici": 13, "quattordici": 14, "quindici": 15, "sedici": 16,
+          "diciassette": 17, "diciotto": 18, "diciannove": 19, "cento": 100, "mille": 1000}
+_TENS = {"venti": 20, "trenta": 30, "quaranta": 40, "cinquanta": 50, "sessanta": 60, "settanta": 70, "ottanta": 80,
+         "novanta": 90}
+
+
+@dataclass(frozen=True)
+class Cited:
+    """Una frase scritta da un ruolo AI con la voce della scheda che la sostiene (`work[0]`; una voce di lavoro o di
+    studio più competenze, lingue, patenti: `work[0]+patenti[0]`); `None` per cortesia e motivazione."""
+    text: str
+    ref: str | None = None
+
+
+@dataclass(frozen=True)
+class AdWords:
+    """Le parole dell'annuncio. `names` (azienda, fonte) non sono fatti sul capo; `title` è libero nelle frasi senza
+    riferimento («mi candido come magazziniere»). Le parole chiave di `asks` (il testo dell'annuncio) sono fatti: in una
+    frase che cita una voce, con quelle del titolo, devono stare nella voce; senza riferimento bloccano. È così che si
+    copia un requisito che il capo non ha («mi occupavo di saldatura a filo»)."""
+    names: tuple[str, ...] = ()
+    title: str = ""
+    asks: str = ""
+
+
+@dataclass(frozen=True)
+class _Entry:
+    words: frozenset[str]  # radici delle parole
+    nums: frozenset[int]  # numeri, date e durata in anni
+    flat: str  # radici in fila, per ruoli e competenze di più parole
+
+
+def _stem(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word[-1] in "aeio" else word
+
+
+_GENERIC_STEMS = frozenset(_stem(w) for w in _GENERIC)
+
+
+def _keyword(low: str) -> bool:
+    """Parola chiave dell'annuncio (competenza, termine tecnico): lunga, e né cortesia né formula di ogni annuncio,
+    anche in un'altra forma («candido» come «candidatura»)."""
+    return len(low) >= 6 and not low[0].isdigit() and not _near(_stem(low), _GENERIC_STEMS)
+
+
+def _int(token: str) -> int:
+    return int(re.sub(r"[.,]", "", token))
+
+
+def _number(word: str) -> int | None:
+    """Numero scritto in lettere («sei», «ventidue»); «un», «una», «uno» da soli sono articoli o pronomi."""
+    if word in _UNITS or word in _TEENS or word in _TENS:
+        return _UNITS.get(word) or _TEENS.get(word) or _TENS[word]
+    units = {**_UNITS, "uno": 1}
+    for tens, value in _TENS.items():
+        if word.startswith(tens[:-1]) and (unit := units.get(word[len(tens) - 1:]) or units.get(word[len(tens):])):
+            return value + unit
+    return None
+
+
+def _stems(text: str) -> list[str]:
+    return [_stem(t) for t in _TOKEN_RE.findall(_plain(text)) if not t[0].isdigit()]
+
+
+def _flat(text: str) -> str:
+    return " " + " ".join(_stems(text)) + " "
 
 
 def _values(value: object) -> list[str]:
@@ -168,110 +267,179 @@ def _values(value: object) -> list[str]:
     return [value] if isinstance(value, str) else []
 
 
-def _facts(texts: list[str]) -> set[str]:
-    out: set[str] = set()
-    for word in re.findall(r"[a-z]+|\d+", claims.fold(" ".join(texts))):
-        out.add(f"n:{int(word)}" if word.isdigit() else claims.stem(word))
-        if (study := claims.study_word(word)) is not None:
-            out.add(claims.stem(study))
-    return out
-
-
-def _years(start: str | None, end: str | None) -> set[str]:
-    """Durata di una voce in anni interi: «6 anni presso Ditta Finta» si cita dalle date della voce."""
+def _years(start: str | None, end: str | None) -> set[int]:
+    """Durata di una voce in anni interi: «sei anni presso Ditta Finta» si cita dalle date della voce."""
     today = clock.today_rome()
     a = parse_it_date(start)
     b = parse_it_date(end) if end else PartialDate(year=today.year, month=today.month)
     if not (a and a.year and b and b.year):
         return set()
     years = max(0, months_between(a, b)) / 12
-    return {f"n:{math.floor(years)}", f"n:{math.ceil(years)}"}
+    return {math.floor(years), math.ceil(years)}
 
 
-def _entries(master: Sheet) -> dict[str, set[str]]:
-    """Per ogni voce della scheda le radici delle parole e i numeri che sostiene, nell'ordine in cui si cita."""
+def _entry(texts: list[str], nums: set[int]) -> _Entry:
+    text = " ".join(texts)
+    digits = {_int(t) for t in _TOKEN_RE.findall(text) if t[0].isdigit()}
+    return _Entry(frozenset(_stems(text)), frozenset(nums | digits), _flat(text))
+
+
+def _entries(master: Sheet) -> dict[str, _Entry]:
     data = master.model_dump(mode="json")
-    out: dict[str, set[str]] = {}
-    for key in (*_MAIN_LISTS, *_ADDABLE_LISTS):
+    out: dict[str, _Entry] = {}
+    for key in _LISTS:
         for i, item in enumerate(data[key]):
-            words = _facts(_values(item))
+            texts, nums = _values(item), set()
             if key in ("work", "education"):
-                words |= _years(item.get("startDate"), item.get("endDate"))
-            if key in ("certificates", "attestati"):
-                words |= {claims.stem(w) for w in claims.STUDY_WORDS - {"laurea", "diploma", "master", "dottorato"}}
+                nums = _years(item.get("startDate"), item.get("endDate"))
             if key == "patenti":
-                words |= {"patent"} | {f"cat:{c.upper()}" for c in item["categorie"]} | (
-                    {"cat:CQC", "cqc"} if item["cqc"] else set())
-            out[f"{key}[{i}]"] = words
+                texts += ["patente", *(["CQC"] if item.get("cqc") else [])]
+            out[f"{key}[{i}]"] = _entry(texts, nums)
     for k in ("name", "label", "summary", "location"):
-        out[f"basics.{k}"] = _facts(_values(data["basics"][k]))
-    out["disponibilita"] = _facts(_values(data["disponibilita"]))
+        out[f"basics.{k}"] = _entry(_values(data["basics"].get(k)), set())
+    out["disponibilita"] = _entry(_values(data["disponibilita"]), set())
     return out
 
 
-def _known_names(master: Sheet) -> frozenset[str]:
+def _phrases(master: Sheet) -> frozenset[str]:
+    """Ruoli, titoli, competenze e lingue del profilo: dirli è un fatto, anche in minuscolo."""
     data = master.model_dump(mode="json")
-    texts = [data["basics"]["name"] or "", data["basics"]["location"]["city"] or ""]
-    texts += [s for key, fields in _NAME_FIELDS.items() for item in data[key] for f in fields for s in _values(item[f])]
-    return frozenset(w for w in _facts(texts) if not w.startswith("n:"))
+    found = {_flat(v).strip() for key, fields in _PHRASE_FIELDS.items() for item in data[key] for f in fields
+             for v in _values(item.get(f))}
+    return frozenset(p for p in found if len(p) >= 4)
 
 
-def _has(words: set[str], value: str) -> bool:
-    if value in words or ":" in value:
-        return value in words
-    return len(value) >= 5 and any(len(w) >= 5 and ":" not in w and (w.startswith(value) or value.startswith(w))
-                                   for w in words)
+def with_ids(master: Sheet) -> dict[str, Any]:
+    """La scheda per il ruolo che scrive: ogni voce con il suo `id` (`work[0]`…), da citare frase per frase. Al cloud
+    vanno gli identificativi; i testi li pseudonimizza `run_role`."""
+    data = master.model_dump(mode="json", exclude_none=True)
+    for key in _LISTS:
+        data[key] = [{"id": f"{key}[{i}]", **item} for i, item in enumerate(data.get(key) or [])]
+    return data
 
 
-def _origin(entries: dict[str, set[str]], hooks: list[claims.Hook]) -> str | None:
-    """La voce che sostiene tutti gli appigli di lavoro e di studio; `None` se manca o se servono due voci."""
-    addable = [ref for ref in entries if ref.startswith(_ADDABLE_LISTS)]
-    mains: list[set[str]] = []
-    extra: list[str] = []
-    for hook in hooks:
-        support = {ref for ref, words in entries.items() if _has(words, hook.value)}
-        if not support:
-            return None
-        added = [ref for ref in addable if ref in support] if hook.kind in _ADDABLE_KINDS else []
-        if added:
-            extra.append(added[0])
-        elif not (main := support - set(addable)):
-            return None  # un ruolo, un datore o un numero non si citano dalle sole competenze
-        else:
-            mains.append(main)
-    if not mains:
-        return extra[0] if extra else None
-    common = set.intersection(*mains)
-    return next((ref for ref in entries if ref in common), None)
+def _near(stem: str, words: frozenset[str]) -> bool:
+    if stem in words:
+        return True
+    return len(stem) >= 5 and any(len(w) >= 5 and (w.startswith(stem) or stem.startswith(w)) for w in words)
 
 
-def provenance(master: Sheet, text: str) -> list[Provenance]:
-    """Frase per frase: `libera`, oppure `fatto` con la voce della scheda che la sostiene (`ref=None`: blocca)."""
-    entries, known = _entries(master), _known_names(master)
-    out: list[Provenance] = []
-    for sentence in claims.sentences(text):
-        if claims.is_date_line(sentence):
-            out.append(Provenance(sentence, None, "libera"))
+@dataclass(frozen=True)
+class _Ad:
+    names: frozenset[str]
+    title: frozenset[str]
+    asks: frozenset[str]
+
+    @classmethod
+    def of(cls, ad: AdWords) -> _Ad:
+        tokens = _TOKEN_RE.findall(_plain(f"{ad.title} {ad.asks}"))
+        asks = frozenset(_stem(t) for t in tokens if _keyword(t))
+        return cls(frozenset(_stems(" ".join(ad.names))), frozenset(_stems(ad.title)), asks)
+
+
+def _marks(sentence: str, phrases: frozenset[str], ad: _Ad, cited: bool) -> dict[str, str]:
+    """I fatti della frase (chiave confrontabile → come appaiono): numeri anche in lettere, nomi propri e sigle,
+    ruoli e competenze del profilo, parole chiave dell'annuncio (il titolo solo in una frase che cita una voce)."""
+    for rx, full in _TITLE_FORMS:
+        sentence = rx.sub(full, sentence)
+    out: dict[str, str] = {}
+    after_title = False
+    for i, tok in enumerate(_TOKEN_RE.findall(sentence)):
+        low = _plain(tok)
+        stem = _stem(low)
+        if tok[0].isdigit() or (n := _number(low)) is not None:
+            out[f"n:{_int(tok) if tok[0].isdigit() else n}"] = tok
+        elif low in _HONORIFICS:
+            after_title = True
             continue
-        digits = claims.to_digits(sentence)
-        hooks = claims.hooks(digits, known)
-        years = _YEARS_RE.search(digits)  # «6 anni di esperienza»: si confronta con le date da `_check_text`
-        if years:
-            hooks = [h for h in hooks if h.value != f"n:{int(years.group(1) or years.group(2))}"]
-        # patente e anni restano a `_check_text`; i titoli li coprono gli appigli («nel corso del tempo» non è un corso)
-        wrong = [v for v in _check_text(master, digits) if v.kind != "certificazione"]
-        if not (hooks or wrong or years):
-            out.append(Provenance(sentence, None, "libera"))
-            continue
-        ref = None if wrong else _origin(entries, hooks) if hooks else "work" if master.work else None
-        out.append(Provenance(sentence, ref, "fatto"))
+        elif tok[0].isupper() and after_title:
+            continue  # il nome del destinatario
+        elif (tok[0].isupper() and (i > 0 or (tok.isupper() and len(tok) > 1)) and low not in _COURTESY
+              and stem not in ad.names and (cited or stem not in ad.title)):  # titolo e città: liberi senza voce
+            out[f"w:{stem}"] = tok
+        elif (_keyword(low) and _near(stem, ad.asks)
+              and (cited or not _near(stem, ad.title))):  # senza riferimento il titolo resta libero
+            out[f"w:{stem}"] = tok
+        after_title = False
+    flat = _flat(sentence)
+    for p in phrases:
+        if f" {p} " in flat and (cited or not set(p.split()) <= ad.title):
+            out[f"p:{p}"] = p
     return out
 
 
 def facts_beyond(master: Sheet, text: str, source: str) -> bool:
-    """Il testo ha appigli (ruoli, nomi, numeri, competenze) che `source` non dice: per le risposte tratte da una
-    lettera, dove non basta che il fatto sia nella scheda."""
-    have = _facts([claims.to_digits(source)])
-    known = _known_names(master)
-    return any(not _has(have, h.value) for sentence in claims.sentences(text)
-               for h in claims.hooks(claims.to_digits(sentence), known))
+    """Il testo ha fatti (numeri anche in lettere, nomi, ruoli, competenze) che `source` non dice: per le risposte
+    tratte da una lettera, dove non basta che il fatto sia nella scheda. Ogni nome conta, anche quello del titolo."""
+    phrases, ad = _phrases(master), _Ad.of(AdWords())
+    nums = {int(k[2:]) for s in sentences(source) for k in _marks(s, phrases, ad, cited=True) if k.startswith("n:")}
+    have = [_entry([source], nums)]
+    return any(not _backed(key, have) for s in sentences(text) for key in _marks(s, phrases, ad, cited=True))
+
+
+def _backed(key: str, entries: list[_Entry]) -> bool:
+    kind, value = key.split(":", 1)
+    if kind == "n":
+        return any(int(value) in e.nums for e in entries)
+    if kind == "p":
+        return any(f" {value} " in e.flat for e in entries)
+    return any(_near(value, e.words) for e in entries)
+
+
+def _cited(ref: str | None, entries: dict[str, _Entry]) -> list[_Entry] | None:
+    """Le voci citate; `None` se manca il riferimento, se una voce non c'è o se si citano due voci di lavoro o studio."""
+    if ref == WHOLE_SHEET:
+        return list(entries.values())
+    parts = [p.strip() for p in (ref or "").split("+") if p.strip()]
+    if not parts or any(p not in entries for p in parts) or sum(p.startswith(_MAIN) for p in parts) > 1:
+        return None
+    return [entries[p] for p in parts]
+
+
+def provenance(master: Sheet, cited: Sequence[Cited], ad: AdWords | None = None) -> list[Provenance]:
+    """Frase per frase: `libera` se non ha fatti; altrimenti `fatto`, con il riferimento solo se ogni fatto sta nella
+    voce citata (`ref=None` blocca). Profilo vuoto: ogni riferimento manca, le frasi senza fatti restano libere."""
+    entries, phrases, words = _entries(master), _phrases(master), _Ad.of(ad or AdWords())
+    out: list[Provenance] = []
+    for item in cited:
+        sentence = " ".join(item.text.split())
+        if not sentence:
+            continue
+        parts = _cited(item.ref, entries)
+        marks = _marks(sentence, phrases, words, cited=parts is not None)
+        if not marks:
+            out.append(Provenance(sentence, item.ref if parts else None, "libera"))
+            continue
+        missing = tuple(shown for key, shown in marks.items() if parts is None or not _backed(key, parts))
+        out.append(Provenance(sentence, None if missing else item.ref, "fatto", missing))
+    return out
+
+
+def sentences(text: str) -> list[str]:
+    """Le frasi di un testo senza riferimenti (risposte, lettere modificate): «Dott. Rossi» resta unito."""
+    out: list[str] = []
+    for para in re.split(r"\n\s*\n", text):
+        start = len(out)
+        for piece in _SPLIT_RE.split(" ".join(para.split())):
+            if len(out) > start and _ABBREV_RE.search(out[-1]):
+                out[-1] += " " + piece
+            elif piece:
+                out.append(piece)
+    return out
+
+
+def align(text: str, cited: Sequence[Cited]) -> list[Cited]:
+    """Le frasi di `text` con il loro riferimento: le frasi scritte dal ruolo si ritrovano nel testo, ciò che resta
+    (testo modificato o aggiunto) non ha riferimento."""
+    flat = " ".join(text.split())
+    out: list[Cited] = []
+    pos = 0
+    for c in cited:
+        sentence = " ".join(c.text.split())
+        at = flat.find(sentence, pos) if sentence else -1
+        if at < 0:
+            continue
+        out += [Cited(s) for s in sentences(flat[pos:at])]
+        out.append(Cited(sentence, c.ref))
+        pos = at + len(sentence)
+    return out + [Cited(s) for s in sentences(flat[pos:])]

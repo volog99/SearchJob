@@ -156,7 +156,8 @@ def form_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, form_urls: list[s
     calls: list[bool] = []
 
     def fake_start(session: Session, app: Application, job: Job, *, submit: bool,
-                   url: str | None = None) -> Application:
+                   url: str | None = None, auto: bool = False) -> Application:
+        assert auto is False  # «Conferma» del capo: mai il cancello di «Da solo» (spec dell'invio §6.1)
         calls.append(submit)
         form_urls.append(url)
         return app

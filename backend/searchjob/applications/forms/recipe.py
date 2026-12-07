@@ -10,7 +10,7 @@ passo che senza di loro non si ritrova; i riferimenti li rifiuta il modello. Il 
 import re
 import uuid
 from collections.abc import Iterable, Sequence
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -35,6 +35,7 @@ __all__ = ["FieldRule", "FormRecipe", "Locator", "RecipeStep", "current", "drop_
 Status = Literal["nuova", "fidata", "da_reimparare"]
 NO_ATS = "sito"  # siti senza ATS: il tenant è l'host
 TRUSTED_AFTER = 2  # esiti «confermata» che rendono fidata una ricetta nuova
+QUIET_RUNS = 2  # corse consecutive con tutti i segnali che liberano un passo da `commits_on_advance` (§4.3)
 _REF = re.compile(r"\[ref=(?:f\d+)?e\d+\]|\baria-ref\s*=", re.I)
 
 
@@ -80,6 +81,7 @@ class RecipeStep(BaseModel):
     fp_seq: list[str]
     commits_on_advance: bool = True  # prudente: questo «Avanti» può già registrare la candidatura
     submit_request: str | None = None  # modello dell'URL della richiesta d'invio (§4.6)
+    quiet_runs: int = 0  # corse `confermata` consecutive con tutti i segnali «non registra» (§4.3)
 
 
 def recipe_key(url: str | None, detected: tuple[str, str] | None) -> tuple[str, str] | None:
@@ -97,7 +99,14 @@ def step_fingerprint(items: Iterable[Element], known: Iterable[str | None] = ())
     return fingerprint(items, known)
 
 
-def steps_of(row: FormRecipe) -> list[RecipeStep]:
+class HasSteps(Protocol):
+    """`FormRecipe` o ciò che ne fa le veci (`replay.RecipeLike`): i passi, come dizionari o `RecipeStep`."""
+
+    @property
+    def steps(self) -> Sequence[Any]: ...
+
+
+def steps_of(row: HasSteps) -> list[RecipeStep]:
     return [RecipeStep.model_validate(s) for s in row.steps]
 
 
@@ -108,7 +117,7 @@ def drop_values(locators: Sequence[Locator], known: Iterable[str | None]) -> lis
     return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]
 
 
-def step_for(row: FormRecipe, fp_strict: str, index: int | None = None) -> RecipeStep | None:
+def step_for(row: HasSteps, fp_strict: str, index: int | None = None) -> RecipeStep | None:
     """Il passo con questa impronta (a parità, quello all'indice); l'indice da solo vale solo di riserva, quando
     l'impronta non corrisponde a nessun passo (deriva: chi chiama confronta `fp_seq`)."""
     steps = steps_of(row)
@@ -158,7 +167,7 @@ def _patterns(known: Iterable[str | None]) -> list[re.Pattern[str]]:
 
 
 def _prudent(steps: Iterable[RecipeStep]) -> list[dict[str, Any]]:
-    return [s.model_copy(update={"commits_on_advance": True}).model_dump() for s in steps]
+    return [s.model_copy(update={"commits_on_advance": True, "quiet_runs": 0}).model_dump() for s in steps]
 
 
 def current(session: Session, owner_id: uuid.UUID, ats: str, tenant: str, *, base: bool = False) -> FormRecipe | None:
@@ -197,13 +206,47 @@ def _get(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRec
     return row
 
 
-def record_confirmed(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
-    """Esito `confermata`: dopo `TRUSTED_AFTER` una ricetta nuova diventa fidata e parte senza conferma."""
+def _quiet(steps: list[RecipeStep], quiet: Sequence[bool], submit_request: str | None,
+           known: Iterable[str | None]) -> list[dict[str, Any]]:
+    """Un passo diventa libero (`commits_on_advance=False`) dopo `QUIET_RUNS` corse consecutive con tutti i segnali;
+    un segnale mancato lo riporta prudente e azzera il conteggio (§4.3)."""
+    out = []
+    for i, s in enumerate(steps):
+        ok = i < len(quiet) and quiet[i]
+        runs = s.quiet_runs + 1 if ok else 0
+        out.append(s.model_copy(update={"quiet_runs": runs, "commits_on_advance": not (ok and runs >= QUIET_RUNS)}))
+    if out and submit_request and not out[-1].submit_request:  # il primo modello imparato, senza valori
+        for rx in (*known_patterns(known), *CONTACTS):
+            submit_request = rx.sub("", submit_request)
+        out[-1] = out[-1].model_copy(update={"submit_request": re.sub(r"/{2,}", "/", submit_request)})
+    return [s.model_dump() for s in out]
+
+
+def record_confirmed(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID, *, quiet: Sequence[bool] = (),
+                     submit_request: str | None = None, known: Iterable[str | None] = ()) -> FormRecipe:
+    """Esito `confermata`: dopo `TRUSTED_AFTER` una ricetta nuova diventa fidata e parte senza conferma.
+
+    `quiet`: per ogni passo, se la corsa ha dato tutti i segnali «questo Avanti non registra nulla»
+    (`network.quiet_steps`); vuoto = nessun segnale verificato. `submit_request`: il modello della richiesta d'invio
+    vista al clic finale (`network.RequestLog.submit_pattern`). Una ricetta da reimparare resta prudente."""
     row = _get(session, owner_id, recipe_id)
     ok_runs = row.ok_runs + 1
     row.ok_runs, row.last_ok_at, row.updated_at = ok_runs, _now(), _now()
+    if row.status != "da_reimparare":
+        row.steps = _quiet(steps_of(row), quiet, submit_request, known)
     if row.status == "nuova" and ok_runs >= TRUSTED_AFTER:
         row.status = "fidata"
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+def record_uncertain(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
+    """Invio senza esito `confermata`: le corse «tranquille» non sono più consecutive, ogni «Avanti» torna prudente
+    (§4.3, un segnale mancato). Stato e conteggio delle corse riuscite restano: la ricetta ha funzionato."""
+    row = _get(session, owner_id, recipe_id)
+    row.steps, row.updated_at = _prudent(steps_of(row)), _now()
     session.add(row)
     session.commit()
     session.refresh(row)

@@ -98,6 +98,43 @@ def test_hostile_question_is_cleaned(db: Session, profile: Profile, monkeypatch:
     assert fake.calls and leaks(fake.calls) == []
 
 
+def test_letter_of_the_copywriter_is_checked_on_its_cited_entries(db: Session, profile: Profile,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """Con I2 la lettera cita le voci: un fatto citato dalla voce sbagliata non fa da base alla risposta."""
+    from searchjob.applications.letter import Letter
+    from searchjob.cv import Cited
+
+    _fake(monkeypatch, GOOD)
+    good = Letter(LETTER)
+    good.cited = (Cited("Gentili responsabili,"), Cited("sono Marco Bianchi.", "basics.name"),
+                  Cited("Lavoro come carrellista presso Logistica Nord.", "work[0]"),
+                  Cited("Il vostro magazzino mi interessa."))
+    assert isinstance(open_answer(db, profile, QUESTION, good), Resolved)
+    wrong = Letter(LETTER)
+    wrong.cited = (*good.cited[:2], Cited("Lavoro come carrellista presso Logistica Nord.", "work[1]"),
+                   good.cited[3])
+    assert isinstance(open_answer(db, profile, QUESTION, wrong), Missing)
+
+
+def test_reference_marks_never_reach_the_form(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake(monkeypatch, ["Mi interessa il vostro magazzino.", "Lavoro come carrellista presso Logistica Nord [[work[0]]]."])
+    got = open_answer(db, profile, QUESTION, LETTER)
+    assert isinstance(got, Resolved) and "[[" not in got.text and "work[0]" not in got.text
+
+
+def test_facts_of_the_letter_in_other_words_are_not_beyond() -> None:
+    """Falso positivo: lo stesso numero scritto in lettere o in cifre, e il ruolo in minuscolo, restano della lettera."""
+    from searchjob.cv import facts_beyond
+    from searchjob.profiles import Sheet
+
+    sheet = Sheet.model_validate(SHEET)
+    letter_text = "Da tre anni lavoro come carrellista presso Logistica Nord."
+    assert not facts_beyond(sheet, "Lavoro da 3 anni come carrellista presso Logistica Nord.", letter_text)
+    assert facts_beyond(sheet, "Lavoro da 5 anni come carrellista.", letter_text)
+    assert facts_beyond(sheet, "Sono stato magazziniere.", letter_text)
+    assert not facts_beyond(Sheet(), "", "")  # profilo e testi vuoti: nessun errore
+
+
 def test_sentences_are_counted_not_paragraphs(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     _fake(monkeypatch, ["Mi interessa. Il magazzino.", "Mi interessa il magazzino. Il vostro magazzino."])
     assert isinstance(open_answer(db, profile, QUESTION, LETTER), Missing)

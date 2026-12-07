@@ -47,6 +47,7 @@ def _run(browser: Any, url: str, files: dict[str, str], *, submit: bool = True, 
     page = browser.new_page()
     try:
         page.goto(url)
+        kw.setdefault("before_submit", lambda filled: None)  # il cancello qui dice sempre sì
         return fill_form(page, plan_builder, files=files, submit=submit, **kw), page
     finally:
         pass

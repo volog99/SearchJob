@@ -39,7 +39,9 @@ function Actions({ item }: { item: AgendaItem }) {
           to="/candidatura/colloquio/$id"
           params={{ id: item.application_id }}
         >
-          Prepara il colloquio
+          {item.prep_ready
+            ? "Rileggi la scheda del colloquio"
+            : "Prepara il colloquio"}
         </Link>
       </Button>
       {item.job_id && (
@@ -141,6 +143,11 @@ export default function Agenda({
                           {item.kind === "scadenza" ? "Scade: " : ""}
                           {item.title}
                         </span>
+                        {item.prep_ready && (
+                          <span className="text-muted-foreground shrink-0 text-xs">
+                            scheda pronta
+                          </span>
+                        )}
                         <ArrowRight
                           className="text-muted-foreground size-3.5 shrink-0"
                           aria-hidden

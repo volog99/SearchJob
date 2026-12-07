@@ -38,7 +38,7 @@ def test_defaults_without_writing_and_row_created_once(db: Session) -> None:
     first = get_settings(db)
     assert (first.score_threshold, first.search_every_hours, first.discovery_every_days, first.followup_days) == \
         (7, 24, 30, 10)
-    assert first.daily_apply_cap is None and first.min_apply_score is None and first.portals == {}
+    assert first.daily_apply_cap == 3 and first.min_apply_score == 75 and first.portals == {}  # §6.3, scelta 2A
     assert first.notify_above_threshold is True and first.weekly_summary_email is False
     assert db.exec(select(AppSettings)).all() == []  # leggere non scrive
     update_settings(db, {})
@@ -100,7 +100,7 @@ def test_null_resets_default(client: TestClient, superuser_token_headers: dict[s
     client.put(API, json={"followup_days": 20, "daily_apply_cap": 5}, headers=h)
     r = client.put(API, data=json.dumps({"followup_days": None, "daily_apply_cap": None}),
                    headers={**h, "Content-Type": "application/json"}).json()
-    assert r["followup_days"] == 10 and r["daily_apply_cap"] is None
+    assert r["followup_days"] == 10 and r["daily_apply_cap"] == 3  # il limite di serie, non «nessun limite»
 
 
 def test_routing_url_only_http(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
@@ -168,7 +168,7 @@ def test_threshold_is_a_vote_not_a_score(db: Session, monkeypatch: pytest.Monkey
 
 def test_new_defaults_of_the_redesign(db: Session) -> None:
     cfg = get_settings(db)
-    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 2, 8)
+    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 3, 8)
     assert cfg.spont_daily_cap == 5 and cfg.experiments_enabled is False
     assert cfg.criteria_levels["w.km"] == 3 and len(cfg.criteria_levels) == 14
     assert cfg.reliability_levels["a.old"] == 2 and len(cfg.reliability_levels) == 10
@@ -192,3 +192,19 @@ def test_levels_validated_merged_and_reset(client: TestClient, superuser_token_h
     assert r.json()["criteria_levels"]["w.ct"] == 2
     r = client.post(f"{API}/reset", json={"section": "candidature"}, headers=h)
     assert r.json()["auto_apply"] is False
+
+
+def test_auto_send_not_available_yet(client: TestClient, superuser_token_headers: dict[str, str],
+                                     normal_user_token_headers: dict[str, str], db: Session) -> None:
+    """«Da solo» acceso prima di I11 (spec dell'invio §6.3): Impostazioni lo dice e la coda resta com'è."""
+    from searchjob.applications import auto_apply
+
+    h = superuser_token_headers
+    client.put(API, json={"auto_apply": True}, headers=h)
+    r = client.get(f"{API}/auto-send", headers=normal_user_token_headers)
+    assert r.status_code == 200 and r.json() == {"available": False, "enabled": False}
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    profile = Profile(owner_id=owner.id, name="Coda invariata")
+    db.add(profile)
+    db.commit()
+    assert auto_apply.send_due(db, profile) == []
