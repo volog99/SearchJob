@@ -42,6 +42,12 @@ def test_site_key(url: str, key: str) -> None:
     ("https://altra.herokuapp.com/api", "https://ditta.herokuapp.com/", False),
     ("https://ditta.netlify.app/api", "https://ditta.netlify.app/", True),
     ("https://x.it/", "", False),
+    ("https://altra.wordpress.com/api", "https://ditta.wordpress.com/", False),
+    ("https://altra.pythonanywhere.com/api", "https://ditta.pythonanywhere.com/", False),
+    ("https://altra.eu.pythonanywhere.com/api", "https://ditta.eu.pythonanywhere.com/", False),
+    ("https://altra.altervista.org/api", "https://ditta.altervista.org/", False),
+    ("https://altra.webflow.io/", "https://ditta.webflow.io/", False),
+    ("https://www.ditta.pythonanywhere.com/", "https://ditta.pythonanywhere.com/", True),
 ])
 def test_same_site(url: str, page: str, same: bool) -> None:
     assert same_site(url, page) is same
