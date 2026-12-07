@@ -101,7 +101,7 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
   const tab = page.getByTestId("scheda-fonti")
-  await expect(tab).toContainText("Da sistemare")
+  await expect(tab.getByTestId("tabella-fonti")).toContainText("Errore")
   await expect(tab).toContainText("inserisci la chiave API")
   await prefsLoaded
   await tab.getByLabel("Mansioni (dalle Preferenze)").fill("Carrellista")
@@ -195,37 +195,28 @@ test("download degli annunci in Excel", async ({ page }) => {
   expect((await download).suggestedFilename()).toBe("annunci.xlsx")
 })
 
-test("interruttore delicato chiede conferma", async ({ page }) => {
+test("robots.txt si accende e si spegne senza conferma", async ({ page }) => {
   const state = {
     moderate_rate: true,
     confirm_cost: true,
     respect_robots: true,
-    blocked_list: true,
+    blocked_list: false,
   }
   const bodies: Record<string, unknown>[] = []
   await page.route("**/api/v1/settings/sources-limits", (r) => {
     if (r.request().method() === "GET") return r.fulfill({ json: state })
     const body = r.request().postDataJSON()
     bodies.push(body)
-    if (!body.conferma)
-      return r.fulfill({
-        status: 409,
-        json: { detail: "Leggere questi siti viola i loro termini d'uso" },
-      })
-    state.blocked_list = false
+    Object.assign(state, body)
     return r.fulfill({ json: state })
   })
   await page.goto("/settings/ricerca")
   const box = page.getByRole("switch", {
-    name: "Lista dei portali che vietano la lettura",
+    name: "Rispetto di robots.txt (parte spento",
   })
-  await box.click() // resta acceso finché non si conferma: niente uncheck()
-  await expect(page.getByTestId("avviso-limiti")).toContainText("termini d'uso")
+  await box.waitFor()
   await expect(box).toBeChecked()
-  await page.getByRole("button", { name: "Confermo, spegni" }).click()
+  await box.click()
   await expect(box).not.toBeChecked()
-  expect(bodies).toEqual([
-    { blocked_list: false },
-    { blocked_list: false, conferma: true },
-  ])
+  expect(bodies).toEqual([{ respect_robots: false }])
 })

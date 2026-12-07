@@ -3,51 +3,44 @@
 
 export type SectionId =
   | "generale"
-  | "sicurezza"
-  | "ai"
-  | "sistema"
   | "ricerca"
+  | "valutazione"
   | "candidature"
-  | "connettori"
   | "notifiche"
+  | "ai"
+  | "sicurezza"
+  | "sistema"
+  | "registro"
   | "avanzate"
 
 export type Section = {
   id: SectionId
   title: string
   description: string
-  sub?: boolean // sottovoce rientrata (Chiavi API sotto Intelligenza artificiale)
   adminOnly?: boolean // per gli altri utenti: sola lettura
 }
+
+export const SAVES_ALONE =
+  "Si salvano da sole: ogni cambio va nel registro e si annulla."
 
 export const SECTIONS: Section[] = [
   {
     id: "generale",
     title: "Generale",
-    description: "Aspetto, lingua, dati e backup.",
-  },
-  {
-    id: "sicurezza",
-    title: "Account e sicurezza",
-    description: "Il tuo account, la password, la cassaforte e la privacy.",
-  },
-  {
-    id: "ai",
-    title: "Intelligenza artificiale",
-    description: "Livello di qualità, ruoli e spesa dell'AI.",
-    adminOnly: true,
-  },
-  {
-    id: "sistema",
-    title: "Sistema",
-    description:
-      "Stato della ricerca automatica, uso dell'AI, manutenzione del database e chiavi API.",
-    sub: true,
+    description: "Profilo attivo, lingua e leggibilità.",
   },
   {
     id: "ricerca",
-    title: "Ricerca annunci",
-    description: "Fonti, valutazione, frequenze e regole di lettura dei siti.",
+    title: "Fonti di ricerca",
+    description:
+      "Dove cerca SearchJob, ogni quanto e con quali regole di lettura.",
+    adminOnly: true,
+  },
+  {
+    id: "valutazione",
+    title: "Valutazione degli annunci",
+    description:
+      "Come nasce il punteggio da 0 a 100 di ogni annuncio, e cosa lo abbassa.",
     adminOnly: true,
   },
   {
@@ -57,22 +50,62 @@ export const SECTIONS: Section[] = [
     adminOnly: true,
   },
   {
-    id: "connettori",
-    title: "Connettori e plugin",
-    description: "Servizi collegati e plugin installati.",
-  },
-  {
     id: "notifiche",
     title: "Notifiche",
     description: "Quali eventi ti avvisano e il riepilogo settimanale.",
     adminOnly: true, // le impostazioni dell'app sono comuni a tutti gli utenti
   },
   {
+    id: "ai",
+    title: "Intelligenza artificiale",
+    description: "Livello di qualità, ruoli, chiavi e spesa dell'AI.",
+    adminOnly: true,
+  },
+  {
+    id: "sicurezza",
+    title: "Sicurezza e privacy",
+    description:
+      "Il tuo account, la cassaforte, cosa esce dal PC e i documenti d'identità.",
+  },
+  {
+    id: "sistema",
+    title: "Manutenzione e aggiornamenti",
+    description:
+      "Stato della ricerca automatica, aggiornamenti e pulizia del database.",
+  },
+  {
+    id: "registro",
+    title: "Registro delle modifiche",
+    description:
+      "Ogni impostazione cambiata, con chi e quando: si annulla una voce alla volta.",
+  },
+  {
     id: "avanzate",
     title: "Avanzate",
-    description: "Modalità sviluppatore e utenti.",
+    description: "Assistente, connettori, esperimenti e utenti.",
     adminOnly: true,
   },
 ]
 
 export const sectionOf = (id: string) => SECTIONS.find((x) => x.id === id)
+
+const LEGACY: Record<string, SectionId | "collegamenti"> = {
+  ruoli: "ai",
+  modelli: "ai",
+  connettori: "collegamenti",
+  mail: "collegamenti",
+  posta: "collegamenti",
+  fonti: "ricerca",
+  privacy: "sicurezza",
+  manutenzione: "sistema",
+  aggiornamenti: "sistema",
+}
+
+// Vecchi indirizzi di Impostazioni: dove portano oggi (sezione nuova o Collegamenti), mai una pagina vuota.
+export function legacyTarget(
+  id: string,
+  servizio?: string,
+): SectionId | "collegamenti" | null {
+  if (id === "chiavi") return servizio ? "sistema" : "ai"
+  return Object.hasOwn(LEGACY, id) ? LEGACY[id] : null // mai le chiavi del prototipo (`constructor`)
+}

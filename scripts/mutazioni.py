@@ -23,6 +23,22 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # spegnimento automatico di una fonte: solo con una soglia impostata (vuoto o 0 = mai)
+    Guard("R9c2", "searchjob/jobs/source_failures.py", "if cfg.source_off_after and streak >= cfg.source_off_after:",
+          "if streak >= (cfg.source_off_after or 0):",
+          "tests/jobs/test_source_failures.py::test_empty_or_zero_values_do_nothing"),
+    Guard("R9b", "searchjob/api/routes/ai_cloud_log.py", "where(Profile.owner_id == user.id)",
+          "where(Profile.owner_id.is_not(None))",
+          "tests/ai/test_cloud_log.py::test_each_user_sees_only_the_sends_of_their_own_profiles"),
+    Guard("R9b", "searchjob/core/logs.py", "h.setFormatter(ScrubbedConsole(h.formatter or logging.Formatter()))",
+          "h.setFormatter(h.formatter or logging.Formatter())",
+          "tests/core/test_logs.py::test_console_handlers_of_uvicorn_never_print_a_key"),
+    Guard("R9b", "searchjob/settings/changes.py", "if key in INTERNAL_FIELDS or key not in SECTION_OF:", "if False:",
+          "tests/settings/test_changes.py::test_import_skips_internal_and_unknown_entries"),
+    # copia personale: data/ e .env (anche Data/, .ENV) non si copiano né si spostano mai (spec pulizia §2)
+    Guard("pulizia-1", "../scripts/pulizia_copia.py",
+          'return low.split("/", 1)[0] in ("data", ".env", ".git") or low == INDEX', "return low == INDEX",
+          "tests/scripts/test_pulizia_sostituzione.py::test_an_index_that_lists_data_or_env_is_refused"),
     Guard("errori-monitor-m2", "searchjob/api/main.py",
           'if settings.FASTAPI_ENV == "development":', "if True:",
           "tests/monitor/test_demo.py::test_demo_exists_only_in_development"),
@@ -35,7 +51,7 @@ GUARDS = [
           "image_kind = Data.PERSONAL_IMAGE",
           "tests/documents/test_identity_first.py"),
     Guard("8", "searchjob/ai/runner.py",
-          "content = _mask(source, pii, known) if masked else payload", "content = payload",
+          "content = _mask(source, pii, plan.known) if masked else payload", "content = payload",
           "tests/ai/test_runner.py::test_cloud_provider_never_receives_known_pii"),
     Guard("8", "searchjob/ai/runner.py",  # difetto 1 della prova P5: campi d'identità al cloud
           "source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload",
@@ -284,12 +300,23 @@ def run(guards: list[Guard], root: Path = BACKEND) -> list[str]:
     return found
 
 
+def part(guards: list[Guard], value: str) -> list[Guard]:
+    """`MUTAZIONI_PARTE=2/3`: le guardie a turno (la CI le divide in job paralleli); vuoto = tutte."""
+    if not value:
+        return guards
+    i, n = (int(x) for x in value.split("/"))
+    if not 1 <= i <= n:
+        raise ValueError(f"MUTAZIONI_PARTE fuori intervallo: {value!r}")
+    return guards[i - 1::n]
+
+
 def main() -> int:
-    found = run(GUARDS)
+    guards = part(GUARDS, os.environ.get("MUTAZIONI_PARTE", ""))
+    found = run(guards)
     for problem in found:
         sys.stderr.write(problem + "\n")
     if not found:
-        sys.stdout.write(f"mutazioni: {len(GUARDS)} guardie su {len(GUARDS)} rilevate\n")
+        sys.stdout.write(f"mutazioni: {len(guards)} guardie su {len(guards)} rilevate\n")
     return 1 if found else 0
 
 

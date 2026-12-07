@@ -27,7 +27,7 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine, init_db
 from searchjob.main import app
 from searchjob.models import User
-from tests import jsonguard
+from tests import jsonguard, shard
 from tests.utils.user import authentication_token_from_email
 from tests.utils.utils import get_superuser_token_headers
 
@@ -51,6 +51,14 @@ def test_db_file() -> Generator[None]:
     yield
     engine.dispose()
     shutil.rmtree(TEST_DIR, ignore_errors=True)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """CI: `PYTEST_PARTE=2/3` esegue solo la seconda di tre parti della suite (tests/shard.py)."""
+    keep, skipped = shard.select(items)
+    if skipped:
+        config.hook.pytest_deselected(items=skipped)
+        items[:] = keep
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
@@ -181,6 +189,22 @@ def _no_real_web(monkeypatch: pytest.MonkeyPatch) -> None:
             return []
 
     monkeypatch.setattr(websearch, "get_backend", lambda: _NoWeb())
+
+
+@pytest.fixture(autouse=True)
+def _robots_switch_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Rispetto di robots.txt» spento come di serie: un test che lo accende non lo lascia acceso agli altri."""
+    from searchjob.jobs import manual
+
+    monkeypatch.setattr(manual, "_respect", [False])
+
+
+@pytest.fixture
+def robots_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'utente ha acceso «Rispetto di robots.txt»: per i test del blocco su richiesta."""
+    from searchjob.jobs import manual
+
+    monkeypatch.setattr(manual, "_respect", [True])
 
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}

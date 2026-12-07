@@ -67,7 +67,7 @@ def test_learns_and_preview_has_contacts(db: Session, profile: Profile, monkeypa
 
 
 def test_confirmation_off_needs_no_confirm(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    update_limits(db, {"confirm_cost": False}, who="test", confirm=False)
+    update_limits(db, {"confirm_cost": False})
     _fake(monkeypatch, {"is_job_listing": True, "reason": "ok", "recipe": RECIPE})
     assert learn_recipe(db, profile.id, URL, confirmed=False, fetch_http=_fetch).recipe is not None
 

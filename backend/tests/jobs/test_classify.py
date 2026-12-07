@@ -60,7 +60,7 @@ def test_plain_page_is_layout() -> None:
 
 def test_robots_disallow_means_email_only() -> None:
     robots = _robots("User-agent: *", "Disallow: /")
-    c = classify_site("https://dittafinta.it/lavora", _html("jsonld.html"), robots)
+    c = classify_site("https://dittafinta.it/lavora", _html("jsonld.html"), robots, Limits(respect_robots=True))
     assert c.kind == "solo_email"
     assert "robots" in c.reason
 

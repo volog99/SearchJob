@@ -114,7 +114,11 @@ def test_forbidden_portal_never_fetched() -> None:
     assert seen == []
 
 
-def test_endpoint_respects_robots() -> None:
+def test_endpoint_respects_robots_when_switched_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.jobs import limits
+
+    monkeypatch.setattr(limits, "limits", lambda _s: limits.Limits(respect_robots=True, blocked_list=False))
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nDisallow: /api/")

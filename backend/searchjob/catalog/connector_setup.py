@@ -4,6 +4,7 @@ Verifica non salva nulla. Salva mette i segreti solo nella cassaforte, aggiunge 
 la conferma esplicita (con registro di audit) per le voci contrarie ai termini d'uso."""
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
@@ -218,7 +219,12 @@ def _blocked_note(session: Session) -> str | None:
 def _save_source(session: Session, user: Any, item_id: str, spec: ConnectorSpec, values: dict[str, str],
                  profile_id: uuid.UUID | None, accept_terms: bool) -> ConnectorSetupSaved:
     from searchjob.core import audit
-    from searchjob.jobs.models import Source
+    from searchjob.jobs.models import (
+        EXCEPTION,
+        EXCEPTION_KINDS,
+        EXCEPTION_VERSION,
+        Source,
+    )
     from searchjob.profiles.models import get_owned_profile
 
     if profile_id is None:
@@ -232,8 +238,11 @@ def _save_source(session: Session, user: Any, item_id: str, spec: ConnectorSpec,
     if source is None:  # una fonte già presente tiene il suo stato: se l'utente l'ha spenta resta spenta
         source = Source(profile_id=profile.id, kind=kind, name=spec.nome, config={}, status="attiva")
         session.add(source)
+    if spec.termini and kind in EXCEPTION_KINDS and EXCEPTION not in source.config:
+        source.config = {**source.config, EXCEPTION: {"accepted_at": datetime.now(UTC).isoformat(),
+                                                      "text_version": EXCEPTION_VERSION}}
     if spec.termini:
-        audit.record(session, user.email, "termini_accettati",
+        audit.record(session, user.full_name or "Amministratore", "termini_accettati",
                      detail={"connettore": item_id, "profilo": str(profile.id), "avviso": spec.termini.avviso})
     session.commit()
     session.refresh(source)

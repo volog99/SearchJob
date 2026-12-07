@@ -87,7 +87,8 @@ describe("pagine M7: intestazione e stati condivisi", () => {
     collegamenti: source("routes/_layout/collegamenti.tsx"),
     admin: source("routes/_layout/admin.tsx"),
     errori: source("routes/_layout/errori.tsx"),
-    settings: source("routes/_layout/settings.tsx"),
+    // R9b: «Impostazioni» sta nelle briciole; l'h1 è il titolo della sezione, nella testata comune
+    settings: source("components/Settings/SettingsUi.tsx"),
   }
   test("ogni pagina usa PageHeader (h1 + riga attenuata)", () => {
     for (const [name, page] of Object.entries(pages))
@@ -126,7 +127,7 @@ describe("selettore file sobrio", () => {
     expect(picker).toContain('variant="secondary"')
     for (const p of [
       "components/Settings/GeneralSection.tsx",
-      "components/Settings/ConnectorsSection.tsx",
+      "components/Settings/PluginsSection.tsx",
       "components/CvStudio/PreviewControls.tsx", // la foto è nei comandi dell'anteprima (R6)
     ])
       expect(source(p), p).toContain("<FilePicker")

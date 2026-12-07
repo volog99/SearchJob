@@ -259,7 +259,7 @@ Si segue la regola del flusso: idee → spec → ricerca di riuso → piano → 
 
 Ogni milestone:
 - **Test e controlli:** TDD; `scripts/quick.sh` durante; `scripts/check.sh` a fine milestone.
-- **Documenti:** `docs/avvio.md` e `docs/ottimizzazione/fase-11.md`; `docs/prove/fase-11.md` a fine fase.
+- **Documenti:** `docs/avvio.md`; retrospettiva e prova della fase 11 (file tolti nella pulizia, vedi la storia di git).
 - **Unione:** con il metodo «merge», poi riallineamento del branch.
 
 ## Verifica
@@ -269,6 +269,6 @@ Ogni milestone:
   - finestra «Dati trovati» dopo il caricamento;
   - studio CV (modifica, anteprima, riordino, punteggio ATS, genera);
   - parole chiave confermate.
-- **Prova a mano** (`docs/prove/fase-11.md`):
+- **Prova a mano** (prova della fase 11, file tolto nella pulizia):
   - foto storta del telefono di un attestato, HEIC, PDF misto, ZIP con più documenti;
   - un CV generato riletto con il controllo finale e incollato in un controllo ATS online gratuito.

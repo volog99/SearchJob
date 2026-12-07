@@ -669,6 +669,14 @@ export type AppSettings = {
      */
     deadline_days?: number | null;
     /**
+     * Source Notify After
+     */
+    source_notify_after?: number | null;
+    /**
+     * Source Off After
+     */
+    source_off_after?: number | null;
+    /**
      * Cleanup Months
      */
     cleanup_months?: number | null;
@@ -911,6 +919,20 @@ export type AppSettings = {
      */
     blocked_list?: boolean;
     /**
+     * Open Portals
+     */
+    open_portals?: Array<string>;
+    /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds?: number;
+    /**
+     * Site Pace
+     */
+    site_pace?: {
+        [key: string]: unknown;
+    };
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number;
@@ -962,6 +984,14 @@ export type AppSettingsIn = {
      * Rendered Pages Per Run
      */
     rendered_pages_per_run?: number | null;
+    /**
+     * Source Notify After
+     */
+    source_notify_after?: number | null;
+    /**
+     * Source Off After
+     */
+    source_off_after?: number | null;
     /**
      * Daily Apply Cap
      */
@@ -1177,7 +1207,7 @@ export type AppSettingsResetIn = {
     /**
      * Section
      */
-    section: 'generale' | 'ai' | 'ricerca' | 'candidature' | 'notifiche' | 'avanzate';
+    section: 'generale' | 'ai' | 'ricerca' | 'valutazione' | 'candidature' | 'notifiche' | 'avanzate';
 };
 
 /**
@@ -1918,6 +1948,36 @@ export type CleanupReport = {
      * Bytes
      */
     bytes?: number;
+};
+
+/**
+ * CloudCall
+ */
+export type CloudCall = {
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * What
+     */
+    what: string;
+    /**
+     * Subject
+     */
+    subject: string;
+    /**
+     * Pii Count
+     */
+    pii_count: number;
+    /**
+     * Ok
+     */
+    ok: boolean;
 };
 
 /**
@@ -3712,6 +3772,42 @@ export type DevModeOut = {
 };
 
 /**
+ * DiscardsOut
+ *
+ * Annunci letti e scartati negli ultimi 7 giorni, con il motivo (solo fonti da remoto).
+ */
+export type DiscardsOut = {
+    /**
+     * Read
+     */
+    read: number;
+    /**
+     * Fit
+     */
+    fit: number;
+    /**
+     * Role
+     */
+    role: number;
+    /**
+     * Zone
+     */
+    zone: number;
+    /**
+     * Language
+     */
+    language: number;
+    /**
+     * Timezone
+     */
+    timezone: number;
+    /**
+     * Categories
+     */
+    categories: Array<string>;
+};
+
+/**
  * DiscoverIn
  */
 export type DiscoverIn = {
@@ -4080,6 +4176,20 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ExceptionOut
+ */
+export type ExceptionOut = {
+    /**
+     * Accepted At
+     */
+    accepted_at: string;
+    /**
+     * Text Version
+     */
+    text_version: number;
 };
 
 /**
@@ -4564,6 +4674,22 @@ export type ImportEvent = {
      */
     seconds?: number | null;
     failure?: Failure | null;
+};
+
+/**
+ * ImportIn
+ */
+export type ImportIn = {
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: unknown;
+    };
+    /**
+     * Apply
+     */
+    apply?: boolean;
 };
 
 /**
@@ -5753,6 +5879,20 @@ export type LimitsIn = {
      */
     blocked_list?: boolean | null;
     /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds?: number | null;
+    /**
+     * Site Pace
+     */
+    site_pace?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Open Portals
+     */
+    open_portals?: Array<string> | null;
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number | null;
@@ -5760,10 +5900,6 @@ export type LimitsIn = {
      * Rendered Pages Per Run
      */
     rendered_pages_per_run?: number | null;
-    /**
-     * Conferma
-     */
-    conferma?: boolean;
 };
 
 /**
@@ -5786,6 +5922,24 @@ export type LimitsOut = {
      * Blocked List
      */
     blocked_list: boolean;
+    /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds: number;
+    /**
+     * Site Pace
+     */
+    site_pace: {
+        [key: string]: number;
+    };
+    /**
+     * Open Portals
+     */
+    open_portals: Array<string>;
+    /**
+     * Portals
+     */
+    portals: Array<string>;
     /**
      * Local Pages Per Run
      */
@@ -7941,6 +8095,26 @@ export type ReviewsIn = {
 };
 
 /**
+ * RobotsOut
+ *
+ * Esito di robots.txt all'ultima lettura: solo informazione, la lettura non si ferma.
+ */
+export type RobotsOut = {
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Allowed
+     */
+    allowed: boolean;
+    /**
+     * Crawl Delay
+     */
+    crawl_delay?: number | null;
+};
+
+/**
  * RoleConfigActivateOut
  */
 export type RoleConfigActivateOut = {
@@ -8650,6 +8824,17 @@ export type SourceOut = {
      * Key Missing
      */
     key_missing?: string | null;
+    discards?: DiscardsOut | null;
+    exception?: ExceptionOut | null;
+    robots?: RobotsOut | null;
+    /**
+     * Error Streak
+     */
+    error_streak?: number;
+    /**
+     * Auto Off
+     */
+    auto_off?: boolean;
 };
 
 /**
@@ -8718,6 +8903,10 @@ export type SourceStatusIn = {
      * Ai Reading
      */
     ai_reading?: boolean | null;
+    /**
+     * Accept Exception
+     */
+    accept_exception?: boolean | null;
 };
 
 /**
@@ -11457,6 +11646,24 @@ export type aiActivateRoleConfigResponses = {
 
 export type aiActivateRoleConfigResponse = aiActivateRoleConfigResponses[keyof aiActivateRoleConfigResponses];
 
+export type aiCloudLogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/cloud-log';
+};
+
+export type aiCloudLogResponses = {
+    /**
+     * Response Ai-Cloud Log
+     *
+     * Successful Response
+     */
+    200: Array<CloudCall>;
+};
+
+export type aiCloudLogResponse = aiCloudLogResponses[keyof aiCloudLogResponses];
+
 export type appSettingsReadAppSettingsData = {
     body?: never;
     path?: never;
@@ -11522,6 +11729,143 @@ export type appSettingsResetAppSettingsResponses = {
 };
 
 export type appSettingsResetAppSettingsResponse = appSettingsResetAppSettingsResponses[keyof appSettingsResetAppSettingsResponses];
+
+export type settingsChangesListChangesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Section
+         */
+        section?: string | null;
+    };
+    url: '/api/v1/settings/changes';
+};
+
+export type settingsChangesListChangesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settingsChangesListChangesError = settingsChangesListChangesErrors[keyof settingsChangesListChangesErrors];
+
+export type settingsChangesListChangesResponses = {
+    /**
+     * Response Settings Changes-List Changes
+     *
+     * Successful Response
+     */
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type settingsChangesListChangesResponse = settingsChangesListChangesResponses[keyof settingsChangesListChangesResponses];
+
+export type settingsChangesUndoChangeData = {
+    body?: never;
+    path: {
+        /**
+         * Change Id
+         */
+        change_id: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/changes/{change_id}/undo';
+};
+
+export type settingsChangesUndoChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settingsChangesUndoChangeError = settingsChangesUndoChangeErrors[keyof settingsChangesUndoChangeErrors];
+
+export type settingsChangesUndoChangeResponses = {
+    /**
+     * Response Settings Changes-Undo Change
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type settingsChangesUndoChangeResponse = settingsChangesUndoChangeResponses[keyof settingsChangesUndoChangeResponses];
+
+export type settingsChangesLevelsCatalogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/levels';
+};
+
+export type settingsChangesLevelsCatalogResponses = {
+    /**
+     * Response Settings Changes-Levels Catalog
+     *
+     * Successful Response
+     */
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type settingsChangesLevelsCatalogResponse = settingsChangesLevelsCatalogResponses[keyof settingsChangesLevelsCatalogResponses];
+
+export type settingsChangesExportSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/export';
+};
+
+export type settingsChangesExportSettingsResponses = {
+    /**
+     * Response Settings Changes-Export Settings
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type settingsChangesExportSettingsResponse = settingsChangesExportSettingsResponses[keyof settingsChangesExportSettingsResponses];
+
+export type settingsChangesImportSettingsData = {
+    body: ImportIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/import';
+};
+
+export type settingsChangesImportSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settingsChangesImportSettingsError = settingsChangesImportSettingsErrors[keyof settingsChangesImportSettingsErrors];
+
+export type settingsChangesImportSettingsResponses = {
+    /**
+     * Response Settings Changes-Import Settings
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type settingsChangesImportSettingsResponse = settingsChangesImportSettingsResponses[keyof settingsChangesImportSettingsResponses];
 
 export type documentsListDocumentsData = {
     body?: never;
@@ -13920,7 +14264,7 @@ export type sourcesSetSourceStatusResponses = {
     /**
      * Successful Response
      */
-    200: Source;
+    200: SourceOut;
 };
 
 export type sourcesSetSourceStatusResponse = sourcesSetSourceStatusResponses[keyof sourcesSetSourceStatusResponses];
@@ -14409,6 +14753,36 @@ export type applicationsPutMailResponses = {
 };
 
 export type applicationsPutMailResponse = applicationsPutMailResponses[keyof applicationsPutMailResponses];
+
+export type applicationsDeleteMailData = {
+    body?: never;
+    path: {
+        /**
+         * Address
+         */
+        address: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/mail/{address}';
+};
+
+export type applicationsDeleteMailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsDeleteMailError = applicationsDeleteMailErrors[keyof applicationsDeleteMailErrors];
+
+export type applicationsDeleteMailResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type applicationsDeleteMailResponse = applicationsDeleteMailResponses[keyof applicationsDeleteMailResponses];
 
 export type applicationsVerifyMailData = {
     body?: never;
@@ -15645,6 +16019,40 @@ export type devmodeDiscardChangeResponses = {
 };
 
 export type devmodeDiscardChangeResponse = devmodeDiscardChangeResponses[keyof devmodeDiscardChangeResponses];
+
+export type sourcesSourceCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/counts';
+};
+
+export type sourcesSourceCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesSourceCountsError = sourcesSourceCountsErrors[keyof sourcesSourceCountsErrors];
+
+export type sourcesSourceCountsResponses = {
+    /**
+     * Response Sources-Source Counts
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: number;
+    };
+};
+
+export type sourcesSourceCountsResponse = sourcesSourceCountsResponses[keyof sourcesSourceCountsResponses];
 
 export type appSettingsReadLimitsData = {
     body?: never;

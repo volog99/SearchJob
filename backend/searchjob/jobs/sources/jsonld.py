@@ -39,6 +39,7 @@ class DomainRateLimiter:
         self.interval, self.clock, self.sleep = interval, clock, sleep
         self._last: dict[str, float] = {}
         self._slow: dict[str, float] = {}
+        self.sites: dict[str, float] = {}
 
     def slow_down(self, url: str, seconds: float) -> None:
         """Intervallo più lungo per un dominio, es. il Crawl-delay di robots.txt."""
@@ -50,7 +51,18 @@ class DomainRateLimiter:
         host = urlsplit(url).netloc
         if (last := self._last.get(host)) is None:
             return 0.0
-        return max(0.0, last + max(self.interval, self._slow.get(host, 0.0)) - self.clock())
+        return max(0.0, last + max(self._interval(host), self._slow.get(host, 0.0)) - self.clock())
+
+    def set_pace(self, interval: float, sites: dict[str, float] | None = None) -> None:
+        """Pausa comune e pause dei singoli siti (le sceglie l'utente in Limiti); il Crawl-delay resta un minimo."""
+        self.interval, self.sites = interval, dict(sites or {})
+
+    def _interval(self, netloc: str) -> float:
+        name = netloc.lower().removeprefix("www.")
+        for site, seconds in self.sites.items():
+            if name == site or name.endswith("." + site):
+                return seconds
+        return self.interval
 
     def fits(self, url: str, deadline: float | None) -> bool:
         """La prossima richiesta, attesa compresa, parte entro la scadenza (senza scadenza: sempre)."""

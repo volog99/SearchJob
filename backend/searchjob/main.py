@@ -38,6 +38,20 @@ def _add_default_sources() -> None:
         logger.exception("Fonti predefinite non aggiunte all'avvio")
 
 
+def _apply_limits() -> None:
+    """Ritmo e robots.txt scelti in Limiti valgono dall'avvio, non solo dal primo giro di ricerca."""
+    from sqlmodel import Session
+
+    from searchjob.core.db import engine
+    from searchjob.jobs.limits import apply_saved
+
+    try:
+        with Session(engine) as session:
+            apply_saved(session)
+    except Exception:  # noqa: BLE001 - mai un avvio bloccato: restano i valori di serie
+        logger.exception("Limiti delle fonti non applicati all'avvio")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from searchjob.core.backup import apply_pending_restore
@@ -51,6 +65,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     optimize_db()
     _add_default_sources()
+    _apply_limits()
     from searchjob.core import keyguard
     from searchjob.core.vault import vault
 

@@ -17,7 +17,12 @@ from searchjob import monitor
 from searchjob.jobs import websearch
 from searchjob.jobs.classify import Classification, classify_site
 from searchjob.jobs.limits import api_catalog, blocked_portals, limits
-from searchjob.jobs.models import Source, SourceRecipe, SourceReputation
+from searchjob.jobs.models import (
+    Source,
+    SourceRecipe,
+    SourceReputation,
+    clear_off_state,
+)
 from searchjob.jobs.recipe_learn import (
     NeedsCostConfirmation,
     estimate_tokens,
@@ -89,7 +94,7 @@ def _fetch(session: Session) -> Callable[[str], str]:
 def site_domain(url: str) -> str:
     """Dominio del sito: per i portali noti il loro dominio (it.indeed.com → indeed.com)."""
     name = host(url)
-    known = list(blocked_portals()["sempre"]) + [p["dominio"] for p in blocked_portals()["lista"]]
+    known = list(blocked_portals()["delicati"]) + [p["dominio"] for p in blocked_portals()["lista"]]
     return next((d for d in known if name == d or name.endswith("." + d)), name)
 
 
@@ -310,6 +315,7 @@ def relearn(session: Session, profile: Any, source: Source, *, confirmed: bool) 
     with monitor.track(DiscoveryEvent, operation="reimpara", name=source.name or source.config["domain"]) as row:
         done = _activate_one(session, profile, source, "layout", confirmed)
         if done.status == "proposta":
+            clear_off_state(source)
             source.status = "attiva"
             session.add(source)
             session.commit()

@@ -10,6 +10,7 @@ import { useEffect } from "react"
 import SettingsSection from "@/components/Settings/SettingsSections"
 import { focusField } from "@/components/Settings/SettingsUi"
 import {
+  legacyTarget,
   type SectionId,
   sectionOf,
 } from "@/components/Settings/settingsSectionList"
@@ -22,11 +23,15 @@ export const Route = createFileRoute("/_layout/settings/$section")({
       ? { servizio: search.servizio }
       : {},
   beforeLoad: ({ params, search }) => {
-    // Vecchio indirizzo «chiavi» (anche nei link del backend): ora vive in «Sistema».
-    if (params.section === "chiavi")
+    // Vecchio indirizzo «chiavi» (anche nei link del backend): le chiavi AI sono in «Intelligenza artificiale»;
+    // quelle delle fonti (con `?servizio=`) restano in «Manutenzione e aggiornamenti», dove si aggiungono.
+    const target = legacyTarget(params.section, search.servizio)
+    if (target === "collegamenti")
+      throw redirect({ to: "/collegamenti", replace: true })
+    if (target)
       throw redirect({
         to: "/settings/$section",
-        params: { section: "sistema" },
+        params: { section: target },
         search,
         replace: true,
       })

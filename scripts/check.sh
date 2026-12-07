@@ -12,12 +12,22 @@ if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exi
 # Registro degli errori: 5 colonne, regola e gravità Banale/Medio/Grave/Critico (python3 su Linux, `py` su Windows)
 py=python3; python3 -c '' 2>/dev/null || py="py -3"
 $py -I scripts/controlla_errori.py
+# MAPPA.md: ogni file del runtime ha la sua voce (spec pulizia §3). Avviso finché le PR del ridisegno sono in corso:
+# quando R10 chiude (tappa 4b del piano di pulizia) mettere MAPPA_OPZIONI="--blocca" e basta.
+MAPPA_OPZIONI=""
+$py -I scripts/controlla_mappa.py $MAPPA_OPZIONI
 # pytest in parallelo (pytest-xdist): un processo per CPU, ognuno con la sua cartella e il suo database (conftest.py).
 # loadfile: i test di un file restano nello stesso processo e nel loro ordine, come in serie (fixture di modulo).
 # --durations e faulthandler_timeout: i 5 test più lenti e lo stack di un test fermo da più di 2 minuti.
-(cd backend && uv run ruff check searchjob tests && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120)
+# SKIP_PYTEST=1 e SKIP_MUTAZIONI=1: la CI li fa in job a parte, in parti (PYTEST_PARTE, MUTAZIONI_PARTE)
+(cd backend && uv run ruff check searchjob tests)
+if [ -z "${SKIP_PYTEST:-}" ]; then
+  (cd backend && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120)
+fi
 # guardie di sicurezza tolte apposta: il loro test deve fallire (errori 8, 48, 642). Dopo pytest: modifica i sorgenti
-(cd backend && uv run python ../scripts/mutazioni.py)
+if [ -z "${SKIP_MUTAZIONI:-}" ]; then
+  (cd backend && uv run python ../scripts/mutazioni.py)
+fi
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
 scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
 node scripts/design/colori.mjs --conta  # colori scritti nei componenti: il numero non cresce (spec ridisegno §2.5)

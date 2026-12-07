@@ -8,12 +8,11 @@ import httpx
 
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.remote_common import (
     MAX_PER_SOURCE,
-    europe_ok,
-    mostly_german,
-    wanted,
 )
 
 API = "https://remoteok.com/api"
@@ -49,12 +48,13 @@ class RemoteOkAdapter:
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         try:
+            jsonld.limiter.wait(API)
             response = client.get(API, timeout=30)
             response.raise_for_status()
         except httpx.HTTPError as exc:
             raise RuntimeError(f"Remote OK non risponde: {friendly(exc)}") from None
         now = datetime.now(UTC)
         items = [i for i in response.json() if isinstance(i, dict) and i.get("id")]  # la prima riga sono i termini
-        keep = [i for i in items if europe_ok(i.get("location"), remote=not i.get("location"))
-                and not mostly_german(i.get("description")) and wanted(i.get("position"), query)]
+        keep = screen(items, query, title=lambda i: i.get("position"), location=lambda i: i.get("location"),
+                      description=lambda i: i.get("description"), remote=lambda i: not i.get("location"), key=lambda i: i.get("id"))
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

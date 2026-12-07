@@ -1,8 +1,9 @@
 # Portali che SearchJob non legge in automatico (spec Fonti intelligenti §3.4 e §8).
-# `sempre`: vietati in ogni caso, anche con l'interruttore spento (vincoli globali Fase 5).
+# `delicati`: nessun divieto fisso (decisione del 06/12/2026, da confermare dal capo): partono spenti e ognuno ha il
+# suo interruttore in Limiti (`open_portals`). Solo la rete di casa resta sempre vietata.
 # `lista`: vietati dai termini d'uso; si propongono "via avviso email". L'utente può spegnere la lista
 # con conferma e registro di audit.
-sempre:
+delicati:
   - linkedin.com
   - trustpilot.com
   - google.com        # Google Recensioni e Maps

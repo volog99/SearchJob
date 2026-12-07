@@ -22,6 +22,8 @@ class AppSettingsIn(BaseModel):
     deadline_days: Annotated[int, Field(ge=0, le=60)] | None = None
     cleanup_months: Annotated[int, Field(ge=0, le=120)] | None = None  # manutenzione: 0 = nessuna proposta
     rendered_pages_per_run: Annotated[int, Field(ge=0, le=200)] | None = None  # pagine col browser: 0 = spento
+    source_notify_after: Annotated[int, Field(ge=0, le=50)] | None = None  # errori di fila prima dell'avviso
+    source_off_after: Annotated[int, Field(ge=0, le=50)] | None = None  # errori di fila prima dello spegnimento
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     auto_apply: bool | None = None  # «Da solo»
@@ -103,7 +105,7 @@ class AppSettingsIn(BaseModel):
 
 
 class AppSettingsResetIn(BaseModel):
-    section: Literal["generale", "ai", "ricerca", "candidature", "notifiche", "avanzate"]
+    section: Literal["generale", "ai", "ricerca", "valutazione", "candidature", "notifiche", "avanzate"]
 
 
 @router.get("", response_model=AppSettings)
@@ -112,11 +114,11 @@ def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
 
 
 @router.put("", response_model=AppSettings)
-def put_app_settings(body: AppSettingsIn, session: SessionDep, _: AdminUser) -> AppSettings:
-    return update_settings(session, body.model_dump(exclude_unset=True))
+def put_app_settings(body: AppSettingsIn, session: SessionDep, user: AdminUser) -> AppSettings:
+    return update_settings(session, body.model_dump(exclude_unset=True), user.full_name or "")
 
 
 @router.post("/reset", response_model=AppSettings)
-def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, _: AdminUser) -> AppSettings:
+def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, user: AdminUser) -> AppSettings:
     """«Ripristina predefiniti» di una sezione: mai chiavi, account o connettori."""
-    return reset_section(session, body.section)
+    return reset_section(session, body.section, user.full_name or "")

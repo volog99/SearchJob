@@ -12,6 +12,7 @@ import {
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import { createSaveQueue, mergeSettings } from "./saveQueue"
+import { announceSaved } from "./settingsLog"
 
 // Stato del salvataggio in alto a destra (spec §8.1): «Salvato» solo dopo la risposta del server (regola 62).
 export type SaveState =
@@ -58,10 +59,13 @@ export function useAppSettings() {
       queryClient.setQueryData<AppSettings>(APP_SETTINGS_KEY, (old) =>
         old ? mergeSettings(old, body) : old,
       )
+      unannounced.push(body)
       queueFor(queryClient).push(body)
     },
   }
 }
+
+const unannounced: Record<string, unknown>[] = []
 
 let queue: {
   client: QueryClient
@@ -81,7 +85,11 @@ function queueFor(client: QueryClient) {
         if (state.kind === "error")
           client.invalidateQueries({ queryKey: APP_SETTINGS_KEY })
       },
-      onDone: (data) => client.setQueryData(APP_SETTINGS_KEY, data),
+      onDone: (data) => {
+        client.setQueryData(APP_SETTINGS_KEY, data)
+        const sent = Object.assign({}, ...unannounced.splice(0))
+        void announceSaved(sent, client)
+      },
       reason: errorReason,
     })
     queue = { client, push: q.push }

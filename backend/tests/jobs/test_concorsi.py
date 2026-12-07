@@ -71,6 +71,7 @@ def test_inpa_detail_not_readable() -> None:
     assert job.url == _bando_url(IDS[2]) and "dettagli sul sito inPA" in (job.description or "")
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_inpa_pdf_never_read_because_robots_forbids() -> None:
     asked: list[str] = []
     robots = {"https://portale.inpa.gov.it/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /")}

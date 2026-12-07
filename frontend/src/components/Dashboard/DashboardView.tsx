@@ -179,6 +179,7 @@ export default function DashboardView({
         <>
           <Totals
             totals={data.totals}
+            days={data.trend}
             thresholdVote={thresholdVote}
             extra={<SpendTile spend={spend} />}
           />

@@ -106,8 +106,9 @@ def render_page(url: str, lim: Limits | None = None, *, client: httpx.Client | N
     client = client or httpx.Client(timeout=20, headers={"User-Agent": manual.USER_AGENT})
     cache: Robots = robots if robots is not None else {}
     try:
-        respect = lim.respect_robots if lim is not None else True
-        if respect and not manual.robots_for(url, client, cache).can_fetch(manual.USER_AGENT, url):
+        respect = lim.respect_robots if lim is not None else manual.respects_robots()
+        allowed = manual.robots_for(url, client, cache).can_fetch(manual.USER_AGENT, url)  # letto sempre
+        if respect and not allowed:
             raise manual.RobotsDisallowed(url)  # prima di aprire il browser
         from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
@@ -140,7 +141,7 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
     )
 
     started, first = time.monotonic(), webpolicy.host(url)
-    respect = lim.respect_robots if lim is not None else True
+    respect = lim.respect_robots if lim is not None else manual.respects_robots()
     refused: list[str] = []
     navigations: list[str] = []  # navigazioni della pagina principale chieste al filtro
     hops: list[str] = []  # redirect della navigazione in corso: si riparte da lì (ogni passo ripassa dal filtro)
@@ -148,8 +149,8 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
     def before_navigation(target: str) -> bool:
         navigations.append(target)
         redirected = webpolicy.host(target) != first
-        if respect and not manual.robots_for(target, client, robots, redirected=redirected).can_fetch(
-                manual.USER_AGENT, target):
+        allowed = manual.robots_for(target, client, robots, redirected=redirected).can_fetch(manual.USER_AGENT, target)
+        if respect and not allowed:
             refused.append(target)
             return False
         jsonld.limiter.wait(target)

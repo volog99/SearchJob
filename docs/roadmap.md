@@ -10,10 +10,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - **Fatto:**
   - fasi 1–11 e i piani successivi: miglioramento, rifacimento grafico, lavori rimandati, profilo a mano,
     qualità e velocità, avvio senza password;
-  - piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), S1–S6 chiuse il
-    03/12/2026 (retrospettiva in `ottimizzazione/stabilizzazione.md`);
-  - piano [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), T0–T17 unite
-    (T6–T17 il 03/12/2026, PR #17–#33; retrospettiva in `ottimizzazione/otto-funzioni-retrospettiva.md`);
+  - piano «Stabilizzazione e contratti», S1–S6 chiuse il 03/12/2026 (piano e retrospettiva tolti dal repo nella
+    pulizia: vedi la storia di git, PR #6, #7, #8, #24, #35);
+  - piano «Otto funzioni + connettori e carriera», T0–T17 unite (T6–T17 il 03/12/2026, PR #17–#33; piano e
+    retrospettiva tolti dal repo nella pulizia: vedi la storia di git);
   - piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md), E0–E4 chiuse il
     04/12/2026 (PR #40–#45; retrospettiva in `ottimizzazione/estrazione-locale.md`);
   - piani [JS e formati](superpowers/plans/2026-12-04-js-formati.md) (J0–J7 e J7-bis) e [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)
@@ -57,7 +57,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     senza browser). **Restano:** non visti dal vivo una riga AI nella finestra, scoperta, aziende, link, import, ripiego
     e affinità; tre difetti (valutazione fallita data «fatto», avviso di riconnessione sopra l'intestazione, contatore
     in alto in ritardo); `errori-monitor-*.md` li riunisce il blocco di collaudo;
-  - Fonti-mappa (05/12/2026), piano [`fonti-mappa`](superpowers/plans/2026-12-05-fonti-mappa.md) chiuso:
+  - Fonti-mappa (05/12/2026), piano `fonti-mappa` chiuso (piano tolto dal repo nella pulizia, vedi la storia di git):
     - F0 (#104): licenza AGPL-3.0;
     - F2 (#106): catalogo «aziende italiane per ATS» (Stapply, CC0) e ricerca per nome in «Aggiungi a mano»; il
       catalogo completo generato dal capo il 05/12 e committato (1325 voci); opzione `--si`; aziende Manatal
@@ -96,7 +96,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     (andata a capo dentro `newline="\n"`) e la tabella spezzata da una riga vuota.
 
 ## Prossimi passi (in ordine)
-- [x] Inventario dei problemi: `ottimizzazione/inventario-2026-12-02.md`.
+- [x] Inventario dei problemi (2026-12-02; file tolto nella pulizia, vedi la storia di git, PR #6).
 - [x] Stabilizzazione S1–S6: PR #13 CI più veloce, #15 E2E robusti e bacheca, #14 pulizia, #16 scanner E2E,
   #21 chiusura di S5, #24 S6 documenti, #25 E2E sull'interfaccia compilata, #28 ripristino robusto; poi
   #31 test MCP ed E2E connettori non più casuali e #34 privacy nel server MCP.
@@ -179,6 +179,15 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [ ] **Ridisegno variante F nell'app vera (06/12/2026):** spec R0 approvato dal capo (PR #141,
   [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md)); [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
   con le tappe R1→R2→R3→R4, poi R5/R6/R7 in parallelo, poi R8/R9 in parallelo, infine R10. Prossimo passo: R1.
+  - R9b (#172, in revisione): dieci sezioni di Impostazioni con cornice a menu in colonna, Valutazione a 4 livelli,
+    Registro delle modifiche (F51), registro degli invii al cloud (F55), Profilo attivo e «Chiedi prima di chiudere»
+    in Generale, Documenti d'identità in Sicurezza.
+  - **R9d, da fare prima del collaudo:** F56 Impara un sito, F57 Indeed, F58 motivi di scarto (spec
+    [`2026-12-05-ridisegno-variante-f.md`](superpowers/specs/2026-12-05-ridisegno-variante-f.md), prototipo
+    [`design/prototipo/`](design/prototipo/README.md)).
+  - R9c (prossima, riga di registro nella PR #172): tabella Fonti per fonte, C34 con i riquadri di Collegamenti,
+    «Quando una fonte non risponde», «Siti da imparare» solo con ciò che funziona; poi zona pericolosa (F52), blocco
+    automatico della cassaforte, Accessi e Avvio con Windows, che hanno bisogno di backend nuovo.
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le

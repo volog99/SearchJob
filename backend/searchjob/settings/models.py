@@ -1,4 +1,5 @@
-from datetime import datetime
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import JSON, Column
@@ -15,6 +16,8 @@ class AppSettings(SQLModel, table=True):
     discovery_every_days: int = 30
     followup_days: int = 10
     deadline_days: int | None = 3  # annunci salvati che scadono entro N giorni in «Da fare oggi» (0/vuoto = spento)
+    source_notify_after: int | None = 3  # errori di fila di una fonte prima dell'avviso (0/vuoto = nessun avviso)
+    source_off_after: int | None = None  # errori di fila dopo cui la fonte si spegne (0/vuoto = mai)
     # manutenzione (otto funzioni §2.6): annunci scartati o scaduti da più di N mesi proposti per la pulizia
     cleanup_months: int | None = 6  # 0/vuoto = nessuna proposta automatica (il pulsante usa 6)
     daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)
@@ -77,8 +80,11 @@ class AppSettings(SQLModel, table=True):
     places_usage: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {mese, richieste}
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default
     confirm_ai_cost: bool = True
-    respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
-    blocked_list: bool = True  # delicato
+    respect_robots: bool = False  # robots.txt è informazione (decisione del capo, 06/12/2026): lo accende l'utente
+    blocked_list: bool = False  # parte spenta (decisione del 06/12/2026): chi la accende sceglie di evitare quei portali
+    open_portals: list[str] = Field(default_factory=list, sa_column=Column(JSON))  # portali delicati accesi dall'utente
+    request_pace_seconds: float = 2.0  # pausa tra due richieste allo stesso sito
+    site_pace: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {sito: secondi}, vale sul default
     # pagine lette con il modello locale (NuExtract) in un giro di ricerca: ~1 min di GPU a pagina (spec estrazione
     # locale §4b); le altre aspettano il giro dopo
     local_pages_per_run: int = 10
@@ -89,3 +95,18 @@ class AppSettings(SQLModel, table=True):
     # notifiche per evento (§8.3): {evento: {"app": bool}}; evento assente = acceso
     notify_events: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False,
                                                                                     server_default="{}"))
+
+
+class SettingChange(SQLModel, table=True):
+    """Registro delle modifiche (F51): una riga per voce cambiata, con il valore prima e dopo."""
+
+    __tablename__ = "setting_change"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    at: datetime = Field(default_factory=lambda: datetime.now(UTC), index=True)
+    section: str = Field(max_length=20, index=True)
+    key: str = Field(max_length=60)
+    sub: str | None = Field(default=None, max_length=40)
+    before: Any = Field(default=None, sa_column=Column(JSON))
+    after: Any = Field(default=None, sa_column=Column(JSON))
+    who: str = Field(default="", max_length=120)
+    undone: bool = False

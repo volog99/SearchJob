@@ -52,6 +52,20 @@ class Source(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+STREAK = "errori_di_fila"  # interno: errori di fila (si azzera con una lettura riuscita o la riaccensione)
+OFF_FROM = "spenta_da"  # stato e motivo prima dello spegnimento (interno: non esce dall'API)
+EXCEPTION = "exception"  # {accepted_at, text_version}: il sito vieta la lettura automatica e l'utente l'ha accettato
+EXCEPTION_KINDS = frozenset({"jobspy"})
+EXCEPTION_VERSION = 1
+ROBOTS = "robots_txt"  # {host, allowed, crawl_delay}: esito di robots.txt all'ultima lettura, solo informazione
+
+
+def clear_off_state(source: Source) -> None:
+    """Una fonte rimessa «attiva» per altra via non conserva lo stato di prima dello spegnimento."""
+    if OFF_FROM in source.config or STREAK in source.config:
+        source.config = {k: v for k, v in source.config.items() if k not in (OFF_FROM, STREAK)}
+
+
 class SourceRecipe(SQLModel, table=True):
     """Ricetta di lettura di una fonte `recipe_page` (spec Fonti intelligenti §4 e §10).
     `fingerprint`: impronta degli elementi letti l'ultima volta, per la riparazione locale senza AI."""
