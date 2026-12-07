@@ -18,7 +18,7 @@ from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.jobs import find_sources, source_failures, webpolicy
 from searchjob.jobs import limits as source_limits
-from searchjob.jobs.contacts import save_contacts
+from searchjob.jobs.contacts import save_contacts_batch
 from searchjob.jobs.dedup import KnownJobs, upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
@@ -279,8 +279,9 @@ def _pipeline(session: Session, profile: Any, run: _Stats, query: SearchQuery | 
         monitor.emit(LinksEvent, checked=checked, dead=dead)
     if note := local_round.note():
         run.notes.append(note)
-    for job in new_jobs:
-        save_contacts(session, job)  # in locale, senza AI (spec Fonti intelligenti §7)
+    # in locale, senza AI (spec Fonti intelligenti §7); un SAVEPOINT per annuncio e un solo commit (pulizia 5a)
+    if failed := save_contacts_batch(session, new_jobs):
+        run.errors.append(f"Contatti non salvati per {failed} {'annuncio' if failed == 1 else 'annunci'}")
     run.new = len(new_jobs)
     to_score: list[Job] = []
     for job in (j for j in new_jobs if j.active):

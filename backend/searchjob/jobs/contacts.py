@@ -4,6 +4,7 @@
 Sono dati personali di terzi: restano solo nel database locale, non vanno mai al provider AI
 (`strip_contacts`) e si cancellano quando l'annuncio viene scartato o eliminato."""
 
+import logging
 import re
 from datetime import UTC, datetime
 from html import unescape
@@ -143,7 +144,30 @@ def apply_hint(found: list[ContactIn]) -> str | None:
 
 def save_contacts(session: Session, job: Job) -> list[JobContact]:
     """Contatti presi dall'annuncio (sostituiscono quelli salvati prima con la stessa origine)."""
-    posting = JobPosting(**job.data)
+    rows = _store_contacts(session, job)
+    session.commit()
+    return rows
+
+
+def save_contacts_batch(session: Session, jobs: list[Job]) -> int:
+    """Contatti degli annunci nuovi di una ricerca: un SAVEPOINT per annuncio e un solo commit alla fine (dopo ogni
+    commit gli oggetti scadono e si ricaricano). Un annuncio che fallisce annulla solo il suo SAVEPOINT; gli altri
+    restano. Restituisce quanti annunci non sono riusciti."""
+    failed = 0
+    for job in jobs:
+        try:
+            with session.begin_nested():
+                _store_contacts(session, job)
+        except Exception:  # noqa: BLE001 - un annuncio non deve far perdere i contatti degli altri
+            logging.getLogger("searchjob").exception("Contatti di un annuncio non salvati")
+            failed += 1
+    session.commit()
+    return failed
+
+
+def _store_contacts(session: Session, job: Job) -> list[JobContact]:
+    """Contatti dell'annuncio e rubrica, senza commit: lo fa chi chiama."""
+    posting = JobPosting(**(job.data or {}))
     text = "\n".join(x for x in (job.raw_text, posting.description, posting.apply_email) if x)
     found = extract_contacts(text, "", base=job.url)
     if posting.apply_url:
@@ -153,10 +177,9 @@ def save_contacts(session: Session, job: Job) -> list[JobContact]:
     rows = [JobContact(job_id=job.id, kind=c.kind, value=c.value, origin=c.origin, source_url=c.source_url or job.url,
                        found_at=datetime.now(UTC)) for c in found]
     session.add_all(rows)
-    session.commit()
     from searchjob.contacts.ingest import ingest_job  # rubrica unica (spec Contatti §2)
 
-    ingest_job(session, job, rows)
+    ingest_job(session, job, rows, commit=False)
     return rows
 
 

@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, col, delete, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
@@ -112,6 +112,34 @@ def test_failing_source_does_not_stop_others(env: dict[str, Any]) -> None:
     run = search.run_search(db, profile)
     assert run.new == 1 and bad.status == "errore"
     assert any("Sito irraggiungibile" in e for e in run.errors) and run.status == "completata"
+
+
+def test_failing_contacts_of_one_job_do_not_stop_the_search(env: dict[str, Any],
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pulizia 5a: un SAVEPOINT per annuncio; l'errore va nel riepilogo (variabili locali, poi SearchRun)."""
+    from searchjob.contacts import ingest
+    from searchjob.jobs.models import JobContact
+
+    db, profile = env["db"], env["profile"]
+    with_mail = [{**j, "description": f"CV a hr@{j['company'].split()[0].lower()}.it"} for j in JOBS[:2]]
+    register_adapter(_FakeAdapter("t_contatti", with_mail))
+    _source(db, profile, "t_contatti")
+    real = ingest.upsert_contact
+
+    def broken(session, profile_id, data, link, **kw):  # type: ignore[no-untyped-def]
+        if "beta" in (data.email or ""):
+            raise RuntimeError("rubrica non disponibile")
+        return real(session, profile_id, data, link, **kw)
+
+    monkeypatch.setattr(ingest, "upsert_contact", broken)
+    run = search.run_search(db, profile)
+    assert run.status == "completata" and run.new == 2
+    assert run.errors == ["Contatti non salvati per 1 annuncio"]
+    assert "RuntimeError" not in " ".join(run.errors)
+    mine = select(Job.id).where(Job.profile_id == profile.id)
+    emails = {c.value for c in db.exec(select(JobContact).where(JobContact.kind == "email",
+                                                                col(JobContact.job_id).in_(mine)))}
+    assert emails == {"hr@alfa.it"}
 
 
 def test_source_to_configure_is_not_an_error_and_is_retried(env: dict[str, Any]) -> None:

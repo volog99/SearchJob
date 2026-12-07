@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
@@ -169,3 +169,63 @@ def test_company_site_unreachable_is_empty_not_500() -> None:
         raise httpx.ReadTimeout("lenta")
 
     assert company_site_contacts("dittafinta.it", half) == []
+
+
+# --- lotto della ricerca: un SAVEPOINT per annuncio, un solo commit (pulizia 5a) ----------------------------
+
+def _named_job(db: Session, profile: Profile, name: str) -> Job:
+    job = Job(profile_id=profile.id, source="recipe_page", url=f"https://{name}.it/j/1",
+              data={"title": "Magazziniere", "company": name.title(), "description": f"CV a hr@{name}.it"})
+    db.add(job)
+    db.commit()
+    return job
+
+
+def test_batch_failing_job_keeps_the_others(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.contacts import ingest
+    from searchjob.contacts.models import Contact
+
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    real = ingest.upsert_contact
+
+    def broken(session, profile_id, data, link, **kw):  # type: ignore[no-untyped-def]
+        if "beta" in (data.email or ""):
+            raise RuntimeError("rubrica non disponibile")
+        return real(session, profile_id, data, link, **kw)
+
+    monkeypatch.setattr(ingest, "upsert_contact", broken)
+    assert contacts.save_contacts_batch(db, jobs) == 1
+    with Session(db.get_bind()) as other:  # salvato davvero, non solo nella sessione
+        saved = {c.value for c in other.exec(select(JobContact).where(JobContact.kind == "email"))}
+        book = {c.email for c in other.exec(select(Contact).where(Contact.profile_id == profile.id))}
+    assert saved == {"hr@alfa.it", "hr@gamma.it"}  # i contatti dell'annuncio rotto tornano indietro tutti
+    assert book == {"hr@alfa.it", "hr@gamma.it"}
+
+
+def test_batch_commits_once(db: Session, profile: Profile) -> None:
+    from sqlalchemy import event
+
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    commits: list[int] = []
+    listener = lambda conn: commits.append(1)  # noqa: E731
+    event.listen(db.get_bind(), "commit", listener)  # commit veri della connessione, non i SAVEPOINT
+    try:
+        assert contacts.save_contacts_batch(db, jobs) == 0
+    finally:
+        event.remove(db.get_bind(), "commit", listener)
+    assert len(commits) == 1
+    assert len(db.exec(select(JobContact).where(col(JobContact.job_id).in_([j.id for j in jobs]))).all()) == 3
+
+
+def test_batch_with_empty_profile_and_job_does_not_break(db: Session) -> None:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:8]}", preferences={}, sheet={})
+    db.add(empty)
+    db.commit()
+    job = Job(profile_id=empty.id, data={})
+    db.add(job)
+    db.commit()
+    assert contacts.save_contacts_batch(db, []) == 0
+    assert contacts.save_contacts_batch(db, [job]) == 0
+    assert db.exec(select(JobContact).where(JobContact.job_id == job.id)).all() == []
