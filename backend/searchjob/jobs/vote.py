@@ -7,7 +7,6 @@ from collections.abc import Sequence
 
 VOTE_LABELS = ("Da evitare", "Pessimo", "Scarso", "Debole", "Sufficiente", "Discreto", "Buono", "Molto buono",
                "Ottimo", "Eccellente")
-DEFAULT_VOTE_THRESHOLD = 7
 
 
 def vote_from_score(score: int | float | None) -> int:
@@ -28,8 +27,3 @@ def vote_distribution(scores: Sequence[int | float | None]) -> list[int]:
     for score in scores:
         counts[vote_from_score(score) - 1] += 1
     return counts
-
-
-def threshold_from_score(old: int | None) -> int:
-    """Conversione della soglia salvata come punteggio (70) nel voto (7); vuoto → 7."""
-    return DEFAULT_VOTE_THRESHOLD if old is None else vote_from_score(old)

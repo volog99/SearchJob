@@ -5,6 +5,7 @@ import contextlib
 import contextvars
 import functools
 import json
+import re
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -45,6 +46,7 @@ from searchjob.privacy import (
     Data,
     Route,
     Verdict,
+    drop_excluded,
     route,
     strip_identity,
 )
@@ -377,10 +379,46 @@ def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
     location = basics.get("location") or {}
     for key, value in (("email", basics.get("email")), ("telefono", basics.get("phone")),
                        ("indirizzo", location.get("address")), ("email_cand", contacts.get("email")),
-                       ("telefono_cand", contacts.get("phone"))):
-        if value:
+                       ("telefono_cand", contacts.get("phone")), ("citta", location.get("city")),
+                       ("cap", location.get("postalCode")), ("provincia", location.get("region"))):
+        if value and isinstance(value, str):
             known[key] = value
+    known |= _birth_forms(basics.get("birthDate"))
+    if (url := basics.get("url")) and isinstance(url, str):  # gli altri profili li riconosce la forma (recognizers)
+        known["url"] = url
+        known["url_breve"] = _URL_HEAD.sub("", url).rstrip("/")  # «linkedin.com/in/…» scritto senza https
     return known
+
+
+_MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
+           "novembre", "dicembre")
+_URL_HEAD = re.compile(r"^\s*(?:https?://)?(?:www\.)?", re.I)
+_BIRTH_PARSE = (re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})"), re.compile(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})"))
+
+
+def _birth_forms(raw: Any) -> dict[str, str]:
+    """Data di nascita nei formati in cui si scrive: ISO, gg/mm/aaaa, gg-mm-aaaa, gg.mm.aaaa, senza zeri, con l'anno
+    a 2 cifre e con il mese in lettere («3 aprile 1987»)."""
+    if not raw or not isinstance(raw, str):
+        return {}
+    iso, dmy = (p.match(raw.strip()) for p in _BIRTH_PARSE)
+    if not (iso or dmy):
+        return {"nascita": raw}
+    y, m, d = iso.groups() if iso else dmy.groups()[::-1]  # type: ignore[union-attr]
+    dd, mm = d.zfill(2), m.zfill(2)
+    if not 1 <= int(m) <= 12:
+        return {"nascita": raw}
+    month, yy = _MONTHS[int(m) - 1], y[2:]
+    forms = {"nascita_iso": f"{y}-{mm}-{dd}", "nascita_barra": f"{dd}/{mm}/{y}", "nascita_trattino": f"{dd}-{mm}-{y}",
+             "nascita_punto": f"{dd}.{mm}.{y}", "nascita_breve": f"{int(d)}/{int(m)}/{y}",
+             "nascita_lettere": f"{int(d)} {month} {y}", "nascita_lettere0": f"{dd} {month} {y}",
+             "nascita_barra2": f"{dd}/{mm}/{yy}", "nascita_trattino2": f"{dd}-{mm}-{yy}",
+             "nascita_punto2": f"{dd}.{mm}.{yy}", "nascita_breve2": f"{int(d)}/{int(m)}/{yy}"}
+    unique: dict[str, str] = {}
+    for key, value in forms.items():  # «03/04/1987» e «3/4/1987» coincidono solo se giorno e mese hanno 2 cifre
+        if value not in unique.values():
+            unique[key] = value
+    return unique
 
 
 def _strings(value: Any, fn: Callable[[str], str]) -> Any:
@@ -534,6 +572,8 @@ def _prepare(plan: _Plan, conn: ProviderConnection, model: str, provider: Provid
     pii = PiiMap()
     # identità al cloud: righe MRZ e valori dei campi personali (cognome, nascita, numero…) tolti
     source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload
+    # al cloud: via le chiavi di `CLOUD_EXCLUDED_BASICS` (nascita, cittadinanza, albi, indirizzo…) prima della maschera
+    source = drop_excluded(source) if masked else source
     if images and not sent_images and not str(source.get("testo_ocr", "-")).strip():  # dopo i tagli: nulla resta
         plan.reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
         return None

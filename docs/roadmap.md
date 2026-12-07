@@ -216,6 +216,7 @@ nella proposta: rossi E2E casuali su Windows (`settings.spec.ts`, `admin.spec.ts
 `user-settings.spec.ts:87`) ed email codificata `%40` nei link degli annunci non mascherata dall'MCP (rischio basso).
 Da tenere d'occhio (05/12/2026, errori 652 e 653): test instabili su Windows in CI, `tests/catalog/test_user_sites.py`
 e `frontend/tests/admin.spec.ts` (gestione utenti); al secondo rosso isolato una tappa di debug.
+Da collegare: forfettario (§6.1) pronto nel backend, non collegato a una schermata.
 
 ## Checklist di ogni task
 - [ ] Branch da `main` aggiornato; lette la sezione dello spec, la tappa del piano e `ottimizzazione/errori.md`.
