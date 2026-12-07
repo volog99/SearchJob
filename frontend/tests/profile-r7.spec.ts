@@ -1,8 +1,16 @@
-import { expect, test } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 
 import { newProfile } from "./utils/profiles"
 
 // R7: Suggerimenti del Profilo, elimina documento con Annulla, Preferenze con i campi per altri profili.
+
+// l'indicatore del modulo, non «Salvato alle …» della barra di stato: quella resta dal salvataggio
+// precedente, e il reload perde la modifica ancora in attesa
+const saved = (page: Page) =>
+  expect(page.getByTestId("stato-salvataggio")).toHaveAttribute(
+    "data-state",
+    "saved",
+  )
 
 test("profilo vuoto: Suggerimenti non rompe la pagina e «Non mi interessa» ha Annulla", async ({
   page,
@@ -61,14 +69,19 @@ test("Preferenze: ufficio, fuso, paesi e livello si salvano e si rileggono", asy
   await newProfile(page, `Prefs estero ${Date.now()}`)
   await page.goto("/preferenze")
   await page.getByLabel("Ibrido").check()
+  await saved(page) // un salvataggio a metà compilazione: ciò che segue deve salvarsi lo stesso
   await page.getByLabel("Da remoto").check()
   await page.getByLabel("Giorni in ufficio al massimo").fill("2")
   await page.getByLabel("Differenza di fuso massima (ore)").fill("3")
   await page.getByLabel("Livello", { exact: true }).selectOption("senior")
-  await expect(page.getByText(/Salvato/).first()).toBeVisible()
+  await saved(page)
   await page.reload()
   await page.getByLabel("Giorni in ufficio al massimo").waitFor()
   await expect(page.getByLabel("Giorni in ufficio al massimo")).toHaveValue("2")
+  await expect(page.getByLabel("Da remoto")).toBeChecked()
+  await expect(page.getByLabel("Differenza di fuso massima (ore)")).toHaveValue(
+    "3",
+  )
   await expect(page.getByLabel("Livello", { exact: true })).toHaveValue(
     "senior",
   )
@@ -116,7 +129,7 @@ test("Preferenze: la valuta è un menu e il cambio compare solo fuori dall'euro"
   await expect(page.getByLabel(/^Cambio/)).toHaveCount(0)
   await currency.selectOption("CHF")
   await page.getByLabel(/^Cambio/).fill("1,05")
-  await expect(page.getByText(/Salvato/).first()).toBeVisible()
+  await saved(page)
   await page.reload()
   await currency.waitFor()
   await expect(page.getByLabel("Valuta degli stipendi")).toHaveValue("CHF")

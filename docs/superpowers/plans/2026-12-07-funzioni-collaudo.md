@@ -1,6 +1,6 @@
 # Funzioni utili prima del collaudo: piano di esecuzione (07/12/2026)
 
-Spec (PR #216): `docs/superpowers/specs/2026-12-07-funzioni-prima-del-collaudo.md`, scelte 1b, 2b, 3b, 4a.
+Spec (PR #216): `docs/superpowers/specs/2026-12-07-funzioni-prima-del-collaudo.md`, scelte 1b, 2b, 3b, 4a (T10: 5a, 6b, PR #229).
 Stato: **approvato da Carlo il 07/12**: si sviluppa in anticipo e si unisce in ordine. Valgono la tabella
 «Regola di velocità»; la colonna «Parte dopo» e le «Ondate» sono la prima versione.
 
@@ -43,6 +43,12 @@ incluso; «Agente» = durata di calendario prevista.
 | T4 Lettura del contratto | opus (privacy, migrazione) | I0, T1 | 2ª | sì | 9 | 3 |
 | T8 Corsi su misura | sonnet (migrazione) | T3, T4 | 3ª | sì | 9 | 3 |
 | T6 Feed ICS | opus (token, migrazione) | T8, T9 (`api/main.py`), #211, #212 | 4ª | sì | 5 | 2 |
+| T10a Andamento: dati e conti | opus (tempo attivo, proprietà) | T1 e le colonne di C0 (`sent_by`, `stop_code`, `capo_seconds`, dopo #217) | no | sì | 6 | 2,2 |
+| T10b Andamento: confronto, consigli, scheda | opus (payload AI a lista consentita) | T10a, T2, T3, T5, T8, T9 (si sviluppa prima sulle loro interfacce); scheda «Andamento» nel mockup (Carlo) | no | sì | 8 | 3 |
+
+Andamento (spec §2.9, PR #229, scelte 5a e 6b): sviluppo anticipato come le altre tappe. T10a legge i campi del
+contratto C0 della spec dell'invio e non ha migrazione; nessuna tappa I aspetta T10a. T10b si unisce per ultima del
+blocco, dopo T6.
 
 (¹) Non è nel brief: T7 rende pubblica `_piva_valid` in `privacy/recognizers.py`, che I0 modifica (modelli nuovi).
 Un file solo in due PR insieme: T7 aspetta I0.
