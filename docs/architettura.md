@@ -218,7 +218,7 @@ comportarsi come le altre.
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
 - **«Da solo» (R10(a), decisione del capo del 07/12/2026: invio diretto):** `applications/auto_apply.py`, accodato
   da `jobs/search.py` dopo ogni ricerca riuscita solo se `auto_apply` è acceso (spento di serie; voto minimo 8 e tetto
-  2 al giorno obbligatori). Per ogni annuncio sopra il voto prepara con `quick_apply` (fedeltà, pseudonimizzazione,
+  3 al giorno obbligatori). Per ogni annuncio sopra il voto prepara con `quick_apply` (fedeltà, pseudonimizzazione,
   tetto della spesa AI, truffa e documento d'identità fermano la candidatura in «Conferma» con il motivo) e subito
   invia quell'anteprima con `send_preview`; mai un documento d'identità in allegato. Una passata alla volta
   (`_lock`), un solo segno `preparata_da_solo` per candidatura (conta nel tetto del giorno).
@@ -242,6 +242,17 @@ comportarsi come le altre.
   `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
   «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
   contratto in `tests/applications/test_invio_contratti.py`.
+- **Cancello `pre` e limiti (tappa I1a):** `_send_due` esce subito con `[]` se `gate.auto_send_enabled()` è spento
+  (oggi sempre: nessun pezzo registrato) o fuori dalle ore permesse (`gate.in_hours`, feriali 8–19, ora di Roma); il
+  periodico `poll_send_due` riaccoda ogni ora. Limiti da un solo punto, `gate.limits_for`. `gate.pre` fa le letture
+  (documento d'identità chiesto o allegato, truffa, azienda esclusa con `companies.excluded(job_applications=False)`,
+  annuncio senza azienda, link vivo), poi la conferma per le preferite, poi il claim: `applications/claims.py`,
+  tabella `send_claim` (migrazione 0116) presa con `BEGIN IMMEDIATE` e indice unico parziale su `(profile_id,
+  company_norm)` con `active`; l'azienda resta occupata 30 giorni da un claim, da una candidatura in corso o inviata
+  (nome simile o stessa impronta dell'annuncio). Un invio che non parte libera il claim (`release`); `pace_wait` dà
+  il ritmo per sito (lo usa il modulo da I4b). «Da solo» prende sempre l'anteprima (`quick_apply(auto=True)`).
+  Limiti di serie del clic manuale: 3 al giorno e minimo 75. Impostazioni › Candidature › «Da solo» mostra «Invio
+  automatico non ancora disponibile» (`GET /settings/app/auto-send`).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

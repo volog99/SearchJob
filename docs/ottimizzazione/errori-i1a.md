@@ -1,0 +1,7 @@
+# Errori I1a: cancello pre e limiti dell'invio automatico
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| I1a-1 | Test «con un pezzo mancante non si prepara nulla» con finti che sollevano `AssertionError`: il giro di `send_due` inghiotte ogni eccezione per annuncio (`except Exception`), quindi il test restava verde anche togliendo l'interruttore (mutazione non rilevata) | Grave | Invio automatico I1a | Dentro un giro che isola gli errori per elemento i finti non sollevano: registrano le chiamate e il test controlla l'elenco vuoto. Controllo: `scripts/mutazioni.py` (guardia I1a su `auto_send_enabled`) |
+| I1a-2 | Confronti di date nel claim con valori senza fuso (`replace(tzinfo=None)`): i campi `datetime` di SQLModel li rifiutano (`ValueError`), e la transazione `BEGIN IMMEDIATE` restava aperta bloccando il database per il resto dei test | Medio | Invio automatico I1a | Nelle query si passano date con il fuso (UTC); dopo `BEGIN IMMEDIATE` ogni eccezione fa `rollback` prima di risalire (`except BaseException`). Controllo: `tests/applications/test_gate_pre.py` |
+| I1a-3 | `from searchjob.companies import preferred` contato come import di un file interno dal cricchetto dei confini: la funzione ha lo stesso nome del file `preferred.py` | Banale | Invio automatico I1a | Quando una funzione pubblica ha il nome del suo file si importa il modulo (`from searchjob import companies`, poi `companies.preferred`). Controllo: `tests/test_boundaries.py` |
