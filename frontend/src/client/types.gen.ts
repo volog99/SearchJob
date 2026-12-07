@@ -1754,6 +1754,16 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Body_offers-upload_contract
+ */
+export type Body_offers_upload_contract = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_plugins-install_plugin
  */
 export type Body_plugins_install_plugin = {
@@ -2076,6 +2086,48 @@ export type CheckItem = {
      * Ok
      */
     ok: boolean;
+};
+
+/**
+ * ClauseCheck
+ */
+export type ClauseCheck = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Found
+     */
+    found: boolean;
+    /**
+     * Value
+     */
+    value?: string | null;
+    /**
+     * Quote
+     */
+    quote?: string | null;
+    /**
+     * Status
+     */
+    status: 'ok' | 'attenzione' | 'manca' | 'non_verificabile';
+    /**
+     * Rule
+     */
+    rule: string;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
 };
 
 /**
@@ -3596,6 +3648,98 @@ export type Contacts = {
 };
 
 /**
+ * ContractConsentAsk
+ */
+export type ContractConsentAsk = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Ask
+     */
+    ask: string;
+    /**
+     * Provider
+     */
+    provider: string;
+};
+
+/**
+ * ContractDocument
+ */
+export type ContractDocument = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Doc Type
+     */
+    doc_type?: string | null;
+    /**
+     * Ready
+     */
+    ready: boolean;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * ContractIn
+ */
+export type ContractIn = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Consent
+     */
+    consent?: boolean;
+};
+
+/**
+ * ContractReview
+ */
+export type ContractReview = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Name
+     */
+    document_name: string;
+    /**
+     * Items
+     */
+    items: Array<ClauseCheck>;
+    /**
+     * Analyzed On
+     */
+    analyzed_on?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Truncated
+     */
+    truncated?: boolean;
+    /**
+     * Advice
+     */
+    advice: string;
+};
+
+/**
  * ConversationIn
  */
 export type ConversationIn = {
@@ -4187,7 +4331,7 @@ export type DocumentEvent = {
     /**
      * Document Type
      */
-    document_type?: 'Curriculum vitae' | 'Cedolino paga' | 'Certificazione Unica' | 'Estratto conto contributivo INPS' | 'Scheda anagrafica professionale (SAP)' | 'Dichiarazione di immediata disponibilità (DID)' | 'Patto di servizio' | 'Contratto di lavoro (UNILAV)' | 'Attestato sicurezza sul lavoro' | 'Attestato HACCP' | 'Attestato carrelli elevatori' | 'Diploma o titolo di studio' | 'Verbale di invalidità / L. 68/99' | 'Certificato medico o di malattia' | 'Idoneità alla mansione' | 'Referto o cartella clinica' | 'Prescrizione medica' | 'Esenzione ticket' | 'Certificato di gravidanza' | 'Certificato di infortunio INAIL' | 'Certificato vaccinale' | 'Carta d\'identità' | 'Passaporto' | 'Patente' | 'Permesso di soggiorno' | 'Tessera sanitaria' | 'Codice fiscale' | 'Documento d\'identità' | 'CV' | 'Documento';
+    document_type?: 'Curriculum vitae' | 'Cedolino paga' | 'Certificazione Unica' | 'Estratto conto contributivo INPS' | 'Scheda anagrafica professionale (SAP)' | 'Dichiarazione di immediata disponibilità (DID)' | 'Patto di servizio' | 'Contratto di lavoro (UNILAV)' | 'Lettera d\'offerta / proposta di assunzione' | 'Attestato sicurezza sul lavoro' | 'Attestato HACCP' | 'Attestato carrelli elevatori' | 'Diploma o titolo di studio' | 'Verbale di invalidità / L. 68/99' | 'Certificato medico o di malattia' | 'Idoneità alla mansione' | 'Referto o cartella clinica' | 'Prescrizione medica' | 'Esenzione ticket' | 'Certificato di gravidanza' | 'Certificato di infortunio INAIL' | 'Certificato vaccinale' | 'Carta d\'identità' | 'Passaporto' | 'Patente' | 'Permesso di soggiorno' | 'Tessera sanitaria' | 'Codice fiscale' | 'Documento d\'identità' | 'CV' | 'Documento';
 };
 
 /**
@@ -19144,6 +19288,134 @@ export type offersOfferMarketResponses = {
 };
 
 export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
+
+export type offersContractReadingData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract';
+};
+
+export type offersContractReadingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersContractReadingError = offersContractReadingErrors[keyof offersContractReadingErrors];
+
+export type offersContractReadingResponses = {
+    /**
+     * Response Offers-Contract Reading
+     *
+     * Successful Response
+     */
+    200: ContractReview | null;
+};
+
+export type offersContractReadingResponse = offersContractReadingResponses[keyof offersContractReadingResponses];
+
+export type offersReadContractData = {
+    body: ContractIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract';
+};
+
+export type offersReadContractErrors = {
+    /**
+     * Conflict
+     */
+    409: ContractConsentAsk;
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersReadContractError = offersReadContractErrors[keyof offersReadContractErrors];
+
+export type offersReadContractResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContractReview;
+};
+
+export type offersReadContractResponse = offersReadContractResponses[keyof offersReadContractResponses];
+
+export type offersContractDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract/documents';
+};
+
+export type offersContractDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersContractDocumentsError = offersContractDocumentsErrors[keyof offersContractDocumentsErrors];
+
+export type offersContractDocumentsResponses = {
+    /**
+     * Response Offers-Contract Documents
+     *
+     * Successful Response
+     */
+    200: Array<ContractDocument>;
+};
+
+export type offersContractDocumentsResponse = offersContractDocumentsResponses[keyof offersContractDocumentsResponses];
+
+export type offersUploadContractData = {
+    body: Body_offers_upload_contract;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract/file';
+};
+
+export type offersUploadContractErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersUploadContractError = offersUploadContractErrors[keyof offersUploadContractErrors];
+
+export type offersUploadContractResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContractDocument;
+};
+
+export type offersUploadContractResponse = offersUploadContractResponses[keyof offersUploadContractResponses];
 
 export type offersOfferReferenceData = {
     body?: never;

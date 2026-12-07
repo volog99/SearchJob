@@ -26,6 +26,21 @@ GUARDS = [
     # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
     Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
           "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # lettura del contratto (T4): identità e proprietà del documento, cifra del giudizio nella frase citata
+    Guard("T4-2", "searchjob/documents/ingest.py",
+          "dedicated = bool(doc.purpose) and consent.identity_type(doc) is None", "dedicated = bool(doc.purpose)",
+          "tests/documents/test_contract_upload.py::test_identity_uploaded_as_contract_is_archived_without_ai"),
+    Guard("T4", "searchjob/offers/contract.py", "if why := refusal(doc):", "if why := None:",
+          "tests/offers/test_contract.py::test_identity_and_health_documents_are_refused_without_any_call"),
+    Guard("T4", "searchjob/offers/contract.py",
+          "data = Data.IDENTITY_TEXT if sensitivity(doc) else Data.PERSONAL_TEXT", "data = Data.PERSONAL_TEXT",
+          "tests/offers/test_contract.py::test_doubtful_scan_needs_consent_then_loses_personal_fields"),
+    Guard("T4", "searchjob/offers/contract.py", "if doc is None or doc.profile_id != app.profile_id:",
+          "if doc is None:", "tests/offers/test_contract.py::test_not_ready_other_profile_and_empty_profile"),
+    Guard("T4-3", "searchjob/offers/contract_rules.py", "and not figure_quoted(entry, quote):", "and False:",
+          "tests/offers/test_contract_figures.py::test_figure_missing_from_the_quote_is_not_judged"),
+    Guard("T4-3", "searchjob/offers/contract_rules.py", "or not quoted(quote, text):", ":",
+          "tests/offers/test_contract_rules.py::test_invented_quote_is_not_verifiable"),
     # lo stesso filtro sulle uscite del server MCP (il client è un'AI cloud)
     Guard("I0", "searchjob/api/mcp_server/context.py", "value = drop_excluded(value)", "value = value",
           "tests/privacy/test_cloud_excluded.py::test_mcp_outputs_drop_excluded_keys_and_mask_known_values"),

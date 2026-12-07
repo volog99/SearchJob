@@ -48,7 +48,8 @@ Count = Annotated[int, Field(ge=0)] | None
 DocumentType = Literal[
     "Curriculum vitae", "Cedolino paga", "Certificazione Unica", "Estratto conto contributivo INPS",
     "Scheda anagrafica professionale (SAP)", "Dichiarazione di immediata disponibilità (DID)", "Patto di servizio",
-    "Contratto di lavoro (UNILAV)", "Attestato sicurezza sul lavoro", "Attestato HACCP",
+    "Contratto di lavoro (UNILAV)", "Lettera d'offerta / proposta di assunzione", "Attestato sicurezza sul lavoro",
+    "Attestato HACCP",
     "Attestato carrelli elevatori", "Diploma o titolo di studio", "Verbale di invalidità / L. 68/99",
     "Certificato medico o di malattia", "Idoneità alla mansione", "Referto o cartella clinica", "Prescrizione medica",
     "Esenzione ticket", "Certificato di gravidanza", "Certificato di infortunio INAIL", "Certificato vaccinale",
