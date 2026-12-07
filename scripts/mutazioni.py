@@ -321,6 +321,13 @@ GUARDS = [
     Guard("T8", "searchjob/courses/suggest.py",
           "not in done and Preferences.model_validate(p.preferences or {}).courses_weekly]", "not in done]",
           "tests/courses/test_su_misura.py::test_weekly_is_off_by_default_and_once_a_week"),
+    # T7: la partita IVA si controlla solo sull'annuncio del proprio profilo; un numero sbagliato non esce
+    Guard("funzioni-t7", "searchjob/api/routes/jobs.py",
+          'raise HTTPException(404, "Annuncio non trovato")\n    posting = JobPosting.model_validate',
+          'pass\n    posting = JobPosting.model_validate',
+          "tests/api/routes/test_job_company.py::test_company_route"),
+    Guard("funzioni-t7", "searchjob/jobs/vat.py", "if not _valid(vat):", "if False:",
+          "tests/jobs/test_vat.py::test_wrong_number_never_leaves"),
     # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
     Guard("I4a", "searchjob/applications/forms/recipe.py",
           'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',

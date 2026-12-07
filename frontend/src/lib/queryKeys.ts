@@ -56,6 +56,7 @@ export const K = {
   catalog: "catalog",
   chat: "chat",
   commute: "commute",
+  jobCompany: "job-company",
   companies: "companies",
   companyOverview: "company-overview", // R10a: panoramica per azienda (annunci, candidature, contatti)
   completeness: "completeness",

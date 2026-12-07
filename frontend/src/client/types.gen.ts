@@ -2678,6 +2678,29 @@ export type CompanyBlockIn = {
 };
 
 /**
+ * CompanyCheckOut
+ */
+export type CompanyCheckOut = {
+    /**
+     * Vat
+     */
+    vat?: string | null;
+    /**
+     * Agency
+     */
+    agency?: string | null;
+    /**
+     * Albo Url
+     */
+    albo_url?: string;
+    check?: VatCheck | null;
+    /**
+     * Name Differs
+     */
+    name_differs?: boolean;
+};
+
+/**
  * CompanyContact
  *
  * Contatto pubblicato dall'azienda (stesso schema di JobContact): dato locale, mai al provider AI.
@@ -10854,6 +10877,32 @@ export type ValidationError = {
 };
 
 /**
+ * VatCheck
+ */
+export type VatCheck = {
+    /**
+     * Status
+     */
+    status: 'iscritta_vies' | 'non_iscritta_vies' | 'occupato';
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Checked At
+     */
+    checked_at: string;
+    /**
+     * Stale
+     */
+    stale?: boolean;
+};
+
+/**
  * VaultStatus
  */
 export type VaultStatus = {
@@ -14873,6 +14922,74 @@ export type jobsComputeCommuteResponses = {
 };
 
 export type jobsComputeCommuteResponse = jobsComputeCommuteResponses[keyof jobsComputeCommuteResponses];
+
+export type jobsJobCompanyData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/company';
+};
+
+export type jobsJobCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsJobCompanyError = jobsJobCompanyErrors[keyof jobsJobCompanyErrors];
+
+export type jobsJobCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: CompanyCheckOut;
+};
+
+export type jobsJobCompanyResponse = jobsJobCompanyResponses[keyof jobsJobCompanyResponses];
+
+export type jobsCheckCompanyData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/company';
+};
+
+export type jobsCheckCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsCheckCompanyError = jobsCheckCompanyErrors[keyof jobsCheckCompanyErrors];
+
+export type jobsCheckCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: CompanyCheckOut;
+};
+
+export type jobsCheckCompanyResponse = jobsCheckCompanyResponses[keyof jobsCheckCompanyResponses];
 
 export type jobsExportJobsFileData = {
     body?: never;
