@@ -209,7 +209,7 @@ test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si rip
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(
     detail.getByRole("link", { name: "Ditta Finta" }),
-  ).toHaveAttribute("href", /annunci/)
+  ).toHaveAttribute("href", /aziende.*c=Ditta/)
   await expect(
     detail.getByRole("link", { name: /anna@ditta-finta/ }),
   ).toHaveAttribute("href", /contatti.*c=k1/)
@@ -219,4 +219,87 @@ test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si rip
   await expect(gestione.getByRole("combobox", { name: "Stato" })).toBeHidden()
   await gestione.locator("summary").click()
   await expect(gestione.getByRole("combobox", { name: "Stato" })).toBeVisible()
+})
+
+test("gestione con bozza del sollecito aperta e sollecito fermato: il riquadro resta entro 768 px", async ({
+  page,
+}) => {
+  await mock(
+    page,
+    {
+      ...BASE,
+      id: "a8",
+      status: "inviata",
+      followup_draft: "Buongiorno, ho inviato la candidatura il 3 novembre.",
+    },
+    STOPPED,
+  )
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  const detail = page.getByTestId("dettaglio-candidatura")
+  await expect(page.getByLabel("Testo del sollecito")).toBeVisible()
+  await expect(detail).toContainText("Sollecito fermato")
+  const summary = page.getByTestId("gestione-candidatura").locator("summary")
+  const box = await summary.boundingBox()
+  expect(box && box.y + box.height).toBeLessThanOrEqual(768)
+})
+
+test("«Apri il CV inviato» legge il CV com'è partito, solo per le candidature che lo hanno", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a9", status: "inviata", has_cv: true })
+  await page.route("**/api/v1/applications/a9/cv", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/pdf",
+      body: "%PDF-1.4 finto",
+    }),
+  )
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  const detail = page.getByTestId("dettaglio-candidatura")
+  const asked = page.waitForRequest("**/api/v1/applications/a9/cv")
+  await detail.getByRole("button", { name: "Apri il CV inviato" }).click()
+  await asked
+})
+
+test("senza CV salvato (candidatura più vecchia) il pulsante non c'è", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a10", status: "inviata", has_cv: false })
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  await expect(
+    page.getByRole("button", { name: "Apri il CV inviato" }),
+  ).toHaveCount(0)
+})
+
+test("durata del colloquio: si salva con il colloquio, vuota = non nota, fuori da 5-600 blocca il pulsante", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a11", status: "inviata" })
+  let body: Record<string, unknown> | null = null
+  await page.route("**/api/v1/applications/a11/interview", (route) => {
+    body = route.request().postDataJSON()
+    return route.fulfill({
+      json: { ...BASE, id: "a11", status: "colloquio", interview_minutes: 45 },
+    })
+  })
+  await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
+  const gestione = page.getByTestId("gestione-candidatura")
+  await gestione.locator("summary").click()
+  await gestione.getByLabel("Data del colloquio").fill("2099-12-10")
+  await gestione.getByLabel("Ora", { exact: true }).fill("10:00")
+  const save = gestione.getByRole("button", { name: "Salva colloquio" })
+  await gestione.getByLabel("Durata (minuti)").fill("2")
+  await expect(save).toBeDisabled()
+  await expect(gestione.getByRole("alert")).toContainText("da 5 a 600 minuti")
+  await gestione.getByLabel("Durata (minuti)").fill("45")
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect.poll(() => body?.minutes).toBe(45)
+  await gestione.getByLabel("Durata (minuti)").fill("")
+  await save.click()
+  await expect.poll(() => body?.minutes).toBeNull()
 })

@@ -25,7 +25,7 @@ NEWS = 20
 GROUPS = {"fonte": "Fonti e chiavi", "chiave": "Fonti e chiavi", "riserva": "Intelligenza artificiale",
           "intervento": "Candidature", "da_inviare": "Candidature", "sollecito": "Candidature",
           "colloquio": "Candidature", "obbligo": "Scadenze", "scadenza": "Scadenze", "promemoria": "Persone",
-          "risentirsi": "Persone"}
+          "risentirsi": "Persone", "agenzia": "Persone"}
 
 
 class Avviso(BaseModel):
@@ -67,6 +67,17 @@ def _fatti(session: Session, profile: Any, admin: bool, now: datetime) -> list[A
     return [Avviso(kind="fatti", group="Profilo", title=title, link="/profilo")]
 
 
+def _impara_sito(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
+    """«Impara un sito» (F56, voce 20): una voce per ogni fonte che aspetta una risposta o un'anteprima da confermare.
+    Risposta data o apprendimento finito: la voce sparisce da sola, come il numero su Fonti."""
+    from searchjob.jobs import learning_attention
+
+    return [Avviso(kind="impara_sito", group="Fonti e chiavi",
+                   title=f"«{name}»: " + ("un'anteprima da confermare" if preview else "una domanda per te"),
+                   link="/annunci?scheda=fonti")
+            for name, preview in learning_attention(session, profile.id)]
+
+
 def _connettori(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
     rows = session.exec(select(Connector).where(Connector.owner_id == profile.owner_id, Connector.enabled,
                                                 Connector.status == "errore")).all()
@@ -97,7 +108,7 @@ def _news(session: Session, profile: Any) -> tuple[list[Notizia], int]:
 def avvisi(session: Session, profile: Any, *, admin: bool, now: datetime | None = None) -> AvvisiOut:
     now = now or datetime.now(UTC)
     todo: list[Avviso] = []
-    for source in (_dalla_dashboard, _fatti, _connettori, _errori_agenti):
+    for source in (_dalla_dashboard, _fatti, _connettori, _errori_agenti, _impara_sito):
         try:
             todo += source(session, profile, admin, now)
         except Exception:  # noqa: BLE001 - una sorgente guasta non nasconde le altre
