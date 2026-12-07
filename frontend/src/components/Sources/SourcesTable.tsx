@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import {
   ApplicationsService,
+  type LearnOut,
   ProfileDataService,
   type SourceOut,
   SourcesService,
@@ -32,6 +33,12 @@ import { errorText } from "@/lib/errorText"
 import { K, profileKey } from "@/lib/queryKeys"
 import AiReadingSwitch from "./AiReadingSwitch"
 import EmailAlertGuide from "./EmailAlertGuide"
+import LearnDialog from "./Learn/LearnDialog"
+import LearnRowInfo from "./Learn/LearnRowInfo"
+import {
+  learningBySource,
+  useProfileLearning,
+} from "./Learn/useProfileLearning"
 import RawDataLinks, { useRawData } from "./RawDataLinks"
 import { KIND_LABEL } from "./sourceLabels"
 import {
@@ -80,6 +87,11 @@ export default function SourcesTable({
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { main, remote } = groupSources(sources)
   const [showRemote, setShowRemote] = useState(() => remote.some(broken))
+  const [learnFor, setLearnFor] = useState<{
+    source: SourceOut
+    intent: "follow" | "start"
+  } | null>(null)
+  const learning = learningBySource(useProfileLearning(profileId).data)
   const key = [K.sources, profileId]
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const mail = useQuery({
@@ -179,32 +191,6 @@ export default function SourcesTable({
     onError: (e) => showErrorToast(errorText(e)),
     onSettled: refresh,
   })
-  const relearn = useMutation({
-    mutationFn: async (s: SourceOut) => {
-      try {
-        await SourcesService.relearn({ path: { source_id: s.id }, body: {} })
-      } catch (e) {
-        const msg = errorText(e)
-        if (!msg.includes("token")) throw e
-        if (
-          await confirm({
-            title: "Reimparare il sito?",
-            description: msg,
-            destructive: false,
-            confirmLabel: "Reimpara",
-          })
-        )
-          await SourcesService.relearn({
-            path: { source_id: s.id },
-            body: { confirmed: true },
-          })
-      }
-    },
-    onSuccess: () => showSuccessToast("Sito reimparato"),
-    onError: (e) => showErrorToast(errorText(e)),
-    onSettled: refresh,
-  })
-
   const remoteOn = remote.filter((s) => s.status !== "disattiva").length
   const remoteBroken = remote.filter(broken).length
 
@@ -352,8 +338,9 @@ export default function SourcesTable({
                     {s.status === "da_aggiornare" && (
                       <Button
                         size="sm"
-                        disabled={relearn.isPending}
-                        onClick={() => relearn.mutate(s)}
+                        onClick={() =>
+                          setLearnFor({ source: s, intent: "start" })
+                        }
                       >
                         Reimpara
                       </Button>
@@ -373,6 +360,18 @@ export default function SourcesTable({
                   </span>
                 )}
               </div>
+            </td>
+          </tr>
+        )}
+        {learning.get(s.id) && (
+          <tr>
+            <td />
+            <td colSpan={5} className="px-3 pb-2">
+              <LearnRowInfo
+                learn={learning.get(s.id) as LearnOut}
+                name={nameOf(s)}
+                onOpen={() => setLearnFor({ source: s, intent: "follow" })}
+              />
             </td>
           </tr>
         )}
@@ -505,6 +504,18 @@ export default function SourcesTable({
           {showRemote && remote.map(row)}
         </tbody>
       </table>
+      {learnFor && (
+        <LearnDialog
+          open
+          intent={learnFor.intent}
+          target={{
+            id: learnFor.source.id,
+            name: nameOf(learnFor.source),
+            url: String(learnFor.source.config?.url ?? ""),
+          }}
+          onOpenChange={(o) => !o && setLearnFor(null)}
+        />
+      )}
     </div>
   )
 }

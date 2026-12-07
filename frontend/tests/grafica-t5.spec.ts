@@ -19,7 +19,7 @@ test("aziende in errore: riquadro con «Riprova» al posto della tabella (G5)", 
   await page.route("**/api/v1/profiles/*/companies", (route) =>
     route.request().method() === "GET" ? route.fulfill(fail) : route.continue(),
   )
-  await page.goto("/aziende")
+  await page.goto("/aziende?tab=trova")
   await page.getByRole("button", { name: "Riprova" }).waitFor()
 })
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import update
+from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -24,6 +24,7 @@ from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.outside import PREFIX as outside_prefix
+from searchjob.applications.snapshot import freeze
 from searchjob.core import audit, clock
 from searchjob.core.errors import described
 from searchjob.core.files import read_file
@@ -189,10 +190,12 @@ def _limit_reason(session: Session, profile: Any, app: Application, match: JobMa
                 "la cambi in Impostazioni › Candidature")
     if app_settings.daily_apply_cap is not None:
         today = clock.day_start()  # mezzanotte di Roma, non UTC (regola 57)
+        # un invio vero di SearchJob lascia `invio_in_corso`: correggerne lo stato a mano non libera un posto
+        started = select(ApplicationEvent.application_id).where(ApplicationEvent.kind == "invio_in_corso")
         sent = session.exec(select(Application.id).where(
             Application.profile_id == profile.id, Application.id != app.id,
             Application.sent_at >= today,  # type: ignore[operator]
-            col(Application.status_manual).is_(False),
+            or_(col(Application.status_manual).is_(False), col(Application.id).in_(started)),  # corretto a mano
             col(Application.channel).not_like(f"{outside_prefix}%"))).all()
         if len(sent) >= app_settings.daily_apply_cap:
             return (f"Limite giornaliero di candidature raggiunto ({app_settings.daily_apply_cap}): "
@@ -311,6 +314,13 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     app.attachments = [a.filename for a in attachments]
     session.add(app)
     session.commit()  # inviata: un errore dopo questo punto non permette un secondo invio
+    try:  # la copia congelata viene dopo: se non si salva, l'invio resta valido (mai un secondo invio per un file)
+        freeze(app, session.get(Job, app.job_id), attachments[0].data if attachments else None)
+        session.add(app)
+        session.commit()
+    except Exception:
+        session.rollback()
+        log.warning("Copia del CV inviato non salvata per la candidatura %s", app.id, exc_info=True)
     _event(session, app, "inviata", f"Email a {to}")
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 

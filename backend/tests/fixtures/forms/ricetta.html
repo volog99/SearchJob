@@ -1,0 +1,30 @@
+<html><head><meta charset="utf-8"><title>Candidatura - Acme Finta</title>
+<style>.a input{border:1px solid #333}.b input{border:3px dashed #c00;background:#ffe}.b label{color:#06c}</style>
+</head><body><h1>Magazziniere - Acme Finta</h1>
+<!-- Pagina finta per l'impronta e i localizzatori (spec invio automatico §5): ?css=1 cambia solo classi e colori;
+     ?nome=&cognome=&email=&tel=&intro= simula un ATS che precompila i campi e saluta l'utente per nome. -->
+<form id=f class=a>
+<div id=saluto></div>
+<label for=nome>Nome *</label><input id=nome name=first_name required>
+<label for=cognome>Cognome *</label><input id=cognome name=last_name required>
+<label for=em>Email *</label><input id=em type=email name=email required>
+<label for=tel>Telefono</label><input id=tel type=tel name=phone>
+<input id=ugy05 aria-label="Città">
+<label>Presentati <textarea id=intro></textarea></label>
+<label for=cv>Carica il CV *</label><input id=cv type=file name=resume required>
+<button type=button id=next>Avanti</button>
+</form>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get("css")) { document.getElementById("f").className = "b"; document.getElementById("next").className = "x9f"; }
+for (const [key, id] of [["nome", "nome"], ["cognome", "cognome"], ["email", "em"], ["tel", "tel"]]) {
+  if (q.get(key)) document.getElementById(id).value = q.get(key);
+}
+if (q.get("intro")) document.getElementById("intro").textContent = q.get("intro");
+if (q.get("nome")) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Continua come " + q.get("nome") + " " + q.get("cognome");
+  document.getElementById("saluto").appendChild(b);
+}
+</script></body></html>

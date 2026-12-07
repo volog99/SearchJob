@@ -11,9 +11,13 @@ from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from
 
 __all__ = [
     "default_criteria_levels",
+    "deadline_text",
     "default_reliability_levels",
     "delete_raw_data",
+    "detect_ats",
+    "due_jobs",
     "distance_km",
+    "learning_attention",
     "min_score_for_vote",
     "net_monthly",
     "posting_for_ai",
@@ -70,3 +74,36 @@ def posting_for_ai(posting: Any, *, max_description: int | None = None) -> dict[
     from searchjob.jobs import clean
 
     return clean.posting_for_ai(posting, max_description=max_description)
+
+
+def detect_ats(url: str | None) -> tuple[str, str] | None:
+    """Sistema di candidatura (Greenhouse, Lever…) e azienda, dal link di un annuncio; None se non lo riconosce."""
+    from searchjob.jobs.sources.ats.detect import detect_ats as _detect
+
+    return _detect(url)
+
+
+def learning_attention(session: Any, profile_id: Any) -> list[tuple[str, bool]]:
+    """«Impara un sito»: le fonti del profilo che aspettano una risposta o un'anteprima, come (nome, è un'anteprima)."""
+    from sqlmodel import col, select
+
+    from searchjob.jobs import site_learning as sl
+    from searchjob.jobs.models import Source
+
+    rows = session.exec(select(sl.SiteLearning, Source).join(Source, col(Source.id) == col(sl.SiteLearning.source_id))
+                        .where(sl.SiteLearning.profile_id == profile_id)).all()
+    return [(src.name or src.kind, row.status == "anteprima") for row, src in rows if sl.needs_attention(row)]
+
+
+def due_jobs(session: Any, profile: Any, now: Any, days: int | None) -> list[Any]:
+    """Annunci salvati o con una bozza in scadenza entro `days` giorni: (giorni mancanti, fine, nome, annuncio)."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.due_jobs(session, profile, now, days)
+
+
+def deadline_text(days: int) -> str:
+    """«Scade oggi», «Scade domani», «Scade tra N giorni»."""
+    from searchjob.jobs import deadlines
+
+    return deadlines.when(days)

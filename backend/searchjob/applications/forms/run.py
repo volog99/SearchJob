@@ -21,6 +21,7 @@ from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
 from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.applications.snapshot import freeze
 from searchjob.applications.stops import Block, stop
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
@@ -266,6 +267,8 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
         return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
     url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
 
+    sent_cv: bytes | None = None
+
     def before_submit(filled: list[gate.Filled]) -> Block | None:
         """Subito prima del clic: il cancello sui campi compilati (§6.1); se dice sì si traccia l'invio, così dopo
         un crash non si ricompila (niente doppio invio)."""
@@ -292,6 +295,8 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
                 browser.close()  # sempre chiuso, anche dopo un errore
         if result.status == "pronta":
             _keep_approved(session, app, files)
+        if result.status == "inviata" and "cv" in files:
+            sent_cv = Path(files["cv"]).read_bytes()  # il CV com'è partito (R10a): salvato cifrato più sotto
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
@@ -301,6 +306,7 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
         _event(session, app, "screenshot", None, path)
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))
+        freeze(app, job, sent_cv)
         return _set(session, app, "inviata", None)
     if result.status == "pronta":
         return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")

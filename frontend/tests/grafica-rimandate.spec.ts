@@ -51,6 +51,7 @@ test("scheda contatto: Esc con modifiche non salvate chiede conferma (G10)", asy
   await page.getByRole("button", { name: "Salva" }).click()
   await page.getByRole("button", { name: `Esc Prova ${ts}` }).click()
   const sheet = page.getByRole("dialog").last()
+  await sheet.getByRole("button", { name: "Modifica" }).click()
   await sheet.getByLabel("Ruolo").fill("Responsabile magazzino")
   await page.keyboard.press("Escape")
   await expect(page.getByRole("alertdialog")).toContainText("non salvate")

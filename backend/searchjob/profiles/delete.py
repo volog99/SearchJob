@@ -95,7 +95,7 @@ def _source_ids(session: Session, profile_ids: list[uuid.UUID]) -> list[uuid.UUI
 
 def _remove_files(profile_id: uuid.UUID, app_ids: list[uuid.UUID]) -> None:
     """Pulizia «best effort» dopo il commit: un file mancante o bloccato non annulla l'eliminazione."""
-    dirs = [str(profile_id)] + [f"{kind}/{a}" for a in app_ids for kind in ("forms", "screenshots")]
+    dirs = [str(profile_id)] + [f"{kind}/{a}" for a in app_ids for kind in ("forms", "screenshots", "cv_inviati")]
     for rel in dirs:
         try:
             files.delete_dir(rel)
