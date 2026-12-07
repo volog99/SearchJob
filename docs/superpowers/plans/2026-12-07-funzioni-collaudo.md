@@ -1,7 +1,23 @@
 # Funzioni utili prima del collaudo: piano di esecuzione (07/12/2026)
 
 Spec (PR #216): `docs/superpowers/specs/2026-12-07-funzioni-prima-del-collaudo.md`, scelte 1b, 2b, 3b, 4a.
-Stato: **in attesa dell'ok di Carlo** per le ondate 2–5; T2, T3, T5 avviate alle 10:50 su sua richiesta.
+Stato: **approvato da Carlo il 07/12**: si sviluppa in anticipo e si unisce in ordine. Valgono la tabella
+«Regola di velocità»; la colonna «Parte dopo» e le «Ondate» sono la prima versione.
+
+## Regola di velocità (Carlo, 07/12)
+| Tappa | Parte | Si unisce dopo | Fine prevista (unita) |
+|---|---|---|---|
+| T2, T3, T5 | 10:50 | — | 12:30, 13:30, 13:00 |
+| T7 | 10:55 (`core/extcache.py` dal branch di T2) | T2, I0 | 14:00 |
+| T6 | 10:55 | T8, T9 | 18:30 |
+| T1, T4, T9 | I0 unita (stima 13:30); T1 anche #207, #206 | T1 prima di T4 | 17:00, 17:30, 17:30 |
+| T8 | T3 unita (13:30) | T4 | 18:00 |
+| Chiusura del blocco | T6 unita | — | **19:30 del 07/12** |
+
+- La migrazione si scrive per ultima e prende il numero libero all'unione; ordine di unione T1, T4, T8, T6.
+- T7: il conflitto con I0 su `privacy/recognizers.py` si risolve con update-branch.
+- T6 e T9 in parallelo su `api/main.py`, unite in ordine.
+- La scheda «Concorsi» del mockup la fa T9 e va mandata a Carlo prima di unire.
 
 Ogni tappa: una PR, esecutore in worktree, `revisore-pr` (e critico in parallelo se c'è interfaccia), CI, unione.
 File e contratti: righe di §5 e §2 della spec (non si ricopiano). «Spec» = ore della spec, critico (+30 min a giro)
