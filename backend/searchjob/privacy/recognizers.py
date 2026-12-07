@@ -74,7 +74,8 @@ _CITIZENSHIP_RE = re.compile(
     r"(?<![\w'’])(?i:cittadinanza|nazionalit[aà])[ \t]*:[ \t]*([A-Za-zÀ-ÿ'’]+(?:[ \t]+[A-Za-zÀ-ÿ'’]+){0,3})")
 # Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «nascita_iso»
 _KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL",
-               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP"}
+               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP",
+               "albo": "ALBO"}  # T9: `albo_numero_0`, `albo_provincia_0` (nome dell'albo con la provincia)
 # Un luogo che è anche una parola («Grado», «Fondi», «Marche») vale solo con l'iniziale maiuscola o tutto in
 # maiuscolo; una sigla o un comune corto («MI», «Ne») solo scritto così o in maiuscolo («mi chiamo» resta)
 _PLACE_KINDS = {"LUOGO"}
