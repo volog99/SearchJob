@@ -16,6 +16,7 @@ from searchjob.jobs.websearch import WebResult
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.models import AppSettings
+from searchjob.settings.service import update_settings
 from tests.fakes.fake_provider import FakeProvider
 
 FIX = Path(__file__).parents[1] / "fixtures" / "sources"
@@ -90,7 +91,11 @@ def test_blocked_portal_and_layout_kinds(db: Session, profile: Profile, fake_ai:
                                          monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, {"https://it.indeed.com/offerte": "", "https://dittafinta.it/lavora": LAYOUT,
                          "https://acme.it/lavora": JSONLD, "https://www.linkedin.com/jobs": ""})
-    sites = {s.domain: s for s in find_sites(db, profile).sites}
+    update_settings(db, {"blocked_list": True})  # la lista dei portali parte spenta: qui la accende l'utente
+    try:
+        sites = {s.domain: s for s in find_sites(db, profile).sites}
+    finally:
+        update_settings(db, {"blocked_list": False})
     assert "linkedin.com" not in sites  # vietato: non si propone
     assert sites["indeed.com"].kind == "solo_email" and sites["indeed.com"].cost == 0
     assert sites["dittafinta.it"].kind == "layout" and sites["dittafinta.it"].cost > 0

@@ -110,7 +110,7 @@ def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob
     company = company_id(manual.fetch_page(page_url, client, robots))  # robots.txt e ritmo come ogni pagina
     if company is None:
         raise AtsError("identificativo dell'azienda non trovato nella pagina di join.com")
-    if not manual.robots_for(GRAPHQL, client, robots).can_fetch(manual.USER_AGENT, GRAPHQL):
+    if manual.respects_robots() and not manual.robots_for(GRAPHQL, client, robots).can_fetch(manual.USER_AGENT, GRAPHQL):
         raise manual.RobotsDisallowed(GRAPHQL)
     items: list[Any] = []
     number, count = 1, 1

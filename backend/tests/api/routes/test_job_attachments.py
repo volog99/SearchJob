@@ -46,6 +46,7 @@ SITE: dict[str, tuple[bytes, str]] = {
     "/bandi/domanda.docx": (make_docx(["Domanda di partecipazione"]), "application/octet-stream"),
     "/bandi/macro.docx": (_with_macro(), "application/octet-stream"),
     "/bando-diretto": (make_pdf(["Bando diretto"]), "application/pdf"),
+    "/vietato/riservato.pdf": (make_pdf(["Riservato"]), "application/pdf"),
     "/robots.txt": (b"User-agent: *\nDisallow: /vietato/", "text/plain"),
 }
 
@@ -120,14 +121,15 @@ def test_errors_stay_on_their_attachment(client: TestClient, normal_user_token_h
     macro = client.post(path("/save"), headers=h, json={"url": items["macro.docx"]})
     assert macro.status_code == 422 and "macro" in macro.json()["detail"]
     robots = client.post(path("/save"), headers=h, json={"url": items["riservato.pdf"]})
-    assert robots.status_code == 422 and "/vietato/riservato.pdf" not in site  # robots.txt rispettato: mai scaricato
+    # robots.txt è solo informazione (decisione del capo, 06/12/2026): la lettura a mano non si ferma
+    assert robots.status_code == 200 and "/vietato/riservato.pdf" in site
     other = client.post(path("/save"), headers=h, json={"url": "https://altro-sito.it/qualunque.pdf"})
     assert other.status_code == 422  # solo i link trovati nella pagina dell'annuncio
     ok = client.post(path("/save"), headers=h, json={"url": items["domanda.docx"]})
     assert ok.status_code == 200
     names = {d.original_name for d in db.exec(select(Document).where(Document.category == "annuncio")).all()}
     assert "macro.docx" not in names and "domanda.docx" in names
-    for r in (macro, robots, other):
+    for r in (macro, other):
         assert "Error" not in r.json()["detail"] and "Exception" not in r.json()["detail"]
 
 

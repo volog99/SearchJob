@@ -10,11 +10,13 @@ import pytest
 from searchjob.catalog import UserSite
 from searchjob.core.config import settings
 from searchjob.jobs import site_survey
+from searchjob.jobs.limits import Limits
 from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import SourceKind
 
 FIX = Path(__file__).parents[1] / "fixtures"
 Handler = Callable[[httpx.Request], httpx.Response]
+ROBOTS_ON = Limits(respect_robots=True)  # l'utente ha acceso «Rispetto di robots.txt» (di serie è spento)
 
 
 def _page(name: str) -> str:
@@ -49,11 +51,11 @@ def _fast_and_public(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
 
 
-def _one(site: UserSite, pages: dict[str, httpx.Response], others: list[UserSite] | None = None
-         ) -> tuple[site_survey.SurveyRow, list[str]]:
+def _one(site: UserSite, pages: dict[str, httpx.Response], others: list[UserSite] | None = None,
+         lim: Limits | None = None) -> tuple[site_survey.SurveyRow, list[str]]:
     calls: list[str] = []
     with _web(pages, calls) as client:
-        rows = site_survey.survey([site, *(others or [])], client)
+        rows = site_survey.survey([site, *(others or [])], client, lim)
     return rows[0], calls
 
 
@@ -70,10 +72,12 @@ def test_jsonld_counts_postings_without_ai() -> None:
     assert row.postings == 1
 
 
-def test_robots_disallow_is_email_only_and_page_not_read() -> None:
+def test_robots_disallow_blocks_only_when_the_user_switches_it_on() -> None:
     robots = httpx.Response(200, text="User-agent: *\nDisallow: /\n")
-    row, calls = _one(_site("dittafinta.it"), {"https://dittafinta.it/robots.txt": robots,
-                                               "https://dittafinta.it/": _html("jsonld.html")})
+    pages = {"https://dittafinta.it/robots.txt": robots, "https://dittafinta.it/": _html("jsonld.html")}
+    row, calls = _one(_site("dittafinta.it"), pages)
+    assert row.kind == "jsonld_ats" and "https://dittafinta.it/" in calls  # di serie robots.txt è informazione
+    row, calls = _one(_site("dittafinta.it"), pages, lim=ROBOTS_ON)
     assert row.kind == "solo_email" and "robots" in row.reason
     assert calls == ["https://dittafinta.it/robots.txt"]
 
@@ -171,7 +175,7 @@ def test_redirect_reads_robots_of_the_final_host_first() -> None:
     row, calls = _one(_site("dittafinta.it"), {
         "https://dittafinta.it/": moved,
         "https://www.dittafinta.it/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /\n"),
-        "https://www.dittafinta.it/": _html("jsonld.html")})
+        "https://www.dittafinta.it/": _html("jsonld.html")}, lim=ROBOTS_ON)
     assert row.kind == "solo_email" and "robots" in row.reason
     assert "https://www.dittafinta.it/" not in calls  # pagina mai scaricata
 
@@ -200,7 +204,7 @@ def test_job_section_forbidden_by_robots_keeps_the_home_outcome() -> None:
     row, calls = _one(_site("quotidianofinto.it"), {
         "https://quotidianofinto.it/robots.txt": robots,
         "https://quotidianofinto.it/": _html("home_generica.html"),
-        "https://quotidianofinto.it/annunci/lavoro": _html("jsonld.html")})
+        "https://quotidianofinto.it/annunci/lavoro": _html("jsonld.html")}, lim=ROBOTS_ON)
     assert row.kind == "layout" and row.page == "https://quotidianofinto.it/" and "sezione" not in row.reason
     assert "https://quotidianofinto.it/annunci/lavoro" not in calls
 

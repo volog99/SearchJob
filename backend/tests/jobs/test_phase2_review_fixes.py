@@ -235,6 +235,7 @@ def test_jsonld_source_reads_configured_url_and_prefix(monkeypatch: pytest.Monke
 
 # 12 — InRecruiting rispetta robots.txt
 @respx.mock
+@pytest.mark.usefixtures("robots_on")
 def test_inrecruiting_respects_robots(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
     respx.get("https://acmefinta.intervieweb.it/robots.txt").mock(

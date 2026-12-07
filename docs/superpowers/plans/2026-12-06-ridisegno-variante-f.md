@@ -261,6 +261,7 @@ Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una
 | R9b (giri di correzione) | 06/12 16:05 | 06/12 19:15 | | |
 | R9c (prima parte) | 06/12 16:41 | 06/12 23:30 | 06/12 17:05 | |
 | R9d | 06/12 17:45 | 06/12 23:00 | | |
+| R9d PR1 (motivi di scarto e Indeed) | 06/12 19:45 | 06/12 21:00 | 06/12 21:10 | |
 | R10 | 06/12 23:30 | 07/12 04:00 | | |
 | CI veloce (PR fuori tappa: bozza 1 giro, pronta 3 giri, E2E in 3 parti) | 06/12 16:47 | 06/12 18:30 | 06/12 17:45 | Obiettivo di 10 minuti non raggiunto con la sola divisione degli E2E (pronta 24 minuti, Backend Windows 16): secondo passo, backend diviso in 3 parti e giri dentro lo stesso job |
 

@@ -195,7 +195,7 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
     try:
         for url in urls:
             try:
-                response = manual.fetch_response(url, http, cache, respect_robots=lim.respect_robots if lim else True,
+                response = manual.fetch_response(url, http, cache, respect_robots=lim.respect_robots if lim else None,
                                                  lim=lim, deadline=deadline)
                 data = response.content
                 if not is_large_image(data, MIN_POSTER_SIDE):

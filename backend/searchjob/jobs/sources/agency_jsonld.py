@@ -1,6 +1,7 @@
 """Adattatore `agency`: agenzie per il lavoro da sitemap e JSON-LD (spec Fonti pubbliche §3, spec connettori §2.2).
 
-Prima di scaricare una pagina si scartano i percorsi vietati (anche quelli con `*` di robots.txt), gli annunci il
+Prima di scaricare una pagina si scartano i percorsi vietati da robots.txt (anche con `*`) solo se l'utente ha acceso
+«Rispetto di robots.txt» (di serie è informazione, decisione del capo del 06/12/2026), poi gli annunci il
 cui indirizzo non contiene la mansione cercata e quelli il cui luogo nell'indirizzo è troppo lontano. Si leggono solo
 le novità: `lastmod` (in UTC) dalla data dell'ultima visita con gli stessi filtri, le più recenti per prime. Ritmo del
 limitatore esistente, allungato dal Crawl-delay di robots.txt o del catalogo; al massimo 15 pagine nuove per agenzia a
@@ -22,7 +23,13 @@ from urllib.parse import urlsplit
 import httpx
 import yaml
 
-from searchjob.jobs.manual import USER_AGENT, DeadlineReached, fetch_page, robots_for
+from searchjob.jobs.manual import (
+    USER_AGENT,
+    DeadlineReached,
+    fetch_page,
+    respects_robots,
+    robots_for,
+)
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import jsonld, url_place
 from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles, matches_roles
@@ -67,8 +74,9 @@ def _crawl_delay(cfg: dict[str, Any], client: httpx.Client, robots: Robots) -> f
 def _candidates(cfg: dict[str, Any], entries: list[tuple[str, str | None]], query: SearchQuery, roles: list[str],
                 seen: set[str], since: str | None) -> list[str]:
     start = url_place.origin(query.zone, query.radius_km)
+    blocked = cfg.get("vietati", []) if respects_robots() else []
     fresh = [(u, mod) for u, mod in entries
-             if re.search(cfg["annunci"], urlsplit(u).path) and not forbidden(u, cfg.get("vietati", []))
+             if re.search(cfg["annunci"], urlsplit(u).path) and not forbidden(u, blocked)
              and u not in seen and (not since or not mod or jsonld.utc_day(mod) >= since)
              and matches_roles(_slug_words(u), roles) and not url_place.too_far(u, cfg, start, query.radius_km)]
     fresh.sort(key=lambda e: jsonld.utc_stamp(e[1]) if e[1] else "", reverse=True)  # recenti prima; senza data in fondo
@@ -132,7 +140,7 @@ class AgencyAdapter:
                     complete = False  # un redirect verso un altro host non ci sta più: al prossimo giro
                     break
                 except PermissionError:
-                    continue  # vietata da robots.txt: non cambierà alla prossima visita
+                    continue  # vietata (robots.txt se l'utente lo rispetta, portale escluso): non cambierà
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code in (404, 410):  # annuncio tolto: letto, non si riprova
                         seen.append(url)
