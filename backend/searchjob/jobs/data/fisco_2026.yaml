@@ -53,10 +53,3 @@ regione_provincia:
   umbria: [PG, TR]
   valle_aosta: [AO]
   veneto: [BL, PD, RO, TV, VE, VI, VR]
-forfettario:   # Allegato 4 L. 190/2014 (coefficienti), INPS circ. 8 e 14 del 2026
-  aliquota: 0.15
-  aliquota_startup: 0.05
-  coefficienti: {alimentari_bevande: 0.40, commercio: 0.40, ambulante_alimentari: 0.40, ambulante_altro: 0.54,
-                 costruzioni_immobiliari: 0.86, intermediari_commercio: 0.62, alloggio_ristorazione: 0.40,
-                 professionisti: 0.78, altre_attivita: 0.67}
-  inps: {gestione_separata: 0.2607, artigiani: 0.24, commercianti: 0.2448}

@@ -169,22 +169,6 @@ def net_monthly(ral: float | None, *, comune: str | None = None, regione: str | 
     return NetResult(round(yearly / months, 2), used, notes)
 
 
-def forfettario(revenue: float | None, group: str, *, startup: bool = False,
-                gestione: str = "gestione_separata", year: int | None = None) -> NetResult | None:
-    if not revenue or revenue <= 0:
-        return None
-    t, used = _pick_year(year or 2026)
-    f = t["forfettario"]
-    coefficient = f["coefficienti"].get(group)
-    if coefficient is None or gestione not in f["inps"]:
-        return None
-    income = revenue * coefficient
-    contributions = income * f["inps"][gestione]
-    tax = max(0.0, income - contributions) * (f["aliquota_startup"] if startup else f["aliquota"])
-    return NetResult(round((revenue - contributions - tax) / 12, 2), used,
-                     ["stima indicativa (regime forfettario, contributi dedotti nell'anno)"])
-
-
 def posting_net(posting: Any) -> NetResult | None:
     """Netto mensile stimato di un annuncio con RAL (mensilità dal CCNL, se riconosciuto), come nel punteggio."""
     from searchjob.jobs.ccnl import match_ccnl
