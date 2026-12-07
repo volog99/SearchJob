@@ -280,13 +280,13 @@ GUARDS = [
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
     # Indagine N3: una prova in cui il nome della persona resta (nell'estratto o nel sito) non parte verso l'AI
-    Guard("errori-n3", "searchjob/inquiry/synthesis.py", "if excerpt is None or site is None:", "if False:",
+    Guard("978", "searchjob/inquiry/synthesis.py", "if excerpt is None or site is None:", "if False:",
           "tests/inquiry/test_synthesis.py::test_excerpt_where_the_name_survives_does_not_leave"),
     # Indagine N3: le rotte dell'indagine solo per il proprietario del profilo dell'annuncio
-    Guard("errori-n3", "searchjob/api/routes/inquiry.py", "    get_owned_profile(session, user, job.profile_id)",
+    Guard("978", "searchjob/api/routes/inquiry.py", "    get_owned_profile(session, user, job.profile_id)",
           "    pass", "tests/api/routes/test_inquiry.py::test_other_users_get_404"),
     # Indagine N3: con la conferma del costo accesa il primo avvio non fa richieste né lavori
-    Guard("errori-n3", "searchjob/inquiry/service.py",
+    Guard("978", "searchjob/inquiry/service.py",
           "if get_settings(session).confirm_ai_cost and not confirmed:", "if False:",
           "tests/inquiry/test_service.py::test_cost_confirmation_waits_with_the_estimate_and_no_network"),
     # Indagine N1: la persona solo con ddgs, il privato scartato nel raccoglitore, mai il nome alle API
