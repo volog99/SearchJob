@@ -1,5 +1,7 @@
 """Candidature: l'interfaccia per gli altri moduli."""
 
+from typing import Any
+
 from sqlmodel import Session
 
 
@@ -15,3 +17,10 @@ def outside_channel_label(channel: str) -> str | None:
     from searchjob.applications import outside  # solo qui
 
     return outside.channel_label(channel)
+
+
+def schedule_auto_prepare(profile_id: Any) -> None:
+    """«Da solo» acceso: dopo una ricerca si accoda il lavoro che prepara e invia le migliori candidature."""
+    from searchjob.applications import auto_apply  # solo qui
+
+    auto_apply.schedule(profile_id)
