@@ -1,6 +1,6 @@
 """Misure «prima» della pulizia (piano 2026-12-06-pulizia, tappa 0): tempo di una ricerca e di una valutazione di
 lotto con provider e fonte finti, p95 su N chiamate per endpoint principale, righe per cartella.
-Uso: cd backend && uv run python ../scripts/misure_api.py [--calls 50] [--jobs 40] [--righe]
+Uso: cd backend && uv run python ../scripts/misure_api.py [--calls 50] [--jobs 40] [--giri 6] [--righe]
 Database in una cartella temporanea, mai `data/`; nessuna rete, nessun token. Stampa una tabella Markdown."""
 
 import argparse

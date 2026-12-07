@@ -26,6 +26,23 @@ Lettura per la tappa 5a: l'unico endpoint lontano dagli altri è l'elenco annunc
 volte la mediana degli altri con 80 annunci); gli altri stanno sotto i 20 ms di p95. È il primo candidato se serve
 un guadagno backend.
 
+### Tappa 5a: contatti della ricerca con un SAVEPOINT per annuncio (07/12/2026)
+Comando: `cd backend && uv run python ../scripts/misure_api.py --calls 1 --giri 6` (6 ricerche nello stesso
+processo, 40 annunci nuovi a ogni giro; «a caldo» = mediana dei 5 giri dopo il primo). Cinque processi per lato,
+alternati prima/dopo sullo stesso PC (prima = file di `origin/main`, dopo = branch), mediana dei cinque:
+
+| Misura | Prima | Dopo |
+|---|---|---|
+| Ricerca a caldo (mediana di 5 processi) | 0,477 s | 0,404 s (-15%) |
+| Salvataggio contatti, 6 giri da 40 annunci | 0,528 s | 0,118-0,162 s |
+| Query nel salvataggio contatti, 6 giri | 714 | 720 |
+
+Le query restano 3 per annuncio (DELETE dei vecchi contatti, SAVEPOINT, RELEASE): prima erano DELETE e ricariche
+degli oggetti scaduti dopo ogni commit. Non è un N+1 da raggruppare: la DELETE resta dentro il SAVEPOINT per
+l'isolamento di ogni annuncio. Il guadagno viene dai commit (da 2 o più per annuncio a 1 per lotto) e dalle
+ricariche dei campi scaduti che non servono più. PC con poca memoria libera: i valori assoluti sono più alti dello
+0,31 s misurato prima a caldo; conta il confronto alternato.
+
 ## Righe per cartella (`scripts/misure_api.py --righe`, file tracciati da `git ls-files`)
 Include `third_party/` (codice altrui, non si tocca) e i dati di `catalog/`.
 
