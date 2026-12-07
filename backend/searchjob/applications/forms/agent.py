@@ -1,18 +1,18 @@
 """Agente form: osserva (snapshot AI) → compila con il piano deterministico → verifica.
 Si ferma con «Serve intervento» davanti a CAPTCHA, login, dati sensibili, campi sconosciuti o troppi passaggi."""
 
-import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from searchjob.applications.forms import captcha
 from searchjob.applications.forms.fields import FillPlan, FormField, checkbox_state
+from searchjob.applications.forms.outcome import CONFIRMED
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
 
-CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
-                       r"thank you", re.I)
-CAPTCHA = re.compile(r"non sono un robot|i.?m not a robot|captcha", re.I)
+CAPTCHA_REASON = "Il modulo ha un CAPTCHA: completalo tu"
+ROBOT_CHECK_REASON = "Il sito fa un controllo anti-robot (CAPTCHA): completa tu la candidatura"
 
 
 @dataclass
@@ -24,10 +24,9 @@ class FormResult:
 
 
 def _blocker(page: Any) -> str | None:
-    if page.locator("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], iframe[title*='captcha' i]").count():
-        return "Il modulo ha un CAPTCHA: completalo tu"
-    if CAPTCHA.search(page.locator("body").inner_text(timeout=5000) or ""):
-        return "Il modulo ha un CAPTCHA: completalo tu"
+    """Solo rilevare (spec dell'invio §6.2): CAPTCHA e controlli anti-robot fermano il modulo, mai si risolvono."""
+    if kind := captcha.detect(page):
+        return ROBOT_CHECK_REASON if kind == "cloudflare" else CAPTCHA_REASON
     if page.locator("input[type='password']").count():
         return "Il sito chiede l'accesso con un account: candidati tu"
     return None
