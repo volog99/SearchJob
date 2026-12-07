@@ -46,6 +46,7 @@ class CourseItem(BaseModel):
     certificate: str | None = None
     kind: str = "lacuna"  # lacuna | proposta
     score: float = 0.5
+    parts: dict[str, float] = {}  # le voci del punteggio, da 0 a 1
 
 
 class SearchLink(BaseModel):
@@ -53,6 +54,7 @@ class SearchLink(BaseModel):
 
     name: str
     url: str
+    gap: str = ""  # la competenza cercata
 
 
 class CoursesOut(BaseModel):
@@ -61,6 +63,7 @@ class CoursesOut(BaseModel):
     notice: str | None = None
     summary_tokens: int = 0  # tetto di token per «Riassumi con l'AI» (mostrato prima del clic)
     links: list[SearchLink] = []
+    hidden: int = 0  # corsi nascosti dalle preferenze
 
 
 def _town(profile: Any) -> str | None:
@@ -68,14 +71,23 @@ def _town(profile: Any) -> str | None:
     return Preferences.model_validate(profile.preferences or {}).zone or location.get("city")
 
 
-def query_for(gap: str, region: str | None, free_only: bool = False) -> str:
-    if free_only:
-        return f'corso gratuito {gap} {region or "Italia"} GOL OR "finanziato" OR "Regione"'
-    return f'corso {gap} {region or "Italia"} GOL OR "certificato" OR "qualifica"'
+def queries_for(gap: str, region: str | None, free_only: bool = False) -> list[str]:
+    """I gratuiti e finanziati si cercano sempre; senza «Solo gratuiti» anche tutti gli altri."""
+    free = f'corso gratuito {gap} {region or "Italia"} GOL OR "finanziato" OR "Regione"'
+    return [free] if free_only else [free, f'corso {gap} {region or "Italia"} "certificato" OR "qualifica"']
+
+
+def key_of(gap: str) -> str:
+    """La competenza come si salva: minuscola e senza spazi doppi."""
+    return " ".join(gap.lower().split())[:120]
+
+
+def hidden_notice(hidden: int) -> str | None:
+    return f"Nascosti per le tue preferenze: {hidden}" if hidden else None
 
 
 def links_for(gap: str) -> list[SearchLink]:
-    return [SearchLink(name=p["nome"], url=p["ricerca"].format(q=quote_plus(gap)))
+    return [SearchLink(name=p["nome"], url=p["ricerca"].format(q=quote_plus(gap)), gap=gap)
             for p in blocked_portals()["solo_link"]]
 
 
@@ -95,8 +107,8 @@ def _preferred(provider: str | None) -> bool:
 
 
 def present(profile: Any, rows: list[CourseResult], missing: tuple[str, ...],
-            now: datetime) -> tuple[list[CourseItem], str | None]:
-    """Filtri delle preferenze, scadenze e ordine per punteggio; il secondo valore dice cosa è stato nascosto."""
+            now: datetime) -> tuple[list[CourseItem], int]:
+    """Filtri delle preferenze, scadenze e ordine per punteggio; il secondo valore conta i corsi nascosti."""
     prefs = Preferences.model_validate(profile.preferences or {})
     ctx = Context(today=now.astimezone(ROME).date(), town=_town(profile), radius_km=prefs.radius_km, missing=missing)
     budget = prefs.courses_budget_eur
@@ -111,20 +123,17 @@ def present(profile: Any, rows: list[CourseResult], missing: tuple[str, ...],
         if not item.free and (prefs.courses_free_only or over):
             hidden += 1
             continue
-        item.score = result.total
+        item.score, item.parts = result.total, result.parts
         shown.append(item)
     shown.sort(key=lambda i: (-i.score, not _preferred(i.provider)))
-    if not hidden:
-        return shown, None
-    reason = "solo corsi gratuiti" if prefs.courses_free_only else f"tetto di spesa di {budget:g} €"
-    return shown, f"Nascosti per le tue preferenze ({reason}): {hidden}"
+    return shown, hidden
 
 
 def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend | None = None,
            now: datetime | None = None, kind: str = "lacuna", max_age: timedelta = KEEP,
            missing: tuple[str, ...] = ()) -> CoursesOut:
     now = now or datetime.now(UTC)
-    key = " ".join(gap.lower().split())[:120]
+    key = key_of(gap)
     town = _town(profile)
     region = region_of(town)
     notices = [] if town else ["Comune della scheda mancante: ricerca nazionale"]
@@ -135,13 +144,15 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
     fresh = [r for r in rows if aware(r.found_at) > now - max_age and (r.broad or free_only)]
     if not fresh:
         summaries = {r.url: r.summary for r in rows if r.summary}  # già pagati
-        results = (backend or get_backend()).search(query_for(gap, region, free_only), max_results=10)
-        found = []
+        engine = backend or get_backend()
+        results = [r for q in queries_for(gap, region, free_only) for r in engine.search(q, max_results=10)]
+        found, seen = [], set()
         for r in results:
-            if webpolicy.never_read(r.url):
+            if r.url[:1000] in seen or webpolicy.never_read(r.url):
                 continue
             text = f"{r.title} {r.snippet}"
             url = r.url[:1000]
+            seen.add(url)
             found.append(CourseResult(
                 profile_id=profile.id, gap=key, title=r.title[:300] or url, url=url,
                 provider=webpolicy.host(r.url).removeprefix("www."), free=bool(_FREE.search(text)),
@@ -159,8 +170,8 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
             session.add(row)
         session.commit()
     items, hidden = present(profile, list(fresh), missing or (gap,), now)
-    if hidden:
-        notices.insert(0, hidden)
+    if note := hidden_notice(hidden):
+        notices.insert(0, note)
     fallback = False
     if not items:
         items = [CourseItem(title=c.name, url=c.url, fallback=True, kind=kind) for c in courses_for(gap, town)]
@@ -168,4 +179,4 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
         if fallback:
             notices.insert(0, f"Nessun corso trovato in {region or 'Italia'}: ecco l'elenco generale")
     return CoursesOut(items=items, fallback=fallback, notice=". ".join(notices) or None,
-                      summary_tokens=ESTIMATE_TOKENS, links=links_for(gap))
+                      summary_tokens=ESTIMATE_TOKENS, links=links_for(gap), hidden=hidden)

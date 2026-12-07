@@ -155,7 +155,9 @@ def test_search_links_filters_and_order(db: Session) -> None:
     assert [i.url for i in out.items] == ["https://ente.it/excel", "https://regione.lombardia.it/excel",
                                           "https://altro.it/excel"]
     assert [x.name for x in out.links] == ["Coursera", "edX", "Federica"]
-    assert out.links[0].url.endswith("query=Excel")
+    assert out.links[0].url.endswith("query=Excel") and out.links[2].url == "https://www.federica.eu/?s=Excel"
+    assert {x.gap for x in out.links} == {"Excel"}
+    assert set(out.items[0].parts) == set(score.PARTS)
     paid = out.items[0]
     assert (paid.price_eur, paid.hours, paid.mode, paid.certificate, paid.kind) == (120, 40, "online", "ICDL", "lacuna")
 
@@ -165,17 +167,19 @@ def test_budget_free_only_and_cache_follows_the_filter(db: Session) -> None:
     backend = _Backend()
     out = search.search(db, profile, "Excel", backend=backend, now=NOW)
     assert [i.url for i in out.items] == ["https://ente.it/excel", "https://regione.lombardia.it/excel"]
-    assert "gratuito" not in backend.queries[0] and out.notice and "200" in out.notice
+    free_query, broad_query = backend.queries  # due ricerche: i gratuiti (GOL) e l'ampia
+    assert "gratuito" in free_query and "gratuito" not in broad_query
+    assert out.hidden == 1 and out.notice and "Nascosti per le tue preferenze: 1" in out.notice
     profile.preferences = {"courses_free_only": True}
     out = search.search(db, profile, "Excel", backend=backend, now=NOW)  # la ricerca ampia vale anche qui
-    assert [i.url for i in out.items] == ["https://regione.lombardia.it/excel"] and len(backend.queries) == 1
+    assert [i.url for i in out.items] == ["https://regione.lombardia.it/excel"] and len(backend.queries) == 2
     search.search(db, profile, "Word", backend=backend, now=NOW)
-    assert "gratuito" in backend.queries[1]
+    assert len(backend.queries) == 3 and "gratuito" in backend.queries[2]
     profile.preferences = {}
     search.search(db, profile, "Word", backend=backend, now=NOW)  # ricerca solo gratuita in cache: si rifà
-    assert len(backend.queries) == 3
+    assert len(backend.queries) == 5
     search.search(db, profile, "Word", backend=backend, now=NOW)
-    assert len(backend.queries) == 3
+    assert len(backend.queries) == 5
 
 
 def test_expired_course_is_hidden(db: Session) -> None:
@@ -204,9 +208,21 @@ def test_suggest_first_five_missing_and_saved_without_network(db: Session, monke
     profile = _profile(db)
     backend = _Backend([_r("https://ente.it/uno", "Corso uno", "gratuito")])
     out = suggest.suggest(db, profile, backend=backend, now=NOW)
-    assert len(backend.queries) == 5 and not any("Già mia" in q or "f6" in q for q in backend.queries)
+    assert len(backend.queries) == 10 and not any("Già mia" in q or "f6" in q for q in backend.queries)
     assert [(i.url, i.kind) for i in out.items] == [("https://ente.it/uno", "proposta")]  # un link una volta sola
-    assert suggest.saved(db, profile, now=NOW).items[0].kind == "proposta" and len(backend.queries) == 5
+    again = suggest.saved(db, profile, now=NOW)
+    assert again.items[0].kind == "proposta" and len(backend.queries) == 10
+    assert {x.gap for x in out.links} == {"a1", "b2", "c3", "d4", "e5"}  # un gruppo di link per competenza
+    assert {x.gap for x in again.links} == {x.gap for x in out.links} and len(again.items) == 1
+
+
+def test_suggest_and_saved_say_how_many_are_hidden(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(skills, "demand_view", lambda *a: _demand("Excel", "Word"))
+    profile = _profile(db, {"courses_budget_eur": 200})
+    out = suggest.suggest(db, profile, backend=_Backend(), now=NOW)
+    again = suggest.saved(db, profile, now=NOW)
+    for view in (out, again):  # lo stesso corso trovato per due competenze si conta una volta
+        assert view.hidden == 1 and view.notice == "Nascosti per le tue preferenze: 1"
 
 
 def test_suggest_one_failing_search_does_not_stop_the_others(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,12 +1,15 @@
 // «Corsi per te» (spec funzioni utili §2.8): proposte per le competenze che mancano, filtri di spesa e giro
 // settimanale (spento di serie).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 
 import { CoursesService, type Preferences, ProfileDataService } from "@/client"
 import Box from "@/components/Box/Box"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatTime } from "@/hooks/useSaveStatus"
 import { errorText } from "@/lib/errorText"
 import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -33,8 +36,9 @@ export default function CourseProposals({ profileId }: { profileId: string }) {
     mutationFn: () =>
       CoursesService.suggestCourses({ path }).then((r) => r.data),
     onSuccess: (data) => queryClient.setQueryData(key, data),
-    onError: handleError.bind(showErrorToast),
+    meta: { errorToast: false }, // l'errore sta nel riquadro, con «Riprova»
   })
+  const [budgetSaved, setBudgetSaved] = useState<Date | null>(null)
   const save = useMutation({
     mutationFn: async (change: Partial<Preferences>) => {
       const { data } = await ProfileDataService.dataGetPreferences({ path })
@@ -43,7 +47,10 @@ export default function CourseProposals({ profileId }: { profileId: string }) {
         body: { ...(data as Preferences), ...change },
       })
     },
-    onSuccess: () => find.reset(),
+    onSuccess: (_, change) => {
+      find.reset()
+      if ("courses_budget_eur" in change) setBudgetSaved(new Date())
+    },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
       queryClient.invalidateQueries({
@@ -54,22 +61,48 @@ export default function CourseProposals({ profileId }: { profileId: string }) {
   })
   const out = saved.data
   const p = prefs.data
-  const message = saved.isError ? errorText(saved.error) : out?.notice
+  const failure = find.error ?? saved.error
   return (
-    <Box id="profilo-corsi" title="Corsi per te" tint="none">
-      <div
-        data-testid="corsi-proposti"
-        className="flex flex-col gap-3 p-4 text-sm"
-      >
+    <Box
+      id="profilo-corsi"
+      title="Corsi per te"
+      tint="none"
+      actions={
         <Button
           size="sm"
-          className="self-start"
           disabled={find.isPending}
           onClick={() => find.mutate()}
         >
           {find.isPending ? "Cerco…" : "Proponi corsi"}
         </Button>
-        {message && <p className="text-muted-foreground">{message}</p>}
+      }
+    >
+      <div
+        data-testid="corsi-proposti"
+        className="flex flex-col gap-3 p-4 text-sm"
+      >
+        {!out?.items?.length && !out?.notice && !failure && (
+          <p className="text-muted-foreground">
+            «Proponi corsi» cerca sul web corsi per le 5 competenze più
+            richieste negli annunci che ancora non hai.
+          </p>
+        )}
+        <div aria-live="polite">
+          {failure ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-destructive">{errorText(failure)}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => (find.error ? find.mutate() : saved.refetch())}
+              >
+                Riprova
+              </Button>
+            </div>
+          ) : (
+            out?.notice && <p className="text-muted-foreground">{out.notice}</p>
+          )}
+        </div>
         {!!out?.items?.length && (
           <CourseList
             profileId={profileId}
@@ -84,13 +117,11 @@ export default function CourseProposals({ profileId }: { profileId: string }) {
             disabled={save.isPending}
           >
             <legend className="sr-only">Preferenze dei corsi</legend>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label className="flex items-center gap-2" htmlFor="corsi-gratuiti">
+              <Switch
+                id="corsi-gratuiti"
                 checked={p.courses_free_only ?? false}
-                onChange={(e) =>
-                  save.mutate({ courses_free_only: e.target.checked })
-                }
+                onCheckedChange={(on) => save.mutate({ courses_free_only: on })}
               />
               Solo corsi gratuiti
             </label>
@@ -112,13 +143,17 @@ export default function CourseProposals({ profileId }: { profileId: string }) {
                 }}
               />
             </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <span className="text-muted-foreground text-xs" aria-live="polite">
+              {budgetSaved && `Salvato alle ${formatTime(budgetSaved)}`}
+            </span>
+            <label
+              className="flex items-center gap-2"
+              htmlFor="corsi-settimanali"
+            >
+              <Switch
+                id="corsi-settimanali"
                 checked={p.courses_weekly ?? false}
-                onChange={(e) =>
-                  save.mutate({ courses_weekly: e.target.checked })
-                }
+                onCheckedChange={(on) => save.mutate({ courses_weekly: on })}
               />
               Proponi corsi ogni settimana
             </label>

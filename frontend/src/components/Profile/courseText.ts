@@ -1,5 +1,5 @@
 // Testi delle cifre di un corso: ciò che non è scritto da nessuna parte è «non indicato».
-import type { CourseItem } from "@/client"
+import type { CourseItem, SearchLink } from "@/client"
 
 const MODES: Record<string, string> = {
   online: "online",
@@ -27,6 +27,31 @@ export function courseFacts(
   ]
     .filter(Boolean)
     .join(" · ")
+}
+
+const PARTS: [string, string][] = [
+  ["pertinenza", "pertinenza"],
+  ["prezzo", "prezzo"],
+  ["modalita", "modalità e distanza"],
+  ["certificato", "titolo riconosciuto"],
+  ["durata", "durata"],
+  ["scadenza", "iscrizioni"],
+]
+
+/** Le voci del punteggio, nello stesso ordine; un dato assente vale 50%. */
+export function scoreLines(parts: Record<string, number>) {
+  return PARTS.filter(([key]) => parts[key] != null).map(
+    ([key, label]) => `${label} ${Math.round(parts[key] * 100)}%`,
+  )
+}
+
+export function linksByGap(links: SearchLink[]): [string, SearchLink[]][] {
+  const groups = new Map<string, SearchLink[]>()
+  for (const link of links) {
+    const gap = link.gap ?? ""
+    groups.set(gap, [...(groups.get(gap) ?? []), link])
+  }
+  return [...groups]
 }
 
 /** Tetto di spesa scritto dall'utente: vuoto = nessun tetto, un valore non valido non si salva. */

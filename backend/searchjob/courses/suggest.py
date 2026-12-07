@@ -35,49 +35,51 @@ class SuggestOut(BaseModel):
     notice: str | None = None
     links: list[courses.SearchLink] = []
     summary_tokens: int = ESTIMATE_TOKENS
+    hidden: int = 0
 
 
-def _ranked(items: list[courses.CourseItem]) -> list[courses.CourseItem]:
-    best: dict[str, courses.CourseItem] = {}
-    for item in sorted(items, key=lambda i: -i.score):
-        best.setdefault(item.url, item)
-    return list(best.values())[:MAX_ITEMS]
+def _view(session: Session, profile: Any, now: datetime, gaps: list[str] | None = None) -> SuggestOut:
+    """Le proposte salvate (di tutte le competenze o di `gaps`): un corso trovato per due competenze vale una volta."""
+    rows = session.exec(select(CourseResult).where(CourseResult.profile_id == profile.id,
+                                                   CourseResult.kind == "proposta")).all()
+    keys = None if gaps is None else {courses.key_of(g) for g in gaps}
+    fresh = [r for r in rows if courses.aware(r.found_at) > now - courses.KEEP and (keys is None or r.gap in keys)]
+    unique = list({r.url: r for r in fresh}.values())
+    items, hidden = courses.present(profile, unique, tuple(dict.fromkeys(r.gap for r in fresh)), now)
+    names = gaps if gaps is not None else sorted({r.gap for r in fresh})
+    return SuggestOut(items=items[:MAX_ITEMS], hidden=hidden, notice=courses.hidden_notice(hidden),
+                      links=[link for name in names for link in courses.links_for(name)])
 
 
 def suggest(session: Session, profile: Any, *, backend: SearchBackend | None = None, now: datetime | None = None,
             max_age: timedelta = courses.KEEP) -> SuggestOut:
     """Le prime 5 competenze «manca» diventano ricerche."""
+    now = now or datetime.now(UTC)
     view = skills.prepare(session, profile)  # se le competenze non sono pronte le mette in preparazione
     if view.status != "ok" or not view.items:
         return SuggestOut(notice=view.message or None)
     missing = [i.course_query for i in view.items if not i.have][:MAX_SKILLS]
     if not missing:
         return SuggestOut(notice=NO_MISSING)
-    found: list[courses.CourseItem] = []
     failed: list[str] = []
     for gap in missing:
         try:
-            out = courses.search(session, profile, gap, backend=backend, now=now, kind="proposta", max_age=max_age,
-                                 missing=tuple(missing))
+            courses.search(session, profile, gap, backend=backend, now=now, kind="proposta", max_age=max_age,
+                           missing=tuple(missing))
         except Exception:  # noqa: BLE001 - un errore su una competenza resta su quella
             logger.exception("Proposta di corsi non riuscita")
             session.rollback()
             failed.append(gap)
-            continue
-        found += [i for i in out.items if not i.fallback]
-    items = _ranked(found)
-    notice = f"Ricerca non riuscita per: {', '.join(failed)}" if failed else (None if items else NOTHING)
-    return SuggestOut(items=items, notice=notice, links=courses.links_for(missing[0]))
+    out = _view(session, profile, now, missing)
+    notes = [f"Ricerca non riuscita per: {', '.join(failed)}" if failed else None, out.notice,
+             None if out.items or out.hidden or failed else NOTHING]
+    out.notice = ". ".join(n for n in notes if n) or None
+    return out
 
 
 def saved(session: Session, profile: Any, *, now: datetime | None = None) -> SuggestOut:
     """Le proposte già trovate, senza rete: si leggono aprendo la pagina."""
-    now = now or datetime.now(UTC)
-    rows = session.exec(select(CourseResult).where(CourseResult.profile_id == profile.id,
-                                                   CourseResult.kind == "proposta")).all()
-    fresh = [r for r in rows if courses.aware(r.found_at) > now - courses.KEEP]
-    missing = tuple(dict.fromkeys(r.gap for r in fresh))
-    return SuggestOut(items=_ranked(courses.present(profile, fresh, missing, now)[0]))
+    return _view(session, profile, now or datetime.now(UTC))
 
 
 def submit_due(session: Session, *, now: datetime | None = None) -> int:

@@ -3459,6 +3459,12 @@ export type CourseItem = {
      * Score
      */
     score?: number;
+    /**
+     * Parts
+     */
+    parts?: {
+        [key: string]: number;
+    };
 };
 
 /**
@@ -3537,6 +3543,10 @@ export type CoursesOut = {
      * Links
      */
     links?: Array<SearchLink>;
+    /**
+     * Hidden
+     */
+    hidden?: number;
 };
 
 /**
@@ -8694,6 +8704,10 @@ export type SearchLink = {
      * Url
      */
     url: string;
+    /**
+     * Gap
+     */
+    gap?: string;
 };
 
 /**
@@ -9389,6 +9403,10 @@ export type SuggestOut = {
      * Summary Tokens
      */
     summary_tokens?: number;
+    /**
+     * Hidden
+     */
+    hidden?: number;
 };
 
 /**

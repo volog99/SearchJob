@@ -8,9 +8,14 @@ import { useAiCost } from "@/components/Common/AiCost"
 import Technical from "@/components/Common/Technical"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
-import { courseFacts, priceLabel } from "./courseText"
+import { courseFacts, linksByGap, priceLabel, scoreLines } from "./courseText"
 
 function CourseSummary({ data }: { data: Record<string, unknown> }) {
   const rows: [string, unknown][] = [
@@ -45,11 +50,34 @@ function CourseSummary({ data }: { data: Record<string, unknown> }) {
   )
 }
 
-export function CourseLinks({ links }: { links: SearchLink[] }) {
-  if (!links.length) return null
+function ScoreBadge({ course }: { course: CourseItem }) {
+  const lines = scoreLines(course.parts ?? {})
+  if (!lines.length) return null
   return (
-    <p className="flex flex-wrap gap-3 text-xs">
-      {links.map((l) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className="rounded-full">
+          <Badge variant="outline">
+            Adatto {Math.round((course.score ?? 0) * 100)}%
+          </Badge>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Un gruppo di link per competenza; con più competenze ogni riga dice quale. */
+export function CourseLinks({ links }: { links: SearchLink[] }) {
+  const groups = linksByGap(links)
+  return groups.map(([gap, group]) => (
+    <p key={gap} className="flex flex-wrap gap-3 text-xs">
+      {groups.length > 1 && <span className="font-medium">{gap}:</span>}
+      {group.map((l) => (
         <a
           key={l.name}
           className="text-primary underline"
@@ -61,7 +89,7 @@ export function CourseLinks({ links }: { links: SearchLink[] }) {
         </a>
       ))}
     </p>
-  )
+  ))
 }
 
 export default function CourseList({
@@ -116,6 +144,7 @@ export default function CourseList({
             {c.provider && (
               <span className="text-muted-foreground">{c.provider}</span>
             )}
+            {!c.fallback && <ScoreBadge course={c} />}
             {!c.fallback && (
               <Badge variant={c.free ? "secondary" : "outline"}>
                 {priceLabel(c)}

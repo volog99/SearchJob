@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 
 import {
   courseFacts,
+  linksByGap,
   parseBudget,
   priceLabel,
+  scoreLines,
 } from "../../src/components/Profile/courseText"
 
 describe("corsi su misura", () => {
@@ -24,6 +26,22 @@ describe("corsi su misura", () => {
         certificate: "ITS",
       }),
     ).toBe("40 ore · in presenza, Bergamo · titolo: ITS")
+  })
+  test("le voci del punteggio in parole e percentuale", () => {
+    expect(scoreLines({ prezzo: 1, pertinenza: 0.5 })).toEqual([
+      "pertinenza 50%",
+      "prezzo 100%",
+    ])
+    expect(scoreLines({})).toEqual([])
+  })
+  test("un gruppo di link per competenza", () => {
+    const link = (gap: string, name: string) => ({ gap, name, url: "u" })
+    expect(
+      linksByGap([link("a", "edX"), link("b", "edX"), link("a", "Federica")]),
+    ).toEqual([
+      ["a", [link("a", "edX"), link("a", "Federica")]],
+      ["b", [link("b", "edX")]],
+    ])
   })
   test("tetto vuoto = nessun tetto, testo non valido non si salva", () => {
     expect(parseBudget("  ")).toBeNull()
