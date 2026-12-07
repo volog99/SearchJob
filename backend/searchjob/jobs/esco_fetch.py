@@ -147,16 +147,21 @@ def next_versions(version: str) -> list[str]:
     return [f"v{major}.{minor}.{patch + 1}", f"v{major}.{minor + 1}.0", f"v{major + 1}.0.0"]
 
 
-def version_total(http: httpx.Client, version: str, *, pace: Pace | None = None) -> int | None:
-    """Una sola richiesta: quanti mestieri ha la versione, `None` se non c'è o se la prima pagina non ha il formato
-    atteso. L'API risponde 500 «Invalid ESCO version» a una versione che non c'è (verificato il 07/12/2026)."""
+def version_totals(http: httpx.Client, version: str, *, pace: Pace | None = None) -> tuple[int, int] | None:
+    """Mestieri e competenze della versione (due richieste, una sola se non c'è); `None` se non c'è o se la prima
+    pagina non ha il formato atteso. L'API risponde 500 «Invalid ESCO version» a una versione che non c'è
+    (verificato il 07/12/2026)."""
     try:
         data = get_page(http, "occupation", 0, full=True, version=version, limit=1, pace=pace, retry_5xx=False)
+        if not data["total"] or not occupations(data):
+            return None
+        _sleep(PAUSE)
+        skill = get_page(http, "skill", 0, full=True, version=version, limit=1, pace=pace, retry_5xx=False)
     except EscoDownloadError as exc:
         if exc.missing_version:
             return None
         raise
-    return int(data["total"]) if data["total"] and occupations(data) else None
+    return (int(data["total"]), int(skill["total"])) if skill["total"] and skills(skill) else None
 
 
 def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True, version: str | None = None,

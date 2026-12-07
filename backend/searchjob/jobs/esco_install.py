@@ -1,7 +1,7 @@
 """Dati ESCO scaricati dall'app (tappa T3b, spec funzioni utili §2.2 e §2.3): il primo scaricamento parte solo al
 clic, nella corsia degli scaricamenti (non ferma ricerca e CV), con l'avanzamento, i minuti stimati e la ripresa.
 
-Versione fissa: `v1.2.0` o la più recente che risponde (oggi v1.2.1: 3039 mestieri, 13939 competenze), salvata nello
+Versione fissa: v1.2.1 (o v1.2.0) o una successiva con conti diversi (oggi v1.2.1: 3039 mestieri, 13939 competenze), salvata nello
 stato. Ogni 90 giorni si prova la versione successiva (formato verificato) e solo se c'è si riscarica. Le pagine
 restano in `data/esco/.scaricamento/`; alla ripresa prima e ultima pagina si riconfrontano. I tre CSV sostituiscono
 quelli di prima solo se i conti tornano, tutti insieme. Dopo un errore temporaneo (rete, sito occupato) si riprende
@@ -31,7 +31,9 @@ from searchjob.jobs.esco_fetch import EscoDownloadError
 KIND = "esco.scarica"
 LANE = "downloads"
 KINDS = ("occupation", "skill")
-BASE_VERSION = "v1.2.0"
+# da dove si parte: v1.2.1 se risponde, se no v1.2.0 (dal vivo il 07/12/2026 hanno gli stessi conti, 3039 mestieri e
+# 13939 competenze: dai conti non si distinguono, quindi si parte dalla più recente nota)
+BASE_VERSIONS = ("v1.2.1", "v1.2.0")
 MAX_PROBES = 10  # richieste per cercare la versione più recente: oltre, qualcosa non va
 STAGING = ".scaricamento"
 STATE = "scaricamento.json"  # in `data/esco/`: versione e date
@@ -191,9 +193,10 @@ def _run(http: httpx.Client, check: bool) -> dict[str, Any]:
     state = state if isinstance(state, dict) else {}
     meta = _read_json(_dir() / STAGING / "meta.json")
     if check and installed():
-        current = str(state.get("version") or BASE_VERSION)
-        known = (state.get("totals") or {}).get("occupation")
-        newer = _newest(http, current, known if isinstance(known, int) else None)
+        current = str(state.get("version") or BASE_VERSIONS[0])
+        saved = state.get("totals") or {}
+        occ, skl = saved.get("occupation"), saved.get("skill")
+        newer = _newest(http, current, (occ, skl) if isinstance(occ, int) and isinstance(skl, int) else None)
         if newer == current:
             _write_json(_dir() / STATE, {**state, "checked_at": datetime.now(UTC).isoformat()})
             _clear(_dir() / STAGING)
@@ -202,31 +205,39 @@ def _run(http: httpx.Client, check: bool) -> dict[str, Any]:
     if isinstance(meta, dict) and meta.get("version"):  # ripresa: stessa versione di prima
         return _download(http, str(meta["version"]))
     tasks.report(1, "Cerco la versione più recente dei dati ESCO")
-    return _download(http, _newest(http, BASE_VERSION))
+    return _download(http, _newest(http, None))
 
 
-def _probe(http: httpx.Client, version: str) -> int | None:
-    total = esco_fetch.version_total(http, version)
+def _probe(http: httpx.Client, version: str) -> tuple[int, int] | None:
+    totals = esco_fetch.version_totals(http, version)
     esco_fetch._sleep(esco_fetch.PAUSE)
-    return total
+    return totals
 
 
-def _newest(http: httpx.Client, start: str, total: int | None = None) -> str:
-    """Da `start`, la versione successiva che risponde con il formato atteso e un numero di mestieri diverso (una
-    versione che ripete gli stessi dati non è più recente), finché ce n'è una; al massimo `MAX_PROBES` richieste."""
-    current, probes = start, 0
-    if total is None:
-        probes, total = 1, _probe(http, start)
-        if total is None:
-            raise EscoDownloadError(esco_fetch.BAD_FORMAT)
+def _newest(http: httpx.Client, start: str | None, totals: tuple[int, int] | None = None) -> str:
+    """Da `start` (senza: la prima di `BASE_VERSIONS` che risponde), la versione successiva che risponde con il
+    formato atteso e un numero diverso di mestieri o di competenze (una versione che ripete gli stessi conti non è
+    più recente), finché ce n'è una; al massimo `MAX_PROBES` prove."""
+    probes, current = 0, start
+    if current is None:
+        for base in BASE_VERSIONS:
+            probes += 1
+            totals = _probe(http, base)
+            if totals is not None:
+                current = base
+                break
+    elif totals is None:
+        probes, totals = 1, _probe(http, current)
+    if current is None or totals is None:
+        raise EscoDownloadError(esco_fetch.BAD_FORMAT)
     while True:
         for candidate in esco_fetch.next_versions(current):
             if probes >= MAX_PROBES:
                 raise EscoDownloadError(TOO_MANY_VERSIONS)
             probes += 1
             found = _probe(http, candidate)
-            if found is not None and found != total:
-                current, total = candidate, found
+            if found is not None and found != totals:  # mestieri o competenze in numero diverso
+                current, totals = candidate, found
                 break
         else:
             return current

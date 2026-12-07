@@ -111,7 +111,8 @@ class FakeEsco:
         return sorted((k, p) for k, p, _f, _v, limit in self.calls if limit != 1)
 
     def probes(self) -> list[str]:
-        return [v for _k, _p, _f, v, limit in self.calls if limit == 1]
+        """Versioni provate (una prova = mestieri, più competenze se la versione c'è)."""
+        return [v for k, _p, _f, v, limit in self.calls if limit == 1 and k == "occupation"]
 
 
 @pytest.fixture()
@@ -159,7 +160,7 @@ ALL_PAGES = [("occupation", 0), ("occupation", 1), ("skill", 0), ("skill", 1), (
 def test_download_picks_the_newest_version_and_rebuilds_the_files(server: FakeEsco) -> None:
     counts = esco_install.run({})
     assert counts == {"occupations": 3, "skills": 5, "relations": 4, "version": "v1.2.1"}
-    assert server.probes() == ["v1.2.0", "v1.2.1", "v1.2.2", "v1.3.0", "v2.0.0"]  # v1.2.0, poi le successive
+    assert server.probes() == ["v1.2.1", "v1.2.2", "v1.3.0", "v2.0.0"]  # v1.2.1, poi le successive
     assert {v for *_x, v, limit in server.calls if limit != 1} == {"v1.2.1"}
     assert esco.synonyms("magazziniere") == ["addetto al magazzino", "magazziniera"]
     assert esco.skill_group("guidare il muletto") == "utilizzare carrelli elevatori"
@@ -515,6 +516,20 @@ def test_a_next_version_with_the_same_count_is_not_newer(server: FakeEsco) -> No
     server.calls.clear()
     assert esco_install.run({"check": True}) == {"changed": False, "version": "v1.2.1"}
     assert server.pages() == []
+
+
+def test_without_v121_it_starts_from_v120(server: FakeEsco) -> None:
+    del server.versions["v1.2.1"]
+    assert esco_install.run({})["version"] == "v1.2.0"
+    assert server.probes() == ["v1.2.1", "v1.2.0", "v1.2.1", "v1.3.0", "v2.0.0"]
+    assert esco_install.status().state == "ready" and esco.occupation_uri("capo cuoco") is None
+
+
+def test_a_next_version_with_only_new_skills_is_newer(server: FakeEsco) -> None:
+    esco_install.run({})
+    server.versions["v1.2.2"] = {"occupation": list(OCCUPATIONS), "skill": [*SKILLS, _skill("pane", "fare il pane")]}
+    assert esco_install.run({"check": True})["version"] == "v1.2.2"
+    assert esco.skill_group("fare il pane") == "fare il pane"
 
 
 def test_too_many_new_versions_stop_without_downloading(server: FakeEsco) -> None:
