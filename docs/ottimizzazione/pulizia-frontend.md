@@ -27,3 +27,12 @@ Strumento: `bunx knip@latest` lanciato da fuori (nessuna dipendenza in `package.
 - Gli altri «unused exports» (e i tipi) sono simboli usati nel proprio file, spesso esportati per i test: togliere la
   sola parola `export` non toglie codice, resta com'è.
 - `@tanstack/router-generator` (import non dichiarato in `scripts/routes.mjs`): arriva con `@tanstack/router-plugin`.
+
+## File della #206 (Candidature), dopo l'unione (82976d0a)
+Nulla da togliere ora: i file di runtime della #206 (`Applications/{ApplicationDetail,ApplicationPane,ApplicationsTable,PostingCopy}.tsx`,
+`Applications/eventLog.ts`, `Jobs/KnownContacts.tsx`, `lib/queryKeys.ts`, `api/routes/applications.py`,
+`applications/quick_apply.py`) sono tutti modificati da PR ancora aperte (#217, #212, #211): si ricontrollano con knip e
+vulture dopo la loro unione. `mail/replies.py` escluso per incarico.
+
+5b: nessun intervento. `pulizia-misure.md` non indica colli di bottiglia su Candidature (l'elenco dell'API risponde in
+8 ms di mediana; il tempo della pagina è ancora «da misurare»).
