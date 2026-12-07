@@ -129,7 +129,8 @@ def test_network_contact_known_here_and_editable_without_email(env: dict[str, An
     client, h, p, job = env["client"], env["h"], env["p"], env["job"]
     _import(env)
     known = client.get(f"{API}/profiles/{p.id}/jobs/{job.id}/known-contacts", headers=h).json()
-    assert [(k["title"], k["origin"], k["email"]) for k in known] == [("Giulia Verdi", "linkedin", None)]
+    assert [(k["title"], k["origin"], k["email"], k["linkedin_url"]) for k in known] == [
+        ("Giulia Verdi", "linkedin", None, "https://www.linkedin.com/in/giulia-verdi-finta")]
     giulia = _network(env)[0]
     ok = client.patch(f"{API}/contacts/{giulia.id}", headers=h, json={"notes": "Ex collega", "tie_strength": 2})
     assert ok.status_code == 200, ok.text
