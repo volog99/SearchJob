@@ -208,7 +208,7 @@ test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si rip
     detail.getByRole("link", { name: "Ditta Finta" }),
   ).toHaveAttribute("href", /annunci/)
   await expect(
-    detail.getByRole("link", { name: /Anna Finta/ }),
+    detail.getByRole("link", { name: /anna@ditta-finta/ }),
   ).toHaveAttribute("href", /contatti.*c=k1/)
   const gestione = page.getByTestId("gestione-candidatura")
   const box = await gestione.locator("summary").boundingBox()
