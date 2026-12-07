@@ -145,7 +145,7 @@ def apply_hint(found: list[ContactIn]) -> str | None:
 
 def save_contacts(session: Session, job: Job) -> list[JobContact]:
     """Contatti presi dall'annuncio (sostituiscono quelli salvati prima con la stessa origine)."""
-    rows, _book_ok = _store_contacts(session, job)
+    rows, _book_ok = _store_contacts(session, job, _job_contacts(job))
     session.commit()
     return rows
 
@@ -175,33 +175,51 @@ def _begin(session: Session) -> None:
 def save_contacts_batch(session: Session, jobs: list[Job]) -> BatchResult:
     """Contatti degli annunci nuovi di una ricerca: una sola transazione con un SAVEPOINT per annuncio e un commit
     alla fine (dopo ogni commit gli oggetti scadono e si ricaricano). Un annuncio che fallisce annulla solo il suo
-    SAVEPOINT; gli altri restano. Con il database bloccato il lotto si ferma: i rimasti contano come non salvati."""
+    SAVEPOINT; gli altri restano. I contatti si estraggono prima di aprire la transazione, così la scrittura resta
+    presa solo per le scritture. Con il database bloccato da un altro processo il lotto non si apre: tutti gli
+    annunci contano come non salvati, la ricerca continua e la sessione resta usabile."""
+    log = logging.getLogger("searchjob")
     failed = book_failed = 0
-    if jobs:
-        _begin(session)
-    for i, job in enumerate(jobs):
+    ready: list[tuple[Job, list[ContactIn]]] = []
+    for job in jobs:
+        try:
+            ready.append((job, _job_contacts(job)))
+        except Exception:  # noqa: BLE001 - un annuncio illeggibile non deve far perdere i contatti degli altri
+            log.exception("Contatti di un annuncio non letti")
+            failed += 1
+    if ready:
+        try:
+            _begin(session)
+        except OperationalError as exc:
+            if not _locked(exc):
+                raise
+            log.warning("Contatti non salvati: database occupato da un altro processo")
+            return BatchResult(failed=len(jobs), book_failed=0)
+    for job, found in ready:  # con la scrittura presa, qui il blocco di un altro processo non arriva
         try:
             with session.begin_nested():
-                _rows, book_ok = _store_contacts(session, job)
+                _rows, book_ok = _store_contacts(session, job, found)
             book_failed += not book_ok
-        except Exception as exc:  # noqa: BLE001 - un annuncio non deve far perdere i contatti degli altri
-            logging.getLogger("searchjob").exception("Contatti di un annuncio non salvati")
-            if _locked(exc):
-                failed += len(jobs) - i
-                break
+        except Exception:  # noqa: BLE001 - un annuncio non deve far perdere i contatti degli altri
+            log.exception("Contatti di un annuncio non salvati")
             failed += 1
     session.commit()
     return BatchResult(failed=failed, book_failed=book_failed)
 
 
-def _store_contacts(session: Session, job: Job) -> tuple[list[JobContact], bool]:
-    """Contatti dell'annuncio e rubrica, senza commit: lo fa chi chiama. La rubrica ha un SAVEPOINT suo: se fallisce,
-    i contatti dell'annuncio (usati da `apply_hint`) restano; il secondo valore dice se la rubrica è aggiornata."""
+def _job_contacts(job: Job) -> list[ContactIn]:
+    """Contatti scritti nell'annuncio (solo lettura, senza il database)."""
     posting = JobPosting(**(job.data or {}))
     text = "\n".join(x for x in (job.raw_text, posting.description, posting.apply_email) if x)
     found = extract_contacts(text, "", base=job.url)
     if posting.apply_url:
         found.append(ContactIn(kind="form", value=posting.apply_url))
+    return found
+
+
+def _store_contacts(session: Session, job: Job, found: list[ContactIn]) -> tuple[list[JobContact], bool]:
+    """Contatti dell'annuncio e rubrica, senza commit: lo fa chi chiama. La rubrica ha un SAVEPOINT suo: se fallisce,
+    i contatti dell'annuncio (usati da `apply_hint`) restano; il secondo valore dice se la rubrica è aggiornata."""
     session.exec(delete(JobContact).where(col(JobContact.job_id) == job.id,  # type: ignore[call-overload]
                                           col(JobContact.origin) == "annuncio"))
     rows = [JobContact(job_id=job.id, kind=c.kind, value=c.value, origin=c.origin, source_url=c.source_url or job.url,

@@ -239,26 +239,44 @@ def test_single_save_book_failure_keeps_the_job_contacts(db: Session, profile: P
     assert _saved(db, profile) == ({"hr@beta.it"}, set())
 
 
-def test_batch_stops_when_the_database_is_locked(db: Session, profile: Profile,
-                                                 monkeypatch: pytest.MonkeyPatch) -> None:
-    """Database bloccato da un altro processo: non si aspetta 30 s per ogni annuncio, il lotto si ferma."""
+def test_batch_extracts_before_taking_the_write_lock(db: Session, profile: Profile,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione #207, giro 3: l'estrazione (lettura del testo) avviene fuori dalla transazione, così il blocco della
+    scrittura dura solo le scritture."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    real, inside = contacts.extract_contacts, []
+
+    def spy(text: str, html: str, *, base: str | None = None) -> list[ContactIn]:
+        inside.append(raw.in_transaction)
+        return real(text, html, base=base)
+
+    monkeypatch.setattr(contacts, "extract_contacts", spy)
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    assert inside == [False, False, False]
+
+
+def test_batch_with_the_database_locked_by_another_process(db: Session, profile: Profile) -> None:
+    """Revisione #207, giro 3: blocco vero da un secondo collegamento. BEGIN IMMEDIATE non riesce: il lotto conta tutti
+    gli annunci come non salvati senza far fallire la ricerca, e la sessione resta usabile."""
     import sqlite3
 
-    from sqlalchemy.exc import OperationalError
-
     jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
-    real, seen = contacts._store_contacts, []
-
-    def locked(session: Session, job: Job):  # type: ignore[no-untyped-def]
-        seen.append(job.url)
-        if "beta" in (job.url or ""):
-            raise OperationalError("DELETE", {}, sqlite3.OperationalError("database is locked"))
-        return real(session, job)
-
-    monkeypatch.setattr(contacts, "_store_contacts", locked)
-    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=2, book_failed=0)
-    assert seen == ["https://alfa.it/j/1", "https://beta.it/j/1"]  # gamma non si tenta
-    assert _saved(db, profile)[0] == {"hr@alfa.it"}
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    blocker = sqlite3.connect(db.get_bind().url.database or "", isolation_level=None)
+    try:
+        raw.execute("PRAGMA busy_timeout=50")  # attesa corta: il blocco non si libera durante il test
+        blocker.execute("BEGIN IMMEDIATE")  # un altro processo ha la scrittura
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=3, book_failed=0)
+        blocker.execute("ROLLBACK")
+        assert _saved(db, profile)[0] == set()
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    finally:
+        raw.execute("PRAGMA busy_timeout=30000")
+        blocker.close()
+    assert _saved(db, profile)[0] == {"hr@alfa.it", "hr@beta.it", "hr@gamma.it"}
 
 
 def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
@@ -275,9 +293,11 @@ def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
         assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
     finally:
         raw.set_trace_callback(None)
-    assert " ".join(statements[0].split()).upper() == "BEGIN IMMEDIATE"  # scrittura presa prima di ogni lettura
     words = [s.split()[0].upper() for s in statements if s.strip()]
     assert [w for w in words if w in ("BEGIN", "COMMIT", "ROLLBACK")] == ["BEGIN", "COMMIT"]
+    begin = words.index("BEGIN")
+    assert " ".join(statements[begin].split()).upper() == "BEGIN IMMEDIATE"  # scrittura presa prima di ogni lettura
+    assert set(words[:begin]) <= {"SELECT"}  # giro 3: prima solo le letture dell'estrazione, fuori dalla transazione
     assert words.index("BEGIN") < words.index("SAVEPOINT") and words[-1] == "COMMIT"
     assert len(db.exec(select(JobContact).where(col(JobContact.job_id).in_([j.id for j in jobs]))).all()) == 3
 
