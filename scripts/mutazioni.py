@@ -244,6 +244,16 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
+    Guard("I4a", "searchjob/applications/forms/recipe.py",
+          'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',
+          "return list(locators)",
+          "tests/applications/test_form_recipe.py::test_values_and_refs_of_the_profile_never_enter_the_recipe_json"),
+    Guard("I4a", "searchjob/applications/forms/recipe.py", "if _REF.search(v):", "if False:",
+          "tests/applications/test_form_recipe.py::test_snapshot_refs_are_never_saved"),
+    # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
+    Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
+          "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
 ]
 
 
