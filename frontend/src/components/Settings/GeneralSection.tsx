@@ -223,6 +223,15 @@ function ActiveProfile() {
   )
 }
 
+/** Il valore a cui torna «Annulla»: «Riprova» ripete lo stesso salvataggio e non lo sovrascrive. */
+export function previousAfterChange(
+  previous: DateFormat | null,
+  current: DateFormat,
+  retry: boolean,
+): DateFormat | null {
+  return retry ? previous : current
+}
+
 /** Come si scrivono le date in tutta l'app, per ogni utente: si salva sul server e vale in ogni browser. */
 function DateFormatPicker() {
   const [format, setFormat] = useState<DateFormat>(readDateFormat)
@@ -247,8 +256,8 @@ function DateFormatPicker() {
     },
     onMutate: () => format,
   })
-  const change = (next: DateFormat) => {
-    setPrevious(format)
+  const change = (next: DateFormat, retry = false) => {
+    setPrevious((p) => previousAfterChange(p, format, retry))
     saveDateFormat(next)
     setFormat(next)
     save.mutate(next)
@@ -281,7 +290,7 @@ function DateFormatPicker() {
       <SaveIndicator
         status={status}
         savedAt={savedAt}
-        onRetry={() => change(format)}
+        onRetry={() => change(save.variables ?? format, true)}
         onUndo={
           previous && previous !== format ? () => change(previous) : undefined
         }

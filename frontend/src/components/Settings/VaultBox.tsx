@@ -96,6 +96,14 @@ function Row({
   )
 }
 
+/** L'esito di «Blocca ora», scritto nella riga (oltre all'avviso che sparisce). */
+export function lockNote(state: "idle" | "pending" | "success" | "error") {
+  if (state === "pending") return "Si sta bloccando…"
+  if (state === "success") return "Bloccata."
+  if (state === "error") return "Non si è bloccata: riprova."
+  return null
+}
+
 export default function VaultBox({ admin }: { admin: boolean }) {
   const queryClient = useQueryClient()
   const status = useVaultStatus().data
@@ -115,15 +123,31 @@ export default function VaultBox({ admin }: { admin: boolean }) {
   return (
     <div className="flex flex-col divide-y [&>*]:py-3 first:[&>*]:pt-0">
       <Row title="Stato" description={vaultSentence(status)}>
-        {admin && status?.unlocked && (
-          <Button
-            disabled={lock.isPending}
-            variant="outline"
-            size="sm"
-            onClick={() => lock.mutate()}
-          >
-            Blocca ora
-          </Button>
+        {admin && (status?.unlocked || lock.isError) && (
+          <div className="flex items-center gap-3">
+            {lockNote(lock.status) && (
+              <span
+                role="status"
+                className={
+                  lock.isError
+                    ? "text-xs text-destructive"
+                    : "text-xs text-muted-foreground"
+                }
+              >
+                {lockNote(lock.status)}
+              </span>
+            )}
+            {status?.unlocked && (
+              <Button
+                disabled={lock.isPending}
+                variant="outline"
+                size="sm"
+                onClick={() => lock.mutate()}
+              >
+                Blocca ora
+              </Button>
+            )}
+          </div>
         )}
       </Row>
       {admin && showResetKeys(status) && (

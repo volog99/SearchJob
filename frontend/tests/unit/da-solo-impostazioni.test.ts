@@ -14,6 +14,14 @@ describe("Da solo nelle impostazioni", () => {
     expect(f?.help).toContain("documento di riconoscimento")
     expect(f?.recommended).toBe(false)
   })
+  test("il testo usa il nome che l'utente vede e dice cosa conta nel tetto", () => {
+    const help = field("auto_apply")?.help ?? ""
+    expect(help).toContain("«Serve intervento»") // lo stato che la Board mostra
+    expect(help).not.toContain("in «Conferma»")
+    const cap = field("auto_apply_daily_cap")
+    expect(cap?.label).toContain("trattate")
+    expect(cap?.help).toContain("anche quelle preparate e rimaste ferme")
+  })
   test("voto minimo e tetto sono obbligatori, con valori di serie prudenti", () => {
     expect(field("auto_apply_min_vote")).toMatchObject({
       required: true,

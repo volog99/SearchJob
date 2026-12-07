@@ -33,6 +33,11 @@ GUARDS = [
           "if False:", "tests/applications/test_auto_apply.py::test_sospetto_di_truffa_non_invia_e_resta_in_conferma"),
     Guard("R10i", "searchjob/applications/auto_apply.py", 'if shown.identity_document_ids or "identita" in shown.kinds:',
           "if False:", "tests/applications/test_auto_apply.py::test_mai_documenti_d_identita_in_allegato"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "    with _lock:\n        return _send_due", "    if True:\n        return _send_due",
+          "tests/applications/test_auto_apply.py::test_il_tetto_vale_anche_con_passate_concorrenti"),
+    Guard("R10i", "searchjob/applications/auto_apply.py", "if not _allowed(cfg) or _handled_today(session, profile.id) >=",
+          "if False and _handled_today(session, profile.id) >=",
+          "tests/applications/test_auto_apply.py::test_spegnere_a_meta_passata_ferma_gli_invii_seguenti"),
     # spegnimento automatico di una fonte: solo con una soglia impostata (vuoto o 0 = mai)
     Guard("R9c2", "searchjob/jobs/source_failures.py", "if cfg.source_off_after and streak >= cfg.source_off_after:",
           "if streak >= (cfg.source_off_after or 0):",

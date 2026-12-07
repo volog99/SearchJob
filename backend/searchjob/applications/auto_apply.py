@@ -15,6 +15,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import inspect
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import automatic
@@ -33,7 +34,22 @@ from searchjob.settings.service import get_settings
 log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
 ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
-_lock = threading.Lock()  # una passata alla volta: il tetto del giorno non si supera con lavori concorrenti
+# Una passata alla volta: il tetto del giorno non si supera con lavori concorrenti. Vale dentro un solo processo: un
+# riavvio durante una passata (o un secondo processo) lo fa sbagliare per difetto: il conto si fa sui segni `EVENT`
+# già scritti, e quelli di una passata interrotta o parallela possono mancare.
+_lock = threading.Lock()
+
+
+def _live_settings(session: Session) -> Any:
+    """Le impostazioni di adesso, rilette dal database: l'utente può averle cambiate durante la passata."""
+    cfg = get_settings(session)
+    if inspect(cfg).persistent:
+        session.refresh(cfg)
+    return cfg
+
+
+def _allowed(cfg: Any) -> bool:
+    return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)
 
 
 def _handled_today(session: Session, profile_id: uuid.UUID) -> int:
@@ -70,8 +86,8 @@ def send_due(session: Session, profile: Any) -> list[Application]:
 
 
 def _send_due(session: Session, profile: Any) -> list[Application]:
-    cfg = get_settings(session)
-    if not cfg.auto_apply or not cfg.auto_apply_min_vote or not cfg.auto_apply_daily_cap:
+    cfg = _live_settings(session)
+    if not _allowed(cfg):
         return []  # spento, o voto minimo/tetto mancanti: non si invia nulla
     room = cfg.auto_apply_daily_cap - _handled_today(session, profile.id)
     if room <= 0:
@@ -84,6 +100,9 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
         .order_by(col(JobMatch.score).desc())).all()
     handled: list[Application] = []
     for match in matches:
+        cfg = _live_settings(session)  # spento o tetto abbassato a metà passata: nessun altro invio
+        if not _allowed(cfg) or _handled_today(session, profile.id) >= cfg.auto_apply_daily_cap:
+            break
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
         try:

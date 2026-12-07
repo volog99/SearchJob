@@ -95,8 +95,9 @@ def test_voto_minimo_e_tetto_giornaliero(env):  # type: ignore[no-untyped-def]
 
 
 def test_il_tetto_vale_anche_con_passate_concorrenti(env):  # type: ignore[no-untyped-def]
-    db, profile, mail = _ready(env, auto_apply_daily_cap=1)
+    db, profile, mail = _ready(env, auto_apply_daily_cap=2)
     _job(db, profile, 90)
+    _job(db, profile, 85)  # con quello di `env`: 3 annunci sopra il voto, tetto 2
     pid = profile.id
     results: list[int] = []
 
@@ -109,7 +110,38 @@ def test_il_tetto_vale_anche_con_passate_concorrenti(env):  # type: ignore[no-un
         t.start()
     for t in threads:
         t.join()
-    assert sum(results) == 1 and len(mail.sent) == 1  # mai più del tetto, anche con lavori in parallelo
+    assert sum(results) == 2 and len(mail.sent) == 2  # mai più del tetto, anche con lavori in parallelo
+
+
+def _switch_during_pass(monkeypatch, change: dict[str, object]) -> None:  # type: ignore[no-untyped-def]
+    """Dopo il primo invio l'utente cambia le impostazioni da un'altra richiesta, durante la passata."""
+    real = auto_apply.send_preview
+
+    def send_then_change(*args, **kwargs):  # type: ignore[no-untyped-def]
+        out = real(*args, **kwargs)
+        with Session(engine) as other:
+            update_settings(other, change, log=False)
+        return out
+
+    monkeypatch.setattr(auto_apply, "send_preview", send_then_change)
+
+
+def test_spegnere_a_meta_passata_ferma_gli_invii_seguenti(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env, auto_apply_daily_cap=5)
+    _job(db, profile, 90)
+    _job(db, profile, 85)
+    _switch_during_pass(monkeypatch, {"auto_apply": False})
+    auto_apply.send_due(db, profile)
+    assert len(mail.sent) == 1  # il primo era già partito; gli altri due no
+
+
+def test_abbassare_il_tetto_a_meta_passata_ferma_gli_invii_seguenti(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env, auto_apply_daily_cap=5)
+    _job(db, profile, 90)
+    _job(db, profile, 85)
+    _switch_during_pass(monkeypatch, {"auto_apply_daily_cap": 1})
+    auto_apply.send_due(db, profile)
+    assert len(mail.sent) == 1
 
 
 def test_tetto_della_spesa_ai_ferma_tutto(env, monkeypatch):  # type: ignore[no-untyped-def]
