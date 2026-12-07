@@ -49,6 +49,18 @@ function Kv({ label, children }: { label: string; children: ReactNode }) {
 
 /** «Copia» come icona accanto al valore: niente scritta con l'email per intero. */
 function CopyButton({ what, value }: { what: string; value: string }) {
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard")
+      await navigator.clipboard.writeText(value)
+      showSuccessToast(`Ho copiato ${what}`)
+    } catch {
+      showErrorToast(
+        `Non sono riuscito a copiare ${what}: selezionalo e copialo a mano`,
+      )
+    }
+  }
   return (
     <Button
       type="button"
@@ -57,7 +69,7 @@ function CopyButton({ what, value }: { what: string; value: string }) {
       className="size-6 shrink-0 touch:size-10"
       aria-label={`Copia ${what}`}
       title={`Copia ${what}`}
-      onClick={() => navigator.clipboard?.writeText(value)}
+      onClick={copy}
     >
       <Copy className="size-3.5" aria-hidden />
     </Button>
@@ -226,17 +238,14 @@ export default function ContactSheet({
         </Kv>
         <Kv label="Azienda">
           {c.company_name ? (
-            c.company_id ? (
-              <Link
-                to="/aziende"
-                search={{ c: c.company_id ?? c.company_name }}
-                className="underline-offset-2 hover:underline"
-              >
-                {c.company_name}
-              </Link>
-            ) : (
-              c.company_name
-            )
+            // senza id si cerca per nome: la pagina Aziende dice chiaro se non la trova, mai un'altra azienda
+            <Link
+              to="/aziende"
+              search={{ c: c.company_id ?? c.company_name }}
+              className="underline-offset-2 hover:underline"
+            >
+              {c.company_name}
+            </Link>
           ) : null}
         </Kv>
         <Kv label="Candidatura">

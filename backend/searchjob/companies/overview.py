@@ -124,6 +124,9 @@ def overview(session: Session, profile_id: uuid.UUID, now: datetime | None = Non
     events = session.exec(select(ContactEvent.contact_id, ContactEvent.at)
                           .where(col(ContactEvent.contact_id).in_([p.id for p in people]),
                                  ContactEvent.at <= now)).all() if people else []
+    event_dates: dict[uuid.UUID, list[datetime]] = {}  # una volta per contatto, non contatti x eventi
+    for cid, at in events:
+        event_dates.setdefault(cid, []).append(_aware(at))
     for person in people:
         linked = by_id.get(person.company_id) if person.company_id else None
         acc = group(linked.name if linked else person.company_name)
@@ -131,7 +134,7 @@ def overview(session: Session, profile_id: uuid.UUID, now: datetime | None = Non
             continue
         acc.active = True
         acc.contacts.append(OverviewContact(id=person.id, name=person.name, role=person.role))
-        acc.dates += [_aware(at) for cid, at in events if cid == person.id]
+        acc.dates += event_dates.get(person.id, [])
     for sent in session.exec(select(Outreach).where(Outreach.profile_id == profile_id,
                                                     col(Outreach.sent_at).is_not(None))):
         company = by_id.get(sent.company_id)

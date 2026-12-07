@@ -189,8 +189,18 @@ export default function ApplicationDetail({
                 placeholder="facoltativa"
                 aria-invalid={!minutesOk}
                 value={minutes}
+                aria-describedby={minutesOk ? undefined : `dur-${app.id}`}
                 onChange={(e) => setMinutes(e.target.value)}
               />
+              {!minutesOk && (
+                <span
+                  id={`dur-${app.id}`}
+                  role="alert"
+                  className="text-destructive text-xs"
+                >
+                  La durata va da 5 a 600 minuti, oppure lasciala vuota.
+                </span>
+              )}
             </div>
             <Button
               variant="outline"

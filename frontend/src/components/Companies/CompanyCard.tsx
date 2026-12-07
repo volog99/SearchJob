@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { ChevronRight } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 
 import { CompaniesService, type CompanyRow } from "@/client"
+import { STATUS } from "@/components/Applications/eventLog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -38,20 +40,24 @@ const Empty = ({ children }: { children: ReactNode }) => (
   <p className="text-muted-foreground px-4 pb-3 text-sm">{children}</p>
 )
 
-/** Una riga che porta altrove: titolo e riga di dettaglio, senza link finti. */
+/** Una riga che porta altrove: l'intera riga è il link (min 44 px), con freccia e, se serve, un badge. */
 function Item({
-  link,
+  wrap,
   title,
   detail,
   lead,
+  badge,
 }: {
-  link: ReactNode
+  /** Il link tipizzato del router, con la classe della riga e il contenuto. */
+  wrap: (className: string, content: ReactNode) => ReactNode
   title: string
   detail?: string
   lead?: ReactNode
+  badge?: ReactNode
 }) {
-  return (
-    <div className="flex min-h-11 items-center gap-3 px-4 text-sm">
+  return wrap(
+    "hover:bg-muted/50 flex min-h-11 items-center gap-3 px-4 text-sm",
+    <>
       {lead}
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{title}</div>
@@ -59,18 +65,40 @@ function Item({
           <div className="text-muted-foreground truncate text-xs">{detail}</div>
         )}
       </div>
-      {link}
-    </div>
+      {badge}
+      <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+    </>,
   )
 }
+
+/** Ricerca «<azienda> recensioni» sui siti: nessun dato letto da SearchJob, il nome esce solo al clic. */
+const REVIEW_SITES: [string, (name: string) => string][] = [
+  [
+    "Indeed",
+    (n) => `https://it.indeed.com/companies/search?q=${encodeURIComponent(n)}`,
+  ],
+  [
+    "Glassdoor",
+    (n) =>
+      `https://www.glassdoor.it/Search/results.htm?keyword=${encodeURIComponent(n)}`,
+  ],
+  [
+    "Google Maps",
+    (n) =>
+      `https://www.google.com/maps/search/${encodeURIComponent(`${n} recensioni`)}`,
+  ],
+]
 
 /** Scheda dell'azienda (prototipo F45-F47): agenzia, annunci, candidature, contatti, moduli online, note, esclusione. */
 export default function CompanyCard({
   row,
   profileId,
+  inPanel,
 }: {
   row: CompanyRow
   profileId: string
+  /** Dentro il pannello laterale: niente cornice né posizione fissa. */
+  inPanel?: boolean
 }) {
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
@@ -131,7 +159,11 @@ export default function CompanyCard({
   return (
     <aside
       aria-label="Azienda selezionata"
-      className="bg-card sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border"
+      className={
+        inPanel
+          ? "bg-card pt-8"
+          : "bg-card sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border"
+      }
     >
       <div className="border-b p-4">
         <div className="flex items-center gap-2">
@@ -155,16 +187,16 @@ export default function CompanyCard({
                   {j.score}
                 </span>
               }
-              link={
+              wrap={(cls, content) => (
                 <Link
                   to="/annunci"
                   search={{ annuncio: j.id }}
-                  className="text-sm underline-offset-2 hover:underline"
+                  className={cls}
                   aria-label={`Apri l'annuncio ${j.title ?? ""}`}
                 >
-                  Apri
+                  {content}
                 </Link>
-              }
+              )}
             />
           ))
         ) : (
@@ -182,22 +214,22 @@ export default function CompanyCard({
             <Item
               key={a.id}
               title={a.title ?? "Candidatura"}
-              detail={[
-                a.status,
-                a.sent_at && `inviata il ${formatDate(a.sent_at)}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              link={
+              detail={
+                a.sent_at ? `inviata il ${formatDate(a.sent_at)}` : undefined
+              }
+              badge={
+                <Badge variant="outline">{STATUS[a.status] ?? a.status}</Badge>
+              }
+              wrap={(cls, content) => (
                 <Link
                   to="/candidature"
                   search={{ app: a.id }}
-                  className="text-sm underline-offset-2 hover:underline"
+                  className={cls}
                   aria-label={`Apri la candidatura ${a.title ?? ""}`}
                 >
-                  Apri
+                  {content}
                 </Link>
-              }
+              )}
             />
           ))
         ) : (
@@ -211,16 +243,16 @@ export default function CompanyCard({
               key={c.id}
               title={c.name ?? "Contatto senza nome"}
               detail={c.role ?? undefined}
-              link={
+              wrap={(cls, content) => (
                 <Link
                   to="/contatti"
                   search={{ c: c.id }}
-                  className="text-sm underline-offset-2 hover:underline"
+                  className={cls}
                   aria-label={`Apri il contatto ${c.name ?? ""}`}
                 >
-                  Apri
+                  {content}
                 </Link>
-              }
+              )}
             />
           ))
         ) : (
@@ -240,12 +272,32 @@ export default function CompanyCard({
               </li>
             ))}
             <li className="text-muted-foreground mt-1 text-xs">
-              Ne conosco già i campi: li compilo da solo e mi fermo su ognuno
-              che non riconosco.
+              Leggo il modulo pagina per pagina e mi fermo su ogni campo che non
+              capisco.
             </li>
           </ul>
         </Section>
       )}
+      <Section title="Reputazione">
+        <p className="text-muted-foreground px-4 text-xs">
+          Recensioni di chi ci ha lavorato: si aprono sul sito, il nome
+          dell'azienda esce solo quando clicchi.
+        </p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-1 pb-3 text-sm">
+          {REVIEW_SITES.map(([name, url]) => (
+            <li key={name}>
+              <a
+                href={url(row.name)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
       <div className="p-4">
         <label className="text-sm font-medium" htmlFor="azienda-note">
           Note e cosa hai sentito

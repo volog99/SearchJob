@@ -48,6 +48,20 @@ Le voci chiuse sono tolte da `rifinitura.md`. Niente immagini: le fa R10(b).
 - Colonna «Contratto»: non prevista (motivo nello spec, F56).
 - `fullAddress` toglie la punteggiatura finale; «Correggi a mano» ha l'avviso «Da esperto».
 
+## Giro 1 delle correzioni (07/12/2026)
+- Aziende sotto 1360 px: la scheda si apre in un pannello (come in Contatti). Le righe di annunci, candidature e
+  contatti sono link interi con freccia; le candidature mostrano lo stato a parole (`eventLog.ts`) in un badge.
+- Tolta la frase «li compilo da solo»: dice solo che il modulo si legge pagina per pagina.
+- «Reputazione»: tre link (Indeed, Glassdoor, Google Maps) alla ricerca «azienda recensioni»; nessun backend, il nome
+  esce solo al clic.
+- Agenzia: referente con il `Select` del progetto, pulsante «Scrivi a <referente>» (con l'email del contatto). Le date
+  restano il campo `Input type="date"` del progetto (lo usano Contatti, Promemoria, Colloquio): non c'è un altro
+  componente data. Manca l'annulla di «Ho chiamato oggi».
+- «Copia» dei contatti: toast di esito, anche in errore. «Azienda» è sempre un link; se la pagina non trova l'azienda
+  lo dice, senza mostrarne un'altra. «Durata» spiega il limite 5-600.
+- Invio: la copia del CV si salva dopo il commit di «inviata»; se fallisce l'invio resta valido (un solo invio).
+
 ## Non fatto
-Vedi `rifinitura.md`: elenco campi per sistema ATS e Zucchetti, «Candidatura spontanea» e «Reputazione» dalla scheda
-azienda, import del CSV LinkedIn. Immagini e misura a pixel: R10(b).
+Vedi `rifinitura.md`: elenco campi per sistema ATS e Zucchetti, «Candidatura spontanea» dalla scheda azienda, import del
+CSV LinkedIn. Restano anche l'annulla di «Ho chiamato oggi», il punto «live» dell'Agenda e l'ordine condiviso tra
+linguette. Immagini e misura a pixel: R10(b).

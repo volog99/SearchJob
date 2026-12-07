@@ -12,6 +12,7 @@ import QueryState from "@/components/Common/QueryState"
 import { SPLIT_FROM } from "@/components/Contacts/contactRows"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { useWidthBelow } from "@/hooks/useMobile"
 import { K } from "@/lib/queryKeys"
 import CompanyCard from "./CompanyCard"
@@ -88,6 +89,9 @@ export default function CompanyOverview({
 }) {
   const [order, setOrder] = useState<Order>("nome")
   const split = !useWidthBelow(SPLIT_FROM)
+  // sotto lo split la scheda sta in un pannello laterale, come in Contatti: il clic su una riga si vede subito
+  const [opened, setOpened] = useState<string>()
+  const [closedKey, setClosedKey] = useState<string>()
   const overview = useQuery({
     queryKey: [K.companyOverview, profileId],
     queryFn: () =>
@@ -102,7 +106,11 @@ export default function CompanyOverview({
   )
   // il link può indicare un'azienda che la linguetta o il filtro nascondono: la si mostra comunque
   const wanted = findRow(all, selected)
-  const sel = wanted ?? rows[0]
+  // un link a un'azienda che non c'è non mostra un'altra azienda al suo posto
+  const missing = Boolean(selected?.trim()) && !wanted
+  const sel = selected?.trim() ? wanted : rows[0]
+  const panelKey = opened ?? wanted?.key
+  const panelRow = panelKey ? findRow(all, panelKey) : undefined
   return (
     <QueryState
       what="le aziende"
@@ -126,6 +134,12 @@ export default function CompanyOverview({
           }
         >
           <section aria-label="Elenco delle aziende" className="min-w-0">
+            {missing && (
+              <p role="status" className="text-muted-foreground mb-2 text-sm">
+                Non trovo l'azienda «{selected}» tra quelle del profilo:
+                scegline una dall'elenco.
+              </p>
+            )}
             <div className="mb-2 flex items-center justify-between gap-2 text-sm">
               <span className="text-muted-foreground">
                 {rows.length} di {all.length}
@@ -154,12 +168,43 @@ export default function CompanyOverview({
                 listBelow={768}
                 isSelected={(r) => r.key === sel?.key}
                 pageSize={500}
-                onRowClick={(r) => onSelect(r.key)}
+                onRowClick={(r) => {
+                  setClosedKey(undefined)
+                  setOpened(r.key)
+                  onSelect(r.key)
+                }}
               />
             )}
           </section>
-          {sel && <CompanyCard key={sel.key} row={sel} profileId={profileId} />}
+          {split && sel && (
+            <CompanyCard key={sel.key} row={sel} profileId={profileId} />
+          )}
         </div>
+      )}
+      {!split && (
+        <Sheet
+          open={Boolean(panelRow) && panelKey !== closedKey}
+          onOpenChange={(o) => {
+            if (o) return
+            setClosedKey(panelKey)
+            setOpened(undefined)
+          }}
+        >
+          <SheetContent
+            className="w-full overflow-y-auto p-0 sm:max-w-lg"
+            aria-describedby={undefined}
+          >
+            <SheetTitle className="sr-only">Scheda dell'azienda</SheetTitle>
+            {panelRow && (
+              <CompanyCard
+                key={panelRow.key}
+                row={panelRow}
+                profileId={profileId}
+                inPanel
+              />
+            )}
+          </SheetContent>
+        </Sheet>
       )}
     </QueryState>
   )

@@ -294,6 +294,7 @@ test("durata del colloquio: si salva con il colloquio, vuota = non nota, fuori d
   const save = gestione.getByRole("button", { name: "Salva colloquio" })
   await gestione.getByLabel("Durata (minuti)").fill("2")
   await expect(save).toBeDisabled()
+  await expect(gestione.getByRole("alert")).toContainText("da 5 a 600 minuti")
   await gestione.getByLabel("Durata (minuti)").fill("45")
   await expect(save).toBeEnabled()
   await save.click()

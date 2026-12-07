@@ -183,6 +183,12 @@ test("agenzie: iscrizione, «Ho chiamato oggi» e richiamo in ritardo", async ({
   expect(called).toBe(true)
   await box.getByRole("button", { name: "Modifica" }).click()
   await expect(box.getByLabel("Richiama ogni (giorni)")).toHaveValue("14")
+  // il referente si sceglie con il Select del progetto, non con un select nativo
+  await expect(box.locator("select")).toHaveCount(0)
+  await box.getByRole("combobox", { name: "Referente" }).click()
+  await expect(
+    page.getByRole("option", { name: "Nessuno per ora" }),
+  ).toBeVisible()
 })
 
 test("aziende senza nulla: messaggio chiaro, nessun pulsante finto", async ({
@@ -194,4 +200,40 @@ test("aziende senza nulla: messaggio chiaro, nessun pulsante finto", async ({
   await expect(page.getByTestId("aziende-vuote")).toContainText(
     "Ancora nessuna azienda",
   )
+})
+
+test("aziende sotto 1360 px: il clic su una riga apre la scheda in un pannello, con stato a parole e reputazione", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 768 })
+  const rows = [
+    row({
+      name: "Rossi Logistica",
+      applications: [{ ...app, status: "anteprima" }],
+      forms: [{ system: "greenhouse", tenant: "rossi" }],
+    }),
+  ]
+  await mockOverview(page, () => rows)
+  await page.goto("/aziende")
+  const list = page.getByRole("region", { name: "Elenco delle aziende" })
+  await list.waitFor()
+  await expect(page.getByRole("complementary")).toHaveCount(0)
+  await list.getByRole("row", { name: /Rossi Logistica/ }).click()
+  const card = page.getByRole("dialog").getByRole("complementary", {
+    name: "Azienda selezionata",
+  })
+  await expect(card).toBeVisible()
+  // lo stato è a parole, mai il codice del server; nessuna frase su campi «già conosciuti»
+  await expect(card.getByText("Bozza", { exact: true })).toBeVisible()
+  await expect(card.getByText("anteprima", { exact: true })).toHaveCount(0)
+  await expect(card).not.toContainText("li compilo da solo")
+  // reputazione: tre link che si aprono sul sito, nessun dato letto
+  const reviews = card.getByRole("region", { name: "Reputazione" })
+  for (const name of ["Indeed", "Glassdoor", "Google Maps"])
+    await expect(reviews.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      /Rossi%20Logistica/,
+    )
+  await page.keyboard.press("Escape")
+  await expect(card).toBeHidden()
 })

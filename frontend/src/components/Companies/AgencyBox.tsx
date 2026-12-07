@@ -9,17 +9,24 @@ import {
   ContactsService,
 } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
+import WriteEmailDialog from "@/components/Contacts/WriteEmailDialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { recallText } from "./overview"
 
-const SELECT =
-  "border-input h-9 w-full rounded-md border bg-transparent px-2 text-sm"
+const NONE = "nessuno" // il Select non accetta un valore vuoto
 
 type Values = {
   enrolled_on: string
@@ -74,6 +81,7 @@ export default function AgencyBox({
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const agency = row.agency
   const [editing, setEditing] = useState(false)
+  const [writing, setWriting] = useState(false)
   const [values, setValues] = useState<Values>(valuesOf(agency))
   const contacts = useQuery({
     queryKey: [K.contacts, profileId, "", undefined],
@@ -191,6 +199,19 @@ export default function AgencyBox({
             <Kv label="Missioni">{agency.missions || "nessuna indicata"}</Kv>
           </dl>
           <div className="mt-3 flex flex-wrap gap-2">
+            {referent && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!referent.email}
+                title={
+                  referent.email ? undefined : "Il referente non ha un'email"
+                }
+                onClick={() => setWriting(true)}
+              >
+                Scrivi a {referent.title}
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -218,6 +239,14 @@ export default function AgencyBox({
               Togli l'iscrizione
             </Button>
           </div>
+          {referent && (
+            <WriteEmailDialog
+              contactId={referent.id}
+              bounced={referent.email_bounced ?? false}
+              open={writing}
+              onOpenChange={setWriting}
+            />
+          )}
         </>
       )}
       {editing && (
@@ -260,19 +289,24 @@ export default function AgencyBox({
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1">
               <Label htmlFor="ag-referente">Referente</Label>
-              <select
-                id="ag-referente"
-                className={SELECT}
-                value={values.referent_contact_id}
-                onChange={(e) => set("referent_contact_id", e.target.value)}
+              <Select
+                value={values.referent_contact_id || NONE}
+                onValueChange={(v) =>
+                  set("referent_contact_id", v === NONE ? "" : v)
+                }
               >
-                <option value="">Nessuno per ora</option>
-                {(contacts.data ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="ag-referente" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>Nessuno per ora</SelectItem>
+                  {(contacts.data ?? []).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-1">
               <Label htmlFor="ag-giorni">Richiama ogni (giorni)</Label>
