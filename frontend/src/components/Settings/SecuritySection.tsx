@@ -1,48 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-
-import { VaultService } from "@/client"
-import { useVaultStatus } from "@/components/Common/VaultGate"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import UserInformation from "@/components/UserSettings/UserInformation"
-import { Button } from "@/components/ui/button"
 import useMultiUser from "@/hooks/useMultiUser"
-import { K } from "@/lib/queryKeys"
 import CloudLog from "./CloudLog"
 import { SettingsGroup } from "./SettingsGroup"
 import { useAppSettings } from "./useAppSettings"
-
-function Vault({ admin }: { admin: boolean }) {
-  const queryClient = useQueryClient()
-  const status = useVaultStatus().data
-  const lock = useMutation({
-    mutationFn: () => VaultService.lock(),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.vault] }),
-  })
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
-      <span>
-        {!status
-          ? "…"
-          : !status.initialized
-            ? "Non ancora creata."
-            : status.unlocked
-              ? "Sbloccata: chiavi e documenti sono leggibili dall'app."
-              : "Bloccata."}
-      </span>
-      {admin && status?.unlocked && (
-        <Button
-          disabled={lock.isPending}
-          variant="outline"
-          size="sm"
-          onClick={() => lock.mutate()}
-        >
-          Blocca ora
-        </Button>
-      )}
-    </div>
-  )
-}
+import VaultBox from "./VaultBox"
 
 export default function SecuritySection({ admin }: { admin: boolean }) {
   const multiUser = useMultiUser()
@@ -67,7 +30,7 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
         </SettingsGroup>
       )}
       <SettingsGroup section="sicurezza" group="Cassaforte" admin={admin}>
-        <Vault admin={admin} />
+        <VaultBox admin={admin} />
       </SettingsGroup>
       <SettingsGroup section="sicurezza" group="Privacy" admin={admin}>
         <p className="text-sm">

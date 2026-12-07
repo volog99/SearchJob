@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
@@ -169,3 +169,206 @@ def test_company_site_unreachable_is_empty_not_500() -> None:
         raise httpx.ReadTimeout("lenta")
 
     assert company_site_contacts("dittafinta.it", half) == []
+
+
+# --- lotto della ricerca: un SAVEPOINT per annuncio, un solo commit (pulizia 5a) ----------------------------
+
+def _named_job(db: Session, profile: Profile, name: str) -> Job:
+    job = Job(profile_id=profile.id, source="recipe_page", url=f"https://{name}.it/j/1",
+              data={"title": "Magazziniere", "company": name.title(), "description": f"CV a hr@{name}.it"})
+    db.add(job)
+    db.commit()
+    return job
+
+
+def _saved(db: Session, profile: Profile) -> tuple[set[str], set[str]]:
+    """Email salvate davvero (lette da un'altra sessione): contatti degli annunci e rubrica del profilo."""
+    from searchjob.contacts.models import Contact
+
+    mine = select(Job.id).where(Job.profile_id == profile.id)
+    with Session(db.get_bind()) as other:
+        saved = {c.value for c in other.exec(select(JobContact).where(JobContact.kind == "email",
+                                                                      col(JobContact.job_id).in_(mine)))}
+        book = {c.email or "" for c in other.exec(select(Contact).where(Contact.profile_id == profile.id))}
+    return saved, book
+
+
+def _broken_book(monkeypatch: pytest.MonkeyPatch, word: str) -> None:
+    from searchjob.contacts import ingest
+
+    real = ingest.upsert_contact
+
+    def broken(session, profile_id, data, link, **kw):  # type: ignore[no-untyped-def]
+        contact = real(session, profile_id, data, link, **kw)  # a metà: contatto e collegamento già scritti
+        if word in (data.email or ""):
+            raise ValueError("rubrica non disponibile")
+        return contact
+
+    monkeypatch.setattr(ingest, "upsert_contact", broken)
+
+
+def test_batch_failing_job_keeps_the_others(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    real = contacts.extract_contacts
+
+    def broken(text: str, html: str, *, base: str | None = None) -> list[ContactIn]:
+        if "beta" in text:
+            raise RuntimeError("annuncio illeggibile")
+        return real(text, html, base=base)
+
+    monkeypatch.setattr(contacts, "extract_contacts", broken)
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=1, book_failed=0)
+    assert _saved(db, profile) == ({"hr@alfa.it", "hr@gamma.it"}, {"hr@alfa.it", "hr@gamma.it"})
+
+
+def test_batch_book_failure_keeps_the_job_contacts(db: Session, profile: Profile,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione #207: un errore della rubrica non cancella email, telefono e modulo dell'annuncio."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    _broken_book(monkeypatch, "beta")
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=1)
+    assert _saved(db, profile) == ({"hr@alfa.it", "hr@beta.it", "hr@gamma.it"}, {"hr@alfa.it", "hr@gamma.it"})
+
+
+def test_single_save_book_failure_keeps_the_job_contacts(db: Session, profile: Profile,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """Importazione manuale (`save_contacts`): la rubrica che fallisce non toglie i contatti dell'annuncio."""
+    job = _named_job(db, profile, "beta")
+    _broken_book(monkeypatch, "beta")
+    assert [r.value for r in save_contacts(db, job)] == ["hr@beta.it"]
+    assert _saved(db, profile) == ({"hr@beta.it"}, set())
+
+
+def test_batch_extracts_before_taking_the_write_lock(db: Session, profile: Profile,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione #207, giro 3: l'estrazione (lettura del testo) avviene fuori dalla transazione, così il blocco della
+    scrittura dura solo le scritture."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    real, inside = contacts.extract_contacts, []
+
+    def spy(text: str, html: str, *, base: str | None = None) -> list[ContactIn]:
+        inside.append(raw.in_transaction)
+        return real(text, html, base=base)
+
+    monkeypatch.setattr(contacts, "extract_contacts", spy)
+    assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    assert inside == [False, False, False]
+
+
+def test_batch_with_the_database_locked_by_another_process(db: Session, profile: Profile) -> None:
+    """Revisione #207, giro 3: blocco vero da un secondo collegamento. BEGIN IMMEDIATE non riesce: il lotto conta tutti
+    gli annunci come non salvati senza far fallire la ricerca, e la sessione resta usabile."""
+    import sqlite3
+
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    blocker = sqlite3.connect(db.get_bind().url.database or "", isolation_level=None)
+    try:
+        raw.execute("PRAGMA busy_timeout=50")  # attesa corta: il blocco non si libera durante il test
+        blocker.execute("BEGIN IMMEDIATE")  # un altro processo ha la scrittura
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=3, book_failed=0)
+        blocker.execute("ROLLBACK")
+        assert _saved(db, profile)[0] == set()
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    finally:
+        raw.execute("PRAGMA busy_timeout=30000")
+        blocker.close()
+    assert _saved(db, profile)[0] == {"hr@alfa.it", "hr@beta.it", "hr@gamma.it"}
+
+
+def _dirty_jobs(db: Session, profile: Profile) -> list[Job]:
+    """Come in `_pipeline`: annunci scaduti dal commit di `upsert_jobs` e uno segnato non attivo senza commit."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    jobs[0].active = False
+    db.add(jobs[0])
+    return jobs
+
+
+def _active(db: Session, job_id: object) -> bool:
+    with Session(db.get_bind()) as other:
+        job = other.get(Job, job_id)
+        assert job is not None
+        return job.active
+
+
+def test_batch_with_pending_changes_takes_the_write_lock_once(db: Session, profile: Profile) -> None:
+    """Revisione #207, giro 4: l'estrazione legge annunci scaduti; senza `no_autoflush` la modifica in sospeso
+    partirebbe lì con un BEGIN normale e `_begin` non manderebbe più BEGIN IMMEDIATE."""
+    jobs = _dirty_jobs(db, profile)
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    statements: list[str] = []
+    raw.set_trace_callback(statements.append)
+    try:
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    finally:
+        raw.set_trace_callback(None)
+    words = [s.split()[0].upper() for s in statements if s.strip()]
+    assert [w for w in words if w in ("BEGIN", "COMMIT", "ROLLBACK")] == ["BEGIN", "COMMIT"]
+    begin = words.index("BEGIN")
+    assert " ".join(statements[begin].split()).upper() == "BEGIN IMMEDIATE"
+    assert set(words[:begin]) <= {"SELECT"} and "UPDATE" in words[begin:]  # la modifica parte dentro il lotto
+    assert _active(db, jobs[0].id) is False
+
+
+def test_batch_locked_with_pending_changes_keeps_them(db: Session, profile: Profile) -> None:
+    """Giro 4, con blocco vero: nessuna eccezione, sessione usabile e la modifica in sospeso non si perde: resta nella
+    sessione e la scrive il commit successivo di chi chiama."""
+    import sqlite3
+
+    jobs = _dirty_jobs(db, profile)
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    blocker = sqlite3.connect(db.get_bind().url.database or "", isolation_level=None)
+    try:
+        raw.execute("PRAGMA busy_timeout=50")
+        blocker.execute("BEGIN IMMEDIATE")
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=3, book_failed=0)
+        blocker.execute("ROLLBACK")
+        assert jobs[0] in db.dirty
+        db.commit()
+    finally:
+        raw.execute("PRAGMA busy_timeout=30000")
+        blocker.close()
+    assert _active(db, jobs[0].id) is False
+    assert _saved(db, profile)[0] == set()
+
+
+def test_batch_is_one_sqlite_transaction(db: Session, profile: Profile) -> None:
+    """Revisione #207: commit veri di SQLite, letti dal driver. Con pysqlite un SAVEPOINT aperto fuori da una
+    transazione la apre lui e il suo RELEASE vale COMMIT: il lotto apre prima la transazione. Giro 2: BEGIN IMMEDIATE,
+    prima di ogni lettura; un BEGIN DEFERRED fisserebbe lo snapshot alla prima SELECT e un commit di un altro processo
+    darebbe SQLITE_BUSY_SNAPSHOT alla prima scrittura, senza attesa, perdendo i contatti di tutto il lotto."""
+    jobs = [_named_job(db, profile, n) for n in ("alfa", "beta", "gamma")]
+    raw = db.connection().connection.dbapi_connection
+    assert raw is not None
+    statements: list[str] = []
+    raw.set_trace_callback(statements.append)
+    try:
+        assert contacts.save_contacts_batch(db, jobs) == contacts.BatchResult(failed=0, book_failed=0)
+    finally:
+        raw.set_trace_callback(None)
+    words = [s.split()[0].upper() for s in statements if s.strip()]
+    assert [w for w in words if w in ("BEGIN", "COMMIT", "ROLLBACK")] == ["BEGIN", "COMMIT"]
+    begin = words.index("BEGIN")
+    assert " ".join(statements[begin].split()).upper() == "BEGIN IMMEDIATE"  # scrittura presa prima di ogni lettura
+    assert set(words[:begin]) <= {"SELECT"}  # giro 3: prima solo le letture dell'estrazione, fuori dalla transazione
+    assert words.index("BEGIN") < words.index("SAVEPOINT") and words[-1] == "COMMIT"
+    assert len(db.exec(select(JobContact).where(col(JobContact.job_id).in_([j.id for j in jobs]))).all()) == 3
+
+
+def test_batch_with_empty_profile_and_job_does_not_break(db: Session) -> None:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}", preferences={}, sheet={})
+    db.add(empty)
+    db.commit()
+    job = Job(profile_id=empty.id, data={})
+    db.add(job)
+    db.commit()
+    assert contacts.save_contacts_batch(db, []) == contacts.BatchResult(failed=0, book_failed=0)
+    assert contacts.save_contacts_batch(db, [job]) == contacts.BatchResult(failed=0, book_failed=0)
+    assert db.exec(select(JobContact).where(JobContact.job_id == job.id)).all() == []

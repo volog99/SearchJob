@@ -32,12 +32,26 @@ def test_count_lines_by_folder_groups_first_level(tmp_path: Path) -> None:
 
 def test_run_measures_everything_with_fake_data() -> None:
     result = script.run(calls=3, jobs=6)
-    assert set(result) == {"search_s", "batch_s", "endpoints"}
+    assert set(result) == {"search_s", "search_warm_s", "batch_s", "endpoints"}
+    assert result["search_warm_s"] is None  # un solo giro: niente misura a caldo
     assert result["search_s"] >= 0 and result["batch_s"] >= 0
     assert {"/profiles/", "/profiles/{id}/jobs", "/settings/app"} <= set(result["endpoints"])
     for stats in result["endpoints"].values():
         assert stats["n"] == 3 and stats["p95_ms"] >= stats["median_ms"] >= 0
         assert stats["errors"] == 0
+
+
+def test_run_warm_rounds_find_new_jobs_each_time() -> None:
+    from sqlmodel import Session, col, select
+
+    from searchjob.core.db import engine
+    from searchjob.jobs.models import SearchRun
+
+    result = script.run(calls=1, jobs=3, rounds=3)
+    assert result["search_warm_s"] is not None and result["search_warm_s"] >= 0
+    with Session(engine) as db:  # ogni giro trova annunci nuovi: la misura a caldo comprende i contatti
+        news = db.exec(select(SearchRun.new).order_by(col(SearchRun.started_at).desc()).limit(3)).all()
+    assert list(news) == [3, 3, 3]
 
 
 def test_format_markdown_has_a_row_per_endpoint() -> None:
