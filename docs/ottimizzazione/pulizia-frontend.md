@@ -16,8 +16,7 @@ Strumento: `bunx knip@latest` lanciato da fuori (nessuna dipendenza in `package.
 ## Rimandati
 | Candidato | Perché |
 |---|---|
-| `Profile/documentKind.ts` `PHASES` | componenti del profilo, in uso da un'altra tappa |
-| Altri `export` superflui nei file toccati da #206, #211, #212, #217, nel profilo e nelle preferenze | stesse ragioni |
+| `export` superflui nei file toccati da #206, #211, #212, #217, nel profilo e nelle preferenze | file in uso da altre tappe |
 
 ## Non sono codice morto
 - `tests/auth.setup.ts`, `tests/classico.*.ts`: li carica `playwright.config.ts`.

@@ -22,7 +22,7 @@ from tests.fakes.fake_provider import FakeProvider
 def profile(db: Session) -> Any:
     db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Selezionatore {uuid.uuid4().hex[:8]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Selezionatore {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     yield p

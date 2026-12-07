@@ -48,7 +48,7 @@ def env(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(form_run, "launch_chromium", lambda p: _Browser())
     monkeypatch.setattr(form_run, "new_page", lambda browser: _Page())
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Modulo {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Modulo {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.flush()
     job = Job(profile_id=p.id, status="pronto", data={"title": "Magazziniere", "company": "Ditta Finta",

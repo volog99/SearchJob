@@ -14,6 +14,7 @@ import ContactFilters, {
 import ContactSheet from "@/components/Contacts/ContactSheet"
 import ContactsTable from "@/components/Contacts/ContactsTable"
 import { nextAfterRemoval, SPLIT_FROM } from "@/components/Contacts/contactRows"
+import LinkedInNetwork from "@/components/Contacts/LinkedInNetwork"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -28,13 +29,19 @@ const KINDS: ContactFilter[] = [
   "non_contattare",
   "promemoria",
 ]
-type ContattiSearch = { c?: string; filter?: ContactFilter; nuovo?: boolean }
+type ContattiSearch = {
+  c?: string
+  filter?: ContactFilter
+  nuovo?: boolean
+  rete?: boolean // mostra anche la rete LinkedIn importata (di serie nascosta)
+}
 
 export const Route = createFileRoute("/_layout/contatti")({
   component: Contatti,
   validateSearch: (search: Record<string, unknown>): ContattiSearch => ({
     c: typeof search.c === "string" ? search.c : undefined,
     nuovo: search.nuovo === true || search.nuovo === "true" ? true : undefined, // dalla palette
+    rete: search.rete === true || search.rete === "true" ? true : undefined,
     filter: KINDS.includes(search.filter as ContactFilter)
       ? (search.filter as ContactFilter)
       : undefined,
@@ -44,7 +51,7 @@ export const Route = createFileRoute("/_layout/contatti")({
 
 function Contatti() {
   const { active, isLoading, isError } = useActiveProfile()
-  const { filter, c, nuovo } = Route.useSearch()
+  const { filter, c, nuovo, rete } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
   const [dirty, setDirty] = useState(false) // campi della scheda modificati e non salvati
@@ -54,11 +61,11 @@ function Contatti() {
   const id = active?.id ?? ""
   const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const rows = useQuery({
-    queryKey: [K.contacts, id, query, filter],
+    queryKey: [K.contacts, id, query, filter, Boolean(rete)],
     queryFn: () =>
       ContactsService.listContacts({
         path: { profile_id: id },
-        query: { q: query || undefined, filter },
+        query: { q: query || undefined, filter, rete_linkedin: Boolean(rete) },
       }).then((r) => r.data),
     enabled: Boolean(id),
     placeholderData: keepPreviousData, // i risultati di prima restano a schermo
@@ -136,6 +143,14 @@ function Contatti() {
         filter={filter}
         onQ={setQ}
         onFilter={(f) => navigate({ search: (s) => ({ ...s, filter: f }) })}
+      />
+      <LinkedInNetwork
+        profileId={id}
+        shown={Boolean(rete)}
+        empty={rows.isSuccess && listed.length === 0 && !query && !filter}
+        onShow={(on) =>
+          navigate({ search: (s) => ({ ...s, rete: on || undefined }) })
+        }
       />
       <MergeProposals profileId={id} />
       <QueryState

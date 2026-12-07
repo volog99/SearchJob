@@ -6,8 +6,14 @@ import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ContactsService, type KnownContact } from "@/client"
+import {
+  isNetwork,
+  NETWORK_LABEL,
+  profileLink,
+} from "@/components/Contacts/contactRows"
 import { TIES } from "@/components/Contacts/Relationship"
 import WriteEmailDialog from "@/components/Contacts/WriteEmailDialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
@@ -47,11 +53,12 @@ export default function KnownContacts({
           <li key={c.id} className="flex flex-wrap items-center gap-2">
             <Link
               to="/contatti"
-              search={{ c: c.id }}
+              search={{ c: c.id, rete: isNetwork(c) || undefined }}
               className="min-w-0 truncate font-medium hover:underline"
             >
               {c.title}
             </Link>
+            {isNetwork(c) && <Badge variant="outline">{NETWORK_LABEL}</Badge>}
             <span className="text-muted-foreground">
               {[
                 c.role,
@@ -69,6 +76,19 @@ export default function KnownContacts({
                 className="ml-auto text-xs text-muted-foreground"
               >
                 Senza email
+                {profileLink(c.linkedin_url) && (
+                  <>
+                    {": "}
+                    <a
+                      href={profileLink(c.linkedin_url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      scrivigli su LinkedIn
+                    </a>
+                  </>
+                )}
               </span>
             )}
             <Button
