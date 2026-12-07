@@ -98,7 +98,7 @@ def _variants(key: str) -> set[str]:
 
 def _dates(text: str) -> list[tuple[re.Match[str], tuple[int, ...]]]:
     """Date scritte nel testo: (giorno, mese, anno) oppure (mese, anno)."""
-    out = []
+    out: list[tuple[re.Match[str], tuple[int, ...]]] = []
     for m in _DATE.finditer(text):
         if m.group(1):
             year = int(m.group(3)) + (2000 if len(m.group(3)) == 2 else 0)

@@ -2,9 +2,7 @@
 
 import json
 import logging
-import sys
 import threading
-import types
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
@@ -21,7 +19,7 @@ from searchjob.inquiry import collectors, relevance, service, subjects, synthesi
 from searchjob.inquiry.models import InquiryEvidence, InquirySubject
 from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus, Subject
 from searchjob.jobs import DdgsBackend
-from searchjob.jobs.models import Job
+from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import update_settings
@@ -318,13 +316,11 @@ def test_nothing_found_is_ready_without_ai(db: Session, world: dict[str, Any], m
     assert world["fake"].calls == []
 
 
-def test_local_signals_join_as_job_evidence(db: Session, world: dict[str, Any],
-                                           monkeypatch: pytest.MonkeyPatch) -> None:
-    signal = Evidence(category="annuncio", site="annuncio", excerpt="Annuncio ripubblicato 4 volte.", match="certa")
-    module = types.ModuleType("searchjob.inquiry.collectors.local")
-    module.signals_for = lambda session, job: [signal]  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "searchjob.inquiry.collectors.local", module)
+def test_local_signals_join_as_job_evidence(db: Session, world: dict[str, Any]) -> None:
+    """Segnali già salvati dell'annuncio (contratto N1: `collectors.local.local_evidence`), senza ricalcolo."""
     job = _job(db, world["profile"])
+    db.add(JobMatch(job_id=job.id, profile_id=world["profile"].id, scam_flags=["Annuncio ripubblicato 4 volte."]))
+    db.commit()
     service.start(db, job.id)
     _drop_tasks(db)
     _run(db, job)

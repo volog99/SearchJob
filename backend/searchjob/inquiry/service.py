@@ -16,7 +16,6 @@ Nei registri solo id e conteggi: mai estratti né nomi."""
 
 import contextvars
 import copy
-import importlib
 import logging
 import threading
 import time
@@ -36,6 +35,7 @@ from searchjob.core import tasks
 from searchjob.core.clock import today_rome
 from searchjob.core.tasks import Task
 from searchjob.inquiry import collectors, relevance, subjects, synthesis
+from searchjob.inquiry.collectors import local
 from searchjob.inquiry.models import Inquiry, InquiryEvidence, InquirySubject
 from searchjob.inquiry.policy import (
     COLLECT_SECONDS,
@@ -478,14 +478,8 @@ def _gather(session: Session, profile_id: uuid.UUID,
 
 
 def _local_signals(session: Session, job: Job) -> list[Evidence]:
-    """Segnali dell'annuncio già calcolati (§4.2), se N1 li espone come `collectors.local.signals_for(session, job)`.
-    Se sono invece un raccoglitore di `COLLECTORS`, arrivano con le altre prove (categoria `annuncio`)."""
-    try:
-        local = importlib.import_module("searchjob.inquiry.collectors.local")
-    except ImportError:
-        return []
-    found = getattr(local, "signals_for", None)
-    return list(found(session, job)) if callable(found) else []
+    """Segnali dell'annuncio già calcolati (§4.2): non sono in `COLLECTORS`, li dà `collectors.local` (N1)."""
+    return list(local.local_evidence(session, job))
 
 
 def _run(session: Session, inquiry_id: uuid.UUID, refresh: bool, make_context: ContextFactory) -> dict[str, Any]:
