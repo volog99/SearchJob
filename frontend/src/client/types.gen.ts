@@ -4286,6 +4286,20 @@ export type FeedbackOut = {
 };
 
 /**
+ * FieldSel
+ */
+export type FieldSel = {
+    /**
+     * Css
+     */
+    css: string;
+    /**
+     * Attr
+     */
+    attr?: 'text' | 'href' | 'html' | 'datetime';
+};
+
+/**
  * FindOut
  */
 export type FindOut = {
@@ -5794,6 +5808,35 @@ export type LearnConfirmIn = {
 };
 
 /**
+ * LearnCorrectIn
+ *
+ * Solo ciò che si può correggere: nessun campo per l'indirizzo di partenza.
+ */
+export type LearnCorrectIn = {
+    /**
+     * List Item
+     */
+    list_item?: string | null;
+    fields?: SelectorsIn | null;
+    /**
+     * Pagination Next
+     */
+    pagination_next?: string | null;
+    /**
+     * Logged In
+     */
+    logged_in?: string | null;
+    /**
+     * Login Url
+     */
+    login_url?: string | null;
+    /**
+     * Confirm Login
+     */
+    confirm_login?: boolean;
+};
+
+/**
  * LearnEventOut
  */
 export type LearnEventOut = {
@@ -5851,6 +5894,14 @@ export type LearnOut = {
      * Session Saved
      */
     session_saved: boolean;
+    /**
+     * Session Expires
+     */
+    session_expires: string | null;
+    /**
+     * Captchas 30D
+     */
+    captchas_30d: number;
     /**
      * Events
      */
@@ -8678,6 +8729,18 @@ export type SectorOut = {
      * Nome
      */
     nome: string;
+};
+
+/**
+ * SelectorsIn
+ */
+export type SelectorsIn = {
+    title?: FieldSel | null;
+    url?: FieldSel | null;
+    company?: FieldSel | null;
+    location?: FieldSel | null;
+    date?: FieldSel | null;
+    salary?: FieldSel | null;
 };
 
 /**
@@ -20110,6 +20173,126 @@ export type sourcesProfileLearningResponses = {
 };
 
 export type sourcesProfileLearningResponse = sourcesProfileLearningResponses[keyof sourcesProfileLearningResponses];
+
+export type sourcesPauseLearningData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/pause';
+};
+
+export type sourcesPauseLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesPauseLearningError = sourcesPauseLearningErrors[keyof sourcesPauseLearningErrors];
+
+export type sourcesPauseLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesPauseLearningResponse = sourcesPauseLearningResponses[keyof sourcesPauseLearningResponses];
+
+export type sourcesStepLearningData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/step';
+};
+
+export type sourcesStepLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesStepLearningError = sourcesStepLearningErrors[keyof sourcesStepLearningErrors];
+
+export type sourcesStepLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesStepLearningResponse = sourcesStepLearningResponses[keyof sourcesStepLearningResponses];
+
+export type sourcesReviewLearningData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/review';
+};
+
+export type sourcesReviewLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesReviewLearningError = sourcesReviewLearningErrors[keyof sourcesReviewLearningErrors];
+
+export type sourcesReviewLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesReviewLearningResponse = sourcesReviewLearningResponses[keyof sourcesReviewLearningResponses];
+
+export type sourcesCorrectLearningData = {
+    body: LearnCorrectIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/correct';
+};
+
+export type sourcesCorrectLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesCorrectLearningError = sourcesCorrectLearningErrors[keyof sourcesCorrectLearningErrors];
+
+export type sourcesCorrectLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesCorrectLearningResponse = sourcesCorrectLearningResponses[keyof sourcesCorrectLearningResponses];
 
 export type jobmapJobMapData = {
     body?: never;
