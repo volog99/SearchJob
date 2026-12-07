@@ -16,7 +16,7 @@ export default function useInquiry(jobId: string) {
     queryKey,
     queryFn: () =>
       InquiryService.readInquiry({ path: { job_id: jobId } }).then(
-        (r) => r.data ?? null,
+        (r) => (r.data?.status ? r.data : null), // «nessuna indagine» arriva come {}
       ),
     enabled: Boolean(jobId),
     refetchInterval: (q) =>
