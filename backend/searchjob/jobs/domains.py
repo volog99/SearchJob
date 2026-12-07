@@ -30,6 +30,8 @@ SHARED_HOSTING = ("vercel.app", "herokuapp.com", "github.io", "gitlab.io", "netl
                   "gitbook.io", "readthedocs.io", "repl.co", "replit.app", "up.railway.app", "deno.dev",
                   "streamlit.app", "trycloudflare.com", "ngrok-free.app", "ngrok.io", "azurestaticapps.net",
                   "web.core.windows.net", "elasticbeanstalk.com", "ondigitalocean.app", "translate.goog")
+# qui prima del cliente c'è la regione (ditta.eu-west-1.elasticbeanstalk.com): anche il segmento prima fa la chiave
+_REGIONAL = ("azurestaticapps.net", "web.core.windows.net", "elasticbeanstalk.com")
 # piattaforme di selezione con adattatore (`sources/ats/`): bacheche e API
 FACTORIAL_DOMAINS = ("factorial.ae", "factorial.be", "factorial.ch", "factorial.co", "factorial.com", "factorial.es",
                    "factorial.fr", "factorial.it", "factorial.ke", "factorial.mx", "factorial.pl", "factorial.rs",
@@ -62,7 +64,7 @@ def site_key(url: str) -> str:
         return host
     for suffix in SHARED_HOSTING:
         if host.endswith("." + suffix):
-            return ".".join(labels[-(suffix.count(".") + 2):])
+            return ".".join(labels[-(suffix.count(".") + (3 if suffix in _REGIONAL else 2)):])
     second, tld = labels[-2], labels[-1]
     national = len(labels) > 2 and len(tld) == 2
     if national and (second in _SECOND_LEVEL_ANY or tld in _SECOND_LEVEL_BY_TLD.get(second, ())):

@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { type UserPublic, UsersService, type UserUpdate } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import useCustomToast from "@/hooks/useCustomToast"
 import { formatTime } from "@/hooks/useSaveStatus"
 import { K } from "@/lib/queryKeys"
 import { extractErrorMessage } from "@/utils"
@@ -32,6 +33,15 @@ export default function EditUserRow({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
+  // la riga può chiudersi mentre il salvataggio è in volo: allora l'errore va in un avviso
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   // ciò che il server ha confermato: i confronti non partono da un elenco ancora da rileggere
   const [saved, setSaved] = useState(user)
   const [name, setName] = useState(user.full_name ?? "")
@@ -59,8 +69,11 @@ export default function EditUserRow({
       queryClient.invalidateQueries({ queryKey: [K.users] })
       if (self) queryClient.invalidateQueries({ queryKey: [K.currentUser] })
     },
-    onError: (e, { field }) =>
-      setError({ field, text: extractErrorMessage(e as never) }),
+    onError: (e, { field }) => {
+      const text = extractErrorMessage(e as never)
+      if (mounted.current) setError({ field, text })
+      else showErrorToast(`${saved.email}: ${text}`)
+    },
   })
 
   const apply = (field: Field, outcome: Outcome) => {

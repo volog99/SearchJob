@@ -88,3 +88,10 @@ def test_adapter_api_hosts_are_in_ats_domains() -> None:
     hosts.add("api.lever.co")  # scritto con un'espressione nell'f-string di lever.py
     assert {"boards-api.greenhouse.io", "api.ashbyhq.com", "api.smartrecruiters.com"} <= hosts
     assert {h for h in hosts if site_key(h) not in ATS_DOMAINS} == set()
+
+
+@pytest.mark.parametrize("suffix", ["1.azurestaticapps.net", "z6.web.core.windows.net",
+                                    "eu-west-1.elasticbeanstalk.com"])
+def test_regional_hosting_customers_are_different_sites(suffix: str) -> None:
+    assert not same_site(f"https://altra.{suffix}/api", f"https://ditta.{suffix}/")
+    assert same_site(f"https://ditta.{suffix}/api", f"https://ditta.{suffix}/")
