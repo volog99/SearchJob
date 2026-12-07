@@ -14,7 +14,7 @@ from sqlmodel import Session, col, select
 from searchjob import companies, mail
 from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import AllModelsFailed, automatic, run_role, unattended
-from searchjob.applications import auto_cap_reached, gate, sent_outcome
+from searchjob.applications import auto_cap_reached, claims, gate, sent_outcome
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.models import Application, ApplicationEvent
@@ -37,6 +37,7 @@ log = logging.getLogger(__name__)
 _last_check = 0.0
 AUTO_WORKDAYS = 7  # giorni lavorativi senza risposta prima del sollecito automatico
 AUTO_MAX_AGE = timedelta(days=30)  # più vecchie: niente invio da solo (accendendo «Da solo» non parte un'ondata)
+AUTO_PER_ROUND = 3  # solleciti da solo per giro: gli altri al giro dopo
 SENT_TO = "Email a "  # dettaglio dell'evento «inviata» (`quick_apply.deliver_email`)
 
 
@@ -110,7 +111,10 @@ def prepare_due_drafts(session: Session) -> int:
     prepared = 0
     for app in due_followups(session, datetime.now(UTC)):
         profile = session.get(Profile, app.profile_id)
-        if profile is None or not _draft(session, profile, app):
+        job = session.get(Job, app.job_id)
+        if profile is None or job is None or blocker(session, profile, app, job, recipient(session, app, job)):
+            continue  # a chi non si può scrivere non si prepara nemmeno la bozza (nessun token)
+        if not _draft(session, profile, app):
             continue
         notify(session, app.profile_id, "sollecito", "Sollecito pronto da inviare",
                "Nessuna risposta da qualche giorno: la bozza è pronta", link=f"/candidature?app={app.id}")
@@ -131,8 +135,10 @@ def recipient(session: Session, app: Application, job: Job | None) -> str | None
     return ((job.data if job else None) or {}).get("apply_email")
 
 
-def blocker(session: Session, profile: Any, app: Application, job: Job, to: str) -> str | None:
-    """Perché il sollecito non deve partire (`None` = può). Vale per il clic e per l'invio da solo."""
+def blocker(session: Session, profile: Any, app: Application, job: Job, to: str | None, *,
+            auto: bool = False) -> str | None:
+    """Perché il sollecito non deve partire (`None` = può). Vale per il clic e per l'invio da solo; con `auto`
+    anche truffa e preferite (§6.6), che decide il capo."""
     replies = session.exec(select(ApplicationEvent).where(
         ApplicationEvent.application_id == app.id, col(ApplicationEvent.kind).startswith("risposta_"))).all()
     if any(mail.asks_not_to_contact(None, e.detail, None) for e in replies):
@@ -142,12 +148,21 @@ def blocker(session: Session, profile: Any, app: Application, job: Job, to: str)
     if reason := blocked_reason(session, profile.id, email=to):
         return reason
     company = gate.company_of(session, profile, job)
+    if auto:
+        match = session.get(JobMatch, job.id)
+        if match is not None and match.scam_flags:
+            return gate.SCAM_STOP
+        if company is None:
+            return gate.NO_COMPANY
+        if companies.preferred(session, profile, company):
+            return gate.PREFERRED
     if company is None:
         return None
     return companies.excluded(session, profile, company, job_applications=False, recontact=False)
 
 
-def send_followup(session: Session, app: Application, text: str | None = None) -> Application:
+def send_followup(session: Session, app: Application, text: str | None = None, *,
+                  auto: bool = False) -> Application:
     """Invio una sola volta (claim atomico su `followup_sent_at`), senza allegati."""
     job = session.get(Job, app.job_id)
     to = recipient(session, app, job)
@@ -160,7 +175,7 @@ def send_followup(session: Session, app: Application, text: str | None = None) -
     account = pick_account(session, profile) if profile else None
     if profile is None or account is None:
         raise FollowupError(409, "Configura l'account email in Impostazioni")
-    if reason := blocker(session, profile, app, job, to):
+    if reason := blocker(session, profile, app, job, to, auto=auto):  # ricontrollo subito prima dell'invio
         raise FollowupError(409, f"Sollecito non inviato: {reason}")
     claimed = session.execute(update(Application).where(Application.id == app.id,
                                                         Application.status == "inviata",  # mai dopo una risposta
@@ -197,18 +212,30 @@ def workdays_since(sent: datetime, now: datetime) -> int:
     return sum((first + timedelta(days=i)).weekday() < 5 for i in range(1, (last - first).days + 1))
 
 
+def _too_soon(session: Session, profile_id: Any, to: str) -> bool:
+    """Ritmo per sito (§6.3): tra un invio e l'altro allo stesso dominio passa il tempo di serie, contando le
+    candidature messe in coda e i solleciti già partiti."""
+    host = to.rpartition("@")[2].lower().removeprefix("www.")
+    gap = gate.limits_for(session).per_site_gap_min
+    if claims.pace_wait(session, profile_id, host, gap) is not None:
+        return True
+    recent = session.exec(select(ApplicationEvent.detail).join(
+        Application, col(Application.id) == col(ApplicationEvent.application_id)).where(
+        Application.profile_id == profile_id,
+        col(ApplicationEvent.kind).in_(("sollecito_inviato", "sollecito_incerto")),
+        ApplicationEvent.created_at > datetime.now(UTC) - timedelta(minutes=gap))).all()
+    return any((d or "").rpartition("@")[2].lower().removeprefix("www.") == host for d in recent)
+
+
 def _send_one(session: Session, profile: Any, app: Application) -> bool:
     job = session.get(Job, app.job_id)
     to = recipient(session, app, job)
-    if job is None or not to or blocker(session, profile, app, job, to):
+    if job is None or not to or blocker(session, profile, app, job, to, auto=True) \
+            or _too_soon(session, profile.id, to):
         return False
-    match = session.get(JobMatch, job.id)
-    company = gate.company_of(session, profile, job)
-    if (match and match.scam_flags) or company is None or companies.preferred(session, profile, company):
-        return False  # decide il capo, con la bozza e il clic
     if not app.followup_draft and (auto_cap_reached(session) or not _draft(session, profile, app)):
         return False
-    send_followup(session, app)
+    send_followup(session, app, auto=True)
     notify(session, app.profile_id, "sollecito", "Sollecito inviato", f"Email a {to}",
            link=f"/candidature?app={app.id}")
     session.commit()
@@ -228,6 +255,8 @@ def send_due_followups(session: Session, now: datetime | None = None) -> int:
     read: dict[Any, bool] = {}
     sent = 0
     for app_id, profile_id in [(a.id, a.profile_id) for a in due]:
+        if sent >= AUTO_PER_ROUND:
+            break
         try:
             profile = session.get(Profile, profile_id)
             if profile is None:

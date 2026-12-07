@@ -94,8 +94,10 @@ def test_form_application_with_email_in_the_ad_never_sends(env: dict[str, Any]) 
 
 def test_switch_off_sends_nothing(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     _app(env)
+    read: list[Any] = []
+    monkeypatch.setattr(replies, "fetch_inbox", lambda *a: read.append(a) or [])
     monkeypatch.setattr(gate, "REGISTERED_PIECES", frozenset())
-    assert _run(env) == []
+    assert _run(env) == [] and read == []  # spento: nemmeno la posta si legge
 
 
 def test_asks_not_to_contact_blocks_manual_and_auto(env: dict[str, Any]) -> None:
@@ -156,6 +158,60 @@ def test_payload_has_facts_without_contacts(env: dict[str, Any], monkeypatch: py
     fake = FakeProvider([json.dumps(_manual.DRAFT)] * 3)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     profile = env["profile"]
-    profile.sheet = {"skills": [{"name": f"Carrello {uuid.uuid4().hex[:4]}"}]}
+    skill = f"Carrello {uuid.uuid4().hex[:4]}"
+    profile.sheet = {"skills": [{"name": skill}], "basics": {
+        "name": "Lucia Finta", "email": "lucia.finta@example.com", "phone": "+39 333 1234567",
+        "location": {"address": "Via Inventata 12", "city": "Lecco"}}}
+    profile.contacts = {"email": "contatto.lucia@example.com", "phone": "+39 347 7654321"}
     followup.draft_followup(env["db"], profile, _app(env))
-    assert "Carrello" in json.dumps(fake.calls)
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert fake.calls and skill in sent
+    for value in ("lucia.finta@example.com", "333 1234567", "Via Inventata", "contatto.lucia@example.com",
+                  "347 7654321"):
+        assert value not in sent
+
+
+def test_at_most_three_per_round(env: dict[str, Any]) -> None:
+    for i in range(5):
+        _app(env, email=f"hr@ditta{i}.it")
+    assert len(_run(env)) == followup.AUTO_PER_ROUND
+
+
+def test_pace_per_site(env: dict[str, Any]) -> None:
+    _app(env, email="hr@stessosito.it")
+    _app(env, email="selezione@stessosito.it")
+    assert len(_run(env)) == 1
+    assert len(_run(env)) == 1  # il secondo aspetta il suo turno anche al giro dopo
+
+
+@pytest.mark.parametrize("change", ["preferita", "truffa"])
+def test_preferred_and_scam_rechecked_right_before_sending(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                           change: str) -> None:
+    """§6.6: l'azienda può diventare preferita (o l'annuncio sospetto) mentre si scrive la bozza."""
+    from searchjob import companies
+    from searchjob.jobs.models import JobMatch
+
+    app = _app(env)
+
+    def draft(session: Session, profile: Any, current: Application) -> str:
+        if change == "preferita":
+            monkeypatch.setattr(companies, "preferred", lambda *a: True)
+        else:
+            session.add(JobMatch(job_id=app.job_id, profile_id=app.profile_id, score=80, scam_flags=["iban"]))
+            session.commit()
+        return "Buongiorno, le scrivo per la candidatura."
+
+    monkeypatch.setattr(followup, "draft_followup", draft)
+    assert _run(env) == []
+    env["db"].refresh(app)
+    assert app.followup_draft and app.followup_sent_at is None  # resta il clic del capo
+
+
+def test_no_draft_for_who_must_not_be_written(env: dict[str, Any]) -> None:
+    db = env["db"]
+    app = _app(env)
+    db.add(CompanyBlock(profile_id=env["profile"].id, name_norm="acme finta", reason="blacklist"))
+    db.commit()
+    assert followup.prepare_due_drafts(db) == 0
+    db.refresh(app)
+    assert app.followup_draft is None and "sollecito_non_riuscito" not in _kinds(db, app)

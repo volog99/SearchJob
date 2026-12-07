@@ -128,3 +128,19 @@ def test_export_csv_and_xlsx(db: Session, profile: Profile) -> None:
 
 def test_export_empty_profile(db: Session, profile: Profile) -> None:
     assert export_applications(db, profile, "csv").decode("utf-8-sig").count("\n") == 1
+
+
+def test_tuning_runs_once_a_day_and_its_error_stays_there(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications import auto_apply
+
+    calls: list[int] = []
+
+    def broken(session: Session) -> None:
+        calls.append(1)
+        raise RuntimeError("guasto finto")
+
+    monkeypatch.setattr(auto_apply, "tune_min_vote", broken)
+    monkeypatch.setattr(auto_apply, "_last_tune", float("-inf"))
+    auto_apply._tune_daily(db)
+    auto_apply._tune_daily(db)
+    assert calls == [1]

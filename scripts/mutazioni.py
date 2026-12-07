@@ -23,6 +23,29 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # sollecito unico, tetto e informativa (tappa I9)
+    Guard("I9", 'searchjob/applications/followup.py', '    if not gate.auto_send_enabled(session) or not gate.in_hours(',
+          '    if not gate.in_hours(', 'tests/applications/test_followup_auto.py::test_switch_off_sends_nothing'),
+    Guard("I9", 'searchjob/applications/followup.py', 'if any(mail.asks_not_to_contact(',
+          'if False and any(mail.asks_not_to_contact(', 'tests/applications/test_followup_auto.py::test_asks_not_to_contact_blocks_manual_and_auto'),
+    Guard("I9", 'searchjob/applications/followup.py', '    if app.channel != "email":\n',
+          '    if False:\n', 'tests/applications/test_followup_auto.py::test_form_application_with_email_in_the_ad_never_sends'),
+    Guard("I9", 'searchjob/applications/followup.py', 'if reason := blocked_reason(session, profile.id, email=to):',
+          'if reason := None:', 'tests/applications/test_followup_auto.py::test_excluded_company_and_blocked_contact'),
+    Guard("I9", 'searchjob/applications/followup.py', '        if companies.preferred(session, profile, company):\n',
+          '        if False:\n', 'tests/applications/test_followup_auto.py::test_preferred_and_scam_rechecked_right_before_sending'),
+    Guard("I9", 'searchjob/applications/followup.py', '        if match is not None and match.scam_flags:\n',
+          '        if False:\n', 'tests/applications/test_followup_auto.py::test_preferred_and_scam_rechecked_right_before_sending'),
+    Guard("I9", 'searchjob/applications/followup.py', '            or _too_soon(session, profile.id, to):',
+          '            or False:', 'tests/applications/test_followup_auto.py::test_pace_per_site'),
+    Guard("I9", 'searchjob/applications/followup.py', '        if sent >= AUTO_PER_ROUND:\n',
+          '        if False:\n', 'tests/applications/test_followup_auto.py::test_at_most_three_per_round'),
+    Guard("I9", 'searchjob/applications/followup.py', '    except mailer_mod.DeliveryUncertain:',
+          '    except ZeroDivisionError:', 'tests/applications/test_followup_auto.py::test_uncertain_delivery_is_never_repeated'),
+    Guard("I9", 'searchjob/applications/gate.py', 'min(cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap, MAX_DAILY_CAP)',
+          'cfg.auto_apply_daily_cap', 'tests/insights/test_learning.py::test_daily_cap_stays_within_five'),
+    Guard("I9", 'searchjob/applications/selector.py', '.removesuffix(privacy_note.LINE)',
+          '', 'tests/applications/test_selector.py::test_privacy_note_stays_with_the_signature_not_with_the_facts'),
     # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
     Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
           "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),

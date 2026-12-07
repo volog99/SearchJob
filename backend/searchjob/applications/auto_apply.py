@@ -188,6 +188,22 @@ def schedule(profile_id: Any) -> None:
         tasks.submit("autoapply.prepare", {"profile_id": str(profile_id)})
 
 
+_last_tune = float("-inf")
+
+
+def _tune_daily(session: Session) -> None:
+    """Al massimo una volta al giorno; un errore resta qui e non ferma «Da solo»."""
+    global _last_tune
+    if time.monotonic() - _last_tune < 86400:
+        return
+    _last_tune = time.monotonic()
+    try:
+        tune_min_vote(session)
+    except Exception:  # noqa: BLE001
+        session.rollback()
+        log.warning("Voto minimo non aggiornato", exc_info=True)
+
+
 _last_poll = float("-inf")  # `time.monotonic()` può partire vicino a 0 dopo l'avvio: il primo giro non aspetta
 
 
@@ -203,7 +219,7 @@ def poll_send_due() -> None:
     with Session(engine) as session:
         if not gate.auto_send_enabled(session) or not gate.in_hours(gate.limits_for(session)):
             return
-        tune_min_vote(session)  # il voto minimo impara dagli esiti (§7), solo con «Da solo» attivo
+        _tune_daily(session)  # il voto minimo impara dagli esiti (§7), solo con «Da solo» attivo
         for profile_id in session.exec(select(Profile.id)).all():
             schedule(profile_id)
 
