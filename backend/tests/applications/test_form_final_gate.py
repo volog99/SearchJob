@@ -135,6 +135,27 @@ def test_manual_start_says_it_is_not_auto(env: Any, monkeypatch: pytest.MonkeyPa
     assert queued[-1]["auto"] is False  # «Conferma» o approvazione: il capo ha deciso
 
 
+@pytest.mark.parametrize(("user", "expected"), [(send.AUTO_USER, True), ("capo@example.com", False)])
+def test_send_preview_carries_who_sends_into_the_form_task(env: Any, monkeypatch: pytest.MonkeyPatch, user: str,
+                                                           expected: bool) -> None:
+    """Dalla «Conferma» (o da «Da solo») fino al payload del lavoro del modulo, che `gate.final` legge."""
+    from searchjob.applications import preview as preview_mod
+
+    queued: list[dict] = []
+    monkeypatch.setattr(form_run.tasks, "submit", lambda name, payload: queued.append(payload))
+    monkeypatch.setattr(send, "_limit_reason", lambda *a, **k: None)  # i limiti del giorno hanno i loro test
+    db, app = env["db"], env["app"]
+    app.status = preview_mod.KIND
+    preview_mod.save(db, app, channel="form", recipient="https://ats.example/1", subject=None, body="Lettera.",
+                     attachments=["CV.pdf"], kinds=["cv"])
+    db.add(app)
+    db.commit()
+    shown = preview_mod.latest(db, app)
+    assert shown is not None
+    out = send.send_preview(db, db.get(Profile, app.profile_id), app, shown.id, user_email=user)
+    assert out.status == "in_compilazione" and queued and queued[-1]["auto"] is expected
+
+
 def test_only_da_solo_is_auto() -> None:
     assert send.AUTO_USER == "Da solo"
     assert send.is_auto("Da solo") and not send.is_auto("capo@example.com") and not send.is_auto("")

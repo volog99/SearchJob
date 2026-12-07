@@ -40,6 +40,20 @@ def pending_proposals(session: Any, profile_id: Any) -> int:
                                                       Proposal.status == "in_attesa")).all())
 
 
+def written_by_user(session: Any, profile_id: Any, answer_id: str) -> bool:
+    """La risposta della banca `answer_id` l'ha scritta il capo (`origin="utente"`) in questo profilo. Un id che non
+    c'è, di un altro profilo o di una risposta nata dalla scheda o dall'AI: `False` (si verifica come la lettera)."""
+    import uuid
+
+    from searchjob.profiles.answers import Answer
+
+    try:
+        answer = session.get(Answer, uuid.UUID(answer_id))
+    except ValueError:
+        return False
+    return answer is not None and answer.profile_id == profile_id and answer.origin == "utente"
+
+
 __all__ = ["AUTO_SOURCES", "AnswerSource", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
            "Support", "analyze_confirmed", "normalize_name", "pending_proposals", "resolve", "split_name",
-           "usable_in_auto"]
+           "usable_in_auto", "written_by_user"]

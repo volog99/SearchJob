@@ -66,6 +66,16 @@ def _provider(env: Any, monkeypatch: pytest.MonkeyPatch, answer: dict | None = N
     return fake
 
 
+CODES = "CF RSSMRA80A01H501X, matricola: AB12345"
+
+
+def _mine(env: Any, text: str) -> str:
+    """Una risposta della banca scritta dal capo (`origin="utente"`): il suo id è il `ref`."""
+    from searchjob.profiles.answers import upsert_answer
+
+    return str(upsert_answer(env["db"], env["profile"].id, f"Domanda {uuid.uuid4().hex[:8]}", text).id)
+
+
 def _profile_fields() -> list[Filled]:
     return [Filled(canonical=c, text=t, source="profilo", ref=f"profilo.{c}") for c, t in FROM_PROFILE]
 
@@ -81,8 +91,8 @@ def test_no_profile_value_reaches_the_ai(env: Any, monkeypatch: pytest.MonkeyPat
     né al cloud né al modello locale; arrivano i segnaposti tipizzati."""
     fake = _provider(env, monkeypatch, local=local)
     filled = [*_profile_fields(),
-              Filled(canonical="ral", text=FREE, source="banca", ref="r1"),
-              Filled(canonical="aperta", text="CF RSSMRA80A01H501X, matricola: AB12345", source="banca", ref="r2"),
+              Filled(canonical="ral", text=FREE, source="banca", ref=_mine(env, FREE)),
+              Filled(canonical="aperta", text=CODES, source="banca", ref=_mine(env, CODES)),
               Filled(canonical="cv", text="CV_Mario_Bianchi.pdf", source="profilo", ref="cv", file=True)]
     assert gate.final(env["db"], env["app"], filled, auto=False) is None
     sent = json.dumps(fake.calls, ensure_ascii=False)
@@ -97,7 +107,7 @@ def test_no_profile_value_reaches_the_ai(env: Any, monkeypatch: pytest.MonkeyPat
 
 def test_the_example_sentence_from_the_bank_sends_no_value(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _provider(env, monkeypatch)
-    assert gate.final(env["db"], env["app"], [Filled("ral", FREE, "banca", "r1")], auto=False) is None
+    assert gate.final(env["db"], env["app"], [Filled("ral", FREE, "banca", _mine(env, FREE))], auto=False) is None
     sent = fake.sent_text()
     assert "RAL <IMPORTO>, disponibile dal <DATA>, abito a <CITTA>" in sent
     assert not any(x in sent for x in ("35.000", "15/03/2027", "Lecco"))
@@ -108,7 +118,7 @@ def test_the_example_sentence_from_the_bank_sends_no_value(env: Any, monkeypatch
 def test_a_value_different_from_the_profile_blocks_without_the_ai(env: Any, monkeypatch: pytest.MonkeyPatch,
                                                                    canonical: str, text: str) -> None:
     fake = _provider(env, monkeypatch)
-    filled = [Filled(canonical, text, "profilo", f"profilo.{canonical}"), Filled("ral", FREE, "banca", "r1")]
+    filled = [Filled(canonical, text, "profilo", f"profilo.{canonical}"), Filled("ral", FREE, "banca", _mine(env, FREE))]
     block = gate.final(env["db"], env["app"], filled, auto=False)
     assert block is not None and block.code == "fedelta" and "profilo" in block.reason
     assert fake.calls == []  # nessuna chiamata all'LLM
@@ -131,7 +141,7 @@ def test_auto_send_refuses_a_similar_or_unproven_answer(env: Any, monkeypatch: p
 
 def test_manual_click_treats_a_similar_answer_as_free_text(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _provider(env, monkeypatch)
-    filled = [Filled("aperta", "Abito a Lecco dal 2019.", "somiglianza", "")]
+    filled = [Filled("aperta", "Abito a Lecco dal 2019.", "somiglianza", _mine(env, "Abito a Lecco dal 2019."))]
     assert gate.final(env["db"], env["app"], filled, auto=False) is None
     assert len(fake.calls) == 1 and "<CITTA>" in fake.sent_text() and "Lecco" not in fake.sent_text()
 
@@ -139,20 +149,20 @@ def test_manual_click_treats_a_similar_answer_as_free_text(env: Any, monkeypatch
 def test_auto_send_with_exact_answers_reaches_the_selector(env: Any, monkeypatch: pytest.MonkeyPatch,
                                                            all_pieces: None) -> None:
     fake = _provider(env, monkeypatch)
-    assert gate.final(env["db"], env["app"], [*_profile_fields(), Filled("ral", FREE, "banca", "r1")],
+    assert gate.final(env["db"], env["app"], [*_profile_fields(), Filled("ral", FREE, "banca", _mine(env, FREE))],
                       auto=True) is None
     assert len(fake.calls) == 1
 
 
 def test_selector_says_no_and_nothing_is_redone(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _provider(env, monkeypatch, {"voto": 5, "debolezze": ["La risposta sulla RAL è vaga"], "blocca": False})
-    block = gate.final(env["db"], env["app"], [Filled("ral", FREE, "banca", "r1")], auto=False)
+    block = gate.final(env["db"], env["app"], [Filled("ral", FREE, "banca", _mine(env, FREE))], auto=False)
     assert block is not None and block.code == "selezionatore" and "RAL è vaga" in block.reason
     assert len(fake.calls) == 1  # in `final` non si rifà nulla (§4.7)
 
 
 def test_selector_unavailable_blocks(env: Any) -> None:
-    block = gate.final(env["db"], env["app"], [Filled("ral", FREE, "banca", "r1")], auto=False)  # nessun provider
+    block = gate.final(env["db"], env["app"], [Filled("ral", FREE, "banca", _mine(env, FREE))], auto=False)  # nessun provider
     assert block is not None and block.code == "ai_non_disponibile"
     assert "Error" not in block.reason and "Failed" not in block.reason  # regola 165
 
@@ -194,3 +204,41 @@ def test_empty_profile_blocks_a_field_said_to_come_from_it(db: Session, monkeypa
     block = gate.final(db, app, [Filled("telefono", "3331234567", "profilo", "profilo.telefono")], auto=False)
     assert block is not None and block.code == "fedelta"
     assert gate.final(db, app, [], auto=False) is None  # niente compilato, niente da controllare
+
+
+# --- revisione #253: domanda del campo e risposte non scritte dal capo ---
+
+def test_the_question_goes_to_the_selector_filtered_by_type(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _provider(env, monkeypatch)
+    item = Filled("aperta", "Sì, da subito.", "banca", _mine(env, "Sì, da subito."), label="Puoi iniziare dal 01/02/2027 nella sede di Lecco?")
+    assert gate.final(env["db"], env["app"], [item], auto=False) is None
+    sent = fake.sent_text()
+    assert "Puoi iniziare dal <DATA> nella sede di <CITTA>?" in sent and "Lecco" not in sent
+
+
+INVENTED = "Ho lavorato dieci anni come saldatore in Fincantieri."
+
+
+@pytest.mark.parametrize(("origin", "source", "blocked"), [("scheda", "banca", True), ("scheda", "somiglianza", True),
+                                                           ("utente", "banca", False)])
+def test_answers_not_written_by_the_boss_pass_the_fact_check(env: Any, monkeypatch: pytest.MonkeyPatch, origin: str,
+                                                             source: str, blocked: bool) -> None:
+    """Una risposta della banca scritta dal capo è sua; una nata dalla scheda (o da altro) si verifica come la
+    lettera: fatti con l'origine nel profilo, poi le frasi dell'AI."""
+    from searchjob.profiles.answers import upsert_answer
+
+    fake = _provider(env, monkeypatch)
+    answer = upsert_answer(env["db"], env["profile"].id, f"Esperienza {uuid.uuid4().hex[:6]}", INVENTED, origin=origin)
+    block = gate.final(env["db"], env["app"], [Filled("aperta", INVENTED, source, str(answer.id))],  # type: ignore[arg-type]
+                       auto=False)
+    if blocked:
+        assert block is not None and block.code == "fedelta" and fake.calls == []
+    else:
+        assert block is None and len(fake.calls) == 1
+
+
+def test_an_answer_of_unknown_origin_betraying_the_ai_blocks(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _provider(env, monkeypatch)
+    block = gate.final(env["db"], env["app"], [Filled("aperta", "Ecco la versione corretta: sì.", "somiglianza", "")],
+                       auto=False)
+    assert block is not None and block.code == "selezionatore" and fake.calls == []

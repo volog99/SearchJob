@@ -65,6 +65,7 @@ class Filled:
     source: AnswerSource
     ref: str  # da dove viene (come `Resolved.ref`); vuoto = nessuna prova, in «Da solo» blocca
     file: bool = False
+    label: str = ""  # la domanda del campo nel modulo (al Selezionatore filtrata per tipo); vuota = non nota
 
 
 # `before_submit(filled) -> Block | None` (§4.4): perché non cliccare, `None` = si clicca. Il cambio di firma nel

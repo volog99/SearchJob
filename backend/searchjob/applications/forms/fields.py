@@ -180,7 +180,8 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
                 plan.open.append(f)
                 continue
             exact = answer is not None and answer.question_norm == normalize_question(f.label)
-            origin = (kind, "banca", str(answer.id)) if exact and answer else (kind, "somiglianza", "")
+            # la somiglianza cita la risposta usata (da dove viene), ma non vale mai da sola in «Da solo»
+            origin = (kind, "banca" if exact else "somiglianza", str(answer.id)) if answer else origin
         if f.kind == "checkbox" and value is not None and checkbox_state(value) is None:
             plan.human.append(f.label)  # risposta non chiara per una casella: decide l'utente
         elif value is not None and (picked := _pick(f.options, value)) is not None:
