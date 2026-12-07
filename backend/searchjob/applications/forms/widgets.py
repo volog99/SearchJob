@@ -332,7 +332,7 @@ def _checkbox(target: Any, value: str) -> WidgetResult:
 def widget_kind(target: Any, field_kind: str) -> WidgetKind:
     """Il widget dal tipo dello snapshot (`FormField.kind`, `FieldRule.kind`) e dall'elemento: lo snapshot chiama
     «select» sia il `<select>` nativo sia il menu a tendina scritto (React-Select), e «text» anche la data."""
-    if field_kind in ("checkbox", "file"):
+    if field_kind in ("checkbox", "file", "combobox", "date"):
         return cast(WidgetKind, field_kind)
     from playwright.sync_api import Error as PlaywrightError
 

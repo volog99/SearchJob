@@ -423,6 +423,8 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
             logger.exception("Ricetta del modulo non aggiornata dopo l'invio")
         return app
     reason = result.reason or "Invio fermato prima del clic"
+    if result.unanswered:  # domanda nuova: in coda nella banca risposte, come in `_builder` (§4.5)
+        add_pending_question(session, app.profile_id, result.unanswered)
     started = _submit_started(session, app)
     if result.code not in (None, "altro", "esito_incerto"):  # cancello, domanda, CAPTCHA, accesso: il capo decide
         return stop(session, app, result.code, f"{reason}. {HALFWAY}" if started else reason)

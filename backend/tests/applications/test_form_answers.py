@@ -17,7 +17,7 @@ from searchjob.applications.forms import replay as replay_mod
 from searchjob.applications.forms import run as form_run
 from searchjob.applications.forms.agent import FormResult
 from searchjob.applications.forms.fields import FormField
-from searchjob.applications.forms.recipe import FieldRule, Locator
+from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
 from searchjob.applications.gate import Filled
 from searchjob.profiles import Missing, Resolved
 from searchjob.profiles.answers import Answer, upsert_answer
@@ -160,3 +160,38 @@ def test_replay_asks_with_the_question_and_its_canonical_kind(canonical: str, na
 
     got = replay_mod._value(_rule(canonical, name, kind), {}, {}, answer)
     assert calls == [asked] and got is not None and got[1].ref == "answer:1"
+
+
+@pytest.mark.parametrize(("canonical", "name", "required", "queued"), [
+    (QUESTION, QUESTION, True, QUESTION),  # domanda della banca: in coda per il capo
+    ("disponibilita", "Quando puoi iniziare?", True, "Quando puoi iniziare?"),
+    ("nome", "Nome *", True, None),  # campo del profilo: si completa il profilo, non la banca
+    ("disponibilita", "Stato civile e disponibilità", True, None),  # dato riservato: mai nella banca
+    (QUESTION, QUESTION, False, "facoltativa"),  # facoltativa: nessuna fermata
+])
+def test_replay_stops_on_a_missing_answer_and_names_the_question_to_queue(canonical: str, name: str, required: bool,
+                                                                         queued: str | None) -> None:
+    """Una domanda senza risposta ferma la riesecuzione prima di toccare la pagina e dice quale domanda mettere in
+    coda nella banca risposte, come fa `_builder` nella compilazione senza ricetta (§4.5)."""
+    rule = _rule(canonical, name, "textarea").model_copy(update={"required": required})
+    step = RecipeStep(fields=[rule], advance=Locator(by="role", value="button", name="Invia"), end_signal="",
+                      fp_strict="x", fp_seq=[])
+    filled: list[Filled] = []
+    stopped = replay_mod._fill_step(None, step, {}, {}, {}, lambda q, k: Missing(question=q), filled, float("inf"))
+    if queued == "facoltativa":
+        assert stopped is None and filled == []
+        return
+    assert stopped is not None and stopped[1] == "domanda_senza_risposta" and stopped[2] == queued
+
+
+def test_a_reserved_question_in_the_replay_is_left_to_the_boss_and_never_asked() -> None:
+    """Una domanda riservata salvata come testo nella ricetta («Hai una disabilità?») si ferma come dato sensibile,
+    prima di chiedere la risposta: nessuna coda nella banca, nessuna promessa di ripartire con una risposta."""
+    rule = _rule("Hai una disabilità?", "Hai una disabilità?", "textarea")
+    step = RecipeStep(fields=[rule], advance=Locator(by="role", value="button", name="Invia"), end_signal="",
+                      fp_strict="x", fp_seq=[])
+    asked: list[str] = []
+    stopped = replay_mod._fill_step(None, step, {}, {}, {}, lambda q, k: asked.append(q) or Missing(question=q), [],
+                                    float("inf"))
+    assert stopped is not None and stopped.unanswered is None and "Hai una disabilità?" in stopped.reason
+    assert asked == []
