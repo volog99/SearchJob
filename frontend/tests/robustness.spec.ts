@@ -63,7 +63,9 @@ test("un 401 (sessione non valida) riporta al login", async ({ page }) => {
   // Il 401 fa uscire con una navigazione vera (`logout`): se arriva prima della fine del `goto`, questo
   // fallisce con ERR_ABORTED. Basta la risposta (`commit`), poi si aspetta l'URL.
   await page.goto("/", { waitUntil: "commit" })
-  await page.waitForURL(/\/login/)
+  // Anche `waitForURL` aspetta il caricamento della pagina di arrivo e fallisce con ERR_ABORTED se la
+  // navigazione di `logout` interrompe quella in corso: `toHaveURL` legge l'indirizzo a ogni tentativo.
+  await expect(page).toHaveURL(/\/login/) // e2e-schemi: ok, aspetta l'URL (non un elemento): waitForURL fallirebbe con ERR_ABORTED
 })
 
 // Grafica M3: niente pagina bianca neanche sul guscio; la rete assente è una striscia, non un muro.

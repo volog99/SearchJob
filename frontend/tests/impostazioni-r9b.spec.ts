@@ -61,12 +61,13 @@ test("filtro per sezione e stato vuoto con «Mostra tutte le sezioni»", async (
   await page.goto("/settings/registro")
   const filter = page.getByLabel("Sezione")
   await filter.waitFor()
-  await filter.selectOption("notifiche")
+  await filter.click() // componente Select del progetto, non un <select> nativo
+  await page.getByRole("option", { name: "Notifiche" }).click()
   await expect(
     page.getByText("Nessuna modifica in questa sezione negli ultimi 30 giorni"),
   ).toBeVisible()
   await page.getByRole("button", { name: "Mostra tutte le sezioni" }).click()
-  await expect(filter).toHaveValue("")
+  await expect(filter).toContainText("Tutte le sezioni")
 })
 
 test("importare un file mostra prima cosa cambia e non scrive finché non si applica", async ({

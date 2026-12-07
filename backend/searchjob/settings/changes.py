@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlmodel import Session, col, select
@@ -18,6 +19,7 @@ from searchjob.settings.service import (
 SECTION_OF = {name: section for section, names in SECTION_FIELDS.items() for name in names}
 SYSTEM = "SearchJob"
 ADMIN = "Amministratore"
+LOG_DAYS = 30  # il registro mostra le modifiche degli ultimi 30 giorni (la dicitura nell'interfaccia lo dice)
 
 
 def record(session: Session, before: dict[str, Any], after: AppSettings, keys: list[str], who: str) -> None:
@@ -49,7 +51,8 @@ def status_of(settings: AppSettings, row: SettingChange) -> str:
 
 
 def list_changes(session: Session, section: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
-    query = select(SettingChange).order_by(col(SettingChange.at).desc()).limit(limit)
+    since = datetime.now(UTC) - timedelta(days=LOG_DAYS)
+    query = select(SettingChange).where(SettingChange.at >= since).order_by(col(SettingChange.at).desc()).limit(limit)
     if section:
         query = query.where(SettingChange.section == section)
     settings = get_settings(session)
