@@ -55,6 +55,7 @@ TASK_LABELS = {
     "document.extract": "Lettura di un documento", "document.analyze": "Analisi di un documento",
     "search.run": "Ricerca annunci", "discovery.run": "Ricerca di nuove fonti", "job.import": "Importazione di un annuncio",
     "application.form": "Compilazione del modulo di candidatura", "profile.checks": "Controllo del profilo",
+    "affinita.competenze": "Preparazione delle competenze richieste",
 }
 
 

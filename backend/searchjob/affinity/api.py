@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from searchjob.affinity import model
+from searchjob.affinity import model, skills
 from searchjob.affinity.service import similar
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
@@ -48,3 +48,9 @@ def similar_jobs(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, 
     if job is None or job.profile_id != profile.id:
         raise HTTPException(404, "Annuncio non trovato")
     return [SimilarJob(**r) for r in similar(session, job.id)]
+
+
+@router.get("/profiles/{profile_id}/skill-demand", response_model=skills.SkillDemandView)
+def skill_demand(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> skills.SkillDemandView:
+    """Competenze più richieste negli annunci raccolti, con quelle che il profilo ha già (tutto sul PC)."""
+    return skills.demand_view(session, get_owned_profile(session, user, profile_id))
