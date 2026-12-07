@@ -15,7 +15,9 @@
 Uso: python3 -I scripts/controlli_pr.py <comando> ...   (Windows: py -3 -I)
 """
 import json
+import os
 import re
+import shlex
 import subprocess
 import sys
 from collections.abc import Callable
@@ -110,8 +112,7 @@ def _mergeable(checks: list[tuple[str, str, str]], docs: bool, draft: bool = Fal
         if skipped:
             return False, "PR di codice con controlli saltati"
         if missing:
-            return False, ("E2E con meno di 3 giri (PR in bozza)" if draft
-                           else "manca il «3 giri» verde di: " + ", ".join(m.replace("#", FULL) for m in missing))
+            return False, "manca il «3 giri» verde di: " + ", ".join(m.replace("#", FULL) for m in missing)
         return False, f"controlli verdi {len(green)} su {max(len(heavy), EXPECTED)}"
     names = {c[0] for c in other if c[1] == "ok"}
     groups = all(any(c[0].startswith(h) for c in heavy) for h in HEAVY)
@@ -275,7 +276,8 @@ def laps(head: str, main_ref: str, status: Callable[[str], str | None], cwd: Pat
 
 def _gh_status(sha: str) -> str | None:
     try:
-        out = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100",
+        # CONTROLLI_PR_GH: comando al posto di `gh` (solo per le prove: su Windows un gh finto è uno script bash)
+        out = subprocess.run([*shlex.split(os.environ.get("CONTROLLI_PR_GH", "gh")), "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100",
                               "--jq", "[.check_runs[] | {name, conclusion}]"],
                              capture_output=True, text=True, check=True, timeout=60).stdout
         return e2e_status(json.loads(out or "[]"))
