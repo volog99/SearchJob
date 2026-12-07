@@ -16,6 +16,7 @@ con il nome della classe (non `**dati`); 628 guarda che esista una chiamata `pos
 """
 
 import ast
+import dataclasses
 import importlib
 import inspect
 import pkgutil
@@ -172,11 +173,14 @@ def test_53_88_188_generated_client_has_no_clashing_model_names() -> None:
 def _models() -> dict[str, set[str] | None]:
     """Nome di ogni modello del progetto → campi ammessi (`None`: accetta anche campi in più)."""
     found: dict[str, set[str] | None] = {}
+    plain: dict[str, set[str]] = {}  # dataclass omonime: un campo in più lì dà `TypeError`, non si perde
     for info in pkgutil.walk_packages(searchjob.__path__, "searchjob."):
         if ".alembic" in info.name or info.name.endswith("__main__") or info.name == "searchjob.initial_data":
             continue
         module = importlib.import_module(info.name)
         for name, cls in inspect.getmembers(module, inspect.isclass):
+            if cls.__module__ == info.name and dataclasses.is_dataclass(cls) and not issubclass(cls, BaseModel):
+                plain.setdefault(name, set()).update(f.name for f in dataclasses.fields(cls))
             if not (cls.__module__ == info.name and issubclass(cls, BaseModel)):
                 continue
             fields = {*cls.model_fields, *(f.alias for f in cls.model_fields.values() if f.alias),
@@ -186,7 +190,7 @@ def _models() -> dict[str, set[str] | None]:
                 found[name] = None
             else:
                 found[name] = fields | (found.get(name) or set())
-    return found
+    return {name: None if fields is None else fields | plain.get(name, set()) for name, fields in found.items()}
 
 
 def unknown_fields(tree: ast.Module, models: dict[str, set[str] | None]) -> list[str]:
