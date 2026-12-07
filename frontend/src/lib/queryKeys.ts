@@ -102,6 +102,7 @@ export const K = {
   signupOpen: "signup-open",
   simulation: "simulation",
   atsCompanies: "ats-companies",
+  learning: "learning",
   sources: "sources",
   sourcesLimits: "sources-limits",
   sourcesRaw: "sources-raw",

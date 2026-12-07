@@ -471,3 +471,54 @@ def test_login_given_by_the_user_opens_without_asking(db: Session, source: Sourc
         sl.update(s, row.id, login_ok=True)
     _go_briefly(row, site)
     assert FakeDriver.made
+
+
+def test_pause_closes_the_window_and_resumes_from_the_same_step(db: Session, source: Source, site: str) -> None:
+    row = _learning(db, source, site)
+
+    class Pausing(FakeDriver):
+        def state(self) -> PageState:
+            with Session(engine) as s:
+                sl.update(s, row.id, answer="pausa")  # l'utente preme «Pausa» mentre aspetta l'accesso
+            return super().state()
+
+    site_learn_run.run(row.id, make_driver=lambda: Pausing(site, after=10**6), tick=0.01, login_timeout=5)
+    with Session(engine) as s:
+        done = s.get(sl.SiteLearning, row.id)
+    assert done is not None and done.status == "in_pausa" and done.step == "accesso" and done.question is None
+    assert done.answer is None and FakeDriver.made[0].closed and not site_session.has(source.id)
+
+
+def test_pause_during_reading_keeps_the_work_done(db: Session, source: Source, site: str,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _provider(monkeypatch, site)
+    site_session.save(source.id, [{"name": "sid", "value": SID, "domain": "127.0.0.1", "path": "/"}])
+    row = _learning(db, source, site, step="lettura", status="lettura", answer="pausa")
+    paused = _go(row, site)
+    assert paused.status == "in_pausa" and paused.step == "ricetta" and (paused.draft or {}).get("recipe")
+    calls = len(fake.calls)
+    with Session(engine) as s:
+        sl.update(s, row.id, status="avvio")  # «Riprendi»
+    assert _go(row, site).status == "anteprima" and len(fake.calls) == calls  # nessun token in più
+
+
+def test_one_step_stops_after_the_access(db: Session, source: Source, site: str,
+                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _provider(monkeypatch, site)
+    source.config = {**source.config, "url": f"{site}/pubblico"}
+    db.add(source)
+    db.commit()
+    row = _learning(db, source)
+    site_learn_run.run(row.id, make_driver=lambda: FakeDriver(site), tick=0.01, login_timeout=5, one_step=True)
+    with Session(engine) as s:
+        step1 = s.get(sl.SiteLearning, row.id)
+    assert step1 is not None and step1.status == "in_pausa" and step1.step == "lettura" and fake.calls == []
+    assert _go(row, site).status == "anteprima"  # il passo dopo: la lettura
+
+
+def test_captchas_are_written_in_the_register_for_the_30_days_count(db: Session, source: Source, site: str,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    _provider(monkeypatch, site)
+    assert sl.captchas_last_30_days(db, source.id) == 0
+    _go(_learning(db, source, site), site, after=4, captcha=2)
+    assert sl.captchas_last_30_days(db, source.id) == 1

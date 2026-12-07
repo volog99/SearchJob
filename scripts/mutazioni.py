@@ -244,6 +244,24 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # «Impara un sito» PR3, correzione a mano: login su un altro dominio solo https e solo con l'indirizzo visto
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not same_site(body.login_url, source.config.get("url") or ""):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_url_other_domain_asks_with_the_full_address"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          "if not (body.confirm_login and body.confirm_login_url == body.login_url):",
+          "if not body.confirm_login:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_confirmation_is_for_the_address_the_user_saw"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not body.login_url.lower().startswith("https://"):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_on_another_site_must_be_https"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'model_config = ConfigDict(extra="forbid")\n    list_item: str | None',
+          'model_config = ConfigDict(extra="ignore")\n    list_item: str | None',
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_refuses_the_start_url_even_next_to_valid_fields"),
+    # «Rivedi da capo» usa l'AI: il «sì» al costo del primo giro non si riusa
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py", "confirmed=bool(body and body.confirmed))",
+          "confirmed=True)", "tests/api/routes/test_sources_learn_ctl.py::test_review_never_reuses_the_old_cost_yes"),
 ]
 
 
