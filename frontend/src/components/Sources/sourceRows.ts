@@ -46,7 +46,8 @@ const fails = (n: number) => `${n} ${n === 1 ? "errore" : "errori"} di fila`
 export function streakText(s: SourceOut): string {
   const n = s.error_streak ?? 0
   if (n < 1) return ""
-  if (s.status === "disattiva") return s.auto_off ? `Spenta dopo ${fails(n)}` : ""
+  if (s.status === "disattiva")
+    return s.auto_off ? `Spenta dopo ${fails(n)}` : ""
   return s.status === "errore" ? fails(n) : ""
 }
 

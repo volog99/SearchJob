@@ -66,7 +66,9 @@ describe("conteggio annunci per fonte", () => {
 
   test("letta ma senza annunci: «· 0»; con la rotta in errore resta la sola data", async () => {
     counts = {}
-    const zero = await mountInRouter(<Table profileId="p" sources={[src({})]} />)
+    const zero = await mountInRouter(
+      <Table profileId="p" sources={[src({})]} />,
+    )
     await flush()
     await flush()
     expect(zero.container.textContent).toContain("· 0")

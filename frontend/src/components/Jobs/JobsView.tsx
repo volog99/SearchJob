@@ -170,9 +170,7 @@ export function sortJobs(jobs: JobWithMatch[], order: Order): JobWithMatch[] {
 }
 
 export default function JobsView(p: JobsViewProps) {
-  const [tab, setTab] = useState<"annunci" | "fonti">(
-    p.initialTab ?? "annunci",
-  )
+  const [tab, setTab] = useState<"annunci" | "fonti">(p.initialTab ?? "annunci")
   const [view, setView] = useState<"elenco" | "mappa">("elenco")
   const [order, setOrder] = useState<Order>("migliori")
   const [filter, setFilterState] = useState<Filter>(
