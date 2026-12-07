@@ -158,9 +158,9 @@ def _pay(found: dict[str, dict[str, Any]]) -> tuple[Status, str, dict[str, Any]]
     if ral is None:
         return None
     rule = _rule("minimo")
-    hours = _number(found.get("orario"))  # minimi a tempo pieno: sotto l'orario normale il confronto non vale
-    part_time = " part-time" if hours is not None and hours < _rule("orario")["ore_normali"] else ""
-    label, status, _ = minimum_status(f"CCNL {ccnl or ''} livello {level or ''}{part_time}", ral)
+    hours = _number(found.get("orario"))  # minimi a tempo pieno: con un part-time il confronto non vale
+    weekly = f", {round(hours)} ore settimanali" if hours is not None and 0 < hours < 100 else ""
+    label, status, _ = minimum_status(f"CCNL {ccnl or ''} livello {level or ''}{weekly}", ral)
     if status == "sotto":
         return _warn(rule, f"RAL sotto il minimo del CCNL {label}")
     if status is None:
