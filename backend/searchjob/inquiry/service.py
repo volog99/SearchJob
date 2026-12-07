@@ -156,7 +156,7 @@ def _out(session: Session, job: Job, inquiry: Inquiry) -> InquiryOut:
         report=Report.model_validate(report) if report is not None else None,
         sources=[SourceStatus.model_validate(s) for s in snap.get("sources") or snap.get("live") or []],
         evidence=[Evidence.model_validate(e) for e in snap.get("evidence") or []],
-        progress=progress, detail=detail, error=error,
+        progress=progress, detail=detail, error=error, stale=bool(snap.get("stale")),
         estimate=InquiryEstimate.model_validate(inquiry.estimate) if inquiry.estimate else None)
 
 
@@ -227,7 +227,9 @@ def start(session: Session, job_id: uuid.UUID, *, include_person: bool = False, 
     chosen = _chosen(session, job, include_person)
     if not chosen:
         return InquiryOut(status="errore", created_at=_now(), subjects=_subjects_out(session, job, None),
-                          error=NO_SUBJECT)
+                          error=NO_SUBJECT, saved=False)
+    if current is not None and current.status == "in_attesa_conferma":  # «Aggiorna» chiesto prima della conferma
+        refresh = refresh or bool((current.estimate or {}).get("refresh"))
     keys = [s.key() for s in chosen]
     rows = _rows(session, job.profile_id, keys)
     now = _now()
@@ -236,7 +238,7 @@ def start(session: Session, job_id: uuid.UUID, *, include_person: bool = False, 
         return ready
     inquiry = current or Inquiry(profile_id=job.profile_id, job_id=job.id)
     inquiry.subject_ids, inquiry.error, inquiry.updated_at = keys, None, now
-    inquiry.estimate = estimate([s.kind for s in stale]).model_dump()
+    inquiry.estimate = {**estimate([s.kind for s in stale]).model_dump(), "refresh": refresh}
     if get_settings(session).confirm_ai_cost and not confirmed:
         inquiry.status = "in_attesa_conferma"
         session.add(inquiry)

@@ -9,8 +9,15 @@ import {
   type SubjectOut,
 } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Ring } from "@/components/ui/progress"
 import { errorText } from "@/lib/errorText"
-import { SOURCE_LABELS, SUBJECT_LABELS, siteName, webUrl } from "./inquiryText"
+import {
+  SOURCE_LABELS,
+  SUBJECT_LABELS,
+  siteName,
+  sourceKey,
+  webUrl,
+} from "./inquiryText"
 
 const PASTE_MAX = 4000
 
@@ -26,6 +33,7 @@ function PasteForm({
   onDone: (data: InquiryOut) => void
 }) {
   const [text, setText] = useState("")
+  const [cut, setCut] = useState(false)
   const [subject, setSubject] = useState(subjects[0]?.kind ?? "azienda")
   const paste = useMutation({
     mutationFn: () =>
@@ -60,17 +68,29 @@ function PasteForm({
       <textarea
         aria-label={`Testo copiato da ${siteName(source.site)}`}
         className="min-h-24 rounded-md border bg-background p-2 text-sm"
-        maxLength={PASTE_MAX}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          // niente `maxLength`: taglierebbe in silenzio
+          setCut(e.target.value.length > PASTE_MAX)
+          setText(e.target.value.slice(0, PASTE_MAX))
+        }}
       />
+      <p className="text-xs text-muted-foreground">
+        {`${text.length} / ${PASTE_MAX} caratteri`}
+      </p>
+      {cut && (
+        <p role="status" className="text-xs text-warning">
+          {`Il testo era più lungo: ho tenuto solo i primi ${PASTE_MAX} caratteri.`}
+        </p>
+      )}
       <Button
         size="sm"
         className="self-start"
         disabled={!text.trim() || paste.isPending}
         onClick={() => paste.mutate()}
       >
-        Aggiungi alle prove
+        {paste.isPending && <Ring aria-label="Aggiungo" />}
+        {paste.isPending ? "Aggiungo…" : "Aggiungi alle prove"}
       </Button>
       {paste.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -110,8 +130,10 @@ export default function InquirySources({
         </thead>
         <tbody className="divide-y">
           {sources.map((s) => (
-            <tr key={s.site} className="align-top">
-              <td className="py-1 pr-3 break-all">{s.site}</td>
+            <tr key={sourceKey(s)} className="align-top">
+              <td className="py-1 pr-3 break-words" title={s.site}>
+                {siteName(s.site)}
+              </td>
               <td className="py-1">
                 <span
                   className={
@@ -139,9 +161,11 @@ export default function InquirySources({
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-expanded={pasting === s.site}
+                        aria-expanded={pasting === sourceKey(s)}
                         onClick={() =>
-                          setPasting(pasting === s.site ? null : s.site)
+                          setPasting(
+                            pasting === sourceKey(s) ? null : sourceKey(s),
+                          )
                         }
                       >
                         Incolla il testo
@@ -149,7 +173,7 @@ export default function InquirySources({
                     )}
                   </div>
                 )}
-                {canPaste && pasting === s.site && (
+                {canPaste && pasting === sourceKey(s) && (
                   <PasteForm
                     jobId={jobId}
                     source={s}

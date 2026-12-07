@@ -18,12 +18,12 @@ export const ALARM_LABELS: Record<Alarm["tipo"], string> = {
 }
 
 export const SOURCE_LABELS: Record<SourceStatus["status"], string> = {
-  letta: "letta",
-  vuota: "vuota",
-  attesa_capo: "aspetta te",
-  bloccata: "bloccata",
-  errore: "errore",
-  saltata: "saltata",
+  letta: "Letta",
+  vuota: "Vuota",
+  attesa_capo: "Aspetta te",
+  bloccata: "Bloccata",
+  errore: "Errore",
+  saltata: "Saltata",
 }
 
 export const MATCH_LABELS: Record<NonNullable<Evidence["match"]>, string> = {
@@ -40,8 +40,15 @@ export function siteName(site: string): string {
   return parts[i].charAt(0).toUpperCase() + parts[i].slice(1)
 }
 
-export const monthYear = (date?: string | null) =>
-  date ? `${date.slice(5, 7)}/${date.slice(0, 4)}` : "data non indicata"
+/** «Glassdoor · 03/2026»; senza data solo il sito. */
+export const sourceLabel = (site: string, date?: string | null) =>
+  date
+    ? `${siteName(site)} · ${date.slice(5, 7)}/${date.slice(0, 4)}`
+    : siteName(site)
+
+/** Lo stesso sito può comparire più volte (pagine o soggetti diversi). */
+export const sourceKey = (s: SourceStatus) =>
+  `${s.site}|${s.status}|${s.url ?? ""}`
 
 export const dayMonth = (iso: string) =>
   new Date(iso).toLocaleDateString("it-IT", {

@@ -9,6 +9,7 @@ import {
   test,
 } from "bun:test"
 import { act } from "react"
+import { toast } from "sonner"
 
 import { type InquiryOut, InquiryService } from "../../src/client"
 import { registerDom, unregisterDom } from "./dom"
@@ -60,6 +61,7 @@ const READY = inquiry({
         fonti: [1],
         isolata: true,
       },
+      { tipo: "cause", frase: "Cause in tribunale.", fonti: [1, 2] },
     ],
     sezioni: { dipendenti: [{ frase: "Turni pesanti.", fonti: [2] }] },
     tolte: 2,
@@ -121,7 +123,20 @@ async function click(name: string) {
   await flush()
   await flush()
 }
-const SAVED = "Indaga su chi assume1 allarme · 03/12"
+// happy-dom non dichiara «oninput»: React ascolta allora fuoco e «keyup»
+async function write(area: HTMLTextAreaElement | null, value: string) {
+  if (!area) throw new Error("manca il campo del testo")
+  const set = Object.getOwnPropertyDescriptor(
+    window.HTMLTextAreaElement.prototype,
+    "value",
+  )?.set
+  act(() => area.focus())
+  await act(async () => {
+    set?.call(area, value)
+    area.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }))
+  })
+}
+const SAVED = "Indaga su chi assume1 allarme · 1 isolata · 03/12"
 async function open(label = "Indaga su chi assume") {
   view = await mountInRouter(<InquiryButton jobId="j" />)
   await flush()
@@ -176,7 +191,7 @@ describe("Indagine su chi assume", () => {
         sources: [{ site: "it.trustpilot.com", status: "attesa_capo" }],
       }),
     )
-    await open()
+    await open("Indaga su chi assumeAspetta te")
     expect(
       document.body.querySelector('[role="alert"]')?.textContent,
     ).toContain("Trustpilot chiede un controllo")
@@ -222,16 +237,7 @@ describe("Indagine su chi assume", () => {
     await click("Incolla il testo")
     const area = document.body.querySelector("textarea")
     if (!area) throw new Error("manca il campo del testo")
-    const set = Object.getOwnPropertyDescriptor(
-      window.HTMLTextAreaElement.prototype,
-      "value",
-    )?.set
-    // happy-dom non dichiara «oninput»: React ascolta allora fuoco e «keyup»
-    act(() => area.focus())
-    await act(async () => {
-      set?.call(area, "Recensione copiata")
-      area.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }))
-    })
+    await write(area, "Recensione copiata")
     await click("Aggiungi alle prove")
     expect(pasted).toEqual([
       {
@@ -246,17 +252,10 @@ describe("Indagine su chi assume", () => {
       "Recensione copiata",
     )
     InquiryService.pasteIntoInquiry = (() =>
-      asData({
-        ...READY,
-        sources: [
-          {
-            site: "www.glassdoor.it",
-            status: "letta",
-            detail: "testo incollato",
-          },
-        ],
-      })) as never
+      asData({ ...READY, stale: true })) as never
+    expect(button("Rifai il giudizio")).toBeUndefined()
     await click("Aggiungi alle prove")
+    expect(text()).toContain("premi «Rifai il giudizio»")
     await click("Rifai il giudizio")
     expect(started.at(-1)).toEqual({
       include_person: false,
@@ -265,9 +264,10 @@ describe("Indagine su chi assume", () => {
     })
   })
 
-  test("annuncio senza chi assume: il messaggio del server", async () => {
+  test("annuncio senza chi assume: il messaggio del server, niente da eliminare", async () => {
     const started = fake(null, () =>
       inquiry({
+        saved: false,
         status: "errore",
         subjects: [],
         error: "L'annuncio non dice chi assume",
@@ -276,6 +276,128 @@ describe("Indagine su chi assume", () => {
     await open()
     expect(started).toHaveLength(1)
     expect(text()).toContain("L'annuncio non dice chi assume")
+    expect(button("Elimina indagine")).toBeUndefined()
+  })
+
+  test("conferma di un giudizio senza ricerche: niente «0 ricerche»", async () => {
+    fake(
+      inquiry({
+        status: "in_attesa_conferma",
+        estimate: { searches: 0, pages: 0, tokens: 8000 },
+      }),
+    )
+    await open()
+    expect(text()).toContain("nessuna nuova ricerca")
+    expect(text()).not.toContain("0 ricerche")
+  })
+
+  test("testo incollato già letto dal giudizio: niente «Rifai il giudizio»", async () => {
+    fake({
+      ...READY,
+      sources: [
+        { site: "glassdoor.it", status: "letta", detail: "testo incollato" },
+      ],
+    })
+    await open(SAVED)
+    expect(button("Rifai il giudizio")).toBeUndefined()
+  })
+
+  test("allarmi confermati prima, sopra il giudizio; siti e stati leggibili", async () => {
+    fake(READY)
+    await open(SAVED)
+    const all = text()
+    expect(all.indexOf("Cause in tribunale.")).toBeLessThan(
+      all.indexOf("Stipendi pagati tardi."),
+    )
+    expect(all.indexOf("Stipendi pagati tardi.")).toBeLessThan(
+      all.indexOf("Pagamenti spesso lenti."),
+    )
+    expect(all).toContain("Bloccata (CAPTCHA)")
+    expect(all).not.toContain("data non indicata")
+    expect(all).toContain("Spento di serie")
+  })
+
+  test("a finestra chiusa il controllo da risolvere si vede e si annuncia", async () => {
+    const warned: string[] = []
+    const warning = toast.warning
+    toast.warning = ((message: string) => warned.push(message)) as never
+    fake(
+      inquiry({
+        status: "in_corso",
+        sources: [{ site: "it.trustpilot.com", status: "attesa_capo" }],
+      }),
+    )
+    view = await mountInRouter(<InquiryButton jobId="j" />)
+    await flush()
+    await flush()
+    expect(text()).toContain("Aspetta te")
+    expect(warned).toHaveLength(1)
+    expect(warned[0]).toContain("Trustpilot")
+    await click("Indaga su chi assumeAspetta te")
+    expect(
+      document.body.querySelector('[role="alert"]')?.textContent,
+    ).toContain("3 minuti")
+    toast.warning = warning
+  })
+
+  test("stesso sito due volte: il modulo si apre solo sulla fonte scelta", async () => {
+    fake({
+      ...READY,
+      sources: [
+        { site: "glassdoor.it", status: "bloccata", url: "https://a.finta.it" },
+        { site: "glassdoor.it", status: "bloccata", url: "https://b.finta.it" },
+      ],
+    })
+    await open(SAVED)
+    await click("Incolla il testo")
+    expect(document.body.querySelectorAll("textarea")).toHaveLength(1)
+  })
+
+  test("testo troppo lungo: si taglia a 4000 e lo si dice", async () => {
+    fake(READY)
+    await open(SAVED)
+    await click("Incolla il testo")
+    expect(text()).toContain("0 / 4000 caratteri")
+    await write(document.body.querySelector("textarea"), "a".repeat(4100))
+    expect(document.body.querySelector("textarea")?.value).toHaveLength(4000)
+    expect(text()).toContain("4000 / 4000 caratteri")
+    expect(text()).toContain("ho tenuto solo i primi 4000")
+  })
+
+  test("un indirizzo «javascript:» non diventa mai un link", async () => {
+    const bad = "javascript:alert(1)"
+    fake({
+      ...READY,
+      sources: [{ site: "glassdoor.it", status: "bloccata", url: bad }],
+      evidence: READY.evidence?.map((e) => ({ ...e, url: bad })),
+    })
+    await open(SAVED)
+    expect(text()).toContain("Pagamenti spesso lenti.")
+    expect(document.body.querySelectorAll("a[href]")).toHaveLength(0)
+  })
+
+  test("clic prima che la lettura finisca: parte una volta sola", async () => {
+    const started = fake(null, () => inquiry({ status: "in_corso" }))
+    let answer: () => void = () => {}
+    InquiryService.readInquiry = (() =>
+      new Promise((resolve) => {
+        answer = () => resolve({ data: null } as never)
+      })) as never
+    view = await mountInRouter(<InquiryButton jobId="j" />)
+    await click("Indaga su chi assume")
+    expect(text()).toContain("Carico…")
+    expect(started).toHaveLength(0)
+    await act(async () => answer())
+    await flush()
+    await flush()
+    expect(started).toHaveLength(1)
+  })
+
+  test("mentre il server avvia si legge «Avvio…»", async () => {
+    fake(null)
+    InquiryService.startInquiry = (() => new Promise(() => {})) as never
+    await open()
+    expect(text()).toContain("Avvio…")
   })
 
   test("«Elimina indagine» chiede conferma e poi chiude", async () => {

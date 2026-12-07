@@ -163,3 +163,5 @@ class InquiryOut(BaseModel):
     detail: str = ""  # riga del passo: «Cerco nei motori (3/14)»
     estimate: Estimate | None = None
     error: str | None = None  # in italiano, per lo stato `errore`
+    stale: bool = False  # testo incollato che il giudizio non ha ancora letto
+    saved: bool = True  # falso: risposta non salvata (annuncio senza chi assume), nulla da eliminare

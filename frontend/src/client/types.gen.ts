@@ -4971,6 +4971,14 @@ export type InquiryOut = {
      * Error
      */
     error?: string | null;
+    /**
+     * Stale
+     */
+    stale?: boolean;
+    /**
+     * Saved
+     */
+    saved?: boolean;
 };
 
 /**

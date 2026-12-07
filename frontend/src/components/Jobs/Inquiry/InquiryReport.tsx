@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge"
 import {
   ALARM_LABELS,
   MATCH_LABELS,
-  monthYear,
   siteName,
+  sourceLabel,
   webUrl,
 } from "./inquiryText"
 
@@ -20,7 +20,7 @@ const SECTIONS = [
 ] as const
 
 function SourceLink({ item }: { item: Evidence }) {
-  const label = `${siteName(item.site)} · ${monthYear(item.published_at)}`
+  const label = sourceLabel(item.site, item.published_at)
   const url = webUrl(item.url)
   return url ? (
     <a
@@ -62,6 +62,50 @@ function ratings(evidence: Evidence[]): string[] {
   })
 }
 
+export function Alarms({
+  report,
+  evidence,
+}: {
+  report: Report
+  evidence: Evidence[]
+}) {
+  // prima i confermati, poi le segnalazioni isolate
+  const alarms = [...(report.allarmi ?? [])].sort(
+    (a, b) => Number(a.isolata ?? false) - Number(b.isolata ?? false),
+  )
+  if (!alarms.length) return null
+  return (
+    <section aria-labelledby="allarmi" className="flex flex-col gap-2">
+      <h3 id="allarmi" className="text-sm font-semibold">
+        Allarmi
+      </h3>
+      <ul className="flex flex-col gap-2 text-sm">
+        {alarms.map((a) => (
+          <li key={a.frase} className="flex items-start gap-2">
+            <TriangleAlert
+              aria-hidden="true"
+              className={`mt-0.5 size-4 shrink-0 ${a.isolata ? "text-muted-foreground" : "text-destructive"}`}
+            />
+            <div className="min-w-0">
+              <Badge tone={a.isolata ? "neutral" : "destructive"}>
+                {ALARM_LABELS[a.tipo]}
+              </Badge>{" "}
+              {a.frase}
+              {a.isolata && (
+                <span className="text-xs text-muted-foreground">
+                  {" "}
+                  (segnalazione isolata)
+                </span>
+              )}
+              <Sources ids={a.fonti} evidence={evidence} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function Judgement({
   report,
   evidence,
@@ -71,64 +115,32 @@ export function Judgement({
 }) {
   const removed = report.tolte ?? 0
   return (
-    <>
-      <section aria-labelledby="giudizio" className="flex flex-col gap-2">
-        <h3 id="giudizio" className="text-sm font-semibold">
-          Giudizio
-        </h3>
-        {report.giudizio?.length ? (
-          <ul className="flex flex-col gap-1 text-sm">
-            {report.giudizio.map((s) => (
-              <li key={s.frase}>
-                {s.frase}
-                <Sources ids={s.fonti} evidence={evidence} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Online si trova poco su questo soggetto.
-          </p>
-        )}
-        {removed > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {removed === 1
-              ? "1 frase tolta perché la fonte non la conferma"
-              : `${removed} frasi tolte perché la fonte non le conferma`}
-          </p>
-        )}
-      </section>
-      {(report.allarmi?.length ?? 0) > 0 && (
-        <section aria-labelledby="allarmi" className="flex flex-col gap-2">
-          <h3 id="allarmi" className="text-sm font-semibold">
-            Allarmi
-          </h3>
-          <ul className="flex flex-col gap-2 text-sm">
-            {report.allarmi?.map((a) => (
-              <li key={a.frase} className="flex items-start gap-2">
-                <TriangleAlert
-                  aria-hidden="true"
-                  className={`mt-0.5 size-4 shrink-0 ${a.isolata ? "text-muted-foreground" : "text-destructive"}`}
-                />
-                <div className="min-w-0">
-                  <Badge tone={a.isolata ? "neutral" : "destructive"}>
-                    {ALARM_LABELS[a.tipo]}
-                  </Badge>{" "}
-                  {a.frase}
-                  {a.isolata && (
-                    <span className="text-xs text-muted-foreground">
-                      {" "}
-                      (segnalazione isolata)
-                    </span>
-                  )}
-                  <Sources ids={a.fonti} evidence={evidence} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+    <section aria-labelledby="giudizio" className="flex flex-col gap-2">
+      <h3 id="giudizio" className="text-sm font-semibold">
+        Giudizio
+      </h3>
+      {report.giudizio?.length ? (
+        <ul className="flex flex-col gap-1 text-sm">
+          {report.giudizio.map((s) => (
+            <li key={s.frase}>
+              {s.frase}
+              <Sources ids={s.fonti} evidence={evidence} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Online si trova poco su questo soggetto.
+        </p>
       )}
-    </>
+      {removed > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {removed === 1
+            ? "1 frase tolta perché la fonte non la conferma"
+            : `${removed} frasi tolte perché la fonte non le conferma`}
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -165,10 +177,16 @@ export function Sections({ data }: { data: InquiryOut }) {
   )
 }
 
-export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
+export function EvidenceList({
+  evidence,
+  open,
+}: {
+  evidence: Evidence[]
+  open: boolean // senza un giudizio le prove sono ciò che c'è da leggere
+}) {
   if (!evidence.length) return null
   return (
-    <details>
+    <details open={open}>
       <summary className="cursor-pointer text-sm font-semibold">
         Prove ({evidence.length})
       </summary>

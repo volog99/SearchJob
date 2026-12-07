@@ -81,15 +81,12 @@ test("indagine: avvio, avanzamento, giudizio e testo incollato", async ({
   })
 
   await page.goto("/annunci")
-  // il clic chiede un'indagine nuova solo dopo la prima lettura: la si aspetta
-  const read = page.waitForResponse(`**/api/v1/jobs/${JOB_ID}/inquiry`)
   await page
     .getByTestId("riga-annuncio")
     .first()
     .getByRole("button")
     .first()
     .click()
-  await read
   await page.getByRole("button", { name: "Indaga su chi assume" }).click()
 
   const dialog = page.getByRole("dialog", { name: "Indagine su chi assume" })

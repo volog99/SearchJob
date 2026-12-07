@@ -303,6 +303,7 @@ def test_job_without_company_says_what_is_missing(db: Session, world: dict[str, 
     db.commit()
     out = service.start(db, job.id)
     assert out.status == "errore" and out.error == service.NO_SUBJECT and service._find(db, job.id) is None
+    assert not out.saved  # nulla di salvato: la finestra non offre «Elimina indagine»
 
 
 def test_nothing_found_is_ready_without_ai(db: Session, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -541,3 +542,32 @@ def test_task_entry_point(db: Session, world: dict[str, Any]) -> None:
     assert inquiry is not None
     assert service.run_inquiry_task({"inquiry_id": str(inquiry.id)}, make_context=_factory)["prove"] == 2
     assert service.run_inquiry_task({"inquiry_id": str(inquiry.id)}, make_context=_factory) == {"saltata": True}
+
+
+def test_refresh_survives_the_cost_confirmation(db: Session, world: dict[str, Any]) -> None:
+    job = _job(db, world["profile"])
+    service.start(db, job.id)
+    _drop_tasks(db)
+    _run(db, job)
+    calls = len(world["collector"].calls)
+    update_settings(db, {"confirm_ai_cost": True}, log=False)
+    assert service.start(db, job.id, refresh=True).status == "in_attesa_conferma"
+    assert service.start(db, job.id).status == "in_attesa_conferma"  # nuova stima: «Aggiorna» resta
+    assert service.start(db, job.id, confirmed=True).status == "in_corso"  # pagina ricaricata: niente `refresh`
+    _drop_tasks(db)
+    _run(db, job)
+    assert len(world["collector"].calls) == calls + 1
+
+
+def test_stale_says_when_pasted_text_waits_for_a_new_judgement(db: Session, world: dict[str, Any]) -> None:
+    job = _job(db, world["profile"])
+    service.start(db, job.id)
+    _drop_tasks(db)
+    _run(db, job)
+    assert (out := service.latest(db, job.id)) is not None and not out.stale
+    pasted = service.paste(db, job.id, site="Glassdoor", url=None, text="Stipendi in ritardo anche qui.")
+    assert pasted is not None and pasted.stale
+    service.start(db, job.id)
+    _drop_tasks(db)
+    _run(db, job)
+    assert (done := service.latest(db, job.id)) is not None and not done.stale and done.saved
