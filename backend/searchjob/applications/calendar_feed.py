@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from searchjob.applications.followup import SPONTANEOUS_FOLLOWUP_DAYS
+from searchjob.applications.followup import followup_days
 from searchjob.applications.ics import (
     ROME,
     calendar,
@@ -18,11 +18,11 @@ from searchjob.applications.ics import (
     timed_event,
 )
 from searchjob.applications.models import Application
-from searchjob.core.config import settings
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.settings.service import get_settings
 
-PAST_DAYS = 90  # colloqui e scadenze già passati restano nel calendario per tre mesi
+PAST_DAYS = 90  # colloqui, scadenze e solleciti già passati restano nel calendario per tre mesi
+CLOSED = ("rifiutata", "ritirata")  # candidature chiuse: il loro colloquio non si fa più
 PRODID = "-//SearchJob//Calendario//IT"
 # nome e frequenza di aggiornamento suggeriti alle app (Outlook classico, Thunderbird, Apple)
 HEADER = ("X-WR-CALNAME:SearchJob", "X-WR-TIMEZONE:Europe/Rome", "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
@@ -56,7 +56,8 @@ def _jobs(session: Session, ids: set[Any]) -> dict[Any, dict[str, Any]]:
 
 def _interviews(session: Session, profile_id: Any, since: datetime, base: str) -> list[list[str]]:
     apps = session.exec(select(Application).where(Application.profile_id == profile_id,
-                                                  col(Application.interview_at).is_not(None))).all()
+                                                  col(Application.interview_at).is_not(None),
+                                                  col(Application.status).not_in(CLOSED))).all()
     apps = [a for a in apps if a.interview_at and _utc(a.interview_at) >= since]
     jobs = _jobs(session, {a.job_id for a in apps})
     return [timed_event(interview_uid(a.id), f"Colloquio: {_name(jobs.get(a.job_id, {}))}", _utc(a.interview_at),
@@ -78,7 +79,7 @@ def _deadlines(session: Session, profile_id: Any, since: date, base: str) -> lis
     return events
 
 
-def _followups(session: Session, profile_id: Any, base: str) -> list[list[str]]:
+def _followups(session: Session, profile_id: Any, since: date, base: str) -> list[list[str]]:
     """Candidature inviate da SearchJob, ancora senza risposta né sollecito: il giorno in cui sollecitare."""
     current = get_settings(session)
     apps = session.exec(select(Application).where(
@@ -89,20 +90,19 @@ def _followups(session: Session, profile_id: Any, base: str) -> list[list[str]]:
     for a in apps:
         if a.sent_at is None:
             continue
-        days = (current.spont_followup_days or SPONTANEOUS_FOLLOWUP_DAYS) if a.kind == "spontaneous" \
-            else current.followup_days
-        due = _utc(a.sent_at).astimezone(ROME).date() + timedelta(days=days)
-        events.append(day_event(f"sollecito-{a.id}@searchjob", f"Sollecito: {_name(jobs.get(a.job_id, {}))}", due,
-                                url=f"{base}/candidature?app={a.id}"))
+        due = _utc(a.sent_at).astimezone(ROME).date() + timedelta(days=followup_days(a.kind, current))
+        if due >= since:
+            events.append(day_event(f"sollecito-{a.id}@searchjob", f"Sollecito: {_name(jobs.get(a.job_id, {}))}", due,
+                                    url=f"{base}/candidature?app={a.id}"))
     return events
 
 
-def feed(session: Session, profile: Any, now: datetime | None = None, base: str | None = None) -> str:
-    """Il calendario del profilo; `base` è l'indirizzo dell'interfaccia per i link (di serie `FRONTEND_HOST`)."""
+def feed(session: Session, profile: Any, *, base: str, now: datetime | None = None) -> str:
+    """Il calendario del profilo; `base` è l'indirizzo dell'app da cui arriva la richiesta (link degli eventi)."""
     now = now or datetime.now(UTC)
-    base = (base or settings.FRONTEND_HOST).rstrip("/")
+    base = base.rstrip("/")
     since = now - timedelta(days=PAST_DAYS)
-    events = [*_interviews(session, profile.id, since, base),
-              *_deadlines(session, profile.id, since.astimezone(ROME).date(), base),
-              *_followups(session, profile.id, base)]
+    day = since.astimezone(ROME).date()
+    events = [*_interviews(session, profile.id, since, base), *_deadlines(session, profile.id, day, base),
+              *_followups(session, profile.id, day, base)]
     return calendar(events, prodid=PRODID, extra=HEADER)

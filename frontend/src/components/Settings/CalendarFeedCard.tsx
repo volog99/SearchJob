@@ -4,8 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { CalendarService } from "@/client"
+import { client } from "@/client/client.gen"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
+import { profileLabel } from "@/components/Common/profileManage"
 import QueryState from "@/components/Common/QueryState"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -14,7 +17,20 @@ import { runDownload, saveBlob } from "@/lib/download"
 import { errorText } from "@/lib/errorText"
 import { profileKey, refetchAfterWrite } from "@/lib/queryKeys"
 
-export function CalendarFeed({ profileId }: { profileId: string }) {
+const REMOVE_OLD =
+  "Togli il vecchio calendario SearchJob da Outlook o Thunderbird: non si aggiorna più."
+
+/** Indirizzo completo del feed: lo serve il server dell'API, non per forza l'origine di questa pagina. */
+export const feedAddress = (path: string) =>
+  `${(client.getConfig().baseURL || window.location.origin).replace(/\/$/, "")}${path}`
+
+export function CalendarFeed({
+  profileId,
+  profileName,
+}: {
+  profileId: string
+  profileName: string
+}) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const [copied, copy] = useCopyToClipboard()
@@ -33,7 +49,7 @@ export function CalendarFeed({ profileId }: { profileId: string }) {
         (r) => r.data,
       ),
     onSuccess: (data) => {
-      setAddress(data.path ? `${window.location.origin}${data.path}` : null)
+      setAddress(data.path ? feedAddress(data.path) : null)
       void refetchAfterWrite(queryClient, key)
     },
   })
@@ -56,8 +72,7 @@ export function CalendarFeed({ profileId }: { profileId: string }) {
   const regenerate = async () => {
     const ok = await confirm({
       title: "Rigenerare l'indirizzo del calendario?",
-      description:
-        "Il vecchio indirizzo smette di funzionare: dovrai incollare quello nuovo nel calendario.",
+      description: `Il vecchio indirizzo smette di funzionare. ${REMOVE_OLD} Poi aggiungi quello nuovo.`,
       confirmLabel: "Rigenera",
     })
     if (ok) create.mutate()
@@ -65,8 +80,7 @@ export function CalendarFeed({ profileId }: { profileId: string }) {
   const turnOff = async () => {
     const ok = await confirm({
       title: "Spegnere il calendario in abbonamento?",
-      description:
-        "L'indirizzo smette di funzionare e il calendario non si aggiorna più.",
+      description: `L'indirizzo smette di funzionare. ${REMOVE_OLD}`,
       confirmLabel: "Spegni",
     })
     if (ok) off.mutate()
@@ -75,16 +89,21 @@ export function CalendarFeed({ profileId }: { profileId: string }) {
   const failed = create.error ?? off.error
   return (
     <div className="flex flex-col gap-3 text-sm">
+      <p className="font-medium">Calendario del profilo «{profileName}»</p>
       <p className="text-muted-foreground">
         Colloqui, scadenze degli annunci salvati e solleciti in un calendario
         che si aggiorna da solo. Funziona con le app sul PC: Outlook classico
-        («Aggiungi calendario» › «Da Internet») e Thunderbird.
+        («Aggiungi calendario» › «Da Internet») e Thunderbird («Nuovo
+        calendario» › «In rete»).
       </p>
-      <p className="text-warning">
-        Il nuovo Outlook, Google Calendar e il telefono non arrivano a questo
-        computer, e l'indirizzo uscirebbe dal PC: per loro usa «Scarica tutto in
-        .ics».
-      </p>
+      <Alert variant="warning">
+        <AlertDescription>
+          Il nuovo Outlook, Google Calendar e il telefono non arrivano a questo
+          computer, e l'indirizzo uscirebbe dal PC: per loro usa «Scarica tutto
+          in .ics». È una fotografia di adesso: non si aggiorna, va scaricato di
+          nuovo quando cambia qualcosa.
+        </AlertDescription>
+      </Alert>
       <QueryState
         what="lo stato del calendario"
         loading={status.isLoading}
@@ -143,12 +162,15 @@ export function CalendarFeed({ profileId }: { profileId: string }) {
 }
 
 export default function CalendarFeedCard() {
-  const id = useActiveProfile().active?.id
+  const { active } = useActiveProfile()
+  const id = active?.id
   if (!id)
     return (
       <p className="text-sm text-muted-foreground">
         Crea un profilo per avere il calendario dei tuoi impegni.
       </p>
     )
-  return <CalendarFeed key={id} profileId={id} />
+  return (
+    <CalendarFeed key={id} profileId={id} profileName={profileLabel(active)} />
+  )
 }

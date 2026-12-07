@@ -40,10 +40,18 @@ MAX_DRAFT_ATTEMPTS = 3
 SPONTANEOUS_FOLLOWUP_DAYS = 14
 
 
+def followup_days(kind: str, current: Any) -> int:
+    """Giorni dopo l'invio in cui si sollecita: per le spontanee il loro valore (uno solo), per le altre il normale."""
+    if kind == "spontaneous":
+        return int(current.spont_followup_days or SPONTANEOUS_FOLLOWUP_DAYS)
+    return int(current.followup_days)
+
+
 def due_followups(session: Session, now: datetime) -> list[Application]:
     """Candidature ancora «inviata» (nessuna risposta), senza bozza né sollecito, più vecchie del limite."""
-    limit = now - timedelta(days=get_settings(session).followup_days)
-    spontaneous = now - timedelta(days=get_settings(session).spont_followup_days or SPONTANEOUS_FOLLOWUP_DAYS)
+    current = get_settings(session)
+    limit = now - timedelta(days=followup_days("job", current))
+    spontaneous = now - timedelta(days=followup_days("spontaneous", current))
     return list(session.exec(select(Application).where(
         Application.status == "inviata", Application.sent_at != None,  # noqa: E711
         col(Application.channel).not_like("fuori:%"),  # fatte fuori da SearchJob: niente solleciti automatici

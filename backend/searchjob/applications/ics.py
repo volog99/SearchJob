@@ -1,5 +1,6 @@
 """Calendario RFC 5545 scritto a mano, senza dipendenze: il .ics del colloquio e il feed in abbonamento."""
 
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -15,8 +16,14 @@ _VTIMEZONE = [
 ]
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")  # controlli vietati da RFC 5545 (TAB e a capo restano)
+
+
 def _escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(";", r"\;").replace(",", "\\,").replace("\r\n", "\n").replace("\n", "\\n")
+    """Testo di una proprietà: un \\r da solo diventa un a capo (mai una riga nuova nel file), gli altri caratteri di
+    controllo spariscono, poi le sequenze di RFC 5545."""
+    text = _CONTROL.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+    return text.replace("\\", "\\\\").replace(";", r"\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _fold(line: str) -> list[str]:
@@ -47,7 +54,7 @@ def _details(title: str, location: str | None, description: str | None, url: str
     if description:
         lines.append(f"DESCRIPTION:{_escape(description)}")
     if url:
-        lines.append(f"URL:{url}")
+        lines.append(f"URL:{_CONTROL.sub('', url).replace(chr(10), '')}")
     return lines
 
 

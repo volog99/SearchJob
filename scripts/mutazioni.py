@@ -244,6 +244,12 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # T6 feed ICS: la rotta senza accesso serve solo il profilo del token giusto, e mai di un utente disattivato
+    Guard("funzioni-t6", "searchjob/applications/calendar_token.py", "owner is not None and owner.is_active",
+          "owner is not None", "tests/applications/test_calendar_feed.py::test_inactive_owner_gets_404"),
+    Guard("funzioni-t6", "searchjob/applications/calendar_token.py",
+          ".where(CalendarToken.token_hash == _digest(token))", "",
+          "tests/applications/test_calendar_feed.py::test_route_token_wrong_regenerate_and_off"),
 ]
 
 

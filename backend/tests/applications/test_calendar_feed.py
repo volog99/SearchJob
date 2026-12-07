@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 
 from searchjob.applications import calendar_token
 from searchjob.applications.calendar_feed import feed
+from searchjob.applications.followup import followup_days
 from searchjob.applications.ics import interview_ics
 from searchjob.applications.models import Application
 from searchjob.core.config import settings
@@ -22,6 +23,7 @@ from tests.utils.utils import random_email
 
 API = settings.API_V1_STR
 NOW = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+BASE = "http://localhost:8000"
 
 
 def _profile(db: Session, name: str = "Feed") -> Profile:
@@ -45,7 +47,7 @@ def _events(text: str) -> dict[str, object]:
 
 
 def test_empty_profile_gives_a_valid_calendar(db: Session) -> None:
-    text = feed(db, _profile(db), now=NOW)
+    text = feed(db, _profile(db), base=BASE, now=NOW)
     cal = Calendar.from_ical(text)
     assert [c for c in cal.walk() if c.name == "VEVENT"] == []
     assert text.startswith("BEGIN:VCALENDAR\r\n") and text.endswith("END:VCALENDAR\r\n")
@@ -69,7 +71,7 @@ def test_feed_has_interviews_deadlines_and_followups(db: Session) -> None:
     db.add_all([app, no_minutes, sent, outside])
     db.commit()
 
-    events = _events(feed(db, profile, now=NOW))
+    events = _events(feed(db, profile, base=BASE, now=NOW))
     assert set(events) == {f"{app.id}@searchjob", f"{no_minutes.id}@searchjob", f"scadenza-{saved.id}@searchjob",
                            f"sollecito-{sent.id}@searchjob"}
     talk = events[f"{app.id}@searchjob"]
@@ -85,6 +87,31 @@ def test_feed_has_interviews_deadlines_and_followups(db: Session) -> None:
     assert followup["DTSTART"].dt == date(2026, 12, 1) + timedelta(days=days)
 
 
+def test_closed_applications_and_old_followups_stay_out(db: Session) -> None:
+    profile = _profile(db)
+    closed = [Application(profile_id=profile.id, job_id=_job(db, profile, title=status).id, status=status,
+                          interview_at=NOW + timedelta(days=1)) for status in ("rifiutata", "ritirata")]
+    old = Application(profile_id=profile.id, job_id=_job(db, profile, title="Vecchia").id, status="inviata",
+                      sent_at=NOW - timedelta(days=200))  # sollecito scaduto da più di 90 giorni
+    spontaneous = Application(profile_id=profile.id, job_id=_job(db, profile, title="Spontanea").id, status="inviata",
+                              kind="spontaneous", sent_at=datetime(2026, 12, 1, 10, 0, tzinfo=UTC))
+    db.add_all([*closed, old, spontaneous])
+    db.commit()
+    events = _events(feed(db, profile, base=BASE, now=NOW))
+    assert set(events) == {f"sollecito-{spontaneous.id}@searchjob"}
+    days = followup_days("spontaneous", get_settings(db))
+    assert events[f"sollecito-{spontaneous.id}@searchjob"]["DTSTART"].dt == date(2026, 12, 1) + timedelta(days=days)
+
+
+def test_control_characters_never_reach_the_file() -> None:
+    text = interview_ics(uuid.uuid4(), "Colloquio\rBEGIN:VALARM\x00\x07 fine\tok", NOW)
+    assert "\x00" not in text and "\x07" not in text
+    assert all("\r" not in line and "\n" not in line for line in text.split("\r\n"))  # \r solo nei fine riga
+    event = next(c for c in Calendar.from_ical(text).walk() if c.name == "VEVENT")
+    assert str(event["SUMMARY"]) == "Colloquio\nBEGIN:VALARM fine\tok"
+    assert not [c for c in Calendar.from_ical(text).walk() if c.name == "VALARM"]
+
+
 def test_uid_matches_downloaded_interview_ics_and_is_stable(db: Session) -> None:
     profile = _profile(db)
     app = Application(profile_id=profile.id, job_id=_job(db, profile).id, status="colloquio",
@@ -92,7 +119,7 @@ def test_uid_matches_downloaded_interview_ics_and_is_stable(db: Session) -> None
     db.add(app)
     db.commit()
     single = _events(interview_ics(app.id, "Colloquio", NOW + timedelta(days=1)))
-    first, second = feed(db, profile, now=NOW), feed(db, profile, now=NOW + timedelta(hours=1))
+    first, second = feed(db, profile, base=BASE, now=NOW), feed(db, profile, base=BASE, now=NOW + timedelta(hours=1))
     assert set(_events(first)) == set(single) == set(_events(second))
 
 
@@ -102,7 +129,7 @@ def test_folding_and_no_profile_data(db: Session) -> None:
                       job_id=_job(db, profile, title="Àddetto, magazzino; " + "x" * 150).id)
     db.add(app)
     db.commit()
-    text = feed(db, profile, now=NOW)
+    text = feed(db, profile, base=BASE, now=NOW)
     assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
     assert "Mario" not in text and "example.com" not in text and profile.name not in text
 
@@ -158,6 +185,10 @@ def test_two_profiles_two_tokens_each_sees_its_own(client: TestClient, db: Sessi
     first, second = client.get(paths["Primo lavoro"]).text, client.get(paths["Secondo lavoro"]).text
     assert "Primo lavoro" in first and "Secondo lavoro" not in first
     assert "Secondo lavoro" in second and "Primo lavoro" not in second
+    links = {str(e["URL"]) for e in _events(first).values()}  # base vera della richiesta, non FRONTEND_HOST
+    assert links and all(link.startswith("http://testserver/candidature?app=") for link in links)
+    download = client.get(f"{API}/profiles/{pid}/calendar.ics", headers=h).text
+    assert "URL:http://testserver/candidature?app=" in download
 
 
 def test_other_user_cannot_touch_my_feed(client: TestClient, db: Session) -> None:

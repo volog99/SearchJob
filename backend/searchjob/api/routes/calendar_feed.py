@@ -6,7 +6,7 @@ database solo l'impronta). Le altre rotte sono del proprietario del profilo: sta
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -26,16 +26,22 @@ class CalendarFeedOut(BaseModel):
     path: str | None = None  # solo dopo «Crea» o «Rigenera»: il token in chiaro non si salva e non si rilegge
 
 
+def _base(request: Request) -> str:
+    """L'indirizzo dell'app così come la raggiunge chi chiede (il server serve anche l'interfaccia): i link degli
+    eventi aprono la pagina giusta; `FRONTEND_HOST` (:5173 di serie) su Windows sarebbe una pagina morta."""
+    return str(request.base_url).rstrip("/")
+
+
 def _path(token: str) -> str:
     return f"{settings.API_V1_STR}/calendar/{token}/searchjob.ics"
 
 
 @router.get("/calendar/{token}/searchjob.ics", include_in_schema=False)
-def subscribed_feed(token: str, session: SessionDep) -> Response:
+def subscribed_feed(token: str, session: SessionDep, request: Request) -> Response:
     profile = calendar_token.profile_for(session, token)
     if profile is None:
         raise HTTPException(404, "Calendario non trovato")
-    return Response(feed(session, profile), media_type=_MEDIA,
+    return Response(feed(session, profile, base=_base(request)), media_type=_MEDIA,
                     headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                              "Content-Disposition": "inline; filename=searchjob.ics"})
 
@@ -61,7 +67,7 @@ def feed_off(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> M
 
 
 @router.get("/profiles/{profile_id}/calendar.ics")
-def feed_download(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+def feed_download(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, request: Request) -> Response:
     profile = get_owned_profile(session, user, profile_id)
-    return Response(feed(session, profile), media_type=_MEDIA,
+    return Response(feed(session, profile, base=_base(request)), media_type=_MEDIA,
                     headers={"Content-Disposition": "attachment; filename=SearchJob_calendario.ics"})
