@@ -1,7 +1,7 @@
 # Piano: invio automatico avanzato (07/12/2026)
 
 Spec: `docs/superpowers/specs/2026-12-07-invio-automatico-avanzato.md` (PR #214). Contenuto di ogni tappa: la sua
-riga del §11 e le sezioni citate qui; il piano aggiunge file, ordine e stime. **Da approvare (Carlo).**
+riga del §11 e le sezioni citate qui; il piano aggiunge file, ordine e stime. **Approvato da Carlo il 07/12/2026.**
 
 ## Vincoli
 - Nessun invio reale: SMTP, provider e pagine finte (§13). CAPTCHA solo rilevato (§6.2). Nessuna dipendenza nuova.
@@ -34,13 +34,13 @@ Percorsi sotto `backend/searchjob/`. Stima = ore del §11 (lavoro dell'agente, C
 Totale: **90 ore** (83 del §11 + 7 di critico).
 
 ## Ordine e parallelismo
-Regola: lo **sviluppo** può partire prima dell'unione della dipendenza solo se i file sono disgiunti; le **unioni**
-seguono sempre le dipendenze del §11.
+Regola (ok di Carlo): appena le dipendenze **di codice** ci sono, la tappa si sviluppa (su file disgiunti) e
+aspetta solo per unire; le **unioni** seguono sempre le dipendenze del §11.
 
 | Onda | In parallelo | Si apre quando | Si unisce |
 |---|---|---|---|
 | 0 | I0 (partita 07/12 10:50) | subito | dopo #206 |
-| 1 | I1a, I4a | ok al piano; I1a dopo #212 e #206 | I4a quando è verde; I1a dopo I0 |
+| 1 | I1a, I4a | subito I4a; I1a appena unite #212 e #206 | I4a quando è verde; I1a dopo I0 |
 | 2 | I1b; I3 (solo `channel.py`, email) ; I2 (solo `provenance` in `cv/fidelity.py`) | I1a unita (I2 subito dopo I4a) | I1b, poi I2 (con l'aggancio) e I3 (riallinea `forms/run.py`) |
 | 3 | I4b; I7; I6 (solo `widgets.py`) | I1b unita; I7 dopo I2 | I4b, poi I6 e I7 (I7 riallinea `forms/fields.py`) |
 | 4 | I5, I8 | I4b unita | I5, I8 (disgiunti: `drift`/`recipe` contro `outcome`/`agent`/`run`) |
@@ -50,10 +50,13 @@ seguono sempre le dipendenze del §11.
 Cammino critico: I0 → I1a → I1b → I4b → I8 → I9 → I10 → I11 = **49 ore**. Con I1a sviluppata insieme a I0 (file
 disgiunti) scende a circa **42 ore**. Le attese di #212, #206 e #217 non sono comprese.
 
+**Fine prevista: 09/12/2026 alle 12:00**, se #206, #212 e #217 si uniscono entro il 07/12 alle 18:00 e gli agenti
+lavorano senza pause (stima del 07/12; si aggiorna a ogni unione).
+
 ## Dipendenze verso altre spec e PR
 - **Spec #216** (funzioni prima del collaudo) dipende da I0: a unione avvenuta, avviso a «funzioni» e a Carlo.
 - #217 tocca `quick_apply.py`, `forms/run.py`, `models.py`, `profiles/delete.py` e `mail/replies.py`: non è nel §11,
-  ma I1a, I1b e il commit di mail di I0 la aspettano se è ancora aperta.
+  è una dipendenza in più rispetto al §11: I1a, I1b e il commit di mail di I0 si uniscono dopo di lei.
 
 ## Chiusura
 `check.sh` in CI, prova con provider finti, roadmap, architettura, registro errori (`riunisci_errori.py`),
@@ -63,3 +66,4 @@ retrospettiva, nessun branch o worktree rimasto.
 | Tappa | PR | Stato |
 |---|---|---|
 | I0 | — | in esecuzione |
+| I4a | — | in esecuzione |
