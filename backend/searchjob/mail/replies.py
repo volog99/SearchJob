@@ -104,13 +104,19 @@ _QUOTE_HEAD = re.compile(
     r"|-{2,}[ \t]*(?:messaggio originale|messaggio inoltrato|original message|forwarded message)[ \t]*-*[ \t]*$"
     r"|(?:da|from)[ \t]*:[^\n]*\n(?:[^\n]*\n){0,2}?[ \t]*(?:inviato|sent|data|date)[ \t]*:)", re.I | re.M)
 _QUOTED_LINE = re.compile(r"^[ \t]*>[^\n]*(?:\n|$)", re.M)
+# Una frase del messaggio sulla riga dopo (almeno 5 parole, punto finale), non una riga della firma
+_SENTENCE_AFTER = re.compile(r"[ \t]*\n(?:[ \t]*\n)*[ \t]*\S+(?:[ \t]+\S+){4,}[.?!][ \t]*(?:\n|$)")
 
 
 def ai_body(text: str) -> str:
     """Il corpo che può andare allo Smistatore (spec invio automatico avanzato §6.4): senza firma né messaggi citati
     (dopo i saluti, dopo un'intestazione di citazione, righe «>»), senza referenti, email e telefoni (dati di terzi).
     Il testo è già passato da `sanitize_external`."""
-    if (m := _SIGN_OFF.search(text)) and m.start() > 0:
+    found = list(_SIGN_OFF.finditer(text))
+    # «Grazie!» in apertura (I0 rifiniture): seguito da una frase e da un altro commiato più giù, non è la firma
+    m = next((s for i, s in enumerate(found) if s.group(2) is None or i + 1 == len(found)
+              or not _SENTENCE_AFTER.match(text, s.end())), None)
+    if m and m.start() > 0:
         text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
     if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:
         text = text[:m.start()]
