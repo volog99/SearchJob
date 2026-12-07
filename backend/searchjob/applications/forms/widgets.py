@@ -70,10 +70,14 @@ def _same_sense(a: str, b: str) -> bool:
 
 
 def _contains(big: str, small: str) -> bool:
-    """`small` compare in `big` a parole intere e senza cambiare il senso."""
-    if not small or small.replace(" ", "").isdigit() or not _same_sense(big, small):  # «5» non è in «1,5 anni»
+    """L'opzione `big` dice la stessa cosa di `small`: parole in più cambiano il senso («Irlanda del Nord», «South
+    Sudan»), salvo «degree» o la spiegazione dopo un sì, un no o un livello di lingua («B2 - intermedio»)."""
+    if not small or not big.startswith(small) or not _same_sense(big, small):
         return False
-    return re.search(rf"(?<!\w){re.escape(small)}(?!\w)", big) is not None
+    rest = big[len(small):]
+    if rest == " degree":
+        return True
+    return bool(re.fullmatch(r"si|no|yes|[abc][12]", small) and re.match(r"(,|:| \(| [-–] )", rest))
 
 
 def _stem(text: str) -> str:
