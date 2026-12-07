@@ -5,10 +5,10 @@ import unicodedata
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
-import yaml
+import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel
 
 from searchjob.core import extcache
@@ -117,7 +117,7 @@ def _city(address: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _ask(vat: str, client: httpx.Client) -> dict | None:
+def _ask(vat: str, client: httpx.Client) -> dict[str, Any] | None:
     """Risposta di VIES; None se non è un esito (occupato, guasto, rete giù)."""
     try:
         response = client.get(f"{VIES_URL}{vat}", timeout=10)
