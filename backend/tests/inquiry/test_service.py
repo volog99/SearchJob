@@ -52,7 +52,7 @@ class FakeCollector:
 def world(db: Session, monkeypatch: pytest.MonkeyPatch) -> Generator[dict[str, Any]]:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    profile = Profile(owner_id=owner.id, name=f"Indagine {uuid.uuid4().hex[:8]}")  # profilo vuoto
+    profile = Profile(owner_id=owner.id, name=f"Indagine {uuid.uuid4().hex[:12]}")  # profilo vuoto
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     update_settings(db, {"confirm_ai_cost": False}, log=False)
@@ -197,7 +197,7 @@ def test_two_profiles_never_share_evidence(db: Session, world: dict[str, Any]) -
     _run(db, job)
     owner = db.exec(select(User)).first()
     assert owner is not None
-    other = Profile(owner_id=owner.id, name=f"Altro {uuid.uuid4().hex[:8]}")
+    other = Profile(owner_id=owner.id, name=f"Altro {uuid.uuid4().hex[:12]}")
     db.add(other)
     db.commit()
     assert service.start(db, _job(db, other).id).status == "in_corso"
@@ -207,7 +207,7 @@ def test_two_profiles_never_share_evidence(db: Session, world: dict[str, Any]) -
 def test_a_report_is_never_copied_from_another_profile(db: Session, world: dict[str, Any]) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    other = Profile(owner_id=owner.id, name=f"Altro {uuid.uuid4().hex[:8]}")
+    other = Profile(owner_id=owner.id, name=f"Altro {uuid.uuid4().hex[:12]}")
     db.add(other)
     db.commit()
     mine = _job(db, other)

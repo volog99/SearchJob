@@ -20,6 +20,7 @@ export const TASK_NAMES: Record<string, string> = {
   "backup.run": "Backup dei dati",
   "affinita.scarica": "Scaricamento del modello di affinità",
   "devmode.run": "Modifica in modalità sviluppo",
+  "inquiry.run": "Indagine su chi assume",
 }
 
 // Nomi delle funzioni registrate con `register_periodic`; quelli ambigui restano «Pianificazione».
