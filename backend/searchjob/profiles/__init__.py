@@ -3,6 +3,14 @@
 from typing import Any
 
 from searchjob.privacy import Consent
+from searchjob.profiles.answers import (
+    AUTO_SOURCES,
+    AnswerSource,
+    Missing,
+    Resolved,
+    resolve,
+    usable_in_auto,
+)
 from searchjob.profiles.preferences import Preferences, Support
 from searchjob.profiles.sheet import (
     Patch,
@@ -32,5 +40,6 @@ def pending_proposals(session: Any, profile_id: Any) -> int:
                                                       Proposal.status == "in_attesa")).all())
 
 
-__all__ = ["Patch", "Preferences", "Sheet", "Skill", "Source", "Support", "analyze_confirmed", "normalize_name",
-           "pending_proposals", "split_name"]
+__all__ = ["AUTO_SOURCES", "AnswerSource", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
+           "Support", "analyze_confirmed", "normalize_name", "pending_proposals", "resolve", "split_name",
+           "usable_in_auto"]
