@@ -12,11 +12,13 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
+from sqlmodel import Session
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.contacts.linkedin_import import (
     NetworkImportSummary,
     Scope,
+    count_in_scope,
     import_connections,
 )
 from searchjob.core import sysinfo
@@ -26,7 +28,7 @@ from searchjob.profiles.imports.linkedin import BROKEN
 from searchjob.profiles.imports.linkedin_connections import (
     NOT_CONNECTIONS,
     LinkedInConnection,
-    missing_columns,
+    missing_fields,
     read_connections,
 )
 from searchjob.profiles.models import get_owned_profile
@@ -43,6 +45,7 @@ class ConnectionsPreview(BaseModel):
     non sceglie «Aggiungi alla rubrica»."""
     total: int
     importable: int  # con l'URL del profilo, o con nome e azienda
+    in_known_companies: int = 0  # di queste, quante lavorano in aziende dei tuoi annunci (ambito «known_companies»)
     with_email: int
     sample: list[LinkedInConnection]
     missing: list[str] = []  # colonne che l'export non ha (azienda, ruolo, email)
@@ -86,7 +89,7 @@ def preview_import(profile_id: uuid.UUID, file: UploadFile, session: SessionDep,
         # e carica il file con la rotta dei Documenti, che lo legge e lo cifra come gli altri attestati.
         return ImportPreviewOut(format="edc", notes=[EDC_NOTE])
     notes: list[str] = []
-    connections = _connections(filename, data, notes)
+    connections = _connections(session, profile.id, filename, data, notes)
     if filename.lower().endswith(".csv"):
         if connections is None:
             raise HTTPException(422, f"{filename}: {NOT_CONNECTIONS}"[:300])
@@ -128,13 +131,16 @@ def _rows(filename: str, data: bytes, notes: list[str] | None = None) -> list[Li
         raise HTTPException(422, f"{filename}: {exc}"[:300]) from None
 
 
-def _connections(filename: str, data: bytes, notes: list[str]) -> ConnectionsPreview | None:
+def _connections(session: Session, profile_id: uuid.UUID, filename: str, data: bytes,
+                 notes: list[str]) -> ConnectionsPreview | None:
     rows = _rows(filename, data, notes)
     if rows is None:
         return None
     importable = [r for r in rows if r.url or (r.first_name or r.last_name) and r.company]
-    return ConnectionsPreview(total=len(rows), importable=len(importable), with_email=sum(1 for r in rows if r.email),
-                              sample=importable[:SAMPLE], missing=missing_columns(data))
+    return ConnectionsPreview(total=len(rows), importable=len(importable),
+                              in_known_companies=count_in_scope(session, profile_id, rows),
+                              with_email=sum(1 for r in rows if r.email), sample=importable[:SAMPLE],
+                              missing=missing_fields(data, rows))
 
 
 class ConnectionsApplyOut(BaseModel):

@@ -7,7 +7,12 @@ from collections.abc import Generator
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.contacts.linkedin_import import import_connections, remove_network
+from searchjob.contacts.linkedin_import import (
+    count_in_scope,
+    import_connections,
+    network_size,
+    remove_network,
+)
 from searchjob.contacts.models import Contact, ContactLink
 from searchjob.contacts.service import (
     ContactIn,
@@ -103,10 +108,60 @@ def test_duplicates_by_url_email_or_name_and_company(db: Session, profile: Profi
 def test_scope_known_companies_keeps_only_companies_of_jobs(db: Session, profile: Profile) -> None:
     db.add(Job(profile_id=profile.id, status="pronto", data={"title": "Magazziniere", "company": "Ditta Finta S.p.A."}))
     db.commit()
-    summary = import_connections(db, profile.id, [GIULIA, Row(first_name="Paolo", last_name="Neri",
-                                                              company="Altra Finta")], "known_companies")
-    assert (summary.created, summary.skipped) == (1, 1)
+    rows = [GIULIA, Row(first_name="Paolo", last_name="Neri", company="Altra Finta"), Row(first_name="Vuota")]
+    assert count_in_scope(db, profile.id, rows) == 1  # numero per l'anteprima
+    summary = import_connections(db, profile.id, rows, "known_companies")
+    # fuori ambito contato a parte: non è una riga «scartata» perché vuota
+    assert (summary.created, summary.skipped, summary.out_of_scope) == (1, 1, 1)
     assert [c.name for c in _contacts(db, profile)] == ["Giulia Verdi"]
+    assert network_size(db, profile.id) == 1
+
+
+def test_known_companies_include_spontaneous_applications_and_empty_jobs(db: Session, profile: Profile) -> None:
+    from searchjob.companies.models import Company, Outreach
+
+    company = Company(profile_id=profile.id, name="Altra Finta")
+    db.add_all([company, Job(profile_id=profile.id, status="pronto", data=None)])  # annuncio senza dati: niente errore
+    db.commit()
+    db.add(Outreach(company_id=company.id, profile_id=profile.id))
+    db.commit()
+    rows = [GIULIA, Row(first_name="Paolo", last_name="Neri", company="Altra Finta Srl")]
+    assert count_in_scope(db, profile.id, rows) == 1  # la candidatura spontanea conta come azienda nota
+
+
+def test_big_import_writes_in_batches(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Migliaia di righe: nessuna scrittura per riga (errore del revisore), commit a lotti."""
+    from sqlalchemy import event
+
+    from searchjob.contacts import linkedin_import
+
+    monkeypatch.setattr(linkedin_import, "BATCH", 100)
+    rows = [Row(first_name=f"Nome{i}", last_name="Finto", url=f"https://www.linkedin.com/in/finto-{i}")
+            for i in range(300)]
+    seen: list[str] = []
+    bind = db.get_bind()
+    listener = lambda *a, **k: seen.append(a[2])  # noqa: E731
+
+    event.listen(bind, "before_cursor_execute", listener)
+    try:
+        summary = import_connections(db, profile.id, rows, "all")
+    finally:
+        event.remove(bind, "before_cursor_execute", listener)
+    assert summary.created == 300 and network_size(db, profile.id) == 300
+    inserts = [s for s in seen if s.lstrip().upper().startswith("INSERT")]
+    assert len(inserts) <= 20, len(inserts)  # due tabelle per lotto, non 600 righe una a una
+
+
+def test_a_network_contact_reached_from_elsewhere_becomes_visible(db: Session, profile: Profile) -> None:
+    import_connections(db, profile.id, [Row(first_name="Paolo", last_name="Neri", email="paolo@finto.it",
+                                            company="Altra Finta")], "all")
+    assert network_size(db, profile.id) == 1
+    contact = upsert_contact(db, profile.id, ContactIn(email="paolo@finto.it", phone="333 1112233"),
+                             LinkIn(origin="annuncio"))
+    assert contact.origin == "manuale" and network_size(db, profile.id) == 0  # come per l'unione
+    import_connections(db, profile.id, [GIULIA], "all")
+    again = upsert_contact(db, profile.id, ContactIn(name="Giulia Verdi", email="g@finto.it"), None)
+    assert again.origin == "manuale"  # contatto nuovo (nessuna email in comune): di serie «manuale»
 
 
 def test_do_not_contact_survives_a_new_import(db: Session, profile: Profile) -> None:

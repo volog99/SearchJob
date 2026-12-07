@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from typing import Literal, Protocol
 
 from pydantic import BaseModel
-from sqlmodel import Session, col, delete, select
+from sqlmodel import Session, col, delete, func, select
 
 from searchjob.contacts.models import Contact, ContactLink
 from searchjob.contacts.service import (
@@ -35,12 +35,14 @@ class LinkedInConnection(Protocol):
 
 Scope = Literal["all", "known_companies"]  # tutte, o solo chi lavora in aziende già tra annunci e candidature
 _FIELDS = ("name", "role", "company_name", "email", "linkedin_url")
+BATCH = 1000  # righe per commit
 
 
 class NetworkImportSummary(BaseModel):
     created: int = 0
     merged: int = 0
-    skipped: int = 0
+    skipped: int = 0  # righe senza URL né nome con azienda
+    out_of_scope: int = 0  # valide, ma fuori dall'ambito scelto (aziende non tra gli annunci)
 
 
 def _values(row: LinkedInConnection) -> dict[str, str | None]:
@@ -54,10 +56,27 @@ def _values(row: LinkedInConnection) -> dict[str, str | None]:
 
 
 def _known_companies(session: Session, profile_id: uuid.UUID) -> set[str]:
+    """Aziende degli annunci (le candidature hanno sempre un annuncio) e delle candidature spontanee."""
+    from searchjob.companies.models import Company, Outreach
     from searchjob.jobs.models import Job
 
-    names = (data.get("company") for data in session.exec(select(Job.data).where(Job.profile_id == profile_id)))
+    names = [(data or {}).get("company") for data in session.exec(select(Job.data).where(Job.profile_id == profile_id))]
+    names += session.exec(select(Company.name).join(Outreach, col(Outreach.company_id) == col(Company.id))
+                           .where(Outreach.profile_id == profile_id)).all()
     return {n for n in (_norm(x) for x in names if isinstance(x, str)) if n}
+
+
+def count_in_scope(session: Session, profile_id: uuid.UUID, rows: Sequence[LinkedInConnection]) -> int:
+    """Quante righe valide lavorano in aziende già tra gli annunci: il numero dell'ambito nell'anteprima."""
+    known = _known_companies(session, profile_id)
+    return sum(1 for row in rows if is_valid(values := _values(row), LINKEDIN)
+               and _norm(values["company_name"]) in known)
+
+
+def network_size(session: Session, profile_id: uuid.UUID) -> int:
+    """Contatti della rete LinkedIn del profilo (nascosti di serie)."""
+    return session.exec(select(func.count()).select_from(Contact).where(
+        Contact.profile_id == profile_id, Contact.origin == LINKEDIN)).one()
 
 
 def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[LinkedInConnection],
@@ -67,12 +86,16 @@ def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[L
     known = _known_companies(session, profile_id) if scope == "known_companies" else None
     linked = set(session.exec(select(ContactLink.contact_id).join(Contact).where(
         Contact.profile_id == profile_id, ContactLink.origin == LINKEDIN)))
-    created = merged = skipped = 0  # contatori locali, assegnati alla fine (regola 10)
-    for row in rows:
+    created = merged = skipped = out_of_scope = 0  # contatori locali, assegnati alla fine (regola 10)
+    for n, row in enumerate(rows, 1):
+        if n % BATCH == 0:  # 30.000 righe: a lotti, non una scrittura per riga (l'id nasce in Python)
+            session.commit()
         values = _values(row)
-        if not is_valid(values, LINKEDIN) or (
-                known is not None and _norm(values["company_name"]) not in known):
+        if not is_valid(values, LINKEDIN):
             skipped += 1
+            continue
+        if known is not None and _norm(values["company_name"]) not in known:
+            out_of_scope += 1
             continue
         contact = index.find(values["linkedin_url"], values["email"], values["name"], values["company_name"])
         if contact is None:
@@ -86,13 +109,12 @@ def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[L
                     setattr(contact, key, values[key])
             merged += 1
         session.add(contact)
-        session.flush()
         index.add(contact)
         if contact.id not in linked:
             session.add(ContactLink(contact_id=contact.id, origin=LINKEDIN))
             linked.add(contact.id)
     session.commit()
-    return NetworkImportSummary(created=created, merged=merged, skipped=skipped)
+    return NetworkImportSummary(created=created, merged=merged, skipped=skipped, out_of_scope=out_of_scope)
 
 
 def remove_network(session: Session, profile_id: uuid.UUID) -> int:

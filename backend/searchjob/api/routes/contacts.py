@@ -254,6 +254,19 @@ def delete_contact(contact_id: uuid.UUID, session: SessionDep, user: CurrentUser
     return Message(message="Contatto eliminato")
 
 
+class NetworkSize(BaseModel):
+    count: int
+
+
+@router.get("/profiles/{profile_id}/address-book/linkedin", response_model=NetworkSize)
+def linkedin_network_size(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> NetworkSize:
+    """Quanti contatti ha la rete LinkedIn nascosta: per lo stato vuoto e l'interruttore della rubrica."""
+    from searchjob.contacts.linkedin_import import network_size
+
+    profile = get_owned_profile(session, user, profile_id)
+    return NetworkSize(count=network_size(session, profile.id))
+
+
 @router.delete("/profiles/{profile_id}/address-book/linkedin", response_model=Message)
 def remove_linkedin_network(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
     """«Rimuovi la rete LinkedIn»: via in blocco i contatti importati da Connections.csv."""

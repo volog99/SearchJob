@@ -158,26 +158,37 @@ ASK_CONTACTS = ("Recapiti e rete LinkedIn dei contatti sono dati di terzi: chied
                 "solo dopo il suo sì, richiama con confirm: true")
 
 
-def _network_name(row: Any, flags: list[str]) -> Any:
-    """Contatto della rete LinkedIn: nome e cognome escono sempre come segnaposto, anche dentro ruolo e azienda."""
+def _masker(row: Any, flags: list[str]) -> Any:
+    """Nome, cognome e recapiti del contatto come valori noti: escono sempre come segnaposto, anche dentro ruolo e
+    azienda e anche scritti in minuscolo (dati di terzi, spec funzioni §2.1)."""
     known = contact_known(row.name, row.email, row.phone)
     return lambda text: clean(mask_with(text, known) if isinstance(text, str) else text, flags)
+
+
+def _matches(row: Any, wanted: str) -> bool:
+    """Ricerca su nome, ruolo e azienda: senza `con_recapiti` un'email o un telefono non si cercano (né si provano)."""
+    text = _fold(" ".join(v for v in (row.name, row.role, row.company_name) if v))
+    return all(w in text for w in wanted.split())
 
 
 def contatti(s: Session, testo: str | None = None, limite: int = 20, con_recapiti: bool = False,
              rete_linkedin: bool = False, confirm: bool = False, profilo: str | None = None) -> Out:
     """Di serie senza email né telefono (solo `ha_email`/`ha_telefono`) e senza la rete LinkedIn importata: dati di
     terzi che vanno all'AI solo con `con_recapiti` o `rete_linkedin` e il sì esplicito dell'utente (`confirm`), come
-    per gli appunti. La rete esce con nome e cognome mascherati."""
+    per gli appunti. Nome e cognome escono sempre mascherati."""
     profile = profile_for(s, profilo)
     if (con_recapiti or rete_linkedin) and not confirm:
         return profile.id, {"letti": False, "messaggio": ASK_CONTACTS}
-    rows = list_contacts(profile.id, s, owner_of(s, profile), q=testo or None, rete_linkedin=rete_linkedin)
+    rows = list_contacts(profile.id, s, owner_of(s, profile), q=(testo or None) if con_recapiti else None,
+                         rete_linkedin=rete_linkedin)
+    if testo and not con_recapiti:
+        rows = [c for c in rows if _matches(c, _fold(testo))]
     out = []
     for c in rows[:_rows(limite)]:
         flags: list[str] = []
-        text = _network_name(c, flags) if c.origin == "linkedin" else (lambda v, f=flags: clean(v, f))
-        row = {"id": str(c.id), "nome": text(c.title), "ruolo": text(c.role), "azienda": text(c.company_name),
+        text = _masker(c, flags)
+        row = {"id": str(c.id), "nome": text(c.name or "Contatto"), "ruolo": text(c.role),
+               "azienda": text(c.company_name),
                "ha_email": bool(c.email), "ha_telefono": bool(c.phone), "rete_linkedin": c.origin == "linkedin",
                "da_non_contattare": c.status == "do_not_contact",
                "ultimo_contatto": c.last_contact.isoformat() if c.last_contact else None, "avvisi": flags}
