@@ -8,7 +8,7 @@ from icalendar import Calendar
 from sqlmodel import Session, select
 
 from searchjob.applications import calendar_token
-from searchjob.applications.calendar_feed import feed
+from searchjob.applications.calendar_feed import deadline_ics, feed
 from searchjob.applications.followup import followup_days
 from searchjob.applications.ics import interview_ics
 from searchjob.applications.models import Application
@@ -231,6 +231,55 @@ def test_inactive_owner_gets_404(client: TestClient, db: Session) -> None:
     db.add(owner)
     db.commit()
     assert client.get(f"{API}/calendar/{token}/searchjob.ics").status_code == 404
+
+
+def test_one_deadline_has_the_same_uid_as_the_feed(db: Session) -> None:
+    """«Aggiungi al calendario» di un concorso: lo stesso UID del feed, così chi ha anche l'abbonamento non duplica."""
+    profile = _profile(db)
+    job = _job(db, profile, title="Istruttore amministrativo", company="Comune Finto", expires_at="2026-12-20")
+    db.add(JobMatch(profile_id=profile.id, job_id=job.id, status="salvato"))
+    db.commit()
+    single = _events(deadline_ics(db, profile, job.id, base=BASE) or "")
+    assert list(single) == [f"scadenza-{job.id}@searchjob"]
+    event = single[f"scadenza-{job.id}@searchjob"]
+    assert event["SUMMARY"] == "Scadenza: Istruttore amministrativo — Comune Finto"
+    assert event["DTSTART"].dt == date(2026, 12, 20)
+    assert str(event["URL"]) == f"{BASE}/annunci?annuncio={job.id}"
+    assert f"scadenza-{job.id}@searchjob" in _events(feed(db, profile, base=BASE, now=NOW))
+    assert "Mario Finto" not in (deadline_ics(db, profile, job.id, base=BASE) or "")
+
+
+def test_one_deadline_without_date_or_of_another_profile(db: Session) -> None:
+    profile, other = _profile(db), _profile(db, "Altro")
+    assert deadline_ics(db, profile, _job(db, profile).id, base=BASE) is None  # nessuna scadenza scritta
+    assert deadline_ics(db, profile, _job(db, profile, expires_at="non so").id, base=BASE) is None
+    try:
+        deadline_ics(db, profile, _job(db, other, expires_at="2026-12-20").id, base=BASE)
+    except LookupError:
+        pass
+    else:
+        raise AssertionError("la scadenza di un altro profilo non si legge")
+
+
+def test_one_deadline_route(client: TestClient, db: Session) -> None:
+    h = _headers(client, db)
+    pid = _new_profile(client, h)
+    profile = db.get(Profile, uuid.UUID(pid))
+    assert profile is not None
+    job = _job(db, profile, title="Concorso finto", expires_at="2026-12-20")
+    path = f"{API}/profiles/{pid}/jobs/{job.id}/scadenza.ics"
+    assert client.get(path).status_code == 401
+    r = client.get(path, headers=h)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
+    assert "attachment" in r.headers["content-disposition"]
+    assert f"UID:scadenza-{job.id}@searchjob" in r.text
+    no_date = _job(db, profile, title="Senza data")
+    r = client.get(f"{API}/profiles/{pid}/jobs/{no_date.id}/scadenza.ics", headers=h)
+    assert r.status_code == 422 and "scadenza" in r.json()["detail"]
+    stranger = _headers(client, db)
+    assert client.get(path, headers=stranger).status_code == 404
+    other_pid = _new_profile(client, stranger)  # il proprio profilo con l'annuncio di un altro: 404
+    assert client.get(f"{API}/profiles/{other_pid}/jobs/{job.id}/scadenza.ics", headers=stranger).status_code == 404
 
 
 def test_feed_route_is_a_valid_monitor_template() -> None:

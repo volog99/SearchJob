@@ -66,17 +66,32 @@ def _interviews(session: Session, profile_id: Any, since: datetime, base: str) -
             for a in apps if a.interview_at]
 
 
+def _deadline_event(job: Job, end: date, base: str) -> list[str]:
+    """La scadenza di un annuncio: stesso UID nel feed e nel .ics del singolo annuncio, così non si duplica."""
+    data = job.data or {}
+    return day_event(f"scadenza-{job.id}@searchjob", f"Scadenza: {_name(data)}", end, location=_place(data),
+                     url=f"{base}/annunci?annuncio={job.id}")
+
+
 def _deadlines(session: Session, profile_id: Any, since: date, base: str) -> list[list[str]]:
     saved = select(JobMatch.job_id).where(JobMatch.profile_id == profile_id, JobMatch.status == "salvato")
     events = []
     for job in session.exec(select(Job).where(Job.profile_id == profile_id,
                                               col(Job.id).in_(saved.scalar_subquery()))).all():
-        data = job.data or {}
-        end = _day(data.get("expires_at"))
+        end = _day((job.data or {}).get("expires_at"))
         if end is not None and end >= since:
-            events.append(day_event(f"scadenza-{job.id}@searchjob", f"Scadenza: {_name(data)}", end,
-                                    location=_place(data), url=f"{base}/annunci?annuncio={job.id}"))
+            events.append(_deadline_event(job, end, base))
     return events
+
+
+def deadline_ics(session: Session, profile: Any, job_id: Any, *, base: str) -> str | None:
+    """«Aggiungi al calendario» di un annuncio o concorso: la sua scadenza come .ics di un solo evento.
+    `None` se non c'è una scadenza leggibile; `LookupError` se l'annuncio non è del profilo."""
+    job = session.get(Job, job_id)
+    if job is None or job.profile_id != profile.id:
+        raise LookupError(job_id)
+    end = _day((job.data or {}).get("expires_at"))
+    return calendar([_deadline_event(job, end, base.rstrip("/"))], prodid=PRODID) if end else None
 
 
 def _followups(session: Session, profile_id: Any, since: date, base: str) -> list[list[str]]:

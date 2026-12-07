@@ -23054,6 +23054,38 @@ export type calendarFeedDownloadResponses = {
     200: unknown;
 };
 
+export type calendarDeadlineDownloadData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/scadenza.ics';
+};
+
+export type calendarDeadlineDownloadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarDeadlineDownloadError = calendarDeadlineDownloadErrors[keyof calendarDeadlineDownloadErrors];
+
+export type calendarDeadlineDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type concorsiListConcorsiData = {
     body?: never;
     path: {

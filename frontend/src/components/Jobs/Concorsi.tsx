@@ -2,9 +2,15 @@
 // Ufficiale con i requisiti confrontati sul PC. «Segui» salva l'annuncio: la scadenza entra negli avvisi e nel
 // calendario. Ogni errore resta sulla sua riga.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { CalendarPlus } from "lucide-react"
 import { useRef, useState } from "react"
 
-import { ConcorsiService, type ConcorsoRow, JobsService } from "@/client"
+import {
+  CalendarService,
+  ConcorsiService,
+  type ConcorsoRow,
+  JobsService,
+} from "@/client"
 import { costOf, useAiReady } from "@/components/Common/AiCost"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import DisabledHint from "@/components/Common/DisabledHint"
@@ -12,6 +18,7 @@ import QueryState from "@/components/Common/QueryState"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { romeDay } from "@/lib/dates"
+import { saveBlob } from "@/lib/download"
 import { errorText } from "@/lib/errorText"
 import { K, profileKey, refetchAfterWrite } from "@/lib/queryKeys"
 import {
@@ -155,6 +162,17 @@ function ConcorsoCard({
     meta: { errorToast: false },
     onSuccess: refresh,
   })
+  // «Aggiungi al calendario»: la scadenza con lo stesso UID del feed (T6), così chi è abbonato non la vede doppia
+  const addToCalendar = useMutation({
+    mutationFn: async () => {
+      const res = await CalendarService.deadlineDownload({
+        path: { profile_id: profileId, job_id: row.job_id },
+        responseType: "blob",
+      })
+      saveBlob(res.data, "Scadenza_concorso.ics")
+    },
+    meta: { errorToast: false }, // l'errore resta sotto questo concorso
+  })
   const askAi = async () => {
     const cost = await costOf("estrattore")
     const ok = await confirm({
@@ -166,7 +184,8 @@ function ConcorsoCard({
     if (ok) readAi.mutate()
   }
   const busy = follow.isPending || upload.isPending || readAi.isPending
-  const error = follow.error ?? upload.error ?? readAi.error
+  const error =
+    follow.error ?? upload.error ?? readAi.error ?? addToCalendar.error
   const hintId = `concorso-${row.job_id}-segui`
   const aiHintId = `concorso-${row.job_id}-ai`
   const title = displayTitle(row)
@@ -256,6 +275,17 @@ function ConcorsoCard({
             onClick={askAi}
           >
             Leggi i requisiti con l'AI
+          </Button>
+        )}
+        {row.scadenza && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={addToCalendar.isPending}
+            onClick={() => addToCalendar.mutate()}
+          >
+            <CalendarPlus aria-hidden="true" />
+            Aggiungi al calendario
           </Button>
         )}
         {row.url && (

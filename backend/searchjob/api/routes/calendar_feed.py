@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import calendar_token
-from searchjob.applications.calendar_feed import feed
+from searchjob.applications.calendar_feed import deadline_ics, feed
 from searchjob.core.config import settings
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
@@ -71,3 +71,17 @@ def feed_download(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     profile = get_owned_profile(session, user, profile_id)
     return Response(feed(session, profile, base=_base(request)), media_type=_MEDIA,
                     headers={"Content-Disposition": "attachment; filename=SearchJob_calendario.ics"})
+
+
+@router.get("/profiles/{profile_id}/jobs/{job_id}/scadenza.ics")
+def deadline_download(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                      request: Request) -> Response:
+    """«Aggiungi al calendario» di un concorso o annuncio: la sua scadenza, con lo stesso UID del feed."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        text = deadline_ics(session, profile, job_id, base=_base(request))
+    except LookupError:
+        raise HTTPException(404, "Annuncio non trovato") from None
+    if text is None:
+        raise HTTPException(422, "L'annuncio non ha una scadenza scritta: non c'è una data da aggiungere")
+    return Response(text, media_type=_MEDIA, headers={"Content-Disposition": "attachment; filename=Scadenza.ics"})

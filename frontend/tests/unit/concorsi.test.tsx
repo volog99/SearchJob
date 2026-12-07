@@ -5,6 +5,7 @@ import { act } from "react"
 
 import {
   AiService,
+  CalendarService,
   ConcorsiService,
   type ConcorsoRow,
   JobsService,
@@ -67,6 +68,7 @@ const original = {
   listConcorsi: ConcorsiService.listConcorsi,
   setJobStatus: JobsService.setJobStatus,
   readEstimate: AiService.readEstimate,
+  deadlineDownload: CalendarService.deadlineDownload,
 }
 const asData = <T,>(data: T) => Promise.resolve({ data }) as never
 const estimate = (available: boolean) =>
@@ -237,9 +239,52 @@ describe("scheda Concorsi", () => {
     view.unmount()
     restore()
   })
+
+  test("«Aggiungi al calendario» solo con la scadenza, errore sulla sua riga", async () => {
+    ConcorsiService.listConcorsi = (() =>
+      asData([...ROWS, row({ job_id: "j3", scadenza: null })])) as never
+    AiService.readEstimate = estimate(true)
+    const asked: unknown[] = []
+    CalendarService.deadlineDownload = ((opts: { path: unknown }) => {
+      asked.push(opts.path)
+      return Promise.reject({
+        response: {
+          status: 422,
+          data: { detail: "L'annuncio non ha una scadenza scritta" },
+        },
+      })
+    }) as never
+    const view = await mountInRouter(
+      <ConfirmProvider>
+        <Concorsi profileId="p" />
+      </ConfirmProvider>,
+    )
+    await flush()
+    const card = (id: string) =>
+      view.container.querySelector(
+        `[data-testid="concorso-${id}"]`,
+      ) as HTMLElement
+    const addButton = (id: string) =>
+      [...card(id).querySelectorAll("button")].find(
+        (b) => b.textContent === "Aggiungi al calendario",
+      )
+    expect(addButton("j3")).toBeUndefined() // senza scadenza non c'è nulla da aggiungere
+    await act(async () => addButton("j1")?.click())
+    await flush()
+    expect(asked).toEqual([{ profile_id: "p", job_id: "j1" }])
+    expect(card("j1").querySelector('[role="alert"]')?.textContent).toContain(
+      "non ha una scadenza",
+    )
+    expect(card("j2").querySelector('[role="alert"]')).toBeNull()
+    view.unmount()
+    restore()
+  })
 })
 
 function restore() {
+  Object.assign(CalendarService, {
+    deadlineDownload: original.deadlineDownload,
+  })
   Object.assign(ConcorsiService, { listConcorsi: original.listConcorsi })
   Object.assign(JobsService, { setJobStatus: original.setJobStatus })
   Object.assign(AiService, { readEstimate: original.readEstimate })
