@@ -262,6 +262,17 @@ GUARDS = [
     # «Rivedi da capo» usa l'AI: il «sì» al costo del primo giro non si riusa
     Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py", "confirmed=bool(body and body.confirmed))",
           "confirmed=True)", "tests/api/routes/test_sources_learn_ctl.py::test_review_never_reuses_the_old_cost_yes"),
+    # R10a Aziende e CV: referente dalla propria rubrica; agenzia, CV inviato e blocco azienda solo del proprio profilo
+    Guard("R10a", "searchjob/api/routes/agencies.py", "if contact is None or contact.profile_id != profile_id:",
+          "if contact is None:", "tests/companies/test_agencies.py::test_referent_of_another_profile_is_refused"),
+    Guard("R10a", "searchjob/api/routes/agencies.py", "    get_owned_profile(session, user, row.profile_id)\n    return row\n",
+          "    return row\n", "tests/companies/test_agencies.py::test_other_users_get_404"),
+    Guard("R10a", "searchjob/api/routes/applications.py",
+          "    get_owned_profile(session, user, app.profile_id)\n    return app\n", "    return app\n",
+          "tests/applications/test_r10_snapshot.py::test_cv_of_another_user_is_404"),
+    Guard("R10a", "searchjob/api/routes/companies.py",
+          "    return get_owned_profile(session, user, company.profile_id), company\n", "    return None, company\n",
+          "tests/companies/test_overview.py::test_other_users_get_404_and_empty_note_clears"),
 ]
 
 

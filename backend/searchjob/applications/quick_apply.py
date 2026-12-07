@@ -298,9 +298,15 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
-    freeze(app, session.get(Job, app.job_id), attachments[0].data if attachments else None)
     session.add(app)
     session.commit()  # inviata: un errore dopo questo punto non permette un secondo invio
+    try:  # la copia congelata viene dopo: se non si salva, l'invio resta valido (mai un secondo invio per un file)
+        freeze(app, session.get(Job, app.job_id), attachments[0].data if attachments else None)
+        session.add(app)
+        session.commit()
+    except Exception:
+        session.rollback()
+        log.warning("Copia del CV inviato non salvata per la candidatura %s", app.id, exc_info=True)
     _event(session, app, "inviata", f"Email a {to}")
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 
