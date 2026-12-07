@@ -1,8 +1,11 @@
 # Verifica completa su GitHub, su Linux e su Windows (il PC dell'utente): gli stessi controlli di scripts/check.sh,
 # per le PR verso main e quando il PC non ha memoria per gli E2E. Repo pubblico: i runner sono gratuiti.
-# Gli E2E girano senza ripetizioni automatiche (un test instabile si vede subito), in 3 parti parallele per sistema
-# (`playwright test --shard=i/3`). PR in bozza: 1 giro (2 backend + 6 E2E = 8 controlli); PR pronta per la revisione e
-# push su main: 3 giri (2 backend + 18 E2E = 20 controlli). Passare a «pronta» rilancia il giro da 3.
+# Il lavoro è diviso in job paralleli per stare sotto i 10 minuti (il piano Free ha un tetto di job in contemporanea):
+# «codice» (lint, tipi, frontend, avvio), «test» (pytest e mutazioni in 3 parti: PYTEST_PARTE, MUTAZIONI_PARTE) ed
+# «e2e» (3 parti, `playwright test --shard=i/3`, senza ripetizioni automatiche: un test instabile si vede subito).
+# Ogni parte E2E fa i giri uno dopo l'altro nello stesso job, ognuno con un backend e dati nuovi: PR in bozza 1 giro,
+# PR pronta per la revisione e push su main 3 giri (il nome del job lo dice: `scripts/controlli_pr.py` accetta solo
+# «3 giri»). Controlli: 2 codice + 6 test + 6 e2e = 14, in bozza e in pronta. Passare a «pronta» rilancia il giro da 3.
 name: Verifica
 
 on:
@@ -12,16 +15,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      workers:
-        description: "DIAGNOSI: worker di Playwright"
-        default: "4"
-      sistemi:
-        description: "DIAGNOSI: sistemi degli E2E (JSON)"
-        default: '["ubuntu-latest","windows-latest"]'
 
 concurrency:
-  group: verifica-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
+  group: verifica-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -103,8 +99,8 @@ jobs:
       # Sta nella cache di ms-playwright, non nel .venv: il uv sync di check.sh non lo perde (errore 314)
       - name: Browser del backend
         run: cd backend && uv sync --quiet && uv run playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
-      - name: check.sh senza E2E
-        run: SKIP_E2E=1 scripts/check.sh
+      - name: check.sh senza E2E, pytest e mutazioni (sono nel job «test»)
+        run: SKIP_E2E=1 SKIP_PYTEST=1 SKIP_MUTAZIONI=1 scripts/check.sh
       # Avvio con doppio clic vero (avvia.ps1 -Misura: niente browser, server spento appena risponde), tre volte:
       # primo avvio, avvio con tutti i passi come prima di T8 (AVVIO_COMPLETO=1) e avvio senza modifiche.
       # Stampa i tempi di ogni passo (docs/avvio.md, «Tempi dell'avvio») e fallisce se SearchJob non risponde.
@@ -128,8 +124,8 @@ jobs:
         if: runner.os == 'Linux'
         run: scripts/prepr.sh
 
-  e2e:
-    name: E2E ${{ matrix.os }} (giro ${{ matrix.giro }}, parte ${{ matrix.parte }}/3)
+  test:
+    name: Backend, test e mutazioni (${{ matrix.os }}, parte ${{ matrix.parte }}/3)
     needs: tipo
     if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
@@ -137,9 +133,49 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event.inputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
-        # bozza: 1 giro; pronta e push su main (draft assente): 3 giri
-        giro: ${{ fromJSON(github.event.pull_request.draft == true && '[1]' || '[1,2,3]') }}
+        os: [ubuntu-latest, windows-latest]
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # i test degli script leggono la storia
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Versione di Playwright (chiave della cache dei browser)
+        id: pw
+        run: |
+          echo "v=$(grep -o '"@playwright/test": "[^"]*"' frontend/package.json | grep -o '[0-9][0-9.]*')-$(grep -m1 -A1 '^name = "playwright"$' backend/uv.lock | grep -o '[0-9][0-9.]*')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Dipendenze del frontend
+        run: cd frontend && bun install --frozen-lockfile
+      - name: Browser del backend
+        run: cd backend && uv sync --quiet && uv run playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      # La parte i di 3 della suite (backend/tests/shard.py): ogni test in una sola parte, i file interi
+      - name: pytest (parte ${{ matrix.parte }}/3)
+        env:
+          PYTEST_PARTE: ${{ matrix.parte }}/3
+        run: cd backend && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120
+      # Guardie di sicurezza tolte apposta (scripts/mutazioni.py): le guardie a turno, senza PYTEST_PARTE
+      - name: Mutazioni (parte ${{ matrix.parte }}/3)
+        env:
+          MUTAZIONI_PARTE: ${{ matrix.parte }}/3
+        run: cd backend && uv run python ../scripts/mutazioni.py
+
+  e2e:
+    name: E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, ${{ github.event.pull_request.draft == true && '1 giro' || '3 giri' }})
+    needs: tipo
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
         parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
@@ -160,18 +196,25 @@ jobs:
         run: |
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
+      # Giri uno dopo l'altro, ognuno con backend e dati nuovi (scripts/e2e.sh): bozza 1, pronta e push su main 3.
+      # Si fanno tutti anche dopo un rosso; le schermate e le tracce di ogni giro restano in una cartella sua.
       - name: E2E isolati
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            netsh int ipv4 show dynamicport tcp
-            (while true; do echo "$(date +%T) tw=$(netstat -ano | grep -c TIME_WAIT) est=$(netstat -ano | grep -c ESTABLISHED)" >> "$RUNNER_TEMP/net.log"; sleep 3; done) &
-            trap 'echo "DIAGNOSI massimo TIME_WAIT: $(sed "s/.*tw=\([0-9]*\).*/\1/" "$RUNNER_TEMP/net.log" | sort -n | tail -1) massimo ESTABLISHED: $(sed "s/.*est=\([0-9]*\).*/\1/" "$RUNNER_TEMP/net.log" | sort -n | tail -1)"' EXIT
-          fi
-          scripts/e2e.sh --retries=0 --workers=${{ github.event.inputs.workers || 4 }} --shard=${{ matrix.parte }}/3
+          giri=${{ github.event.pull_request.draft == true && 1 || 3 }}
+          rosso=0
+          for giro in $(seq 1 "$giri"); do
+            echo "::group::Giro $giro di $giri"
+            scripts/e2e.sh --retries=0 --workers=4 --shard=${{ matrix.parte }}/3 || rosso=1
+            echo "::endgroup::"
+            for d in test-results blob-report; do
+              if [ -e "frontend/$d" ]; then mkdir -p "frontend/giri/giro-$giro" && mv "frontend/$d" "frontend/giri/giro-$giro/$d"; fi
+            done
+          done
+          exit $rosso
       - name: Pagine dei test falliti
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-${{ matrix.os }}-giro-${{ matrix.giro }}-parte-${{ matrix.parte }}
-          path: frontend/test-results/
+          name: e2e-${{ matrix.os }}-parte-${{ matrix.parte }}
+          path: frontend/giri/
           retention-days: 7

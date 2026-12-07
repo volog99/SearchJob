@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react"
 
 import type { AppSettings } from "@/client"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -72,82 +72,87 @@ export function FieldRow({
       <Recommended field={field} value={value} />
     </div>
   )
+  const control =
+    field.kind === "switch" ? (
+      <Switch
+        id={id}
+        checked={Boolean(value)}
+        disabled={disabled}
+        onCheckedChange={(on) => save({ [field.key]: on })}
+      />
+    ) : field.kind === "number" && field.presets && !custom ? (
+      <select
+        id={id}
+        className="h-9 w-40 rounded-md border bg-background px-2 text-sm"
+        value={String(value ?? "")}
+        disabled={disabled}
+        onChange={(e) => {
+          if (e.target.value === "altro") return setCustom(true)
+          save({ [field.key]: Number(e.target.value) })
+        }}
+      >
+        {field.presets.map((p) => (
+          <option key={p} value={String(p)}>
+            {String(p).replace(".", ",")}
+          </option>
+        ))}
+        <option value="altro">Altro…</option>
+      </select>
+    ) : field.kind === "number" ? (
+      <Input
+        id={id}
+        className="w-40"
+        inputMode="decimal"
+        value={text}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-errore` : undefined}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          const parsed = parseNumberInput(text)
+          if ("error" in parsed) return setError(parsed.error) // niente salvataggio
+          const outside = rangeError(parsed.value, field.min, field.max)
+          if (outside) return setError(outside) // il server lo rifiuterebbe: lo diciamo qui
+          setError(null)
+          if (parsed.value === (value ?? null)) return
+          save({ [field.key]: parsed.value })
+        }}
+      />
+    ) : field.kind === "select" ? (
+      <select
+        id={id}
+        className="w-64 max-w-full rounded-md border bg-background px-2 py-1 text-sm"
+        value={String(value ?? field.recommended ?? "")}
+        disabled={disabled}
+        onChange={(e) => save({ [field.key]: e.target.value })}
+      >
+        {field.options?.map(([v, label]) => (
+          <option key={v} value={v}>
+            {label}
+          </option>
+        ))}
+      </select>
+    ) : null
   return (
-    <div data-field={field.key} className="flex flex-col gap-1 p-1">
-      {field.kind === "switch" ? (
-        <div className="flex items-center gap-3">
-          <Switch
-            id={id}
-            checked={Boolean(value)}
-            disabled={disabled}
-            onCheckedChange={(on) => save({ [field.key]: on })}
-          />
-          {head}
-        </div>
-      ) : (
-        head
-      )}
-      {field.kind === "number" && field.presets && !custom && (
-        <select
-          id={id}
-          className="h-9 w-40 rounded-md border bg-background px-2 text-sm"
-          value={String(value ?? "")}
-          disabled={disabled}
-          onChange={(e) => {
-            if (e.target.value === "altro") return setCustom(true)
-            save({ [field.key]: Number(e.target.value) })
-          }}
-        >
-          {field.presets.map((p) => (
-            <option key={p} value={String(p)}>
-              {String(p).replace(".", ",")}
-            </option>
-          ))}
-          <option value="altro">Altro…</option>
-        </select>
-      )}
-      {field.kind === "number" && (!field.presets || custom) && (
-        <Input
-          id={id}
-          className="w-40"
-          inputMode="decimal"
-          value={text}
-          disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-errore` : undefined}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={() => {
-            const parsed = parseNumberInput(text)
-            if ("error" in parsed) return setError(parsed.error) // niente salvataggio
-            const outside = rangeError(parsed.value, field.min, field.max)
-            if (outside) return setError(outside) // il server lo rifiuterebbe: lo diciamo qui
-            setError(null)
-            if (parsed.value === (value ?? null)) return
-            save({ [field.key]: parsed.value })
-          }}
-        />
+    <div
+      data-field={field.key}
+      className="grid items-center gap-x-6 gap-y-1 md:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        {head}
+        <span className="text-xs text-muted-foreground">{field.help}</span>
+      </div>
+      {control && (
+        <div className="flex flex-col items-start md:items-end">{control}</div>
       )}
       {error && (
-        <span id={`${id}-errore`} className="text-xs text-destructive">
+        <span
+          id={`${id}-errore`}
+          className="text-xs text-destructive md:col-span-2"
+        >
           {error}
         </span>
       )}
-      {field.kind === "select" && (
-        <select
-          id={id}
-          className="w-80 max-w-full rounded-md border bg-background px-2 py-1 text-sm"
-          value={String(value ?? field.recommended ?? "")}
-          disabled={disabled}
-          onChange={(e) => save({ [field.key]: e.target.value })}
-        >
-          {field.options?.map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </select>
-      )}
-      <span className="text-xs text-muted-foreground">{field.help}</span>
     </div>
   )
 }
@@ -185,23 +190,25 @@ export function SettingsGroup({
     />
   )
   return (
-    <Card data-group={group}>
-      <CardHeader>
-        <CardTitle className="text-base">{group}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {custom.map((f) => (
-          <span key={f.key} id={fieldAnchor(f.key)} />
-        ))}
+    <Card data-group={group} className="gap-0 py-0">
+      <div className="border-b px-5 py-3">
+        <CardTitle>{group}</CardTitle>
+      </div>
+      {custom.map((f) => (
+        <span key={f.key} id={fieldAnchor(f.key)} className="sr-only" />
+      ))}
+      <CardContent className="flex flex-col divide-y px-5 [&>*]:py-3">
         {children}
         {plain.map(row)}
         {after}
         {advanced.length > 0 && (
-          <details className="rounded-md border p-2">
+          <details>
             <summary className="cursor-pointer text-sm font-medium">
               Avanzate
             </summary>
-            <div className="mt-2 flex flex-col gap-3">{advanced.map(row)}</div>
+            <div className="mt-2 flex flex-col divide-y [&>*]:py-3">
+              {advanced.map(row)}
+            </div>
           </details>
         )}
       </CardContent>

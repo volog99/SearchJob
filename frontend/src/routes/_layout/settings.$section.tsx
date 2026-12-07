@@ -22,14 +22,18 @@ export const Route = createFileRoute("/_layout/settings/$section")({
       ? { servizio: search.servizio }
       : {},
   beforeLoad: ({ params, search }) => {
-    // Vecchio indirizzo «chiavi» (anche nei link del backend): ora vive in «Sistema».
+    // Vecchio indirizzo «chiavi» (anche nei link del backend): le chiavi AI sono in «Intelligenza artificiale»;
+    // quelle delle fonti (con `?servizio=`) restano in «Manutenzione e aggiornamenti», dove si aggiungono.
     if (params.section === "chiavi")
       throw redirect({
         to: "/settings/$section",
-        params: { section: "sistema" },
+        params: { section: search.servizio ? "sistema" : "ai" },
         search,
         replace: true,
       })
+    // Vecchia sezione «Connettori e plugin»: ora si gestiscono in Collegamenti (e la voce è in Avanzate).
+    if (params.section === "connettori")
+      throw redirect({ to: "/collegamenti", replace: true })
     if (!sectionOf(params.section as SectionId)) throw notFound()
   },
 })
