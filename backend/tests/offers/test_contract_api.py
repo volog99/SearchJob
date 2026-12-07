@@ -68,8 +68,9 @@ def test_upload_read_and_get_back(client: TestClient, normal_user_token_headers:
     pid, app = _setup(client, h, db)
     url = f"{API}/applications/{app.id}/offer/contract"
     assert client.get(url, headers=h).json() is None  # nessuna lettura ancora: nessun errore
-    up = client.post(f"{url}/file", headers=h, files=[("file", ("offerta.pdf", make_pdf(TEXT.split("\n")),
-                                                                 "application/pdf"))])
+    pdf = make_pdf(TEXT.split("\n"))
+    up = client.post(f"{API}/applications/{app.id}/offer/contract/file", headers=h,
+                     files=[("file", ("offerta.pdf", pdf, "application/pdf"))])
     assert up.status_code == 200 and up.json()["ready"] is False
     doc_id = up.json()["id"]
     assert client.post(url, json={"document_id": doc_id}, headers=h).status_code == 409  # ancora in lettura
