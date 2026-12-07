@@ -118,7 +118,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | dashboard | panoramica in sola lettura, senza token |
 | insights | analisi dei risultati delle candidature |
 | notes | appunti, solo locali, mai all'AI |
-| notifications | notifiche in app |
+| notifications | notifiche in app; avvisi del sistema operativo (`system.show`, testo solo in ambiente o argomenti) e del browser; promemoria di colloqui e scadenze (`reminders.py`, una volta l'ora) |
 | obligations | obblighi NASpI/ADI e registro delle ricerche; `public_services.py`: servizi pubblici e avvisi normativi da `data/servizi.yaml` (fonte e data), scelti con regione ed età facoltative |
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
@@ -233,6 +233,12 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **«Da solo» (R10(a), decisione del capo del 07/12/2026: invio diretto):** `applications/auto_apply.py`, accodato
+  da `jobs/search.py` dopo ogni ricerca riuscita solo se `auto_apply` è acceso (spento di serie; voto minimo 8 e tetto
+  2 al giorno obbligatori). Per ogni annuncio sopra il voto prepara con `quick_apply` (fedeltà, pseudonimizzazione,
+  tetto della spesa AI, truffa e documento d'identità fermano la candidatura in «Conferma» con il motivo) e subito
+  invia quell'anteprima con `send_preview`; mai un documento d'identità in allegato. Una passata alla volta
+  (`_lock`), un solo segno `preparata_da_solo` per candidatura (conta nel tetto del giorno).
 - **Invio di una candidatura (dal 05/12/2026, collaudo C0c):** «Candidatura veloce» (`applications/quick_apply.py`)
   prepara soltanto: salva l'anteprima (destinatario, oggetto, testo, allegati) come evento `anteprima_invio`
   (`applications/preview.py`) e mette la candidatura in `anteprima`. L'unico passo che invia è «Conferma»,
@@ -244,6 +250,15 @@ comportarsi come le altre.
   «Candidatura veloce» usa `components/Applications/useQuickApply.tsx`: la finestra `SendPreviewDialog` («Confermi
   l'invio?») si apre subito con l'attesa; l'API aggiunge all'anteprima gli allegati con ruolo e tipo
   (`preview.files`) e, per il modulo, i dati del profilo che si compilano (`forms/fields.py::preview_values`).
+- **Invio automatico avanzato (contratti, tappa C0 del 07/12/2026):** tipi e firme che le tappe I1–I11 riempiono
+  (spec `2026-12-07-invio-automatico-avanzato.md`): cancello `applications/gate.py` (`pre`, `final`,
+  `GateVerdict` con `needs_confirmation` e `code`, `may_send`, `Filled` con `ref`, `BeforeSubmit` → `stops.Block`, `SendLimits`, `REQUIRED_PIECES`,
+  `auto_send_enabled`), canale `applications/channel.py`, esito `forms/outcome.py`, riesecuzione `forms/replay.py`
+  (ricetta tipizzata con il Protocol `RecipeLike`), widget `forms/widgets.py`, schema del mappatore
+  `forms/mapping.py`, `resolve` in `profiles/answers.py`, `provenance` in `cv/fidelity.py`, aziende preferite in
+  `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
+  «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
+  contratto in `tests/applications/test_invio_contratti.py`.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
