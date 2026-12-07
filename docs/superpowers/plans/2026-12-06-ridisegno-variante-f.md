@@ -252,7 +252,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R8 | #165 | fatta in parte: Aggiungi a quattro schede (la foto resta sul PC senza ok, errore R8-7), lettera e titolo modificabili prima di «Conferma», «Elimina bozza», «Inviata (segnata da te)» senza solleciti, colonna «Prossimo passo», avviso dopo l'invio, Registro con annunci a mano e candidature fatte fuori; il resto è in R8b; critico in `docs/design/migliorie/R8.md` |
 | R7b | #168 | fatta: primo avvio in 4 passi con il CV letto senza AI, lettura animata (F36), attestati completi (F37), «inserito a mano» con Annulla (F39); non fatti: lettura durante il caricamento, esperienze lette senza AI |
 | R8b | #170 | fatta: Candidature a due colonne con linguette, «Candidati» che crea solo la bozza, pagine Colloquio e Offerta, nota, tipo ed esito del colloquio, «rispetto al mercato»; il resto in R10(a) |
-| R10 | #206, #209, #212, #217, #244 | (a) unite: audit senza email, conferma dalla posta (F24), copia dell'annuncio (F26), «Chi conosco qui», Contatti a due colonne, Registro, «Da solo» con invio diretto, formato date per utente. In coda: #217 (panoramica per azienda, agenzie, CV inviato) e #244 (Monitor, Collaudo, Admin a linguette). Chiusura sul branch `r10b-chiusura`: restano immagini, migliorie, errori, retrospettiva |
+| R10 | #206, #209, #212, #217, #244 | (a) unite: audit senza email, conferma dalla posta (F24), copia dell'annuncio (F26), «Chi conosco qui», Contatti a due colonne, Registro, «Da solo» con invio diretto, formato date per utente. Unite il 07/12 anche #217 (con la #211: panoramica per azienda, agenzie, CV inviato) e #244 (Monitor, Collaudo, Admin a linguette). Chiusura: migliorie per pagina, errori riuniti, retrospettiva; restano immagini, confronto visivo, voto del critico e prova del capo |
 
 ### Orari delle tappe (regola del capo, 06/12/2026)
 Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una tappa supera la fine prevista si scrive la causa vera e il rimedio.
@@ -264,7 +264,7 @@ Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una
 | R9c (prima parte) | 06/12 16:41 | 06/12 23:30 | 06/12 17:05 | |
 | R9d | 06/12 17:45 | 06/12 23:00 | | |
 | R9d PR1 (motivi di scarto e Indeed) | 06/12 19:45 | 06/12 21:00 | 06/12 21:10 | |
-| R10 | 06/12 23:30 | 07/12 04:00 | in corso il 07/12 | CI di circa 30 minuti per giro, coda piena per i blocchi aperti in parallelo, conflitti tra unioni e rifinitura da svuotare; rimedio: CI in bozza con un solo giro e chiusura preparata prima dell'unione di PR1 |
+| R10 | 06/12 23:30 | 07/12 04:00 | 07/12 22:35 UTC (unione della #244) | `startup_failure` non visto (circa 3 ore), memoria del PC, CI di circa 30 minuti per giro, coda piena per i blocchi aperti in parallelo, conflitti tra unioni e rifinitura da svuotare; rimedio: CI in bozza con un solo giro e chiusura preparata prima dell'unione di PR1 |
 | CI veloce (PR fuori tappa: bozza 1 giro, pronta 3 giri, E2E in 3 parti) | 06/12 16:47 | 06/12 18:30 | 06/12 17:45 | Obiettivo di 10 minuti non raggiunto con la sola divisione degli E2E (pronta 24 minuti, Backend Windows 16): secondo passo, backend diviso in 3 parti e giri dentro lo stesso job |
 
 Stima della regia 04:00 del 07/12 contro l'1:00 di Carlo. Ritardo dovuto a CI di circa 30 minuti per giro, conflitti tra unioni in parallelo e rifinitura da svuotare in R10.

@@ -194,10 +194,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni.
 - [ ] **Ridisegno variante F nell'app vera (06–07/12/2026):**
   [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md), [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
-  con il registro. R0–R9d unite; di R10 unite #206, #209, #212, in coda #217 e #244.
-  **Prossimo passo:** unire #217 e #244, poi chiudere con il branch `r10b-chiusura` (immagini a 1366×768 e confronto
-  con il prototipo con `scripts/design/confronta.mjs`, `docs/design/migliorie.md`, errori riuniti, retrospettiva),
-  voto del critico e prova reale del capo sulla sua copia.
+  con il registro. R0–R10 unite (di R10: #206, #209, #212, #217 con la #211, #244); chiusura con
+  [migliorie per pagina](design/migliorie.md) e [retrospettiva](ottimizzazione/ridisegno.md).
+  **Prossimo passo:** immagini a 1366×768 e confronto con il prototipo ([comandi](prove/ridisegno/R10.md)), voto
+  del critico e prova reale del capo sulla sua copia.
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le
@@ -221,8 +221,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 
 ## Debiti noti
-Rinviati dal ridisegno (07/12/2026, funzioni nuove o backend nuovo): mappe ATS per sistema e Zucchetti; importazione
-del CSV di LinkedIn nei Contatti (F46, serve uno spec con ok del capo); «Riprova adesso», frequenza e limite di
+Rinviati dal ridisegno (07/12/2026, funzioni nuove o backend nuovo): mappe ATS per sistema e Zucchetti; «Riprova adesso», frequenza e limite di
 richieste per fonte; «Molto grande» come ridisposizione e non come zoom (F50).
 
 Nessun debito aperto in `errori.md`. Rimandati per decisione dell'utente (03/12/2026), con costo e raccomandazione
