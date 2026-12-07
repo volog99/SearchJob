@@ -94,7 +94,8 @@ def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed
             error = out.get("reason") or "Nessuna ricetta restituita"
             continue
         try:
-            recipe = Recipe.model_validate({**out["recipe"], "render": render})
+            proposed = {k: v for k, v in out["recipe"].items() if k != "login"}  # l'accesso lo decide il codice
+            recipe = Recipe.model_validate({**proposed, "render": render})
         except ValidationError as exc:
             error = "Ricetta non valida: " + "; ".join(e["msg"] for e in exc.errors())[:400]
             continue
