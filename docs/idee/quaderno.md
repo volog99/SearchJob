@@ -257,3 +257,22 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
   `SOURCE.md` e `docs/riuso/`. Primo uso: Skyvern e ApplyPilot (AGPL) in `third_party/`, mappa per tappa nello spec
   `docs/superpowers/specs/2026-12-07-invio-automatico-avanzato.md` §10.
 - Spec dell'invio automatico avanzato: le 4 scelte approvate come consigliate (1C, 2A, 3A, 4A).
+
+## Decisioni del capo (07/12/2026, sera)
+- **Spec unite:** #214 (invio automatico avanzato, scelte 1C, 2A, 3A, 4A) e #216 (8 funzioni utili prima del
+  collaudo, scelte 1b, 2b, 3b, 4a) approvate e unite. La «Banca delle domande di colloquio» è tolta definitivamente.
+- **Funzione nuova:** corsi gratuiti e a pagamento, e concorsi pubblici (tappe T8 e T9).
+- **Velocità al massimo:**
+  - E2E a 1 giro dopo un aggiornamento pulito;
+  - bozze solo su Linux;
+  - critico in parallelo;
+  - sviluppo anticipato;
+  - contratti per primi (C0).
+- **GitHub Pro:** «per ora no».
+- **Aziende preferite:** funzione approvata. L'invio aspetta sempre la conferma del capo.
+- **Misure del valore (idea approvata, in attesa della spec):** candidature autonome a settimana, tasso di risposta,
+  minuti del capo per candidatura; confronto ogni due settimane con un avviso.
+- **Potatura delle regole (approvata, dopo il collaudo):** escono dal testo le regole già fatte rispettare da un controllo.
+- **Carlo** dà consigli sul progetto mentre i lavori girano.
+- **File per il capo:** `docs/capo/errori-e-soluzioni.md`, generato da `scripts/errori_capo.py` a ogni chiusura di
+  blocco (`riunisci_errori.py`); gli agenti non lo leggono.
