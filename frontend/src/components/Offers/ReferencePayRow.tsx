@@ -26,12 +26,11 @@ export default function ReferencePayRow({
         query: group ? { group } : {},
       }).then((r) => r.data),
     meta: { errorToast: false },
+    placeholderData: (previous) => previous, // il menu non sparisce mentre si cambia gruppo
   })
   const data = query.data
   const ref = data?.reference
   const compare = ref ? referenceCompare(ref, offerRal) : null
-  // il menu serve quando il mestiere non si riconosce e resta per cambiare la scelta
-  const choose = data && (group !== "" || !data.source)
   return (
     <div className="grid gap-1 border-t border-row-divider pt-2">
       {query.isError ? (
@@ -74,11 +73,11 @@ export default function ReferencePayRow({
           {!data.source && <EscoDownload onReady={() => query.refetch()} />}
         </>
       )}
-      {choose && (
+      {data && (
         <label className="flex flex-wrap items-center gap-2 text-[13px]">
           Gruppo professionale
           <select
-            value={group}
+            value={group || ref?.group || ""}
             onChange={(e) => setGroup(e.target.value)}
             className="border-input bg-background h-8 rounded-md border px-2 text-sm"
           >

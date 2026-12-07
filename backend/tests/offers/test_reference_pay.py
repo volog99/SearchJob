@@ -160,6 +160,13 @@ def test_with_the_sources_offline_no_request_leaves(monkeypatch: pytest.MonkeyPa
     assert reference_pay.reference("2411") is None and not seen
 
 
+def test_offline_the_message_says_the_network_is_off(client: Any, superuser_token_headers: dict[str, str],
+                                                     db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "SOURCES_ONLINE", False)
+    app = _offer(client, superuser_token_headers, db, "Contabile")
+    assert "lettura in rete è spenta" in _get(client, superuser_token_headers, app)["message"]
+
+
 def test_a_damaged_cache_value_is_downloaded_again(monkeypatch: pytest.MonkeyPatch) -> None:
     extcache.write("eurostat", reference_pay.TABLE, {"strano": 1})
     _serve(monkeypatch, _stat())

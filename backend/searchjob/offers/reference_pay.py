@@ -174,7 +174,9 @@ def for_offer(session: Session, app: Application, chosen: str | None = None) -> 
     out = ReferenceOut(source="scelto" if chosen else "titolo")
     table = _table()
     out.reference = _pay(table, f"OC{code[0]}", posting.comune or posting.location)
-    if not table:
+    if not table and not settings.SOURCES_ONLINE:
+        out.message = "La media ufficiale Eurostat non è disponibile: la lettura in rete è spenta."
+    elif not table:
         out.message = ("La media ufficiale Eurostat ora non si può scaricare: la prima volta serve la connessione. "
                        "Riprova più tardi.")
     elif not out.reference:
