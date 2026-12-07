@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test"
 test("completa wizard saltando provider e cv arriva al profilo", async ({
   page,
 }) => {
+  test.slow() // ha un'attesa da 30 s nel test: il tetto di 30 s la taglierebbe (triplica il tetto, non allunga l'attesa)
   let initialized = false
   await page.route("**/api/v1/vault/status", (route) =>
     route.fulfill({ json: { initialized, unlocked: initialized } }),

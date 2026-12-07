@@ -39,6 +39,14 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
       ],
     }),
   )
+  // la scheda a destra legge cronologia e note con id finti («o1»): senza queste risposte il server vero dà 422 e
+  // compare l'avviso «Impossibile caricare i dati» in basso, sopra il link «Confronta offerte» (clic bloccato)
+  await page.route("**/api/v1/applications/*/events", (route) =>
+    route.fulfill({ json: [] }),
+  )
+  await page.route("**/api/v1/notes/*/links*", (route) =>
+    route.fulfill({ json: [] }),
+  )
   await page.route("**/api/v1/profiles/*/offers/compare*", (route) =>
     route.fulfill({
       json: {
@@ -118,6 +126,14 @@ test("tragitto non ancora salvato: la pagina chiede il calcolo", async ({
     route.fulfill({
       json: [{ ...APP, id: "o1", title: "Capo turno", company: "Ditta Finta" }],
     }),
+  )
+  // la scheda a destra legge cronologia e note con id finti («o1»): senza queste risposte il server vero dà 422 e
+  // compare l'avviso «Impossibile caricare i dati» in basso, sopra il link «Confronta offerte» (clic bloccato)
+  await page.route("**/api/v1/applications/*/events", (route) =>
+    route.fulfill({ json: [] }),
+  )
+  await page.route("**/api/v1/notes/*/links*", (route) =>
+    route.fulfill({ json: [] }),
   )
   await page.route("**/api/v1/profiles/*/offers/compare*", (route) =>
     route.fulfill({
