@@ -363,6 +363,7 @@ def test_by_itself_a_form_always_takes_the_preview(env, monkeypatch):  # type: i
     from searchjob.applications.forms import run as form_run
 
     db, profile = env["db"], env["profile"]
+    update_settings(db, {"auto_apply": True})  # con l'interruttore spento il canale è «a mano» (I3)
     profile.apply_mode = "approvazione"
     job = env["job"]
     job.data = {**job.data, "apply_channel": "form", "apply_url": "https://ats.example/candidati"}

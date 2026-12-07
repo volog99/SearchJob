@@ -12,6 +12,7 @@ from sqlmodel import Session
 
 from searchjob import jobs
 from searchjob.applications import gate
+from searchjob.applications.stops import Block
 from searchjob.jobs.models import JobContact, JobPosting
 
 Channel = Literal["modulo", "email_annuncio", "email_referente", "a_mano"]
@@ -42,10 +43,10 @@ def choose_channel(session: Session, posting: JobPosting, contacts: list[JobCont
     return "a_mano"
 
 
-def by_hand_reason(session: Session, posting: JobPosting, *, auto: bool) -> str:
-    """Il motivo di `a_mano`, in italiano, per il capo."""
+def by_hand(session: Session, posting: JobPosting, *, auto: bool) -> Block:
+    """Perché `a_mano`: codice per «Andamento» e motivo in italiano per il capo."""
     if auto and not gate.auto_send_enabled(session):
-        return SWITCHED_OFF
-    if posting.apply_channel == "form" and posting.apply_url:
-        return jobs.apply_by_hand(posting.apply_url) or NO_CHANNEL
-    return NO_CHANNEL
+        return Block("altro", SWITCHED_OFF)
+    if posting.apply_channel == "form" and posting.apply_url and (why := jobs.apply_by_hand(posting.apply_url)):
+        return Block("portale_bloccato", why)
+    return Block("senza_canale", NO_CHANNEL)
