@@ -14,7 +14,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application
 from searchjob.core import clock
-from searchjob.jobs.deadlines import due_jobs, when
+from searchjob.jobs import deadline_text, due_jobs
 from searchjob.jobs.models import Job
 from searchjob.notifications.models import Notification
 from searchjob.notifications.service import notify, system_summary
@@ -72,7 +72,7 @@ def deadline_reminders(session: Session, profile: Any, now: datetime) -> int:
         link = f"/annunci?annuncio={job.id}#scadenza-{stage}-{end.isoformat()}"
         if _sent(session, profile.id, "scadenza", link):
             continue
-        if notify(session, profile.id, "scadenza", f"{when(left)}: {name}", f"Ultimo giorno: {end:%d/%m/%Y}.",
+        if notify(session, profile.id, "scadenza", f"{deadline_text(left)}: {name}", f"Ultimo giorno: {end:%d/%m/%Y}.",
                   link=link, to_system=sent < DEADLINE_TOASTS):
             sent += 1
     if (more := sent - DEADLINE_TOASTS) > 0:  # le altre: un solo avviso del sistema, tutte restano in app

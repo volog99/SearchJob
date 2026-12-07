@@ -27,7 +27,7 @@ NOW = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)  # 10:00 a Roma
 @pytest.fixture()
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()  # il proprietario del PC
-    p = Profile(owner_id=owner.id, name=f"Promemoria {uuid.uuid4().hex[:8]}")
+    p = Profile(owner_id=owner.id, name=f"Promemoria {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p
@@ -140,7 +140,7 @@ def test_poll_runs_once_an_hour(db: Session, profile: Profile, events: None, mon
 def test_poll_survives_a_broken_profile(db: Session, profile: Profile, events: None,
                                         monkeypatch: pytest.MonkeyPatch) -> None:
     """Colloqui rotti per un profilo: le sue scadenze e gli altri profili arrivano comunque."""
-    other = Profile(owner_id=profile.owner_id, name=f"Altro {uuid.uuid4().hex[:8]}")
+    other = Profile(owner_id=profile.owner_id, name=f"Altro {uuid.uuid4().hex[:12]}")
     db.add(other)
     db.commit()
     interviews: list[Any] = []
@@ -186,14 +186,14 @@ def test_outside_title_only_for_safe_kinds(db: Session, profile: Profile, events
 def test_other_users_never_reach_the_pc(db: Session, profile: Profile, events: None,
                                         shown: list[dict[str, str]]) -> None:
     """Con «Più utenti» acceso il toast sul PC è solo per i profili del proprietario (FIRST_SUPERUSER)."""
-    guest = User(email=f"ospite-{uuid.uuid4().hex[:8]}@example.com", hashed_password="finto")
+    guest = User(email=f"ospite-{uuid.uuid4().hex[:12]}@example.com", hashed_password="finto")
     db.add(guest)
     db.commit()
     theirs = Profile(owner_id=guest.id, name="Ospite")
     db.add(theirs)
     db.commit()
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    mine = Profile(owner_id=owner.id, name=f"Mio {uuid.uuid4().hex[:6]}")
+    mine = Profile(owner_id=owner.id, name=f"Mio {uuid.uuid4().hex[:12]}")
     db.add(mine)
     db.commit()
     multi = get_settings(db).multi_user
