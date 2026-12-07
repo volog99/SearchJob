@@ -53,7 +53,7 @@ class _Backend:
 
 def _profile(db: Session, prefs: dict[str, Any] | None = None) -> Profile:
     user = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=user.id, name=f"misura-{uuid.uuid4().hex[:8]}", sheet={}, preferences=prefs or {})
+    p = Profile(owner_id=user.id, name=f"misura-{uuid.uuid4().hex[:12]}", sheet={}, preferences=prefs or {})
     db.add(p)
     db.commit()
     return p
@@ -307,7 +307,7 @@ def test_routes_owner_only(client: TestClient, superuser_token_headers: dict[str
     monkeypatch.setattr(skills, "demand_view", lambda *a: _demand("Excel"))
     monkeypatch.setattr(search, "get_backend", lambda: _Backend())
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Proposte {uuid.uuid4().hex[:10]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Proposte {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     url = f"{API}/profiles/{pid}/courses"
     assert client.get(f"{url}/suggestions", headers=h).json()["items"] == []
     assert client.post(f"{url}/suggest", headers=h).json()["items"][0]["kind"] == "proposta"

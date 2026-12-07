@@ -21,6 +21,7 @@ export const TASK_NAMES: Record<string, string> = {
   "affinita.scarica": "Scaricamento del modello di affinità",
   "esco.scarica": "Scaricamento dei dati ESCO",
   "devmode.run": "Modifica in modalità sviluppo",
+  "inquiry.run": "Indagine su chi assume",
 }
 
 // Nomi delle funzioni registrate con `register_periodic`; quelli ambigui restano «Pianificazione».

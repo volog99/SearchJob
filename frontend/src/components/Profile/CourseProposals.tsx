@@ -70,6 +70,7 @@ export default function CourseProposals({ profileId }: { profileId: string }) {
       actions={
         <Button
           size="sm"
+          variant="outline"
           disabled={find.isPending}
           onClick={() => find.mutate()}
         >

@@ -1,9 +1,9 @@
 """lettura_contratto: tabella `contract_reading` e `document.purpose` (spec Funzioni prima del collaudo §2.4)
 
-Numero dopo la 0117 di T1 (ordine T1, T4, T8, T6).
+Numero dopo la 0117 di T1 (ordine T1, T4, T8, T6); si aggancia alla 0130 dell'indagine, già su main.
 
 Revision ID: 0118
-Revises: 0117
+Revises: 0130
 Create Date: 2026-12-07 15:42:09.964395
 
 """
@@ -14,7 +14,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0118'
-down_revision = '0117'
+down_revision = '0130'
 branch_labels = None
 depends_on = None
 

@@ -36,6 +36,7 @@ export const K = {
   escoStatus: "esco-status", // dati ESCO scaricati dall'app (T3b)
   aiAdvice: "ai-advice", // consiglio sull'AI dal primo avvio (F41)
   similarJobs: "similar-jobs",
+  inquiry: "inquiry", // indagine online su chi assume
   knownContacts: "known-contacts", // CRM: chi conosco nell'azienda dell'annuncio
   jobAttachments: "job-attachments", // allegati della pagina dell'annuncio (spec JS e formati §6)
   quickSearch: "quick-search",

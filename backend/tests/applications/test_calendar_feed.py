@@ -28,7 +28,7 @@ BASE = "http://localhost:8000"
 
 def _profile(db: Session, name: str = "Feed") -> Profile:
     user = create_random_user(db)
-    profile = Profile(owner_id=user.id, name=f"{name} {uuid.uuid4().hex[:8]}",
+    profile = Profile(owner_id=user.id, name=f"{name} {uuid.uuid4().hex[:12]}",
                       sheet={"basics": {"name": "Mario Finto", "email": "mario.finto@example.com"}})
     db.add(profile)
     db.commit()
@@ -139,7 +139,7 @@ def _headers(client: TestClient, db: Session) -> dict[str, str]:
 
 
 def _new_profile(client: TestClient, headers: dict[str, str]) -> str:
-    return str(client.post(f"{API}/profiles/", json={"name": f"Cal {uuid.uuid4().hex[:8]}"}, headers=headers).json()["id"])
+    return str(client.post(f"{API}/profiles/", json={"name": f"Cal {uuid.uuid4().hex[:12]}"}, headers=headers).json()["id"])
 
 
 def test_route_token_wrong_regenerate_and_off(client: TestClient, db: Session) -> None:
