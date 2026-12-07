@@ -49,4 +49,6 @@ Dagli errori 913–916 di `errori-progettazione.md`.
    Attività pianificata ogni 30 minuti, senza amministratore:
    attiva `schtasks /Create /SC MINUTE /MO 30 /TN "SearchJob pulizia memoria" /TR "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Users\volob\Desktop\SearchJob\scripts\pulisci-memoria.ps1"`;
    disattiva `schtasks /Delete /TN "SearchJob pulizia memoria" /F`; stato `schtasks /Query /TN "SearchJob pulizia memoria"`.
+   Lo script spegne anche WSL (`wsl --shutdown`) se vmmemWSL è acceso ma nessuna distribuzione gira.
+   Regola: gli script `.sh` si lanciano solo con Git Bash (`C:\Program Files\Git\bin\bash.exe`), mai con `bash` da PowerShell, che finisce su `System32\bash.exe` e riaccende WSL.
    Il log è `%LOCALAPPDATA%\SearchJob\memoria.log` (una riga per giro: memoria libera prima e dopo).

@@ -42,6 +42,21 @@ foreach ($s in $scelti) {
     try { Stop-Process -Id $s.Pid -Force -ErrorAction Stop } catch { }
 }
 
+# WSL si riaccende da solo (es. bash.exe di System32 chiamato da PowerShell) e vmmemWSL tiene ~2 GB:
+# se nessuna distribuzione e in esecuzione lo si spegne.
+$wsl = [bool](Get-Process -Name vmmemWSL, vmmem -ErrorAction SilentlyContinue)
+if ($wsl -and (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
+    $prevEnc = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.Encoding]::Unicode
+        $attive = (& wsl.exe --list --running --quiet 2>$null | Out-String).Replace("`0", '').Trim()
+    } finally { [Console]::OutputEncoding = $prevEnc }
+    if (-not $attive) {
+        if ($Prova) { Write-Output 'PROVA wsl --shutdown (nessuna distribuzione in esecuzione)' }
+        else { & wsl.exe --shutdown 2>$null }
+    }
+}
+
 $dopo = Get-LiberaMb
 $suffisso = ''
 if ($Prova) { $suffisso = ' (prova)' }

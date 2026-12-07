@@ -28,7 +28,7 @@ def test_prova_non_elenca_claude_e_stampa_la_memoria():
     assert "claude.exe" not in out.lower()
     for riga in out.splitlines():
         if riga.startswith("PROVA "):
-            assert re.search(r"(tail|bash|cmd|gh|sleep|node)\.exe", riga.lower())
+            assert re.search(r"(tail|bash|cmd|gh|sleep|node)\.exe|wsl --shutdown", riga.lower())
 
 
 def test_prova_non_scrive_il_log():
