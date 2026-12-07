@@ -267,6 +267,16 @@ GUARDS = [
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
           "return bool(found.ref)",
           "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
+    # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
+    Guard("I4a", "searchjob/applications/forms/recipe.py",
+          'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',
+          "return list(locators)",
+          "tests/applications/test_form_recipe.py::test_values_and_refs_of_the_profile_never_enter_the_recipe_json"),
+    Guard("I4a", "searchjob/applications/forms/recipe.py", "if _REF.search(v):", "if False:",
+          "tests/applications/test_form_recipe.py::test_snapshot_refs_are_never_saved"),
+    # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
+    Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
+          "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
 ]
 
 
