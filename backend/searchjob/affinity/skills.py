@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-import yaml
+import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
@@ -85,7 +85,8 @@ def clear_cache() -> None:
 
 @lru_cache
 def _config() -> dict[str, Any]:
-    return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    data: dict[str, Any] = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    return data
 
 
 def threshold() -> float:
