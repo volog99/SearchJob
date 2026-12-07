@@ -52,6 +52,19 @@ def test_waiting_does_not_use_the_daily_cap(env):  # type: ignore[no-untyped-def
     assert out[env["job"].id].status == preview.KIND and out[other.id].status == "inviata" and len(mail.sent) == 1
 
 
+def test_after_the_confirm_it_counts_in_the_daily_cap(env):  # type: ignore[no-untyped-def]
+    db, profile, mail = _auto._ready(env)
+    update_settings(db, {"auto_apply_daily_cap": 1, "auto_apply_min_vote": 7})
+    add(db, profile, name="Azienda")
+    [app] = auto_apply.send_due(db, profile)
+    shown = preview.latest(db, app)
+    assert shown is not None
+    assert send_preview(db, profile, app, shown.id, user_email="capo@example.com").status == "inviata"
+    other = _auto._job(db, profile, 90)
+    assert auto_apply.send_due(db, profile) == [] and len(mail.sent) == 1  # tetto di 1 già usato oggi
+    assert db.exec(select(Application).where(Application.job_id == other.id)).first() is None
+
+
 def test_pre_itself_asks_for_the_boss(env):  # type: ignore[no-untyped-def]
     db, profile, _mail = _auto._ready(env)
     add(db, profile, name="Azienda")

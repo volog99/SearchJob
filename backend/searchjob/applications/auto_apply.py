@@ -37,6 +37,7 @@ from searchjob.settings.service import get_settings
 
 log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
+WAITING = "attesa_preferita"  # il segno di una preferita finché il capo non conferma: non conta nel tetto
 ID_STOP = gate.ID_STOP
 # Una passata alla volta: il tetto del giorno non si supera con lavori concorrenti. Vale dentro un solo processo: un
 # riavvio durante una passata (o un secondo processo) lo fa sbagliare per difetto: il conto si fa sui segni `EVENT`
@@ -60,7 +61,16 @@ def _handled_today(session: Session, profile_id: uuid.UUID) -> int:
     since = clock.day_start()
     return len(session.exec(select(ApplicationEvent.id).join(Application, col(Application.id) == col(ApplicationEvent.application_id))
                             .where(Application.profile_id == profile_id, ApplicationEvent.kind == EVENT,
-                                   ApplicationEvent.created_at >= since)).all())
+                                   ApplicationEvent.created_at >= since)).all()) + _confirmed_today(session, profile_id)
+
+
+def _confirmed_today(session: Session, profile_id: uuid.UUID) -> int:
+    """Le preferite in attesa che il capo ha confermato: contano il giorno in cui risultano inviate (§6.6), per
+    ogni canale (anche il modulo, che diventa «inviata» più tardi, nel suo lavoro)."""
+    waited = select(ApplicationEvent.application_id).where(ApplicationEvent.kind == WAITING)
+    return len(session.exec(select(Application.id).where(
+        Application.profile_id == profile_id, col(Application.id).in_(waited),
+        col(Application.sent_at) >= clock.day_start())).all())
 
 
 def _mark(session: Session, app: Application) -> None:
@@ -87,7 +97,8 @@ def _wait_for_boss(session: Session, app: Application, reason: str) -> None:
     """Azienda preferita (§6.6): l'anteprima resta pronta, non è un errore e non conta nel tetto finché non parte."""
     for mark in session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
                                                             ApplicationEvent.kind == EVENT)).all():
-        session.delete(mark)
+        mark.kind = WAITING  # il segno torna a contare quando risulta inviata (`_confirmed_today`)
+        session.add(mark)
     app.reason, app.updated_at = reason, datetime.now(UTC)
     session.add(app)
     session.commit()
