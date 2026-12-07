@@ -265,6 +265,25 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # T1: recapiti e rete LinkedIn al client MCP solo con il sì dell'utente; nomi dei contatti sempre mascherati
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "if (con_recapiti or rete_linkedin) and not confirm:",
+          "if False:", "tests/mcp_server/test_mcp_tools.py::test_contact_details_only_after_the_user_says_yes"),
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "        text = _masker(c, flags)",
+          "        text = lambda v, f=flags: clean(v, f)  # noqa: E731",
+          "tests/mcp_server/test_mcp_tools.py::test_every_contact_name_is_masked_and_search_skips_details"),
+    # T1: la rete LinkedIn importata resta nascosta nella rubrica e nella ricerca veloce
+    Guard("T1", "searchjob/api/routes/contacts.py", "    if not rete_linkedin:\n", "    if False:\n",
+          "tests/contacts/test_linkedin_network.py::test_import_writes_hidden_network_and_list_shows_it_only_on_request"),
+    Guard("T1", "searchjob/quicksearch/service.py", "AND contact.origin != 'linkedin' ", "",
+          "tests/quicksearch/test_quicksearch.py::test_at_most_eight_per_kind_and_few_queries"),
+    # T1: il nome del contatto entra nei valori noti della chiamata all'AI (un `motivo` che lo cita esce mascherato)
+    Guard("T1", "searchjob/ai/runner.py", "known_values(session, profile_id) | (known_extra or {})",
+          "known_values(session, profile_id)",
+          "tests/contacts/test_linkedin_network.py::test_free_reason_citing_the_contact_goes_out_masked"),
+    # T1-3: «non contattare» vale anche per un contatto senza email né telefono
+    Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
+          '    if False:\n        return "Ha chiesto',
+          "tests/contacts/test_linkedin_network.py::test_do_not_contact_blocks_a_contact_without_email"),
 ]
 
 

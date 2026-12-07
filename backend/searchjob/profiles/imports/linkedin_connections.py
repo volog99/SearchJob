@@ -102,6 +102,12 @@ def missing_columns(data: bytes) -> list[str]:
     return [c for c in OPTIONAL if c.lower() not in have]
 
 
+def missing_fields(data: bytes, rows: list[LinkedInConnection]) -> list[str]:
+    """Colonne facoltative assenti, o presenti ma vuote in ogni riga (un export che le svuota senza toglierle)."""
+    absent = set(missing_columns(data))
+    return [c for c in OPTIONAL if c in absent or (rows and not any(getattr(r, COLUMNS[c.lower()]) for r in rows))]
+
+
 def read_connections(data: bytes) -> list[LinkedInConnection]:
     """Connessioni del file, al massimo `MAX_ROWS`; solleva `UnsupportedImport` con un testo per l'utente."""
     try:

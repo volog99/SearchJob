@@ -421,6 +421,18 @@ def test_contacts_never_give_email_or_phone_by_default(env, db: Session) -> None
     assert all("email" not in c and "telefono" not in c for c in rows)
 
 
+def test_every_contact_name_is_masked_and_search_skips_details(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    # in minuscolo: lo maschera solo il valore noto del contatto, non la regola dei nomi con la maiuscola
+    _contact(db, env, name="paolo neri", company_name="Altra Finta Srl", role="referente di paolo neri")
+    _contact(db, env, email="anonimo@ditta.it", company_name="Ditta Finta Srl")
+    rows = call("contatti", profilo=env["p"])
+    text = json.dumps(rows).lower()
+    assert "paolo" not in text and "neri" not in text  # anche un contatto inserito a mano, non solo la rete
+    assert [r["nome"] for r in rows if r["azienda"] == "Ditta Finta Srl"] == ["Contatto"]  # mai l'email come nome
+    assert call("contatti", profilo=env["p"], testo="anonimo@ditta") == []  # un recapito non si cerca né si prova
+    assert len(call("contatti", profilo=env["p"], testo="ditta finta")) == 1
+
+
 def test_contact_details_only_after_the_user_says_yes(env, db: Session) -> None:  # type: ignore[no-untyped-def]
     _contact(db, env, name="Giulia Verdi", email="giulia@ditta.it", phone="+393471112233")
     asked = call("contatti", profilo=env["p"], con_recapiti=True)  # l'AI non decide da sola

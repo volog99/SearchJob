@@ -177,6 +177,8 @@ def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, lin
         for key in FIELDS:
             if values[key] and not getattr(contact, key):
                 setattr(contact, key, values[key])
+        if contact.origin == LINKEDIN:  # ritrovato da un annuncio, una risposta o a mano: non è più solo della rete
+            contact.origin = "manuale"
         contact.updated_at = datetime.now(UTC)
     session.add(contact)
     session.flush()
