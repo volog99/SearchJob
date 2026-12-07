@@ -4125,6 +4125,10 @@ export type EscoStatus = {
      */
     message?: string;
     /**
+     * Detail
+     */
+    detail?: string;
+    /**
      * Updating
      */
     updating?: boolean;

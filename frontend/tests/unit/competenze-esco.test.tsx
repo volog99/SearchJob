@@ -167,6 +167,43 @@ describe("dati ESCO", () => {
     m.unmount()
   })
 
+  test("mentre scarica: fase, minuti stimati e annuncio solo del testo di stato", async () => {
+    esco({
+      state: "downloading",
+      progress: 40,
+      detail: "Mestieri, pagina 7 di 31 · circa 12 minuti",
+    })
+    const m = mount(tree(client()))
+    await flush()
+    const live = m.container.querySelector("[aria-live]")
+    expect(live?.textContent).toContain("Dati ESCO in scaricamento (40%).")
+    expect(live?.textContent).toContain(
+      "Mestieri, pagina 7 di 31 · circa 12 minuti",
+    )
+    expect(m.container.querySelectorAll("[aria-live]").length).toBe(1)
+    expect(live?.querySelector("button, [role=progressbar]")).toBeNull()
+    m.unmount()
+  })
+
+  test("stato illeggibile: il riquadro lo dice e si può riprovare", async () => {
+    const read = spyOn(AffinityService, "escoStatus").mockImplementation(() =>
+      Promise.reject(new Error("rete")),
+    )
+    spies.push(read)
+    const m = mount(tree(client()))
+    await flush()
+    expect(m.container.querySelector("[role=alert]")?.textContent).toBe(
+      "Non riesco a leggere lo stato dei dati ESCO.",
+    )
+    const retry = [...m.container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Riprova",
+    )
+    await act(async () => retry?.click())
+    await flush()
+    expect(read.mock.calls.length).toBe(2)
+    m.unmount()
+  })
+
   test("frasi per ogni stato", () => {
     expect(escoLine({ state: "missing" })).toBe(
       "Dati ESCO non ancora scaricati.",

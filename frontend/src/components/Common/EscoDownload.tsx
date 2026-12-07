@@ -10,11 +10,13 @@ import { K } from "@/lib/queryKeys"
 import { TASK_STARTED } from "@/lib/waitTask"
 
 export const ESCO_NOTE =
-  "Circa 80 MB dalla Commissione europea, una volta sola (15-25 minuti): dal PC non esce nessun tuo dato."
+  "Circa 85 MB dalla Commissione europea, una volta sola (circa 15 minuti): dal PC non esce nessun tuo dato."
+export const STATUS_UNKNOWN = "Non riesco a leggere lo stato dei dati ESCO."
 
 /** Frase per lo stato dei dati ESCO; vuota quando sono pronti. */
 export function escoLine(status: EscoStatus): string {
-  if (status.state === "missing") return "Dati ESCO non ancora scaricati."
+  if (status.state === "missing")
+    return status.message || "Dati ESCO non ancora scaricati."
   if (status.state === "downloading")
     return `Dati ESCO in scaricamento (${status.progress ?? 0}%).`
   if (status.state === "error") return status.message ?? ""
@@ -46,17 +48,34 @@ export default function EscoDownload({ onReady }: { onReady?: () => void }) {
       onReady?.()
     before.current = state
   }, [state, onReady])
+  if (status.isError && !status.data)
+    return (
+      <div className="flex flex-col gap-2 p-4 text-sm" data-testid="dati-esco">
+        <p role="alert">{STATUS_UNKNOWN}</p>
+        <Button
+          size="sm"
+          variant="outline"
+          className="self-start"
+          disabled={status.isFetching}
+          onClick={() => status.refetch()}
+        >
+          Riprova
+        </Button>
+      </div>
+    )
   if (!status.data || state === "ready") return null
-  const failure = download.error ?? status.error
+  const failure = download.error
   return (
-    <div
-      className="flex flex-col gap-2 p-4 text-sm"
-      data-testid="dati-esco"
-      aria-live="polite"
-    >
-      <p className={state === "error" ? "text-destructive" : undefined}>
-        {escoLine(status.data)}
-      </p>
+    <div className="flex flex-col gap-2 p-4 text-sm" data-testid="dati-esco">
+      {/* solo il testo di stato si legge ad alta voce quando cambia, non pulsanti e note */}
+      <div aria-live="polite">
+        <p className={state === "error" ? "text-destructive" : undefined}>
+          {escoLine(status.data)}
+        </p>
+        {state === "downloading" && status.data.detail && (
+          <p className="text-muted-foreground text-xs">{status.data.detail}</p>
+        )}
+      </div>
       {state === "downloading" ? (
         <div
           className="h-2 rounded-full bg-muted"
