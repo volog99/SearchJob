@@ -8,6 +8,7 @@ altrimenti è «non verificabile». Una voce assente si chiede all'azienda, mai 
 import math
 import re
 import unicodedata
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -19,6 +20,7 @@ from searchjob.jobs.ccnl import minimum_status
 
 RULES = Path(__file__).parent / "data" / "contratto_regole.yaml"
 Status = Literal["ok", "attenzione", "manca", "non_verificabile"]
+Judged = tuple[Status, str, dict[str, Any]]  # stato, regola per l'utente, regola del YAML (fonte e link)
 _DAYS = {"giorni": 1.0, "settimane": 7.0, "mesi": 30.0, "anni": 365.0}
 
 
@@ -176,7 +178,7 @@ def evaluate(extracted: Any, text: str) -> list[ClauseCheck]:
     """Le voci in ordine di pagina, ognuna con stato, regola e fonte. `text`: il testo del documento sul PC."""
     found = _clauses(extracted)
     cfg = rules()
-    checks = {"prova": lambda: _probation(found), "durata": lambda: _term(found), "orario": lambda: _hours(found),
+    checks: dict[str, Callable[[], Judged | None]] = {"prova": lambda: _probation(found), "durata": lambda: _term(found), "orario": lambda: _hours(found),
               "ferie": lambda: _holidays(found), "non_concorrenza": lambda: _non_compete(found),
               "ral": lambda: _pay(found), "patto_stabilita": lambda: _info("patto_stabilita")}
     items: list[ClauseCheck] = []
