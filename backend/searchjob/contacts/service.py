@@ -7,6 +7,7 @@ una proposta di unione, mai automatica."""
 import re
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import urlsplit
 
 import phonenumbers
@@ -77,7 +78,7 @@ LINKEDIN = "linkedin"
 _LINKEDIN_HOST = re.compile(r"^(?:[a-z]{2,3}\.|www\.)?linkedin\.com$")
 
 
-def is_valid(values: dict, origin: str) -> bool:
+def is_valid(values: dict[str, Any], origin: str) -> bool:
     """Una connessione di LinkedIn vale con l'URL del profilo, o con nome e azienda; ogni altra origine vuole
     un'email o un telefono."""
     if origin == LINKEDIN:

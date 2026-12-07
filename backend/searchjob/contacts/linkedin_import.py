@@ -76,7 +76,9 @@ def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[L
             continue
         contact = index.find(values["linkedin_url"], values["email"], values["name"], values["company_name"])
         if contact is None:
-            contact = Contact(profile_id=profile_id, origin=LINKEDIN, expires_at=None, **values)
+            contact = Contact(profile_id=profile_id, origin=LINKEDIN, expires_at=None, name=values["name"],
+                              role=values["role"], company_name=values["company_name"], email=values["email"],
+                              linkedin_url=values["linkedin_url"])
             created += 1
         else:
             for key in _FIELDS:
@@ -99,9 +101,9 @@ def remove_network(session: Session, profile_id: uuid.UUID) -> int:
     pulizia giornaliera (`notes.links.drop_orphans`), come per «Elimina» sul singolo contatto."""
     ids = list(session.exec(select(Contact.id).where(Contact.profile_id == profile_id, Contact.origin == LINKEDIN)))
     others = select(Contact.id).where(Contact.profile_id == profile_id)
-    session.exec(delete(ContactLink).where(col(ContactLink.origin) == LINKEDIN,  # type: ignore[call-overload]
+    session.exec(delete(ContactLink).where(col(ContactLink.origin) == LINKEDIN,
                                            col(ContactLink.contact_id).in_(others)))
     if ids:
-        session.exec(delete(Contact).where(col(Contact.id).in_(ids)))  # type: ignore[call-overload]
+        session.exec(delete(Contact).where(col(Contact.id).in_(ids)))
     session.commit()
     return len(ids)
