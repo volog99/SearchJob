@@ -50,6 +50,7 @@ LABELS: list[tuple[str, str, str]] = [
     ("POST", "/proposals/", "Proposta del profilo"), ("POST", "/companies", "Aziende"),
     ("POST", "/outreach", "Candidature spontanee"), ("POST", "/backup", "Backup"),
     ("PUT", "/settings/app", "Salva impostazioni"), ("POST", "/vault", "Cassaforte"),
+    ("POST", "/skill-demand", "Competenze richieste"),
 ]
 TASK_LABELS = {
     "document.extract": "Lettura di un documento", "document.analyze": "Analisi di un documento",
