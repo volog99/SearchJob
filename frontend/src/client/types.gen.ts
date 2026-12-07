@@ -1644,6 +1644,20 @@ export type Body_profiles_preview_import = {
 };
 
 /**
+ * CalendarFeedOut
+ */
+export type CalendarFeedOut = {
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Path
+     */
+    path?: string | null;
+};
+
+/**
  * CallIn
  */
 export type CallIn = {
@@ -20917,6 +20931,124 @@ export type useractionsUndoSavedJobResponses = {
 };
 
 export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
+
+export type calendarFeedOffData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar-feed';
+};
+
+export type calendarFeedOffErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedOffError = calendarFeedOffErrors[keyof calendarFeedOffErrors];
+
+export type calendarFeedOffResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type calendarFeedOffResponse = calendarFeedOffResponses[keyof calendarFeedOffResponses];
+
+export type calendarFeedStatusData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar-feed';
+};
+
+export type calendarFeedStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedStatusError = calendarFeedStatusErrors[keyof calendarFeedStatusErrors];
+
+export type calendarFeedStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedOut;
+};
+
+export type calendarFeedStatusResponse = calendarFeedStatusResponses[keyof calendarFeedStatusResponses];
+
+export type calendarFeedCreateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar-feed';
+};
+
+export type calendarFeedCreateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedCreateError = calendarFeedCreateErrors[keyof calendarFeedCreateErrors];
+
+export type calendarFeedCreateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedOut;
+};
+
+export type calendarFeedCreateResponse = calendarFeedCreateResponses[keyof calendarFeedCreateResponses];
+
+export type calendarFeedDownloadData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar.ics';
+};
+
+export type calendarFeedDownloadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedDownloadError = calendarFeedDownloadErrors[keyof calendarFeedDownloadErrors];
+
+export type calendarFeedDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
