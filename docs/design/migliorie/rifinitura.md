@@ -19,8 +19,6 @@ Non chiusi qui: tutti i punti sono passati in R8b (06/12/2026), con il criterio 
   chiuso «? scorciatoie» e «Ctrl K cerca o esegui» sono interi e distanziati. Nella schermata con l'Assistente aperto
   la parte destra della barra è coperta dal pannello laterale (è lo strato scuro del pannello, non un troncamento).
   Nessuna modifica a `StatusBar.tsx` (è dove interviene R9, spesa AI).
-- **Assistente, intestazione (fuori dall'ambito della PR):** nella stessa schermata «Nuova conversazione» tocca il
-  pulsante di chiusura in alto a destra. Da sistemare nella tappa dell'Assistente, non qui.
 - **«Cerco…» nella palette:** compare anche durante l'attesa prima della richiesta (`isSearching`), non solo a
   richiesta in volo; prova `palette-firma.test.tsx`.
 
@@ -35,8 +33,7 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | 9 (F24) «Inviata (segnata da te)» che si chiude con l'email | serve la lettura della posta |
 | F26 copia intera dell'annuncio nella pagina | il link «copia salvata il …» c'è; la copia intera no |
 | «Chi conosco qui» | nessun dato di rete |
-| 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate: pagine funzionanti con lo stile precedente |
-| 24 Contatti a due colonne | non ridisegnata |
+| 22 Aziende (R10(a): numeri sulle linguette e filtro per nome o comune), 23 agenzie e mappe ATS (F45-F47) | restano: elenco a due colonne con annunci, candidature e contatti per azienda, «Ordine: ultimo contatto» ed «Esclusa» (servono i conteggi per azienda dal server); agenzie (iscrizione, referente, richiamo) e mappe ATS: nessun dato nel backend, nessun pulsante finto. **22, backend necessario** (critico R10(a)): il legame annuncio/candidatura → azienda manca (le aziende degli annunci sono solo testo in `Job.data`); serve una rotta `GET /profiles/{id}/companies/overview` che raggruppa per `name_norm` annunci aperti (`JobMatch`), candidature, contatti (`Contact.company_id` o `company_name`), ultimo contatto (massimo tra `ContactEvent`, `Outreach.sent_at`, candidatura inviata) e «Esclusa» (`CompanyBlock`); per le note per azienda una colonna `notes` su `Company` (migrazione) e, per «Riporta nelle ricerche», `DELETE /companies/{id}/block`. **23, backend necessario**: tabella `AgencyEnrollment` (profilo, azienda o agenzia, iscritto il, referente, telefono o email, richiamare il, note) con CRUD e un promemoria sullo scheduler dei `Reminders`; per le mappe ATS un elenco azienda → sistema (Greenhouse, Lever…) con `source_url` (oggi `cv/ats.py` riguarda solo il formato del CV). Sono una PR a parte |
 | R9c «Riprova adesso» / «Riprovo da solo alle HH:MM» / «Riprova dopo» (minuti) per una fonte in errore | `run_search` gira per profilo, non per fonte: non c'è una rotta che legga una sola fonte (verificato con grep, 06-07/12/2026). Serve un parametro `source_id`, un lavoro in coda con attesa ed esito, l'orario del prossimo tentativo e il campo «Riprova dopo» (minuti) per fonte. Niente pulsanti finti nel frattempo: la riga mostra «N errori di fila» e «Spenta dopo N errori di fila» |
 | R9c2-1 privacy: `quick_apply` salva `user.email` nell'audit «candidatura_email» | stesso difetto di R9b-11 (l'email resta nel database): salvare il nome o «Amministratore», con test; da chiudere in R10 (registro: R9c2-1) |
 | R9c «Frequenza» per fonte | il backend ha una sola frequenza globale; un campo per fonte tocca `Source.config`, lo scheduler e le impostazioni di R9b |
@@ -47,7 +44,6 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | R9b F50 «Molto grande» | è uno zoom CSS su tutta la pagina (1,15 e 1,3), non una ridisposizione: barra a icone ed elenco sopra il dettaglio restano da fare; non provato dal vivo a 1366×768 |
 | R9b Cassaforte «Aperta dalle…» e «Reimposta le chiavi» | il backend non salva l'ora dello sblocco (`/vault/status` dà solo sì/no): serve un dato nuovo |
 | R9b immagini «dopo» del terzo giro (`docs/prove/ridisegno/R9b/`) | servono backend e Vite insieme (due server), troppa memoria sul PC; il formato date è per browser e non per utente |
-| 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
 | R9d `domains.py` SHARED_HOSTING parziale (revisione di sicurezza) | mancano per esempio `*.wordpress.com` e `*.pythonanywhere.com`: da completare l'elenco degli host condivisi || R9d `_http` in `sources_learn.py` e userinfo (revisione di sicurezza) | non rifiuta lo userinfo (`https://ditta.it@evil.com`): da rifiutare con test |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
@@ -72,7 +68,6 @@ nel secondo giro; restano:
 
 | Asse | Manca | Chi lo chiude |
 | --- | --- | --- |
-| Grafica | Agenda come blocco largo del prototipo (orologio, azioni, linea del giorno) | R8b, con l'ordine dell'agenda; R10 la riprova |
 | Grafica | Mini-barre nei riquadri dei numeri | R9b (`R9b-lista.md`, Pannello) |
 | Profondità | Pagina Valutazione con i selettori dei livelli e dell'affidabilità; «Distanza» su «Conta» | R9b (`R9b-lista.md`, Valutazione) |
 | Comodità | Con la pagina Valutazione l'utente può cambiare i criteri da solo; ripetizione agenda/«Da fare oggi» da riprovare nel Collaudo | R9b, poi R10 |

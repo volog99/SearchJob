@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
-import { outcomeText } from "./companyText"
+import { matchesOutreach, outcomeText } from "./companyText"
 
 type Outcome =
   | "contattata"
@@ -21,7 +21,13 @@ const OUTCOMES: [Outcome, string][] = [
 ]
 
 /** Scheda «Da contattare a mano»: modulo, solo telefono, email rimbalzate. */
-export default function ManualTab({ profileId }: { profileId: string }) {
+export default function ManualTab({
+  profileId,
+  filter = "",
+}: {
+  profileId: string
+  filter?: string
+}) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const outreach = useQuery({
@@ -49,7 +55,9 @@ export default function ManualTab({ profileId }: { profileId: string }) {
       queryClient.invalidateQueries({ queryKey: [K.outreach, profileId] }),
     onError: handleError.bind(showErrorToast),
   })
-  const items = (outreach.data ?? []).filter((o) => o.status === "manual")
+  const items = (outreach.data ?? []).filter(
+    (o) => o.status === "manual" && matchesOutreach(o, byId, filter),
+  )
   // «Niente da contattare» solo a dati letti (F12)
   if (outreach.isLoading || outreach.isError)
     return (
@@ -61,6 +69,12 @@ export default function ManualTab({ profileId }: { profileId: string }) {
       >
         {null}
       </QueryState>
+    )
+  if (items.length === 0 && filter.trim())
+    return (
+      <p className="text-sm text-muted-foreground">
+        Nessuna azienda da contattare a mano con «{filter.trim()}».
+      </p>
     )
   if (items.length === 0)
     return (

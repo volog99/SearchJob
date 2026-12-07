@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, delete
+from sqlmodel import Session, delete, select
 
 from searchjob.core.config import settings
 from searchjob.settings.models import AppSettings, SettingChange
@@ -169,3 +169,16 @@ def test_import_skips_internal_and_unknown_entries(client: TestClient, superuser
                     json={"values": {"onboarding_done": True, "inventato": 1}, "apply": True}).json()
     assert r["applied"] == 0 and {s["key"] for s in r["skipped"]} == {"onboarding_done", "inventato"}
     assert get_settings(db).onboarding_done is False
+
+
+def test_log_shows_only_the_last_30_days(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    h = superuser_token_headers
+    _put(client, h, {"score_threshold": 8})
+    old = db.exec(select(SettingChange)).first()
+    assert old is not None
+    db.add(SettingChange(section=old.section, key=old.key, before=1, after=2, who="x",
+                         at=datetime.now(UTC) - timedelta(days=45)))
+    db.commit()
+    assert len(_rows(client, h)) == 1  # la voce di 45 giorni fa non c'è: la dicitura «ultimi 30 giorni» è vera

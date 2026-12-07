@@ -57,6 +57,8 @@ interface DataTableProps<TData extends RowData> {
   pageSize?: number
   /** Clic sulla riga (tabella ed elenco): apre il dettaglio. */
   onRowClick?: (row: TData) => void
+  /** Riga scelta (elenco con dettaglio affiancato): evidenziata e segnata per i lettori di schermo. */
+  isSelected?: (row: TData) => boolean
 }
 
 /** Celle vuote fuori dall'elenco compatto: niente file di «—». */
@@ -71,6 +73,7 @@ export function DataTable<TData extends RowData>({
   listBelow = 768,
   pageSize,
   onRowClick,
+  isSelected,
 }: DataTableProps<TData>) {
   const table = useTable({
     ...(pageSize
@@ -158,6 +161,10 @@ export function DataTable<TData extends RowData>({
                 <TableRow
                   key={row.id}
                   className={cn(onRowClick && "cursor-pointer")}
+                  data-state={
+                    isSelected?.(row.original) ? "selected" : undefined
+                  }
+                  aria-current={isSelected?.(row.original) ? "true" : undefined}
                   onClick={onRowClick && (() => onRowClick(row.original))}
                 >
                   {row.getAllCells().map((cell) => (
