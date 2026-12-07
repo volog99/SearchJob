@@ -24,6 +24,7 @@ import Proposals from "@/components/Profile/Proposals"
 import ProposalsBand from "@/components/Profile/ProposalsBand"
 import RecentAdditions from "@/components/Profile/RecentAdditions"
 import RelatedRoles from "@/components/Profile/RelatedRoles"
+import SkillDemand from "@/components/Profile/SkillDemand"
 import Stories from "@/components/Profile/Stories"
 import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
@@ -239,6 +240,7 @@ function Profilo() {
         </div>
         <div className="flex flex-col gap-4">
           <Improvements profileId={id} />
+          <SkillDemand profileId={id} />
           <Gaps profileId={id} tipsOnly />
           <DropZone profileId={id} />
           <ImportDialog profileId={id} />

@@ -22,6 +22,7 @@ export SCHEDULE_SEARCH=false   # niente ricerche pianificate
 export ROUTING_ENABLED=false   # niente OSRM
 export SOURCES_ONLINE=false    # niente letture vere delle fonti (EURES, Jobicy… accese di serie)
 export SERVER_LOG=false        # niente file in data/logs
+export SYSTEM_NOTICES=false    # niente avvisi veri del sistema sul PC
 export API=http://localhost:8010
 export WEB=http://localhost:5174
 export FRONTEND_HOST="$WEB"
