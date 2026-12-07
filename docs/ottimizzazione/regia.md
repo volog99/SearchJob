@@ -51,7 +51,7 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
   (`scripts/stato-lavori.sh` per controllare). Non toccare quelli delle altre sessioni.
 
 ## Stime e regole (dal 07/12/2026)
-Dagli errori 913–916 di `errori-progettazione.md`.
+Dagli errori 790–793 di `errori.md`.
 1. Una decisione del capo che cambia una regola si scrive nel repo nello stesso turno, con una PR piccola.
 2. Ogni tappa ha la sua stima, più 30 minuti per ogni giro del critico previsto; una tappa nuova si stima e si comunica PRIMA di partire.
 3. Una dipendenza tra spec si scrive in tutte e due nello stesso incarico, e il critico verifica entrambe.
@@ -74,3 +74,4 @@ Fonti delle regole 5 e 6: decisioni di Carlo del 07/12/2026, per la richiesta di
 12. Log e artefatti CI: mai Read sopra i 30 KB, si usa `scripts/rossi-ci.sh <pr|run>` (al massimo 40 righe).
 13. Contesto della regia: verso 150k si propone `/compact` a Carlo (la regia non può farlo da sola); a fine tappa si compatta se il comando è disponibile. Lo stato sta già nel repo.
 14. `scripts/stato-lavori.sh` ha la riga «Coda CI»: si guarda prima di lanciare altro (errore 917).
+15. `gh pr ready` si lancia PRIMA dell'ultimo push, oppure solo quando il run del push è già partito: altrimenti il run del push (da bozza) può annullare per concurrency quello “pronta” e restano solo 7 controlli (decisione di Carlo, 07/12/2026).
