@@ -137,6 +137,7 @@ class ContractDocument(BaseModel):
     name: str
     doc_type: str | None = None
     ready: bool  # testo letto: si può leggere come contratto
+    note: str | None = None  # perché non è pronto (conferma da dare nell'archivio, testo illeggibile, errore)
 
 
 class ContractIn(BaseModel):
@@ -151,8 +152,10 @@ class ContractConsentAsk(BaseModel):
 
 
 def _contract_doc(doc: Any) -> ContractDocument:
-    return ContractDocument(id=doc.id, name=doc.original_name, doc_type=doc.doc_type,
-                            ready=doc.status in contract.READY and bool((doc.text or "").strip()))
+    ready = doc.status in contract.READY and bool((doc.text or "").strip())
+    note = None if ready else doc.status_message or (
+        "Nel documento non c'è testo leggibile" if doc.status in contract.READY else None)
+    return ContractDocument(id=doc.id, name=doc.original_name, doc_type=doc.doc_type, ready=ready, note=note)
 
 
 @router.get("/applications/{application_id}/offer/contract", response_model=contract.ContractReview | None)

@@ -109,6 +109,18 @@ def test_ownership_status_and_refusals(client: TestClient, normal_user_token_hea
     assert fake.calls == []
 
 
+def test_document_waiting_in_the_archive_says_why(client: TestClient, normal_user_token_headers: dict[str, str],
+                                                  db: Session, fake: FakeProvider) -> None:
+    h = normal_user_token_headers
+    pid, app = _setup(client, h, db)
+    message = "Si legge male e può essere un documento d'identità: per leggerlo con cloud serve la tua conferma"
+    _doc(db, pid, None, status="da_confermare", status_message=message)
+    _doc(db, pid, "  ")
+    listed = client.get(f"{API}/applications/{app.id}/offer/contract/documents", headers=h).json()
+    assert sorted((d["ready"], d["note"]) for d in listed) == sorted(
+        [(False, message), (False, "Nel documento non c'è testo leggibile")])
+
+
 def test_doubtful_document_asks_then_reads_with_consent(client: TestClient, normal_user_token_headers: dict[str, str],
                                                         db: Session, fake: FakeProvider) -> None:
     h = normal_user_token_headers
