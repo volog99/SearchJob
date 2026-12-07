@@ -23,6 +23,7 @@ import {
   replyText,
 } from "./offerReply"
 import { ROWS } from "./offerRows"
+import ReferencePayRow from "./ReferencePayRow"
 
 const box = "rounded-[10px] border bg-card"
 
@@ -357,6 +358,7 @@ export default function OfferPage({
               </p>
             </>
           )}
+          <ReferencePayRow appId={app.id} offerRal={savedRal} />
         </div>
       </section>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">

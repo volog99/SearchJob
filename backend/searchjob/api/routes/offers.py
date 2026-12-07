@@ -13,7 +13,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications.models import Application
 from searchjob.contacts import service as contacts_service
 from searchjob.cv import FidelityError
-from searchjob.offers import market, negotiate, service
+from searchjob.offers import market, negotiate, reference_pay, service
 from searchjob.offers.models import OfferDetails
 from searchjob.profiles.models import get_owned_profile
 
@@ -125,3 +125,11 @@ def offer_market(application_id: uuid.UUID, session: SessionDep, user: CurrentUs
     """«Rispetto al mercato» (F32): stipendi degli annunci raccolti, stessa mansione, 30 km, 60 giorni."""
     _, app = _app(session, user, application_id)
     return market.for_offer(session, app)
+
+
+@router.get("/applications/{application_id}/offer/reference", response_model=reference_pay.ReferenceOut)
+def offer_reference(application_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                    group: str | None = Query(None, pattern="^OC[1-9]$")) -> reference_pay.ReferenceOut:
+    """Media ufficiale Eurostat del gruppo della mansione: a parte, così non ferma il confronto di mercato."""
+    _, app = _app(session, user, application_id)
+    return reference_pay.for_offer(session, app, group)
