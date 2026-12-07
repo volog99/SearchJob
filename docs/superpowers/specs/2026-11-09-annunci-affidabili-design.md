@@ -69,7 +69,6 @@ In vigore dal 07/06/2026 (recepisce la direttiva UE 2023/970).
 - Tabelle in `jobs/data/fisco_<anno>.yaml` con fonte e data **(da verificare: regole 2026)**.
 - Partita IVA: stima con regime forfettario (coefficiente per codice ATECO, aliquota 15% o 5%,
   contributi INPS gestione separata o artigiani/commercianti), mostrata come "stima indicativa".
-  (Tolta il 07/12/2026: mai collegata a una schermata e nessuna tappa aperta la usa.)
 - Mostrato accanto alla RAL: "≈ 1.540 € netti al mese (stima)". Senza RAL nessun calcolo.
 
 ### 6.2 CCNL e minimi

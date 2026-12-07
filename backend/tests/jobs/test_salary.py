@@ -53,6 +53,15 @@ def test_missing_data() -> None:
     assert no_region is not None and any("regionale non inclusa" in n for n in no_region.notes)
 
 
+def test_forfettario() -> None:
+    # ricavi 40000 × 0,78 = 31200; INPS 26,07% = 8133,84; imponibile 23066,16 × 15% = 3459,92 → 28406,24 / 12
+    r = salary.forfettario(40000, "professionisti")
+    assert r is not None and r.value == pytest.approx(2367.19, abs=0.5) and "indicativa" in r.notes[0]
+    start = salary.forfettario(40000, "professionisti", startup=True)  # 5%: 1153,31 → 30712,85 / 12
+    assert start is not None and start.value == pytest.approx(2559.40, abs=0.5)
+    assert salary.forfettario(40000, "inesistente") is None
+
+
 def test_net_label_on_scored_job(db: Any) -> None:
     import uuid as _uuid
 
