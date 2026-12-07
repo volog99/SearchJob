@@ -26,7 +26,7 @@ from searchjob.applications import (
     sent_outcome,
 )
 from searchjob.applications import quick_apply as qa
-from searchjob.applications.models import Application
+from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.preview import Preview
 from searchjob.applications.stops import Block, StopCode
 from searchjob.companies.models import Company
@@ -104,12 +104,12 @@ PREFERRED = "Azienda tra le preferite: l'invio aspetta la tua conferma"
 
 
 def limits_for(session: Session) -> SendLimits:
-    """I limiti dell'invio da solo, da un solo punto (§4.1): voto e tetto da Impostazioni, il resto di serie."""
+    """I limiti dell'invio da solo, da un solo punto (§4.1): da Impostazioni; le ore permesse di serie."""
     cfg = get_settings(session)
     return SendLimits(min_vote=cfg.auto_apply_min_vote or DEFAULT_LIMITS.min_vote,
                       daily_cap=min(cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap, MAX_DAILY_CAP),
-                      per_site_gap_min=DEFAULT_LIMITS.per_site_gap_min,
-                      company_wait_days=DEFAULT_LIMITS.company_wait_days, hours=DEFAULT_LIMITS.hours)
+                      per_site_gap_min=cfg.auto_apply_site_gap_min,
+                      company_wait_days=cfg.auto_apply_company_wait_days, hours=DEFAULT_LIMITS.hours)
 
 
 def in_hours(limits: SendLimits, now: datetime | None = None) -> bool:
@@ -195,7 +195,7 @@ def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: C
     return None
 
 
-def _material(session: Session, profile: Any, job: Job, shown: Preview) -> GateVerdict | None:
+def _material(session: Session, profile: Any, app: Application, job: Job, shown: Preview) -> GateVerdict | None:
     """Punti 6 e 7 (§6.1) sulla lettera dell'anteprima, senza la firma: fatti con la voce della scheda citata dal
     Copywriter (§6.5), poi il filtro delle frasi fatte e per ultimo il Selezionatore, che costa token (§4.7). Il CV
     ha già passato `check_fidelity` quando è stato fatto."""
@@ -214,6 +214,11 @@ def _material(session: Session, profile: Any, job: Job, shown: Preview) -> GateV
             judgement = selector.judge(session, profile.id, selector.letter_payload(profile, job, letter))
         except AllModelsFailed:
             return _block("ai_non_disponibile", final_check.AI_DOWN)
+    # voto e motivi restano nel registro della candidatura, anche quando passa (§8)
+    said = [f"voto {judgement.vote}/10"] if judgement.vote is not None else ["senza voto"]
+    session.add(ApplicationEvent(application_id=app.id, kind="selezionatore",
+                                 detail=" · ".join([*said, *judgement.weaknesses])))
+    session.commit()
     return None if judgement.passes else GateVerdict(ok=False, reasons=judgement.reasons(), code="selezionatore")
 
 
@@ -234,7 +239,7 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
         return _block("altro", NO_COMPANY)
     if missing_pieces():  # finché manca un pezzo mai un via libera, e il Selezionatore non spende token (§6.3)
         return _block("altro", _NOT_READY)
-    if (verdict := _material(session, profile, job, shown)) is not None:
+    if (verdict := _material(session, profile, app, job, shown)) is not None:
         return verdict
     if companies.preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
         return GateVerdict(ok=True, reasons=(PREFERRED,), needs_confirmation=True, code="azienda_preferita")

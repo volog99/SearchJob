@@ -31,6 +31,11 @@ class AppSettingsIn(BaseModel):
     auto_apply_daily_cap: Annotated[int, Field(ge=1, le=5)] | None = None
     auto_apply_min_vote: Annotated[int, Field(ge=1, le=10)] | None = None
     privacy_note: Annotated[str, Field(max_length=600)] | None = None  # informativa nelle email di «Da solo»
+    auto_apply_site_gap_min: Annotated[int, Field(ge=20, le=1440)] | None = None
+    auto_apply_company_wait_days: Annotated[int, Field(ge=7, le=365)] | None = None
+    auto_learn_min_vote: Annotated[int, Field(ge=7, le=9)] | None = None
+    auto_learn_max_vote: Annotated[int, Field(ge=7, le=9)] | None = None
+    export_after_run: bool | None = None
     criteria_levels: dict[str, int] | None = None  # criterio → livello 0-3 (si unisce la voce inviata)
     reliability_levels: dict[str, int] | None = None
     portals: dict[str, bool] | None = None

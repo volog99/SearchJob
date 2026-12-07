@@ -28,6 +28,11 @@ class AppSettings(SQLModel, table=True):
     auto_apply_daily_cap: int = 3  # = applications.gate.DEFAULT_LIMITS.daily_cap
     auto_apply_min_vote: int = 8
     privacy_note: str | None = Field(default=None, max_length=600)  # informativa; vuota = testo di serie
+    auto_apply_site_gap_min: int = 20  # minuti tra due invii allo stesso sito (mai meno di 20, §6.3)
+    auto_apply_company_wait_days: int = 30  # giorni tra due candidature alla stessa azienda
+    auto_learn_min_vote: int = 7  # tra quali voti l'apprendimento può spostare la soglia (7–9, scelta 2A)
+    auto_learn_max_vote: int = 9
+    export_after_run: bool = False  # il file delle candidature riscritto dopo ogni giro
     # criteri e affidabilità a 4 livelli (0 Non conta, 1 Poco, 2 Conta, 3 Molto), spec ridisegno §3.3
     criteria_levels: dict[str, Any] = Field(default_factory=default_criteria_levels, sa_column=Column(JSON))
     reliability_levels: dict[str, Any] = Field(default_factory=default_reliability_levels, sa_column=Column(JSON))

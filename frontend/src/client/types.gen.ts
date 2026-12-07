@@ -879,6 +879,26 @@ export type AppSettings = {
      */
     privacy_note?: string | null;
     /**
+     * Auto Apply Site Gap Min
+     */
+    auto_apply_site_gap_min?: number;
+    /**
+     * Auto Apply Company Wait Days
+     */
+    auto_apply_company_wait_days?: number;
+    /**
+     * Auto Learn Min Vote
+     */
+    auto_learn_min_vote?: number;
+    /**
+     * Auto Learn Max Vote
+     */
+    auto_learn_max_vote?: number;
+    /**
+     * Export After Run
+     */
+    export_after_run?: boolean;
+    /**
      * Criteria Levels
      */
     criteria_levels?: {
@@ -1195,6 +1215,26 @@ export type AppSettingsIn = {
      */
     privacy_note?: string | null;
     /**
+     * Auto Apply Site Gap Min
+     */
+    auto_apply_site_gap_min?: number | null;
+    /**
+     * Auto Apply Company Wait Days
+     */
+    auto_apply_company_wait_days?: number | null;
+    /**
+     * Auto Learn Min Vote
+     */
+    auto_learn_min_vote?: number | null;
+    /**
+     * Auto Learn Max Vote
+     */
+    auto_learn_max_vote?: number | null;
+    /**
+     * Export After Run
+     */
+    export_after_run?: boolean | null;
+    /**
      * Criteria Levels
      */
     criteria_levels?: {
@@ -1497,6 +1537,10 @@ export type ApplicationOut = {
      * Outcome
      */
     outcome?: string | null;
+    /**
+     * Sent By
+     */
+    sent_by?: string | null;
     /**
      * Has Cv
      */

@@ -26,6 +26,8 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
                     "criteria_levels", "reliability_levels"),
     "candidature": ("followup_days", "deadline_days", "daily_apply_cap", "min_apply_score", "auto_apply",
                     "auto_apply_daily_cap", "auto_apply_min_vote", "privacy_note",
+                    "auto_apply_site_gap_min", "auto_apply_company_wait_days", "auto_learn_min_vote",
+                    "auto_learn_max_vote", "export_after_run",
                     "portals", "keyword_cap",
                     "style_max_rewritten", "style_max_length_delta", "privacy_clause", "spont_mode",
                     "spont_auto_find", "spont_daily_cap", "spont_followup_days", "spont_recontact_months",

@@ -81,6 +81,10 @@ def record(session: Session, app: Application, evidence: Evidence) -> Verdict:
     """Il verdetto al clic, con l'email già arrivata se c'è; salvato sulla candidatura."""
     email = True if email_arrived(session, app) else evidence.email
     result = outcome.verdict(Evidence(page=evidence.page, request=evidence.request, email=email))
+    seen = {True: "sì", False: "no", None: "non ancora"}
+    session.add(ApplicationEvent(application_id=app.id, kind="segnali", detail=(
+        f"pagina di conferma {seen[evidence.page]} · richiesta di invio accettata {seen[evidence.request]} · "
+        f"email dell'azienda {seen[email]}")))
     _save(session, app, result)
     return result
 

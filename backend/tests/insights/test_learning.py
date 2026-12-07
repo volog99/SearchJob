@@ -144,3 +144,13 @@ def test_tuning_runs_once_a_day_and_its_error_stays_there(db: Session, monkeypat
     auto_apply._tune_daily(db)
     auto_apply._tune_daily(db)
     assert calls == [1]
+
+
+@pytest.mark.parametrize(("low", "high"), [(7, 8), (9, 7)])
+def test_the_vote_never_leaves_the_limits_chosen_by_the_user(db: Session, profile: Profile, low: int,
+                                                             high: int) -> None:
+    update_settings(db, {"auto_learn_min_vote": low, "auto_learn_max_vote": high}, log=False)
+    _many(db, profile, 8, 15, 0)
+    _many(db, profile, 9, 15, 11)  # salirebbe a 9
+    assert tune_min_vote(db, now=NOW) is None  # oltre il massimo scelto, o limiti al contrario: fermo
+    update_settings(db, {"auto_learn_min_vote": None, "auto_learn_max_vote": None}, log=False)

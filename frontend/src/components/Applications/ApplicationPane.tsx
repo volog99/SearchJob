@@ -16,7 +16,7 @@ import { runDownload } from "@/lib/download"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import ApplicationDetail, { isDraft } from "./ApplicationDetail"
-import { eventText, mailConfirmation } from "./eventLog"
+import { eventText, mailConfirmation, sendFacts } from "./eventLog"
 import FollowupCard from "./FollowupCard"
 import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
@@ -234,6 +234,7 @@ export default function ApplicationPane({
         <Row label="Inviata">
           {app.sent_at ? formatDate(app.sent_at) : "—"}
           {app.sent_at && ` · ${channelWord(app)}`}
+          {app.sent_at && app.sent_by === "da_solo" && " · da solo"}
           {app.self_reported && (
             <span className="block text-[13px] text-muted-foreground">
               {confirmedAt
@@ -245,6 +246,11 @@ export default function ApplicationPane({
         {outcomeWord(app.outcome) && (
           <Row label="Esito">{outcomeWord(app.outcome)}</Row>
         )}
+        {sendFacts(events.data ?? []).map(([title, detail]) => (
+          <Row key={title} label={title}>
+            {detail}
+          </Row>
+        ))}
         <Row label="Azienda">
           {!app.company ? (
             <span className="text-muted-foreground">non indicata</span>

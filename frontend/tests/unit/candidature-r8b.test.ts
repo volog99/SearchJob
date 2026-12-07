@@ -67,19 +67,25 @@ describe("linguette delle Candidature", () => {
     ]
     const n = countBy(apps, NOW)
     expect(n.fare + n.attesa + n.chiuse).toBe(n.tutte)
-    expect(n).toEqual({ tutte: 3, fare: 1, attesa: 1, chiuse: 1 })
+    expect(n).toEqual({ tutte: 3, fare: 1, attesa: 1, chiuse: 1, da_solo: 0 })
     expect(countBy([], NOW)).toEqual({
       tutte: 0,
       fare: 0,
       attesa: 0,
       chiuse: 0,
+      da_solo: 0,
     })
     expect(FILTERS.map(([, label]) => label)).toEqual([
       "Tutte",
       "Da fare entro domani",
       "In attesa di risposta",
       "Chiuse",
+      "Inviate da solo",
     ])
+    const auto = { ...base, sent_by: "da_solo" }
+    expect(inFilter(auto, "da_solo", NOW)).toBe(true)
+    expect(inFilter(base, "da_solo", NOW)).toBe(false)
+    expect(countBy([auto, base], NOW).da_solo).toBe(1)
     expect(inFilter(apps[0], "tutte", NOW)).toBe(true)
     expect(inFilter(apps[0], "chiuse", NOW)).toBe(false)
   })

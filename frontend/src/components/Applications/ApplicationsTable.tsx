@@ -82,7 +82,7 @@ export default function ApplicationsTable({
               <th className={HEAD}>Annuncio</th>
               <th className={cn(HEAD, "w-[124px]")}>Stato</th>
               <th className={cn(HEAD, "w-[180px]")}>Prossimo passo</th>
-              <th className={cn(HEAD, "w-[72px] text-right")}>Inviata</th>
+              <th className={cn(HEAD, "w-[104px] text-right")}>Inviata</th>
               <th className={cn(HEAD, "w-[96px]")}>Canale</th>
             </tr>
           </thead>

@@ -88,6 +88,7 @@ class ApplicationOut(BaseModel):
     kind: str = "job"  # job | spontaneous («Spontanea» nell'interfaccia)
     preview: ApplicationPreviewOut | None = None  # solo nello stato «anteprima»
     outcome: str | None = None  # confermata | in_attesa | incerto; vuoto = non tracciato
+    sent_by: str | None = None  # capo | da_solo; vuoto = non noto
     has_cv: bool = False  # il CV come inviato è salvato: «Apri il CV»
     self_reported: bool = False  # «Inviata (segnata da te)»: fatta fuori da SearchJob e segnata a mano (C23)
 
@@ -118,7 +119,7 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           interview_outcome=app.interview_outcome, interview_notes=app.interview_notes,
                           note=app.note, created_at=app.created_at,
                           location=data.get("comune") or data.get("location"),
-                          kind=app.kind, outcome=app.outcome, has_cv=bool(app.cv_snapshot), self_reported=outside.is_outside(app))
+                          kind=app.kind, outcome=app.outcome, sent_by=app.sent_by, has_cv=bool(app.cv_snapshot), self_reported=outside.is_outside(app))
 
 
 @router.post("/profiles/{profile_id}/jobs/{job_id}/apply", response_model=ApplicationOut)
