@@ -158,7 +158,7 @@ def test_payload_has_facts_without_contacts(env: dict[str, Any], monkeypatch: py
     fake = FakeProvider([json.dumps(_manual.DRAFT)] * 3)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     profile = env["profile"]
-    skill = f"Carrello {uuid.uuid4().hex[:4]}"
+    skill = f"Carrello {uuid.uuid4().hex[:12]}"
     profile.sheet = {"skills": [{"name": skill}], "basics": {
         "name": "Lucia Finta", "email": "lucia.finta@example.com", "phone": "+39 333 1234567",
         "location": {"address": "Via Inventata 12", "city": "Lecco"}}}

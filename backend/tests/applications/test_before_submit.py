@@ -180,7 +180,7 @@ def test_plan_fill_says_where_each_value_comes_from(db: Any) -> None:
     from searchjob.profiles.models import Profile
 
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Origini {uuid.uuid4().hex[:6]}", sheet={"basics": {"phone": "333 123 4567"}})
+    p = Profile(owner_id=owner.id, name=f"Origini {uuid.uuid4().hex[:12]}", sheet={"basics": {"phone": "333 123 4567"}})
     db.add(p)
     db.commit()
     exact = upsert_answer(db, p.id, "Disponibilità a lavorare su turni", "Sì, anche di notte")
@@ -206,7 +206,7 @@ def test_empty_profile_has_no_origins(db: Any) -> None:
     from searchjob.profiles.models import Profile
 
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:6]}")
+    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     plan = plan_fill(db, p, [FormField(ref="t", role="textbox", label="Telefono", required=True)])
