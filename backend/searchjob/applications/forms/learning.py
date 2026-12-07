@@ -3,6 +3,7 @@
 passo, così l'apprendimento riprende da dove si era fermato. Gli eventi passano da `clean_text` (niente segreti,
 niente query negli indirizzi); nessun valore del profilo."""
 
+import re
 import uuid
 from typing import Any
 
@@ -11,10 +12,21 @@ from sqlmodel import Session, select
 
 from searchjob.applications.forms.models import FormLearning
 from searchjob.applications.forms.models import now as _now
-from searchjob.jobs.site_learning import MAX_EVENTS, clean_text
+from searchjob.core.redact import scrub
 from searchjob.profiles.models import Profile
 
-__all__ = ["MAX_EVENTS", "FormLearning", "add_event", "for_key", "start", "update"]
+__all__ = ["MAX_EVENTS", "FormLearning", "add_event", "clean_text", "for_key", "start", "update"]
+
+# Come `jobs/site_learning.py` (`MAX_EVENTS`, `EVENT_CHARS`, `clean_text`): copiati e non importati, perché un import
+# di un file interno di `jobs` farebbe crescere i confini tra moduli (`tests/test_boundaries.py`).
+MAX_EVENTS = 200
+EVENT_CHARS = 240
+_URL = re.compile(r"(https?://[^\s?#]+)[?#]\S*")
+
+
+def clean_text(text: str) -> str:
+    """Testo di un evento: niente segreti, niente query negli indirizzi."""
+    return scrub(_URL.sub(r"\1", text))[:EVENT_CHARS]
 
 
 def add_event(row: FormLearning, text: str) -> None:

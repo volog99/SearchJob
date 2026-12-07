@@ -16,6 +16,7 @@ from searchjob.applications.forms.recipe import (
     Locator,
     RecipeStep,
 )
+from searchjob.jobs.sources.ats.detect import detect_ats
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from tests.utils.user import create_random_user
@@ -46,7 +47,7 @@ def step(commits: bool = True) -> RecipeStep:
     ("", None), (None, None), ("mailto:hr@example.com", None),
 ])
 def test_key_comes_from_detect_ats_or_the_host(url: str | None, key: tuple[str, str] | None) -> None:
-    assert recipe.recipe_key(url) == key
+    assert recipe.recipe_key(url, detect_ats(url)) == key
 
 
 @pytest.mark.parametrize("value", ["[ref=e12]", "aria-ref=e3", "#x [ref=e4]"])
@@ -175,7 +176,7 @@ def test_save_version_drops_or_rejects_every_profile_value(db: Session, owner: U
 
 
 def test_learning_is_one_row_per_ats_and_tenant_with_clean_capped_events(db: Session, owner: User) -> None:
-    profile = Profile(owner_id=owner.id, name=f"Ricette {uuid.uuid4().hex[:8]}")
+    profile = Profile(owner_id=owner.id, name=f"Ricette {uuid.uuid4().hex[:12]}")
     db.add(profile)
     db.commit()
     row = learning.start(db, owner.id, profile.id, "greenhouse", "acmefinta")
@@ -196,7 +197,7 @@ def test_learning_is_one_row_per_ats_and_tenant_with_clean_capped_events(db: Ses
 
 
 def test_recipes_and_learning_go_away_with_the_user_and_the_profile(db: Session, owner: User) -> None:
-    profile = Profile(owner_id=owner.id, name=f"Via {uuid.uuid4().hex[:8]}")
+    profile = Profile(owner_id=owner.id, name=f"Via {uuid.uuid4().hex[:12]}")
     db.add(profile)
     db.commit()
     recipe_id = recipe.save_version(db, owner.id, "greenhouse", "da-cancellare", [step()]).id

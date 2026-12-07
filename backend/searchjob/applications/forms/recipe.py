@@ -26,7 +26,6 @@ from searchjob.applications.forms.drift import (
 )
 from searchjob.applications.forms.models import FormRecipe
 from searchjob.applications.forms.models import now as _now
-from searchjob.jobs.sources.ats.detect import detect_ats
 
 __all__ = ["FieldRule", "FormRecipe", "Locator", "RecipeStep", "current", "drop_values", "mark_relearn",
            "recipe_key", "record_confirmed", "save_version", "seq_hash", "step_fingerprint", "step_for", "steps_of"]
@@ -81,10 +80,11 @@ class RecipeStep(BaseModel):
     submit_request: str | None = None  # modello dell'URL della richiesta d'invio (§4.6)
 
 
-def recipe_key(url: str | None) -> tuple[str, str] | None:
-    """(ats, tenant) da `detect_ats`; per i siti senza ATS il tenant è l'host."""
-    if found := detect_ats(url):
-        return found
+def recipe_key(url: str | None, detected: tuple[str, str] | None) -> tuple[str, str] | None:
+    """(ats, tenant): `detected` è il risultato di `detect_ats(url)`, che il chiamante prende dall'interfaccia
+    pubblica di `jobs` (confini tra moduli, `tests/test_boundaries.py`); per i siti senza ATS il tenant è l'host."""
+    if detected:
+        return detected
     parts = urlsplit(url or "")
     host = (parts.hostname or "").lower()
     return (NO_ATS, host) if parts.scheme in ("http", "https") and host else None
