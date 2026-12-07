@@ -227,6 +227,14 @@ comportarsi come le altre.
   dalle relazioni ESCO mestiere-competenza (`esco.load_relations`, file facoltativi in `data/esco/`), senza AI;
   la revisione di LinkedIn (`profiles/linkedin_review.py`, ruolo `revisore_linkedin`) toglie ogni parte che la
   verifica di fedeltà boccia.
+- **Dati ESCO dall'app (T3b):** `jobs/esco_fetch.py` legge l'API pubblica ESCO a pagine con `selectedVersion` fisso
+  (pausa, mestieri 3 alla volta con un freno comune su 429 e `Retry-After`, riprova con attesa crescente);
+  `jobs/esco_install.py` (task `esco.scarica` nella corsia `downloads`, esposto da `jobs/service.py`, rotte
+  `GET /esco/status` e `POST /esco/download` in `affinity/api.py`) tiene le pagine in `data/esco/.scaricamento/` per
+  riprendere (anche da solo dopo un errore temporaneo), verifica i conti e sostituisce i tre CSV tutti insieme; ogni
+  90 giorni prova la versione successiva. La corsia `downloads` (anche il modello di affinità) non ferma ricerca e CV.
+  Interfaccia: `components/Common/EscoDownload.tsx` nelle Competenze richieste e nella riga Eurostat dell'offerta.
+  Lo zip manuale (`scripts/esco_download.py`) resta come alternativa.
 - **Ruolo AI:** cartella `roles/<ruolo>/` copiata da `roles/_template/` (`role.yaml`, `system.md`, eventuali `skills/`),
   chiamata con `ai.runner.run_role`; `tests/ai/test_role_labels.py` vuole etichetta e gruppo in italiano.
 - **Confini tra moduli:** ogni modulo espone i nomi usati dagli altri nel suo `__init__.py` (già fatto per
@@ -757,6 +765,8 @@ comportarsi come le altre.
 - `backend/searchjob/jobs/embedded_json.py` — Dati JSON che il sito scrive già nella pagina, letti senza browser e senza AI
 - `backend/searchjob/jobs/endpoint_probe.py` — Endpoint pubblici usati dal sito stesso.
 - `backend/searchjob/jobs/esco.py` — Sinonimi dei mestieri e competenze dalla classificazione europea ESCO in italiano (facoltativa).
+- `backend/searchjob/jobs/esco_fetch.py` — Lettura a pagine dell'API pubblica ESCO, con pausa, freno su 429 e riprova.
+- `backend/searchjob/jobs/esco_install.py` — Scaricamento dei dati ESCO dall'app: avanzamento, ripresa, sostituzione dei CSV, controllo ogni 90 giorni.
 - `backend/searchjob/jobs/export.py` — Esportazione degli annunci in Excel o CSV.
 - `backend/searchjob/jobs/feeds.py` — RSS e Atom generici: i feed degli annunci dichiarati nella pagina con `<link rel="alternate" type="application/rss+xml">` (o Atom), letti con `xml.etree` e le date con `email.utils`, come `gu_concorsi` (feedparser non serve).
 - `backend/searchjob/jobs/find_sources.py` — «Trova fonti» e «Attiva selezionati».

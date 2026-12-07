@@ -33,6 +33,7 @@ export async function refetchAfterWrite(
 /** Radici delle chiavi degli altri ambiti (F1): chi legge e chi invalida usano lo stesso nome. */
 export const K = {
   affinityStatus: "affinity-status",
+  escoStatus: "esco-status", // dati ESCO scaricati dall'app (T3b)
   aiAdvice: "ai-advice", // consiglio sull'AI dal primo avvio (F41)
   similarJobs: "similar-jobs",
   knownContacts: "known-contacts", // CRM: chi conosco nell'azienda dell'annuncio
