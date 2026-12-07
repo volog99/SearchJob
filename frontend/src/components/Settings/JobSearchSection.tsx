@@ -71,6 +71,7 @@ export default function JobSearchSection({ admin }: { admin: boolean }) {
           Gestisci le fonti (pagina Annunci › Fonti)
         </Link>
       </SettingsGroup>
+      <SettingsGroup {...group("Quando una fonte non risponde")} />
       <SettingsGroup {...group("Aziende")} />
       <SettingsGroup {...group("Tragitto")}>
         <RoutingUrl

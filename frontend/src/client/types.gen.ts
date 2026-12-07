@@ -669,6 +669,14 @@ export type AppSettings = {
      */
     deadline_days?: number | null;
     /**
+     * Source Notify After
+     */
+    source_notify_after?: number | null;
+    /**
+     * Source Off After
+     */
+    source_off_after?: number | null;
+    /**
      * Cleanup Months
      */
     cleanup_months?: number | null;
@@ -976,6 +984,14 @@ export type AppSettingsIn = {
      * Rendered Pages Per Run
      */
     rendered_pages_per_run?: number | null;
+    /**
+     * Source Notify After
+     */
+    source_notify_after?: number | null;
+    /**
+     * Source Off After
+     */
+    source_off_after?: number | null;
     /**
      * Daily Apply Cap
      */
@@ -8923,6 +8939,14 @@ export type SourceOut = {
     discards?: DiscardsOut | null;
     exception?: ExceptionOut | null;
     robots?: RobotsOut | null;
+    /**
+     * Error Streak
+     */
+    error_streak?: number;
+    /**
+     * Auto Off
+     */
+    auto_off?: boolean;
 };
 
 /**
@@ -14842,6 +14866,36 @@ export type applicationsPutMailResponses = {
 
 export type applicationsPutMailResponse = applicationsPutMailResponses[keyof applicationsPutMailResponses];
 
+export type applicationsDeleteMailData = {
+    body?: never;
+    path: {
+        /**
+         * Address
+         */
+        address: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/mail/{address}';
+};
+
+export type applicationsDeleteMailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsDeleteMailError = applicationsDeleteMailErrors[keyof applicationsDeleteMailErrors];
+
+export type applicationsDeleteMailResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type applicationsDeleteMailResponse = applicationsDeleteMailResponses[keyof applicationsDeleteMailResponses];
+
 export type applicationsVerifyMailData = {
     body?: never;
     path: {
@@ -16077,6 +16131,40 @@ export type devmodeDiscardChangeResponses = {
 };
 
 export type devmodeDiscardChangeResponse = devmodeDiscardChangeResponses[keyof devmodeDiscardChangeResponses];
+
+export type sourcesSourceCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/counts';
+};
+
+export type sourcesSourceCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesSourceCountsError = sourcesSourceCountsErrors[keyof sourcesSourceCountsErrors];
+
+export type sourcesSourceCountsResponses = {
+    /**
+     * Response Sources-Source Counts
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: number;
+    };
+};
+
+export type sourcesSourceCountsResponse = sourcesSourceCountsResponses[keyof sourcesSourceCountsResponses];
 
 export type appSettingsReadLimitsData = {
     body?: never;

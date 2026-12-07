@@ -96,3 +96,17 @@ def test_exception_only_for_sources_that_forbid_reading(
     src = _source(db, _profile(client, h), "remotive")
     r = client.patch(f"{API}/sources/{src.id}", json={"status": "attiva", "accept_exception": True}, headers=h)
     assert r.status_code == 422
+
+
+def test_streak_is_shown_but_not_writable_and_switching_on_resets_it(
+        client: TestClient, normal_user_token_headers: dict[str, str], db: Session) -> None:
+    h = normal_user_token_headers
+    pid = _profile(client, h)
+    src = _source(db, pid, "remotive", errori_di_fila=4, spenta_da={"status": "errore", "last_error": "x", "auto": True})
+    row = _listed(client, h, pid, "remotive")
+    assert row["error_streak"] == 4 and row["auto_off"] is True
+    assert "errori_di_fila" not in row["config"] and "spenta_da" not in row["config"]
+    done = client.patch(f"{API}/sources/{src.id}", json={"status": "attiva"}, headers=h).json()
+    assert done["error_streak"] == 0 and done["auto_off"] is False
+    db.refresh(src)
+    assert "errori_di_fila" not in src.config

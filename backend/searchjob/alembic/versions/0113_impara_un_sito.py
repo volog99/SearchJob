@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0113'
-down_revision = '0111'
+down_revision = '0112'
 branch_labels = None
 depends_on = None
 

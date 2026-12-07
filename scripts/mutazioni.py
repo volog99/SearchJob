@@ -23,6 +23,10 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # spegnimento automatico di una fonte: solo con una soglia impostata (vuoto o 0 = mai)
+    Guard("R9c2", "searchjob/jobs/source_failures.py", "if cfg.source_off_after and streak >= cfg.source_off_after:",
+          "if streak >= (cfg.source_off_after or 0):",
+          "tests/jobs/test_source_failures.py::test_empty_or_zero_values_do_nothing"),
     Guard("R9b", "searchjob/api/routes/ai_cloud_log.py", "where(Profile.owner_id == user.id)",
           "where(Profile.owner_id.is_not(None))",
           "tests/ai/test_cloud_log.py::test_each_user_sees_only_the_sends_of_their_own_profiles"),
@@ -47,7 +51,7 @@ GUARDS = [
           "image_kind = Data.PERSONAL_IMAGE",
           "tests/documents/test_identity_first.py"),
     Guard("8", "searchjob/ai/runner.py",
-          "content = _mask(source, pii, known) if masked else payload", "content = payload",
+          "content = _mask(source, pii, plan.known) if masked else payload", "content = payload",
           "tests/ai/test_runner.py::test_cloud_provider_never_receives_known_pii"),
     Guard("8", "searchjob/ai/runner.py",  # difetto 1 della prova P5: campi d'identità al cloud
           "source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload",
