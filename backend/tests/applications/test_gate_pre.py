@@ -122,7 +122,7 @@ def test_without_company_name_blocks(db: Session) -> None:
 
 def test_preferred_company_waits_for_the_boss(db: Session, monkeypatch: pytest.MonkeyPatch, all_pieces: None) -> None:
     p = _profile(db)
-    monkeypatch.setattr(gate, "preferred", lambda session, profile, company: True)
+    monkeypatch.setattr(gate.companies, "preferred", lambda session, profile, company: True)
     v = gate.pre(db, p, _app(db, p), _shown())
     assert (v.ok, v.needs_confirmation, v.code) == (True, True, "azienda_preferita")
     assert not gate.may_send(v) and _claims(db, p) == []

@@ -12,12 +12,12 @@ from urllib.parse import urlsplit
 
 from sqlmodel import Session, select
 
+from searchjob import companies  # interfaccia pubblica: nome, escluse, preferite
 from searchjob.applications import claims
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
 from searchjob.applications.stops import Block, StopCode
-from searchjob.companies import excluded, normalize_name, preferred
 from searchjob.companies.models import Company
 from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch, JobPosting
@@ -109,7 +109,7 @@ def _block(code: StopCode, reason: str) -> GateVerdict:
 def _company(session: Session, profile: Any, job: Job) -> Company | None:
     """L'azienda dell'annuncio: quella salvata nel profilo con lo stesso nome, o una provvisoria (mai salvata)."""
     name = ((job.data or {}).get("company") or "").strip()
-    norm = normalize_name(name)
+    norm = companies.normalize_name(name)
     if not norm:
         return None
     saved = session.exec(select(Company).where(Company.profile_id == profile.id, Company.name_norm == norm)).first()
@@ -140,7 +140,7 @@ def _checks(session: Session, profile: Any, job: Job, shown: Preview, company: C
     if company is None:
         return _block("altro", NO_COMPANY)
     # l'attesa tra due candidature alla stessa azienda è del claim (punto 4), con la sua finestra
-    if reason := excluded(session, profile, company, job_applications=False):
+    if reason := companies.excluded(session, profile, company, job_applications=False):
         return _block("altro", f"{company.name}: {reason}")
     posting = JobPosting.model_validate(job.data or {})
     url = job.url or posting.apply_url
@@ -161,7 +161,7 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
         return verdict
     if company is None:  # già fermato da `_checks`; qui solo per i tipi
         return _block("altro", NO_COMPANY)
-    if preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
+    if companies.preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
         return GateVerdict(ok=True, reasons=(PREFERRED,), needs_confirmation=True, code="azienda_preferita")
     if missing_pieces():  # i punti 6–7 non ci sono ancora: mai un via libera, nemmeno se chiamato per sbaglio
         return _block("altro", _NOT_READY)

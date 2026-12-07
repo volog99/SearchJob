@@ -328,7 +328,7 @@ def test_a_send_that_did_not_start_frees_the_company(env, monkeypatch):  # type:
 
 def test_preferred_company_waits_in_confirm(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
-    monkeypatch.setattr(gate, "preferred", lambda session, prof, company: True)
+    monkeypatch.setattr(gate.companies, "preferred", lambda session, prof, company: True)
     out = auto_apply.send_due(db, profile)
     assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and out[0].reason == gate.PREFERRED
 
