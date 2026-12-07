@@ -9,7 +9,7 @@ Data: 07/12/2026. Stato: **bozza, da approvare**. Ricerca di partenza (fonti, li
 Il capo ha approvato alle 09:07 del 07/12/2026 le funzioni consigliate da Carlo, da fare **prima del collaudo**;
 alle 09:12 ha tolto la banca delle domande e aggiunto «Corsi e concorsi su misura». Restano 8 funzioni. Ognuna
 **estende un modulo che esiste**: niente moduli doppi, niente dipendenze nuove, nessun campo del profilo obbligatorio
-(un dato che manca dà «non verificabile» o un ripiego, mai un errore). Verso l'esterno escono solo dati non
+(un dato che manca dà «non verificabile» o un ripiego, mai un errore). Dato per dato, con i percorsi reali nel codice, in §5bis. Verso l'esterno escono solo dati non
 personali (codice ISCO, partita IVA di un'azienda, parole di una ricerca); i testi verso l'AI cloud passano da
 `privacy.pseudonymize()` tramite `ai.runner.run_role`. Nei test solo provider e connettori finti
 (`backend/tests/fakes/`, `httpx.MockTransport`), nessuna chiamata di rete.
@@ -39,18 +39,42 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
 - **Contratto:** `profiles/imports/linkedin_connections.py` → `read_connections(data: bytes) -> list[LinkedInConnection]`
   (`first_name, last_name, url, email, company, position, connected_on`, tutti facoltativi). Il file ha righe di
   note prima dell'intestazione: si cerca la riga con `First Name`. `contacts/linkedin_import.py` →
-  `import_connections(session, profile_id, rows, scope) -> ImportSummary(created, merged, skipped)`. Doppione =
-  stesso `linkedin_url`, poi stessa email, poi stesso nome e azienda (le regole di unione dei contatti esistenti).
-- **Dati e privacy:** dati di terzi caricati dall'utente: restano nel database locale, mai verso l'AI cloud né in
-  un export; valgono `status=do_not_contact` e la scadenza dei contatti (`expires_at`). Il commento del campo
-  `linkedin_url` («mai letto») diventa «inserito dall'utente o dal suo export».
+  `import_connections(session, profile_id, rows, scope) -> ImportSummary(created, merged, skipped)`.
+- **L'invariante cambia (oggi non è vero):** `upsert_contact` (`contacts/service.py:84-85`) solleva
+  `ValueError("Serve almeno un'email o un telefono")` e `Contact` lo dichiara (`contacts/models.py:15`); quasi nessuna
+  connessione ha l'email e il telefono non c'è mai. La regola nuova: **un contatto con `origin=linkedin` è valido
+  con l'URL del profilo, oppure con nome più azienda, anche senza email né telefono**; per ogni altra origine resta
+  «email o telefono». La modifica sta in `contacts/service.py` (il controllo diventa una funzione `is_valid(values,
+  origin)`); migrazione solo se un indice o un vincolo del database lo impone (da verificare nella tappa; i campi
+  `email` e `phone` sono già facoltativi nel modello). I chiamanti che presuppongono un recapito (invio,
+  `blocked_reason`, `draft_email`) devono dire «nessun recapito» invece di fallire: si controllano uno a uno nella
+  tappa.
+- **Doppioni (regola nuova per `origin=linkedin`):** `find()` oggi usa solo email e telefono
+  (`contacts/service.py:60-71`) e nome con azienda è solo una proposta di unione (`service.py:109-122`). Per l'import
+  si aggiunge `find_linkedin`: stesso `linkedin_url` (normalizzato), poi stessa email, poi stesso nome e azienda;
+  gli altri percorsi non cambiano.
+- **Scadenza:** le connessioni importate hanno `expires_at=None` (permanenti, come i contatti inseriti a mano) e si
+  cancellano in blocco con «Rimuovi la rete LinkedIn»; non valgono le scadenze dei contatti di annuncio.
+- **Dati e privacy:** dati di terzi caricati dall'utente: restano nel database locale e non escono in un export; valgono
+  `status=do_not_contact` e la cancellazione in blocco. Il commento del campo `linkedin_url` («mai letto») diventa
+  «inserito dall'utente o dal suo export». **La regola, scritta giusta:** **nome e cognome di un contatto non vanno
+  mai al cloud** (si pseudonimizzano sempre: oltre ai `known_values` del profilo, il nome del contatto scelto entra
+  nei valori noti della chiamata, così anche un `motivo` che lo cita esce mascherato); **azienda e ruolo vanno al
+  Copywriter solo quando il capo sceglie quel contatto** (`actions.draft_email`, `crm.referral_draft`) e solo dopo
+  `pseudonymize` in `run_role`; l'email del contatto non entra mai nel payload. Quello è l'uso previsto
+  della «segnalazione», quindi non si dice «mai verso l'AI cloud». Tabella completa in §5bis.
+- **Scelta 2(b):** il segno «Rete LinkedIn» è un valore `origin="linkedin"` del contatto (e di `ContactLink`) e
+  nasconde la riga dalla vista normale: T1 tocca la vista dei contatti (vedi Attese).
 - **Il cambio del 20/12/2026:** **non confermato**. Lo riportano siti secondari (Salesdorado, Windows Central,
   Tutkit, un post di un coach su LinkedIn): dal 20/12 l'export perderebbe email, azienda e ruolo. La guida ufficiale
   ([a566336](https://www.linkedin.com/help/linkedin/answer/a566336), letta il 07/12/2026) non ne parla ed elenca
   ancora nome, URL, email (solo se il contatto lo permette), azienda, ruolo, data. Costa zero: **il capo scarichi
   l'archivio prima del 20/12** e lo tenga; l'import funziona su un file scaricato in qualunque giorno. Se dopo il
   20/12 mancano `Company`/`Position`, l'import tiene nome e URL e lo dice nell'anteprima.
-- **Test:** CSV finti con e senza righe di note, colonne mancanti, email vuote, doppioni, file vuoto, 5 MB+.
+- **Test:** CSV finti con e senza righe di note, colonne mancanti, email vuote, doppioni, file vuoto, 5 MB+;
+  connessione senza email né telefono importata; **profilo vuoto** (senza URL e senza azienda) scartato e contato in
+  `skipped`; contatto non LinkedIn senza recapiti ancora rifiutato; provider finto: il payload della segnalazione non
+  contiene nome, cognome né email del contatto, e un `motivo` che cita il nome esce mascherato.
 
 ### 2.2 (#2) Stipendio di riferimento Eurostat
 - **C'è già:** `offers/market.py` confronta l'offerta con gli annunci raccolti (≥ `MIN_ADS = 5`), altrimenti «non
@@ -64,6 +88,11 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
 - **Contratto:** `offers/reference_pay.py` → `reference(isco: str | None) -> ReferencePay | None`
   (`group, label, gross_month, year, updated, source_url`); `Market` ottiene il campo facoltativo `reference`.
   Il codice ISCO viene dal titolo (`jobs/occupation.py` → ESCO) o da CP2021; senza codice: `None`, nessun errore.
+  **Conversione al netto:** il dato è il guadagno del mese di ottobre, senza mensilità aggiuntive, mentre
+  `net_monthly` (`jobs/salary.py:114`) vuole la RAL: si usa RAL = lordo mese × 12 con `months=12`, e lo si scrive a
+  schermo («stima: lordo del mese × 12»). Test della conversione.
+- **Da ricontrollare nella tappa:** contenuto e dimensioni di `earn_ses22_48` (`OC0`…`OC9`, `sizeclas`) non sono
+  stati riaperti dopo la ricerca.
 - **Dati e privacy (migliore del minimo chiesto):** una sola richiesta scarica la tabella di **tutti** i gruppi per
   l'Italia, quindi non esce neppure il codice ISCO dell'utente. Cache locale in `data/cache/eurostat/` (nuovo
   `core/extcache.py`, file JSON con data, durata 365 giorni o finché `updated` non cambia); senza rete si usa la
@@ -80,7 +109,8 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
 - **Manca:** l'elenco deterministico «le competenze più richieste per la tua mansione negli annunci raccolti, quali
   hai, quali no, con il corso».
 - **Metodo (idea di esco-skill-extractor e Nesta, MIT, riscritto):** frasi dei requisiti → vettori model2vec →
-  coseno con le etichette delle competenze ESCO (vettori calcolati una volta e salvati in `data/esco/vectors/`) →
+  coseno con le etichette delle competenze ESCO (vettori calcolati in un task in background al primo uso e salvati
+  in `data/esco/vectors/<impronta dei file ESCO>/`: se i file cambiano, cambia la cartella e si ricalcola) →
   sopra soglia (da tarare sui test, di partenza 0,55) la competenza è citata. Le competenze del profilo
   (`sheet.skills`, `attestati`) si mappano allo stesso modo. Niente torch, niente modelli nuovi.
 - **Contratto:** `affinity/skills.py` → `skills_in(text) -> list[SkillHit(uri, label, score)]`;
@@ -100,17 +130,28 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
 - **Contratto:** ruolo nuovo `roles/lettore_contratto/` (estrae in JSON tipizzato: livello e CCNL, RAL e mensilità,
   prova, preavviso, orario settimanale, sede e trasferte, durata se a termine, non concorrenza con durata, luogo e
   compenso, patto di stabilità, ferie, welfare); `offers/contract.py` → `review(session, app, document_id) ->
-  ContractReview(items: list[ClauseCheck(name, found, value, status: ok|attenzione|manca|non_verificabile, rule,
-  source)])`. Il confronto è **senza AI**: regole in `offers/data/contratto_regole.yaml`, ognuna con fonte e data
+  ContractReview(items: list[ClauseCheck(name, found, value, quote, status: ok|attenzione|manca|non_verificabile,
+  rule, source)])`. **Fedeltà verificabile:** `quote` è la citazione del testo; in locale, ripristinata dai
+  pseudonimi, deve comparire nel testo del documento, altrimenti la voce passa a `non_verificabile`. **Perché un
+  ruolo nuovo:** `roles/analista_documenti` (`documents/ingest.py:28`) legge ogni documento caricato e propone
+  modifiche alla scheda; `lettore_contratto` non tocca la scheda e produce solo il JSON per il confronto. Il
+  caricamento di un documento scelto per la lettura del contratto **salta `analista_documenti`** (da verificare
+  nella tappa che non resti una seconda chiamata AI né patch sulla scheda). Il confronto è **senza AI**: regole in `offers/data/contratto_regole.yaml`, ognuna con fonte e data
   (es. prova al massimo 6 mesi, D.Lgs. 104/2022 art. 7; non concorrenza scritta e pagata, art. 2125 c.c.; ferie
   almeno 4 settimane e media di 48 ore, D.Lgs. 66/2003; minimo del livello da `minimi.yaml`). Le cifre di legge si
   ricontrollano sulle fonti nella tappa. Un elemento assente si dice «non trovato nel testo: chiedilo», mai «illegale».
-- **Dati e privacy:** solo documenti di tipo offerta o contratto; un documento d'identità (MRZ o tipo
-  `identita`) è **rifiutato**, mai allegato. Il testo passa da `strip_identity` e poi da `run_role`, che pseudonimizza
-  prima del cloud; con il modello locale attivo l'instradamento esistente (`privacy.route`) lo tiene sul PC. Il
-  verdetto finisce sempre con «fallo vedere a un CAF, a un sindacato o a un consulente del lavoro».
+- **Dati e privacy:** in `documents/data/tipi.yaml` non c'è un tipo «lettera d'offerta» (solo «Contratto di lavoro
+  (UNILAV)», r. 37-40): si aggiunge il tipo «Lettera d'offerta / proposta di assunzione». Si accetta il documento
+  scelto dall'utente di tipo contratto, offerta o lettera; un documento d'identità (MRZ o tipo `identita`) e i
+  documenti sanitari sono **rifiutati**, mai allegati; il caso `dubbio` di `documents/consent.py` segue il flusso di
+  conferma esistente. Il testo va a `run_role`, che pseudonimizza prima del cloud (`pseudonymize` copre il codice
+  fiscale e le date di nascita dell'UNILAV): `strip_identity` si usa **solo** se il documento è `dubbio`, perché
+  toglie i valori dopo «indirizzo:» e «residenza:» e quindi anche la sede di lavoro che serve all'estrattore. Con il
+  modello locale attivo l'instradamento esistente (`privacy.route`) lo tiene sul PC. Il verdetto finisce sempre con
+  «fallo vedere a un CAF, a un sindacato o a un consulente del lavoro».
 - **Test:** provider finto con JSON di contratti finti (prova di 8 mesi, non concorrenza senza compenso, RAL sotto
-  il minimo, campi vuoti); documento d'identità rifiutato; nessun testo in chiaro verso il provider finto cloud.
+  il minimo, campi vuoti); documento d'identità e sanitario rifiutati; lettera d'offerta accettata; citazione
+  inventata = `non_verificabile`; nessun testo in chiaro (codice fiscale, nascita) verso il provider finto cloud.
 
 ### 2.5 (#5) Avvisi di sistema per scadenze e colloqui
 - **C'è già:** `notifications.notify` (in app, deduplica 24 ore, interruttore per tipo in `notify_events`), la
@@ -118,15 +159,24 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
   i lavori periodici (`core/tasks.register_periodic`). L'app gira sul PC (`uv`, `Avvia SearchJob.bat`).
 - **Manca:** avvisi fuori dalla pagina e i promemoria «colloquio domani», «scade tra N giorni».
 - **Contratto:** `notifications/reminders.py` (lavoro periodico, una volta l'ora: colloqui entro 24 ore, scadenze di
-  annunci salvati, bozze e concorsi seguiti entro N giorni, solleciti) chiama `notify` con i tipi nuovi `colloquio`
-  e `scadenza`. `notifications/system.py` → `show(title, body) -> bool`: Windows con un processo PowerShell e le API
-  di sistema già installate, macOS `osascript`, Linux `notify-send`; se il comando non c'è, `False` e nulla si rompe.
-  `notify_events[kind]` ottiene `sistema: bool` accanto ad `app`. Nel browser: `Notification` di serie, chiesta
+  annunci salvati, bozze e concorsi seguiti entro N giorni) chiama `notify` con i tipi nuovi `colloquio` e
+  `scadenza`. **I solleciti non entrano** in `reminders.py`: li notifica già `applications/followup.py:92`, e gli
+  obblighi `obligations/service.py:84`; doppioni evitati. Il canale `sistema` si aggancia a `notify()`, quindi vale
+  per tutti i tipi, vecchi e nuovi. `notifications/system.py` (**non esiste ancora in `main`**: la cartella ha solo
+  `models.py` e `service.py`, e nessun file usa PowerShell, `osascript` o `notify-send`) → `show(title, body) ->
+  bool`: Windows con un processo PowerShell e le API di sistema già installate, macOS `osascript`, Linux
+  `notify-send`; se il comando non c'è, `False` e nulla si rompe. **Sicurezza (regola della tappa):** il titolo
+  dell'annuncio è testo esterno non fidato e **non si concatena mai nello script**. Lo script è una costante; titolo
+  e testo passano come variabili d'ambiente (PowerShell), come argomenti con `on run argv` (osascript), come lista di
+  argomenti senza shell (`notify-send`, con `--` prima del testo). Prima: caratteri di controllo tolti, titolo
+  tagliato a 80 caratteri e testo a 200. `notify_events[kind]` ottiene `sistema: bool` accanto ad `app`. Nel browser: `Notification` di serie, chiesta
   con un clic in Impostazioni › Notifiche, solo a pagina aperta.
 - **Dati e privacy:** solo in locale. **Niente ntfy pubblico** né push via server; i testi restano brevi (titolo
   dell'annuncio, ora), mai dati del profilo.
 - **Test:** orologio finto; `system.show` con un esecutore finto (nessun processo vero); evento spento = nessun
-  avviso; profilo senza candidature.
+  avviso; profilo senza candidature; **titolo malevolo** (es. `"); Remove-Item x; "` e `' & calc`) sull'esecutore
+  finto: lo script e la lista dei comandi restano identici a quelli con un titolo normale, il testo arriva solo
+  nell'ambiente o negli argomenti, i caratteri di controllo sono tolti.
 
 ### 2.6 (#7) Feed ICS in abbonamento, servito in locale
 - **C'è già:** `applications/ics.py` scrive a mano un evento RFC 5545 (con `VTIMEZONE` Europa/Roma), esposto da
@@ -134,12 +184,21 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
 - **Manca:** un calendario unico che si aggiorna da solo.
 - **Contratto:** `applications/calendar_feed.py` → `feed(session, profile) -> str` con colloqui, scadenze di
   annunci salvati e concorsi seguiti, solleciti; `UID` stabile per oggetto, così il calendario aggiorna e non
-  duplica. Rotta `GET /calendar/{token}.ics` (file nuovo `api/routes/calendar_feed.py`) senza accesso ma con un
-  token lungo e casuale; nel database c'è solo la sua impronta (`settings`), «Rigenera» lo revoca.
-- **Dati e privacy:** servito su `localhost`, come il resto dell'app: si abbona un calendario **sul PC** (Outlook,
-  Thunderbird). Google Calendar e il telefono non arrivano a `localhost`: resta il «Scarica tutto in .ics».
+  duplica. **Colloqui:** `UID` uguale a quello di `interview_ics` (`{app_id}@searchjob`), così non si duplica con i
+  `.ics` già scaricati; fine evento = `interview_at` + la durata che aggiunge #209 (`0114_durata_colloquio`), non i
+  60 minuti fissi. Rotta `GET /calendar/{token}.ics` (file nuovo `api/routes/calendar_feed.py`) senza accesso ma
+  con un token lungo e casuale. **Un token per profilo** (impronta su `Profile` o tabella `calendar_token`, non in
+  `AppSettings` che è una sola riga globale, `settings/service.py:12`): la rotta risolve il token in un profilo;
+  nel database c'è solo l'impronta, «Rigenera» lo revoca.
+- **Dati e privacy:** servito su `localhost`, come il resto dell'app: si abbona un calendario **sul PC**. App
+  supportate: **Outlook classico e Thunderbird**. Il nuovo Outlook per Windows (quello di serie su Win 11) si
+  abbona tramite il cloud Microsoft e probabilmente non arriva a `localhost`, e l'URL con il token uscirebbe dal PC
+  (non verificato in prova): in Impostazioni si scrive l'avviso. Google Calendar e il telefono non arrivano a
+  `localhost`: resta il «Scarica tutto in .ics». **Scelta per il capo (§6.4):** tenere il feed per le sole app
+  classiche o fermarsi a «Scarica tutto in .ics».
   Nessun dato del profilo nel feed oltre a titolo, azienda, luogo e link interno.
-- **Test:** feed con zero e più eventi, piegatura delle righe, `UID` stabili, token sbagliato = 404, rigenera.
+- **Test:** feed con zero e più eventi, piegatura delle righe, `UID` stabili e uguali a `interview_ics`, durata del
+  colloquio, token sbagliato = 404, rigenera, **due profili con due token** (ognuno vede solo il suo).
 
 ### 2.7 (#8) Affidabilità dell'azienda: VIES e Albo delle agenzie
 - **C'è già:** lo scudo a regole (`jobs/scam.py`: stipendio fuori scala, email, marchi, dominio ufficiale), la
@@ -149,15 +208,21 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
   risponde senza chiave con `isValid`, `name`, `address`, `userError`. Limiti di traffico non documentati; errori
   `MS_MAX_CONCURRENT_REQ` / `MS_UNAVAILABLE` = «servizio occupato», non un esito.
 - **Contratto:** `jobs/vat.py` → `find_vat(text) -> str | None` (11 cifre vicine a «P.IVA», con la cifra di
-  controllo italiana verificata in locale, così un numero sbagliato non esce nemmeno); `check_vat(vat) -> VatCheck
-  (status: attiva|non_attiva|non_trovata|occupato, name, city, checked_at)`, cache 30 giorni in `core/extcache.py`.
-  Nome VIES lontano dall'azienda dell'annuncio → segnale informativo «nome diverso». **«Non trovata» ≠ truffa.**
+  controllo italiana verificata in locale **riusando `_piva_valid` di `privacy/recognizers.py:98`**, resa pubblica
+  da `privacy`: niente seconda copia; così un numero sbagliato non esce nemmeno); `check_vat(vat) -> VatCheck
+  (status: iscritta_vies|non_iscritta_vies|occupato, name, city, checked_at)`, cache 30 giorni in `core/extcache.py`.
+  **In Italia l'iscrizione al VIES è facoltativa** (serve a chi opera con l'estero, art. 35 DPR 633/72): `isValid=false`
+  vuol dire «non iscritta al VIES (in Italia è facoltativo)», un **segnale neutro, mai sospetto**, scritto come «non
+  dice se l'azienda è attiva». Il segnale negativo dello scudo resta **solo** per la partita IVA con formato o cifra
+  di controllo non validi (controllo locale). Il confronto «nome diverso» vale solo con `isValid=true`, ed è
+  informativo. **«Non iscritta» e «non trovata» ≠ truffa.**
 - **Albo:** se l'annuncio è di un'agenzia (in `agencies.yaml` o testo «agenzia per il lavoro», «somministrazione»),
   link all'Albo informatico del Ministero del Lavoro (`https://politicheattive.lavoro.gov.it/albi-informatici/`,
   indicato da lavoro.gov.it) con il nome dell'agenzia da copiare: la ricerca è un modulo web, non si legge in automatico.
 - **Dati e privacy:** a VIES va solo la partita IVA di un'azienda, **al clic** su «Controlla la partita IVA» nella
   scheda dell'annuncio, mai dati dell'utente.
-- **Test:** cifra di controllo, testi con più numeri, risposte VIES finte (valida, non valida, occupato, rete giù).
+- **Test:** cifra di controllo, testi con più numeri, risposte VIES finte (iscritta, non iscritta, occupato, rete
+  giù); `isValid=false` non aggiunge alcun segnale di rischio allo scudo; cifra errata sì.
 
 ### 2.8 (N) Corsi e concorsi su misura (aggiunta del capo, 07/12/2026 09:12)
 
@@ -173,7 +238,8 @@ lacuna e regione, cache 30 giorni, riassunto AI al clic con `lettore_corsi`, rip
   prezzo, durata, modalità (online o presenza entro la distanza del profilo), certificato, scadenza delle
   iscrizioni (scaduta = esclusa). Un dato assente vale neutro, mai zero. `courses/suggest.py` → `suggest(session,
   profile) -> list[CourseItem]`: le prime 5 competenze «manca» di `skill_demand` diventano ricerche, al clic su
-  «Proponi corsi» o una volta a settimana se l'utente lo accende. Preferenze facoltative in `Preferences`:
+  «Proponi corsi» o una volta a settimana se l'utente lo accende (**interruttore spento di serie**: cambia il
+  principio «al clic» di `courses/search.py:1-3`, quindi sta anche in §5bis). Preferenze facoltative in `Preferences`:
   `courses_free_only` e `courses_budget_eur` (vuoto = come deciso nella scelta 1).
 - **Fonti (cercate il 07/12/2026):** si riusa il motore di ricerca esistente (`jobs/websearch.py`, ddgs o chiavi
   dell'utente), con le regole di `jobs/webpolicy`. **Coursera:** i termini (in vigore dal 01/01/2026) vietano lo
@@ -183,22 +249,43 @@ lacuna e regione, cache 30 giorni, riassunto AI al clic con `lettore_corsi`, rip
   oggi (domini `regione.*.it` preferiti). Esempio di dati aperti: corsi del Comune di Milano (CSV, CC BY 4.0,
   aggiornato il 13/11/2026), utile solo a chi è lì: non si integra ora. **Fondi interprofessionali:** finanziano la
   formazione dei dipendenti tramite l'azienda, non di chi cerca lavoro → fuori.
+- **Coursera ed edX: il divieto va nel codice, non solo nella spec.** `coursera.org` ed `edx.org` oggi **non** sono
+  in `jobs/data/blocked_portals.yaml` (0 occorrenze); T8 li aggiunge alla `lista` (e `federica.eu` se i termini lo
+  vietano, da verificare). Così `never_read` li ferma: `courses/search.py:81` li scarta dai risultati e
+  `courses/summary.py:41` rifiuta il «Riassunto» **prima** di `safe_get` (riga 46). Questi portali si mostrano
+  come **link precompilati a parte** («Cerca su Coursera/edX»), costruiti dalla competenza, mai come `CourseResult`.
+  **Test:** un risultato Coursera/edX non viene mai scaricato (`httpx.MockTransport` senza chiamate) e il riassunto
+  risponde solo con il link.
 
 **Concorsi** — fonti `jobs/sources/inpa.py` e `gu_concorsi.py`; requisiti a regole (`jobs/requirements.py`) e
 confronto con la scheda (`jobs/requirements_check.py`: oggi patente, titolo, lingua, con `ok|missing|unknown`).
 - **Manca:** una vista dedicata e i requisiti tipici dei bandi.
 - **Contratto:** `requirements_rules.yaml` e `check_requirement` ottengono `eta` (limite d'età contro
-  `basics.birthDate`), `cittadinanza`, `albo` (iscrizione a un ordine o albo); la scheda ottiene i campi facoltativi
-  `basics.citizenship` e `albi: list[Albo(nome, provincia, numero)]`. Esito mostrato: `ok` = «puoi partecipare»,
+  `basics.birthDate`; **riusa `jobs/age_limit.py:32` `age_limit_note`**, già usato da `jobs/score.py:86`, niente
+  modulo doppio), `cittadinanza`, `albo` (iscrizione a un ordine o albo); la scheda ottiene i campi facoltativi
+  `basics.citizenship` e `albi: list[Albo(nome, provincia, numero)]`. **Il controllo dei requisiti è solo
+  locale**, e questi due campi **non vanno al cloud**: `basics` intero oggi parte verso il Copywriter
+  (`contacts/actions.py:36`, `contacts/crm.py:75`: `sheet.basics.model_dump(exclude_none=True)`) e
+  `privacy/recognizers.py` non riconosce cittadinanza né albo. Quindi un'unica funzione `cloud_basics(sheet)` toglie
+  `citizenship` e `albi` da ogni payload AI (anche quelli dei ruoli che ricevono la scheda) e in più, come seconda
+  difesa, i loro valori entrano in `known_values` (`ai/runner.py:358-383`). **Dipendenza da I0:** la tappa di
+  `known_values` è la I0 «Privacy: pseudonimizzazione completa» della specifica dell'invio; T9 **aspetta I0 ed
+  estende** la sua funzione con le due chiavi, **senza duplicarla**. Esito mostrato: `ok` = «puoi partecipare»,
   `missing` = «manca X», `unknown` = «non verificabile» (anche quando il dato del profilo manca, come il titolo
   di studio di inPA che sta in un PDF chiuso da robots.txt). `jobs/concorsi.py` → `list_concorsi(session, profile,
   filters) -> list[ConcorsoRow(job_id, ente, titolo, scadenza, requisiti, esito)]`. Se le regole non trovano requisiti,
   «Leggi i requisiti con l'AI» al clic: il testo del bando va al ruolo `estrattore` con `pseudonymize`; il
-  confronto con il profilo resta in locale.
+  confronto con il profilo resta in locale. **Copertura attesa:** per inPA il titolo di studio sta nel PDF del
+  bando, chiuso da robots (`jobs/sources/inpa.py:4-5`), e la pagina HTML non lo contiene: per la fonte principale
+  l'esito resta quasi sempre «non verificabile» su titolo e simili. Per questo c'è «Carica il PDF del bando»
+  (scaricato a mano dall'utente), letto in locale con le regole; età, cittadinanza e albo si verificano anche dalla
+  pagina.
 - **Interfaccia:** scheda «Concorsi» nella pagina Annunci (filtro per scadenza ed esito); «Segui» = salva
   l'annuncio, così le scadenze entrano negli avvisi (T5) e nel feed ICS (T6) senza codice in più. Prima della tappa
   Carlo aggiunge la scheda al mockup collegato allo spec principale.
-- **Test:** bandi finti con età massima, cittadinanza UE, albo; profilo vuoto = tutto «non verificabile».
+- **Test:** bandi finti con età massima, cittadinanza UE, albo; profilo vuoto = tutto «non verificabile»; PDF del
+  bando caricato; **nessun payload AI contiene cittadinanza o numero d'albo** (provider finto cloud, anche per
+  `draft_email` e `referral_draft`).
 
 ## 3. Rischi
 
@@ -207,12 +294,15 @@ confronto con la scheda (`jobs/requirements_check.py`: oggi patente, titolo, lin
 | LinkedIn toglie azienda e ruolo dall'export | Scaricare ora l'archivio; l'import regge colonne mancanti |
 | Eurostat 2022 e solo 9 gruppi: numero vecchio e grossolano | Anno e gruppo sempre scritti; resta un riferimento, non il verdetto |
 | Soglia ESCO sbagliata: competenze false o perse | Soglia in YAML, tarata su 20 annunci veri nel collaudo; si mostra il punteggio |
-| Il contratto letto male dall'AI | Confronto a regole, valori citati dal testo, fedeltà, rimando a CAF o sindacato |
+| Il contratto letto male dall'AI | Confronto a regole, citazione verificata in locale (`quote`), rimando a CAF o sindacato |
+| Titolo di un annuncio con codice nei comandi di sistema | Testo mai nello script: variabili d'ambiente o argomenti, test con titolo malevolo (T5) |
+| VIES: azienda reale non iscritta (facoltativo in Italia) | `isValid=false` = segnale neutro, mai sospetto (T7) |
+| Cittadinanza e albi nel payload verso il cloud | `cloud_basics`, `known_values` (I0), test sui payload (T9) |
 | Cifre di legge sbagliate o cambiate | Ogni regola con fonte e data; ricontrollo nella tappa; `legal_it.yaml` come modello |
 | Notifiche di Windows diverse tra versioni | `show` torna `False` senza errore; resta l'avviso in app |
 | VIES occupato o lento | Al clic, cache 30 giorni, esito «occupato» separato |
 | Prezzi e durate dei corsi non scritti nei risultati | Valore neutro nel punteggio, «non indicato» a schermo |
-| Coursera/edX: termini che vietano la lettura automatica | Solo link precompilati, nessuna lettura |
+| Coursera/edX: termini che vietano la lettura automatica | In `blocked_portals.yaml` (`never_read`), solo link precompilati, test senza chiamate (T8) |
 | Migrazioni 0114 doppie nelle PR aperte #212 e #209 | Le tappe con migrazione partono dopo le loro unioni, una alla volta |
 
 ## 4. Riuso e licenze
@@ -238,26 +328,48 @@ stimato + 30 minuti per giro del critico previsto. File generati del client (`fr
 
 | Tappa | Cosa | File toccati (principali) | Ore (lavoro + critico) |
 |---|---|---|---|
-| T1 | #1 Connections.csv | `profiles/imports/linkedin.py`, `profiles/imports/linkedin_connections.py` (nuovo), `contacts/linkedin_import.py` (nuovo), `api/routes/profile_import.py`, `Profile/ImportDialog.tsx` | 4 + 0,5 = 4,5 |
+| T1 | #1 Connections.csv | `profiles/imports/linkedin.py`, `profiles/imports/linkedin_connections.py` (nuovo), `contacts/linkedin_import.py` (nuovo), `contacts/service.py` (validità e `find_linkedin`), `contacts/models.py`, `contacts/actions.py`, `contacts/crm.py` (nome del contatto nei valori noti), migrazione se serve, `api/routes/profile_import.py`, `Profile/ImportDialog.tsx`, `Contacts/ContactsTable.tsx`, `contactRows.ts`, `contatti.tsx`, `Jobs/KnownContacts.tsx` (segno «Rete LinkedIn») | 6 + 0,5 = 6,5 |
 | T2 | #2 Eurostat + cache esterna | `core/extcache.py` (nuovo), `offers/reference_pay.py` (nuovo), `offers/market.py`, `Offers/OfferPage.tsx` | 4 + 0,5 = 4,5 |
 | T3 | #3 Competenze ESCO | `affinity/skills.py` (nuovo), `affinity/api.py`, `jobs/esco.py`, `Profile/SkillDemand.tsx` (nuovo), `Profile/Gaps.tsx` | 6 + 1 = 7 |
-| T4 | #4 Contratto | `roles/lettore_contratto/` (nuovo), `offers/contract.py` (nuovo), `offers/data/contratto_regole.yaml` (nuovo), `offers/models.py`, migrazione, `api/routes/offers.py`, `Offers/ContractReview.tsx` (nuovo) | 7 + 1 = 8 |
-| T5 | #5 Avvisi di sistema | `notifications/reminders.py`, `notifications/system.py` (nuovi), `notifications/service.py`, `Notices/NoticesButton.tsx`, `Settings/fields/notifiche.ts` | 5 + 0,5 = 5,5 |
-| T6 | #7 Feed ICS | `applications/calendar_feed.py` (nuovo), `applications/ics.py`, `api/routes/calendar_feed.py` (nuovo), `api/main.py`, `settings/models.py`, migrazione, `Settings/fields/generale.ts` | 4 + 0,5 = 4,5 |
-| T7 | #8 VIES e Albo | `jobs/vat.py` (nuovo), `jobs/data/agencies.yaml`, `api/routes/jobs.py`, `Jobs/JobDetail.tsx` | 3,5 + 0,5 = 4 |
-| T8 | N Corsi su misura | `courses/search.py`, `courses/models.py`, `courses/score.py`, `courses/suggest.py` (nuovi), `courses/data/pesi.yaml` (nuovo), migrazione, `profiles/preferences.py`, `api/routes/courses.py`, componenti dei corsi in `Profile/` | 7 + 1 = 8 |
-| T9 | N Concorsi | `jobs/concorsi.py` (nuovo), `jobs/requirements_check.py`, `jobs/data/requirements_rules.yaml`, `profiles/sheet.py`, `api/routes/concorsi.py` (nuovo), `api/main.py`, `routes/_layout/annunci.tsx`, `Jobs/Concorsi.tsx` (nuovo) | 6 + 1 = 7 |
-| | **Totale** | | **53 ore** |
+| T4 | #4 Contratto | `roles/lettore_contratto/` (nuovo), `offers/contract.py` (nuovo), `offers/data/contratto_regole.yaml` (nuovo), `offers/models.py`, migrazione, `api/routes/offers.py`, `documents/data/tipi.yaml`, `documents/ingest.py`, `Offers/ContractReview.tsx` (nuovo) | 8 + 1 = 9 |
+| T5 | #5 Avvisi di sistema | `notifications/reminders.py`, `notifications/system.py` (nuovi), `notifications/service.py`, `Notices/NoticesButton.tsx`, `Settings/fields/notifiche.ts` (`system.py` con la regola di sicurezza e il test del titolo malevolo) | 5,5 + 0,5 = 6 |
+| T6 | #7 Feed ICS | `applications/calendar_feed.py` (nuovo), `applications/ics.py`, `api/routes/calendar_feed.py` (nuovo), `api/main.py`, `settings/models.py`, migrazione, `Settings/fields/generale.ts`, token per profilo (`profiles/models.py`) | 4,5 + 0,5 = 5 |
+| T7 | #8 VIES e Albo | `jobs/vat.py` (nuovo), `jobs/data/agencies.yaml`, `api/routes/jobs.py`, `Jobs/JobDetail.tsx`, `jobs/scam.py`, `privacy/recognizers.py` (`_piva_valid` pubblica) | 4 + 0,5 = 4,5 |
+| T8 | N Corsi su misura | `courses/search.py`, `courses/models.py`, `courses/score.py`, `courses/suggest.py` (nuovi), `courses/data/pesi.yaml` (nuovo), migrazione, `jobs/data/blocked_portals.yaml` (Coursera, edX), `courses/summary.py`, `profiles/preferences.py`, `api/routes/courses.py`, componenti dei corsi in `Profile/` | 8 + 1 = 9 |
+| T9 | N Concorsi | `jobs/concorsi.py` (nuovo), `jobs/requirements_check.py`, `jobs/data/requirements_rules.yaml`, `profiles/sheet.py`, `api/routes/concorsi.py` (nuovo), `api/main.py`, `jobs/age_limit.py` (riuso), `ai/runner.py` (`known_values`, estende I0), `cloud_basics`, editor della scheda per cittadinanza e albi (`Profile/`), caricamento del PDF del bando, scheda «Concorsi» nel mockup, `routes/_layout/annunci.tsx`, `Jobs/Concorsi.tsx` (nuovo) | 9 + 1 = 10 |
+| | Giro del critico sulla specifica (1) | questo documento | 0,5 |
+| | **Totale** | | **63,5 ore** |
+
+**Ore:** 53 nella bozza; dopo il giro 1 del critico 63,5 (più lavoro per T1, T4, T5, T6, T7, T8, T9, più 0,5 per il giro sulla specifica).
 
 **Attese (controllate con `gh pr list` il 07/12/2026, PR aperte #206, #207, #209–#212, #214, #215):**
-- **T1** aspetta **#207** (cambia `contacts/service.py` e `ingest.py`: l'import usa le stesse regole di unione).
+- **T1** aspetta **#207** (cambia `contacts/service.py` e `ingest.py`), **#209** (cambia `Contacts/ContactsTable.tsx`, `contactRows.ts`, `contatti.tsx`, proprio la vista dei contatti toccata dalla scelta 2(b)) e **#206** (`Jobs/KnownContacts.tsx`, «Chi conosco qui»).
 - **T4, T6, T8** hanno una migrazione: aspettano **#212** e **#209** (tutte e due creano `0114_…`), poi vanno una
   alla volta, ciascuna con il numero libero dopo l'unione della precedente.
 - **T6** aspetta anche **#212** (`settings/models.py`) e **#211** (`api/main.py`); **T9** aspetta **#211**
-  (`api/main.py`); T6 e T9 toccano entrambe `api/main.py`: una dopo l'altra.
+  (`api/main.py`); T6 e T9 toccano entrambe `api/main.py`: una dopo l'altra. **T9 aspetta anche I0** («Privacy: pseudonimizzazione completa» della specifica dell'invio, `known_values` in `ai/runner.py:358-383`) e la estende, senza duplicarla. **T6** usa la durata del colloquio di #209.
 - **T7** aspetta **T2** (`core/extcache.py`); **T8** aspetta **T3** (`skill_demand`) e la migrazione di T4.
 - Si possono fare subito e in parallelo, su file disgiunti: **T2, T3, T5**; poi T1 (dopo #207) e T7 (dopo T2).
 - Ordine proposto: ondata 1 T2, T3, T5 · ondata 2 T1, T7, T9, T4 · ondata 3 T8, T6.
+
+## 5bis. Privacy: dato -> percorsi nel codice -> controllo
+
+Righe verificate con grep su `main` il 07/12/2026 (file in `backend/searchjob/`). «Oggi» = vero in `main`; dove non lo è,
+la colonna dice in quale tappa diventa vero.
+
+| Dato | Percorsi reali | Controllo (e dove diventa vero) |
+|---|---|---|
+| Nome, cognome, email del contatto LinkedIn | Non nel payload di `contacts/actions.py:34-36` né `contacts/crm.py:72-75`; solo `motivo` libero (`actions.py:35`) | Oggi: non partono. **T1:** il nome del contatto entra nei valori noti della chiamata; test su `motivo` |
+| Azienda e ruolo del contatto | `actions.py:34` (`azienda`, `ruolo`), `crm.py:72-73` (`ruolo_contatto`) → `faithful_draft` → `run_role` | Voluto, solo se il capo sceglie il contatto, dopo `pseudonymize` (`ai/runner.py:398`, `known_values` da :480). Oggi vero; test in **T1** |
+| Contatto senza email né telefono | `contacts/service.py:84-85` solleva errore | **T1** cambia il controllo; oggi **non** vero |
+| Testo del contratto o dell'offerta (codice fiscale, nascita dell'UNILAV) | Documenti: `documents/ingest.py:28`, `documents/consent.py`; nuovo `lettore_contratto` | `run_role` pseudonimizza prima del cloud (`ai/runner.py:533`); identità e sanitari rifiutati. Vero per i documenti oggi; per il ruolo nuovo in **T4** |
+| `basics.birthDate` | `profiles/sheet.py:39`; nei payload via `sheet.basics.model_dump` (`actions.py:36`, `crm.py:75`); usata in `jobs/score.py:86` e `api/routes/obligations.py:61` in locale | La data di nascita **non** è in `known_values` (`ai/runner.py:358-383` ha nome, email, telefono, indirizzo): oggi non è vero che sia mascherata per valore. Si chiude con **I0**; da verificare nella tappa |
+| `basics.citizenship`, `albi` | Campi nuovi di **T9**; `basics` intero parte nei payload (`actions.py:36`, `crm.py:75`) | Oggi non esistono. **T9** (dopo I0): `cloud_basics` li toglie dai payload, e in più `known_values`; test sui payload |
+| Partita IVA di un'azienda | `jobs/vat.py` (nuovo) → VIES | È un dato dell'azienda, al clic; cifra verificata in locale prima (**T7**) |
+| Competenze e regione verso la ricerca web | `courses/search.py:52` (`query_for`) e :79 (`search`) con solo lacuna e regione; nuove proposte settimanali (`suggest`) | Oggi al clic. **T8:** le proposte settimanali sono spente di serie, stesso contenuto |
+| Pagine dei corsi | `courses/summary.py:41` (`never_read`) e :46 (`safe_get`), `courses/search.py:81` | Oggi `never_read` ferma solo i portali in `blocked_portals.yaml`; Coursera ed edX non ci sono: **T8** |
+| Testi delle notifiche di sistema | `notifications/system.py` | **Non esiste in `main`** (la cartella ha `models.py` e `service.py`, nessun `powershell`/`osascript`/`notify-send` nel codice): nessun difetto oggi; regola e test del titolo malevolo in **T5** |
+| Feed ICS | `applications/ics.py`, nuovo `calendar_feed.py` | Su `localhost`, token per profilo, solo titolo, azienda, luogo, link (**T6**) |
 
 ## 6. Scelte per il capo
 
@@ -270,6 +382,8 @@ stimato + 30 minuti per giro del critico previsto. File generati del client (`fr
 3. **Avvisi fuori dall'app.** (a) solo notifiche del browser a pagina aperta; **(b) browser e notifiche del sistema
    operativo, ognuna spegnibile per tipo (consigliata)**: avvisano anche a browser chiuso, senza server esterni;
    (c) tutto spento di serie, si accende in Impostazioni.
+4. **Feed ICS e nuovo Outlook.** (a) **feed per Outlook classico e Thunderbird, con l'avviso per il nuovo Outlook e
+   Google (consigliata)**; (b) fermarsi a «Scarica tutto in .ics», senza feed.
 
 ## 7. Scartate
 
