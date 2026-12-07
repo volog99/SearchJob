@@ -318,7 +318,7 @@ GUARDS = [
     Guard("indagine-n2", "searchjob/inquiry/handoff.py", "hit, _why = blocked(current, html, page=self._page)",
           'self._page.evaluate("1")\n                hit, _why = blocked(current, html, page=self._page)',
           "tests/inquiry/test_handoff.py::test_once_the_boss_solves_it_the_reading_goes_on_alone"),
-    Guard("indagine-n2", "searchjob/inquiry/handoff.py", "current = status if html == first else None",
+    Guard("indagine-n2", "searchjob/inquiry/handoff.py", "current = self._status()",
           "current = None",
           "tests/inquiry/test_handoff.py::test_a_plain_error_page_that_never_changes_is_never_unblocked"),
     Guard("indagine-n2", "searchjob/inquiry/handoff.py", "if not ONE_AT_A_TIME.acquire(blocking=False):",

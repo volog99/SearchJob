@@ -317,6 +317,36 @@ def test_boss_handoffs_run_after_the_automatic_collection(db: Session, world: di
     assert any("controllo del capo" in e.excerpt for e in out.evidence)
 
 
+def test_queued_collectors_are_cancelled_before_waiting_for_the_boss(db: Session, world: dict[str, Any],
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    release, started = threading.Event(), threading.Event()
+    seen: list[bool] = []
+
+    def after_the_boss() -> tuple[list[Evidence], SourceStatus]:
+        release.set()  # il raccoglitore lento si libera: quello in coda non deve partire
+        seen.append(started.wait(1))
+        return [], SourceStatus(site="trustpilot", status="letta")
+
+    def slow(subject: Subject, ctx: CollectContext) -> None:
+        ctx.handoffs.append(PendingHandoff(subject.key(), "trustpilot", after_the_boss))
+        release.wait(10)
+
+    hung, queued = FakeCollector("lento"), FakeCollector("in_coda")
+    hung.hook = slow
+    queued.hook = lambda subject, ctx: started.set()
+    monkeypatch.setattr(collectors, "COLLECTORS", [hung, queued])
+    monkeypatch.setattr(service, "PARALLEL", 1)
+    monkeypatch.setattr(service, "WAIT_SECONDS", 0.5)
+    job = _job(db, world["profile"])
+    service.start(db, job.id)
+    _drop_tasks(db)
+    try:
+        _run(db, job)
+    finally:
+        release.set()
+    assert seen == [False]
+
+
 def test_ai_failure_keeps_the_evidence(db: Session, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     def fail(*args: Any, **kwargs: Any) -> Any:
         raise runner.AllModelsFailed(["nessun modello risponde"])

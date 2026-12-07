@@ -41,6 +41,10 @@ def _quiet(step: Callable[[], Any]) -> None:
         log.debug("Finestra dell'indagine già chiusa", exc_info=True)
 
 
+def _address(url: str) -> str:
+    return url.split("#", 1)[0]
+
+
 def open_window(ctx: CollectContext) -> tuple[Any, Callable[[], None]]:
     """Chromium visibile con lo stesso Playwright del Chromium nascosto del lavoro (Playwright sincrono non ne
     regge due nello stesso thread). Ritorna la pagina e la funzione che chiude tutto."""
@@ -70,6 +74,7 @@ class Handoff:
         self.ctx, self.site, self.link, self.reason = ctx, site, link, reason
         self.until = 0.0
         self._page: Any = None
+        self._document: tuple[int, set[str]] | None = None  # stato HTTP e indirizzi dell'ultimo documento
         self._close: Callable[[], None] | None = None
         self._held = self._announced = self._started = False
 
@@ -86,6 +91,7 @@ class Handoff:
 
             self._page, self._close = open_window(self.ctx)
             guard_requests(self._page, url)  # anche il capo resta fuori dalla rete di casa
+            self._page.on("response", self._loaded)  # solo ascolto
         except Exception:  # noqa: BLE001 - Chromium visibile assente o schermo non disponibile
             log.info("Indagine: finestra visibile non aperta per %s", self.site, exc_info=True)
             self.close()
@@ -110,13 +116,26 @@ class Handoff:
             return self._visit(url)
 
     def _visit(self, url: str) -> Outcome:
-        status = None
+        self._document = None
         try:
-            response = self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
-            status = getattr(response, "status", None)
+            self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
         except Exception:  # noqa: BLE001 - pagina lenta o in verifica: si aspetta lo stesso, rileggendo l'HTML
             log.debug("Indagine: caricamento lento nella finestra visibile", exc_info=True)
-        return self._wait(url, status)
+        return self._wait(url)
+
+    def _loaded(self, response: Any) -> None:
+        """Nuovo documento principale: il suo stato HTTP sostituisce il precedente. Vale anche per l'indirizzo di
+        partenza, finché il browser non è passato a quello nuovo."""
+        try:
+            if response.request.is_navigation_request() and response.frame == self._page.main_frame:
+                self._document = (response.status, {_address(response.url), _address(self._page.url)})
+        except Exception:  # noqa: BLE001 - finestra in chiusura
+            log.debug("Indagine: risposta non letta nella finestra visibile", exc_info=True)
+
+    def _status(self) -> int | None:
+        if self._document is None or _address(self._page.url) not in self._document[1]:
+            return None
+        return self._document[0]
 
     def _closed(self) -> bool:
         try:
@@ -130,18 +149,16 @@ class Handoff:
         except Exception:  # noqa: BLE001 - pagina in navigazione: si riprova al giro dopo
             return ""
 
-    def _wait(self, url: str, status: int | None) -> Outcome:
+    def _wait(self, url: str) -> Outcome:
         """Ogni 2 s rilegge solo l'HTML (nessuna azione sulla pagina) finché il blocco sparisce, il capo chiude la
-        finestra o finiscono i 3 minuti. Lo stato HTTP del caricamento (403, 429, 401…) vale finché la pagina non
-        cambia: una pagina di errore che resta uguale non è mai «sbloccata»."""
-        first: str | None = None
+        finestra o finiscono i 3 minuti. Lo stato HTTP (403, 429, 401…) è del documento caricato: cade solo con un
+        nuovo caricamento o un cambio di indirizzo, non perché il testo cambia (conto alla rovescia)."""
         while True:
             if self._closed():
                 return self._blocked(url, CLOSED)
             html = self._html()
             if html:
-                first = html if first is None else first
-                current = status if html == first else None
+                current = self._status()
                 hit, _why = blocked(current, html, page=self._page)
                 if not hit:
                     return Outcome("page", url, html=html, status=current)

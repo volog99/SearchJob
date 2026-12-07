@@ -390,6 +390,7 @@ def _collect(stale: list[Subject], make_context: ContextFactory, live: _Live) ->
             for i, (_subject, collector) in enumerate(pairs):
                 if i not in results:
                     results[i] = ([], [SourceStatus(site=collector.name, status="errore", detail="tempo scaduto")])
+        pool.shutdown(wait=False, cancel_futures=True)  # chi è in coda non parte mentre si aspetta il capo
         handed = _hand_over(run, progress)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)

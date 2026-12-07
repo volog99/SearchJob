@@ -143,22 +143,51 @@ def test_a_plain_error_page_that_never_changes_is_never_unblocked(status: int) -
     assert evidence == [] and final.status == "bloccata" and "3 minuti" in final.detail
 
 
-def test_an_error_page_that_changes_after_the_boss_is_read() -> None:
-    plain = "<html><body>" + "<p>Pagina del sito.</p>" * 300 + "</body></html>"
-    ctx, world, _visible, page = _setup(blocked_reads=0, status=403, html=plain)
-    page.solved = {}
-    reads = {"n": 0}
-    original = page.content
+PLAIN = "<html><body>" + "<p>Pagina del sito.</p>" * 300 + "</body></html>"
 
-    def changing() -> str:
+
+def _after_two_reads(page: ScriptedPage, event: Any) -> None:
+    """Dalla terza rilettura la pagina mostra le recensioni; `event` dice che cosa è successo nel browser."""
+    original, reads = page.content, {"n": 0}
+
+    def content() -> str:
         reads["n"] += 1
-        return original() if reads["n"] <= 2 else pages.TRUSTPILOT_REVIEWS
+        if reads["n"] <= 2:
+            return original()
+        if reads["n"] == 3:
+            event()
+        return pages.TRUSTPILOT_REVIEWS
 
-    page.content = changing  # type: ignore[method-assign]
+    page.content = content  # type: ignore[method-assign]
+
+
+@pytest.mark.parametrize("event", ["new_document", "new_address"])
+def test_an_error_page_is_read_after_a_navigation(event: str) -> None:
+    ctx, world, _visible, page = _setup(blocked_reads=0, status=403, html=PLAIN)
+
+    def navigate() -> None:
+        if event == "new_document":
+            page.load(TP_REVIEW, 200)
+        else:
+            page.url = TP_REVIEW + "/ok"  # cambio di indirizzo senza un nuovo documento
+
+    _after_two_reads(page, navigate)
     _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
     [(_key, evidence, final)] = done
     assert [ev.rating for ev in evidence] == [3.4] and final.status == "letta"
     assert world.clock.slept.count(HANDOFF_POLL_SECONDS) == 2
+
+
+@pytest.mark.parametrize("event", ["countdown", "reload_still_403", "resource", "frame"])
+def test_an_error_page_that_only_changes_its_text_stays_blocked(event: str) -> None:
+    ctx, _world, _visible, page = _setup(blocked_reads=0, status=403, html=PLAIN)
+    events = {"countdown": lambda: None, "reload_still_403": lambda: page.load(TP_REVIEW, 403),
+              "resource": lambda: page.load(TP_REVIEW + "/a.js", 200, document=False),
+              "frame": lambda: page.load(TP_REVIEW + "/box", 200, frame=object())}
+    _after_two_reads(page, events[event])
+    _evidence, _status, done = _collect_then_boss(ctx, COMPANY)
+    [(_key, evidence, final)] = done
+    assert evidence == [] and final.status == "bloccata" and "3 minuti" in final.detail
 
 
 def test_closing_the_window_ends_the_wait() -> None:

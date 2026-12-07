@@ -100,13 +100,34 @@ class FakePage:
     def __init__(self, web: FakeWeb, actions: list[str]) -> None:
         self.web, self.actions, self.url, self._html = web, actions, "", ""
         self.closed = False
+        self.handlers: list[Callable[[Any], None]] = []
+
+    @property
+    def main_frame(self) -> FakePage:
+        return self
+
+    def on(self, event: str, handler: Callable[[Any], None]) -> None:  # solo ascolto: non tocca la pagina
+        if event == "response":
+            self.handlers.append(handler)
+
+    def load(self, url: str, status: int, *, document: bool = True, frame: Any = None) -> Any:
+        """Una risposta arriva al browser; `document` = nuovo caricamento (navigazione), non una risorsa."""
+        request = type("Request", (), {"is_navigation_request": lambda _self: document})()
+        response = type("Response", (), {"url": url.split("#")[0], "status": status, "headers": {},
+                                         "request": request, "frame": frame or self})()
+        for handler in self.handlers:
+            handler(response)
+        if document and frame is None:
+            self.url = url
+        return response
 
     def goto(self, url: str, **_: Any) -> Any:
         self.web.requests.append(url)
         self.actions.append("goto")
-        self.url = url
         status, self._html, headers = self.web.answer(url)
-        return type("Response", (), {"status": status, "headers": headers})()
+        response = self.load(url, status)
+        response.headers = headers
+        return response
 
     def content(self) -> str:
         return self._html
