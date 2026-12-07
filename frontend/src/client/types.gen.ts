@@ -4599,6 +4599,20 @@ export type GeneratedCV = {
 };
 
 /**
+ * Group
+ */
+export type Group = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -6500,7 +6514,6 @@ export type Market = {
      * Enough
      */
     enough?: boolean;
-    reference?: ReferencePay | null;
     /**
      * Note
      */
@@ -8108,6 +8121,25 @@ export type Recommendation = {
 };
 
 /**
+ * ReferenceOut
+ */
+export type ReferenceOut = {
+    reference?: ReferencePay | null;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Groups
+     */
+    groups?: Array<Group>;
+};
+
+/**
  * ReferencePay
  */
 export type ReferencePay = {
@@ -8120,9 +8152,9 @@ export type ReferencePay = {
      */
     label: string;
     /**
-     * Gross Month
+     * Gross Year
      */
-    gross_month: number;
+    gross_year: number;
     /**
      * Year
      */
@@ -18270,6 +18302,41 @@ export type offersOfferMarketResponses = {
 };
 
 export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
+
+export type offersOfferReferenceData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: {
+        /**
+         * Group
+         */
+        group?: string | null;
+    };
+    url: '/api/v1/applications/{application_id}/offer/reference';
+};
+
+export type offersOfferReferenceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferReferenceError = offersOfferReferenceErrors[keyof offersOfferReferenceErrors];
+
+export type offersOfferReferenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReferenceOut;
+};
+
+export type offersOfferReferenceResponse = offersOfferReferenceResponses[keyof offersOfferReferenceResponses];
 
 export type insightsInsightsData = {
     body?: never;
