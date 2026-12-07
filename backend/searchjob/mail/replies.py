@@ -91,12 +91,24 @@ _SIGN_OFF = re.compile(r"^[ \t]*(--[ \t]*$|(?:(?:cordiali|distinti|cari|molti|i 
                        r"|a[ \t]+presto)\b)(?=[^\n]{0,40}$)", re.I | re.M)
 
 
+# Inizio di un messaggio citato anche senza saluti: «Il … ha scritto:» / «On … wrote:» a fine riga (anche su due
+# righe, come Gmail), «-----Messaggio originale-----», l'intestazione «Da:» seguita entro 2 righe da «Inviato:»/«Data:»
+_QUOTE_HEAD = re.compile(
+    r"^[ \t]*(?:(?:il|on)\b[^\n]{0,200}(?:\n[^\n]{0,80})?\b(?:ha scritto|wrote)[ \t]*:[ \t]*$"
+    r"|-{2,}[ \t]*(?:messaggio originale|messaggio inoltrato|original message|forwarded message)[ \t]*-*[ \t]*$"
+    r"|(?:da|from)[ \t]*:[^\n]*\n(?:[^\n]*\n){0,2}?[ \t]*(?:inviato|sent|data|date)[ \t]*:)", re.I | re.M)
+_QUOTED_LINE = re.compile(r"^[ \t]*>[^\n]*(?:\n|$)", re.M)
+
+
 def ai_body(text: str) -> str:
     """Il corpo che può andare allo Smistatore (spec invio automatico avanzato §6.4): senza firma né messaggi citati
-    dopo i saluti, senza referenti, email e telefoni (dati di terzi). Il testo è già passato da `sanitize_external`."""
+    (dopo i saluti, dopo un'intestazione di citazione, righe «>»), senza referenti, email e telefoni (dati di terzi).
+    Il testo è già passato da `sanitize_external`."""
     if (m := _SIGN_OFF.search(text)) and m.start() > 0:
         text = text[:m.end(1)]
-    return strip_contacts(strip_people(text))[:AI_TEXT]
+    if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:
+        text = text[:m.start()]
+    return strip_contacts(strip_people(_QUOTED_LINE.sub("", text)))[:AI_TEXT]
 
 
 def classify_reply(session: Session, profile_id: uuid.UUID, msg: imap.AlertMessage) -> tuple[Category, datetime | None]:

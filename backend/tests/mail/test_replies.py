@@ -330,6 +330,47 @@ def test_greeting_inside_a_sentence_does_not_cut_the_body(env: dict[str, Any],
     assert "Le scriveremo entro venerdì" in json.dumps(fake.calls, ensure_ascii=False)
 
 
+BODY = "Gentile candidato,\nla sua candidatura è in valutazione.\nLe faremo sapere entro venerdì.\n"
+QUOTED = {
+    "gmail": "Il giorno mar 3 nov 2026 alle ore 10:00 Giulia Finta <giulia@esempio.it>\nha scritto:\nAllego il CV aggiornato",
+    "una riga": "Il 3 nov 2026, Giulia Finta ha scritto:\nAllego il CV aggiornato",
+    "inglese": "On Tue, Nov 3, 2026 at 10:00 AM Giulia Finta wrote:\nAllego il CV aggiornato",
+    "outlook": "Da: Giulia Finta\nInviato: martedì 3 novembre 2026 10:00\nA: Selezione\nOggetto: Candidatura\n"
+               "Allego il CV aggiornato",
+    "originale": "-----Messaggio originale-----\nAllego il CV aggiornato",
+}
+
+
+@pytest.mark.parametrize("quote", QUOTED, ids=list(QUOTED))
+def test_quoted_message_without_greeting_never_reaches_the_sorter(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                                  quote: str) -> None:
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", BODY + "\n" + QUOTED[quote]))
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert "entro venerdì" in sent and "Allego il CV" not in sent and "Finta" not in sent
+
+
+def test_quoted_lines_dropped_and_reply_between_kept(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = BODY + "> Allego il CV aggiornato\n> Resto a disposizione\nPer ora non serve altro, grazie."
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert "Allego il CV" not in sent and "Resto a disposizione" not in sent and "non serve altro" in sent
+
+
+def test_quote_headers_inside_the_body_are_not_cut(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: «ha scritto:» seguito dal testo sulla stessa riga e un «Da:» senza intestazione dopo."""
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = (BODY + "Il nostro responsabile ha scritto: la candidatura passa al secondo turno.\n"
+            "Da: lunedì potrà accedere al portale.\nTroverà lì il calendario.")
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert "secondo turno" in sent and "accedere al portale" in sent and "calendario" in sent
+
+
 def test_signature_after_the_dash_separator_never_reaches_the_sorter(env: dict[str, Any],
                                                                      monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakeProvider([json.dumps({"category": "altro"})])
