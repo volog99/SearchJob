@@ -58,6 +58,47 @@ def test_referent_gets_the_email_and_the_ai_never_sees_him(env) -> None:  # type
     assert sent and "Giulia" not in sent and "giulia.rossi" not in sent  # dati di terzi: mai al provider
 
 
+def test_rewritten_letter_keeps_the_referent_greeting(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Il Selezionatore fa rifare la lettera (§4.7): la nuova resta indirizzata al referente, scritto in locale."""
+    from searchjob.applications import letter as letter_mod
+    from searchjob.applications import selector
+
+    db, profile = env["db"], env["profile"]
+    _quick._account(db, profile.owner_id)
+    job = _job(db, profile, REFERENT, description=REFERENT)
+    save_contacts(db, job)
+    app = qa.quick_apply(db, profile, job.id, auto=True)
+    shown = preview.latest(db, app)
+    assert shown is not None and shown.body.startswith("Gentile Giulia Rossi,"), app.reason
+    monkeypatch.setattr(letter_mod, "write_letter",
+                        lambda *a, **k: ["Gentili responsabili,", "Lettera rifatta e mirata."])
+    again = selector.rewrite(db, profile, app, shown, ("Lettera generica",))
+    assert again is not None and again.recipient == shown.recipient
+    assert again.body.startswith("Gentile Giulia Rossi,\n\nLettera rifatta e mirata.")
+    assert "Gentili responsabili" not in again.body
+    sent = _fake().sent_text()
+    assert "Giulia" not in sent and "giulia.rossi" not in sent  # il nome resta in locale
+
+
+def test_rewritten_letter_to_the_ad_email_gets_no_referent_name(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Falso positivo: c'è un referente nei contatti ma l'email è quella dell'annuncio, il saluto resta generico."""
+    from searchjob.applications import letter as letter_mod
+    from searchjob.applications import selector
+
+    db, profile = env["db"], env["profile"]
+    _quick._account(db, profile.owner_id)
+    job = _job(db, profile, REFERENT, description=REFERENT, apply_channel="email",
+               apply_email="selezione@ditta-finta.example")
+    save_contacts(db, job)
+    app = qa.quick_apply(db, profile, job.id, auto=True)
+    shown = preview.latest(db, app)
+    assert shown is not None
+    monkeypatch.setattr(letter_mod, "write_letter",
+                        lambda *a, **k: ["Gentili responsabili,", "Lettera rifatta e mirata."])
+    again = selector.rewrite(db, profile, app, shown, ("Lettera generica",))
+    assert again is not None and again.body.startswith("Gentili responsabili,") and "Giulia" not in again.body
+
+
 def test_greeting_replaces_only_a_generic_greeting() -> None:
     assert qa.greet(["Gentili responsabili,", "Sono carrellista."], "Giulia Rossi") == [
         "Gentile Giulia Rossi,", "Sono carrellista."]
