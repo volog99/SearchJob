@@ -16,6 +16,7 @@ __all__ = [
     "distance_km",
     "min_score_for_vote",
     "net_monthly",
+    "posting_for_ai",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -62,3 +63,10 @@ def net_monthly(ral: float | None, **kwargs: Any) -> Any:
     from searchjob.jobs import salary
 
     return salary.net_monthly(ral, **kwargs)
+
+
+def posting_for_ai(posting: Any, *, max_description: int | None = None) -> dict[str, Any]:
+    """Annuncio ripulito per un ruolo AI, senza contatti dell'azienda (`jobs.clean.posting_for_ai`)."""
+    from searchjob.jobs import clean
+
+    return clean.posting_for_ai(posting, max_description=max_description)

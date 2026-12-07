@@ -40,6 +40,7 @@ from searchjob.jobs.webpolicy import (
     never_read,
 )
 from searchjob.notifications.service import notify
+from searchjob.profiles import Sheet
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
@@ -133,10 +134,31 @@ def _keep_approved(session: Session, app: Application, files: dict[str, str]) ->
     _event(session, app, "file_approvati", json.dumps(stored, ensure_ascii=False))
 
 
+def _approved_event(session: Session, app: Application) -> ApplicationEvent | None:
+    return session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                       ApplicationEvent.kind == "file_approvati")
+                        .order_by(col(ApplicationEvent.created_at).desc())).first()
+
+
+def replace_letter(session: Session, profile: Any, app: Application, posting: JobPosting,
+                   paragraphs: list[str]) -> None:
+    """La lettera rifatta dopo il Selezionatore (spec dell'invio §4.7) prende il posto di quella approvata: stesso
+    CV, PDF nuovo (cifrato). Se il modulo non allega la lettera basta l'anteprima."""
+    event = _approved_event(session, app)
+    stored = json.loads(event.detail) if event is not None and event.detail else {}
+    if "lettera" not in stored:
+        return
+    pdf = html_to_pdf(render_letter_html(Sheet.model_validate(profile.sheet or {}), effective_contacts(profile),
+                                         paragraphs, posting.company))
+    name = stored["lettera"][1]
+    stored["lettera"] = [save_file(f"forms/{app.id}/lettera-{uuid.uuid4().hex[:8]}-{name}", pdf, encrypted=True),
+                         name]
+    _event(session, app, "file_approvati", json.dumps(stored, ensure_ascii=False))
+    session.commit()
+
+
 def _approved_files(session: Session, app: Application) -> dict[str, str] | None:
-    event = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
-                                                        ApplicationEvent.kind == "file_approvati")
-                         .order_by(col(ApplicationEvent.created_at).desc())).first()
+    event = _approved_event(session, app)
     if event is None or not event.detail:
         return None
     folder = Path(tempfile.mkdtemp(prefix="searchjob-form-"))

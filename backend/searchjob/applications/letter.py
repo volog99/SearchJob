@@ -16,12 +16,17 @@ from searchjob.profiles.answers import add_pending_question, find_answer
 _LEFTOVER = re.compile(r"\s*<[A-Z]+_\d+>")
 
 
-def write_letter(session: Session, profile: Any, job: JobPosting, variante: str | None = None) -> list[str]:
-    """`variante` (esperimento «lettera»): «breve» o «lunga», spiegate nel system prompt del Copywriter."""
+def write_letter(session: Session, profile: Any, job: JobPosting, variante: str | None = None, *,
+                 fixes: list[str] | None = None) -> list[str]:
+    """`variante` (esperimento «lettera»): «breve» o «lunga», spiegate nel system prompt del Copywriter.
+    `fixes`: le debolezze trovate dal Selezionatore, da correggere riscrivendo (spec dell'invio §4.7)."""
     sheet = Sheet.model_validate(profile.sheet or {})
-    payload = {"profilo": sheet.model_dump(mode="json", exclude_none=True), "annuncio": posting_for_ai(job)}
+    payload: dict[str, Any] = {"profilo": sheet.model_dump(mode="json", exclude_none=True),
+                               "annuncio": posting_for_ai(job)}
     if variante:
         payload["variante"] = variante
+    if fixes:
+        payload["da_correggere"] = fixes
     result = run_role("copywriter", payload,
                       profile_id=profile.id, session=session)
     paragraphs = [_LEFTOVER.sub("", p).strip() for p in result.get("paragraphs", [])]
