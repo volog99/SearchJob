@@ -426,6 +426,7 @@ comportarsi come le altre.
 - `backend/searchjob/api/routes/insights.py` — Risultati: misure per gruppo, esperimenti e proposte.
 - `backend/searchjob/api/routes/job_attachments.py` — Allegati degli annunci
 - `backend/searchjob/api/routes/job_compare.py` — Annunci → «Chiedi all'AI quale conviene» nel confronto.
+- `backend/searchjob/api/routes/inquiry.py` — API dell’indagine su chi assume: avvio, lettura, testo incollato, eliminazione
 - `backend/searchjob/api/routes/jobmap.py` — API della mappa degli annunci
 - `backend/searchjob/api/routes/jobs.py` — Rotte degli annunci: aggiunta da testo o foto, elenco con valutazione, tragitto, prezzi del carburante.
 - `backend/searchjob/api/routes/keys.py` — Chiavi API in un solo posto
