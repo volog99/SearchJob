@@ -26,6 +26,27 @@ Lettura per la tappa 5a: l'unico endpoint lontano dagli altri è l'elenco annunc
 volte la mediana degli altri con 80 annunci); gli altri stanno sotto i 20 ms di p95. È il primo candidato se serve
 un guadagno backend.
 
+### Tappa 5a: contatti della ricerca con un SAVEPOINT per annuncio (07/12/2026)
+Comando: `cd backend && uv run python ../scripts/misure_api.py --calls 1 --giri 6` (6 ricerche nello stesso
+processo, 40 annunci nuovi a ogni giro; «a caldo» = mediana dei 5 giri dopo il primo). Cinque processi per lato,
+alternati prima/dopo sullo stesso PC (prima = file di `origin/main`, dopo = branch), mediana dei cinque:
+
+| Misura | Prima | Dopo |
+|---|---|---|
+| Ricerca a caldo, primo giro di misure (mediana di 5 processi) | 0,477 s | 0,404 s (-15%) |
+| Salvataggio contatti, primo giro, 6 giri da 40 annunci | 0,528 s | 0,118-0,162 s |
+| Query nel salvataggio contatti, primo giro, 6 giri | 714 | 720 |
+| Ricerca a caldo dopo la revisione (una transazione SQLite vera) | 0,397 s | 0,327 s (-18%) |
+
+Primo giro: lato ORM un solo commit, ma con pysqlite (modalità legacy, `core/db.py` non cambia) il SAVEPOINT aperto
+fuori da una transazione la apriva lui e il suo RELEASE valeva COMMIT di SQLite: in pratica un commit SQLite per
+annuncio. Il guadagno veniva solo dalle ricariche dei campi scaduti tolte. Dopo la revisione il lotto apre prima la
+transazione (`BEGIN IMMEDIATE`, solo su SQLite e solo se non è già aperta): un solo COMMIT di SQLite, verificato dal driver
+(`test_batch_is_one_sqlite_transaction`, traccia delle istruzioni di sqlite3). Le query restano circa 3 per annuncio
+(DELETE dei vecchi contatti, SAVEPOINT, RELEASE): non è un N+1 da raggruppare, perché la DELETE resta dentro il
+SAVEPOINT per isolare ogni annuncio. PC con poca memoria libera: i valori assoluti cambiano da un giro all'altro (il
+«prima» va da 0,36 a 0,48 s); conta il confronto alternato.
+
 ## Righe per cartella (`scripts/misure_api.py --righe`, file tracciati da `git ls-files`)
 Include `third_party/` (codice altrui, non si tocca) e i dati di `catalog/`.
 

@@ -1,0 +1,5 @@
+# Competenze ESCO citate negli annunci (spec funzioni utili §2.3).
+# Soglia di somiglianza (coseno) da tarare su 20 annunci veri nel collaudo: più alta = meno competenze false.
+soglia: 0.55
+# Competenze al massimo per ogni frase: le voci ESCO quasi uguali non si contano tutte.
+per_frase: 3

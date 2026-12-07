@@ -18,7 +18,7 @@ from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.jobs import find_sources, source_failures, webpolicy
 from searchjob.jobs import limits as source_limits
-from searchjob.jobs.contacts import save_contacts
+from searchjob.jobs.contacts import save_contacts_batch
 from searchjob.jobs.dedup import KnownJobs, upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
@@ -129,6 +129,10 @@ def _too_far(posting: JobPosting, prefs: Preferences) -> str | None:
         return None
     km = distance_km(posting.comune, prefs.zone)
     return f"Troppo lontano: {km:.0f} km" if km is not None and km > prefs.radius_km else None
+
+
+def _jobs_word(n: int) -> str:
+    return f"{n} annuncio" if n == 1 else f"{n} annunci"
 
 
 def _ai_error(prefix: str, exc: AllModelsFailed) -> str:
@@ -279,8 +283,13 @@ def _pipeline(session: Session, profile: Any, run: _Stats, query: SearchQuery | 
         monitor.emit(LinksEvent, checked=checked, dead=dead)
     if note := local_round.note():
         run.notes.append(note)
-    for job in new_jobs:
-        save_contacts(session, job)  # in locale, senza AI (spec Fonti intelligenti §7)
+    # in locale, senza AI (spec Fonti intelligenti §7); un SAVEPOINT per annuncio e un solo commit (pulizia 5a)
+    saved = save_contacts_batch(session, new_jobs)
+    if saved.failed:
+        run.errors.append(f"Contatti non salvati per {_jobs_word(saved.failed)}")
+    if saved.book_failed:
+        run.errors.append(f"Rubrica non aggiornata per {_jobs_word(saved.book_failed)}: "
+                          "i contatti restano nella scheda dell'annuncio")
     run.new = len(new_jobs)
     to_score: list[Job] = []
     for job in (j for j in new_jobs if j.active):
@@ -488,6 +497,12 @@ def run_search_task(payload: dict[str, Any]) -> dict[str, Any]:
         _save_labels(session, profile.id)
         if run.status == "completata" and settings.SCHEDULE_SEARCH:
             _precompute_commute(session, profile)
+        if run.status == "completata" and get_settings(session).auto_apply:
+            from searchjob.applications import (
+                schedule_auto_prepare,  # «Da solo»: prepara e invia
+            )
+
+            schedule_auto_prepare(profile.id)
         return {"search_run_id": str(run.id), "status": run.status}
 
 

@@ -223,7 +223,7 @@ Verifica con `grep` su `backend/searchjob/` il 05/12/2026 (worktree di questo sp
 | F19 | «Elimina bozza» | cancella una candidatura in bozza | C25 | No: nessuna rotta DELETE per le candidature | R8 | ok del capo 06/12/2026 |
 | F20 | Modalità di invio | «Da solo / Dopo il mio ok / A mano» per tutte le candidature | S5, C43 | In parte: `apply_mode` manuale/approvazione/automatica (`profiles/models.py`); l'invio automatico a ogni ricerca **non è costruito** (spec §8.4) | R8; scelta A | ok del capo 06/12/2026 |
 | F21 | Predefiniti 3 al giorno e minimo 75 | valori di serie dei limiti | S14 | In parte: `daily_apply_cap`, `min_apply_score` esistono ma valgono `None` (`settings/models.py:18-19`); i documenti del prototipo dicono «già così», non è vero | R8; scelta A | ok del capo 06/12/2026 |
-| F22 | Email in uscita con Annulla | partenza dopo 10 minuti, ritiro sui portali solo dove il sito lo permette | S5 | No | R8; scelta A | ok del capo 06/12/2026 |
+| F22 | Email in uscita con Annulla | **invio diretto, decisione del capo del 07/12/2026** (nessuna finestra per annullare; in «Da solo» l'invio parte subito). Ritiro sui portali solo dove il sito lo permette | S5 | No | R8; scelta A | ok del capo 06/12/2026 |
 | F23 | Avviso dopo ogni invio | notifica con link alla candidatura | S5 | In parte: notifiche (`notifications/`) | R8 | ok del capo 06/12/2026 |
 | F24 | «Inviata (segnata da te)» | stato finché il controllo IMAP non trova la conferma | C23 | In parte: `applications/mail_check.py` | R8 | ok del capo 06/12/2026 |
 | F25 | Titolo e lettera approvati | modificabili prima di «Compilo», modello per l'invio automatico | S17, C22 | No | R8 | ok del capo 06/12/2026 |
@@ -268,6 +268,17 @@ Verifica con `grep` su `backend/searchjob/` il 05/12/2026 (worktree di questo sp
 | F64 | Confronto, spontanee, agenzie nell'interfaccia | tornano nelle pagine | S4, C42 | Sì: `api/routes/job_compare.py` (T4), `companies/`, `jobs/data/agencies.yaml` | T4, R4, R8 | ok del capo 06/12/2026 |
 | F65 | Admin: Annulla | ultima modifica di un utente annullabile | Blocco B | In parte: `PATCH /users/{user_id}` | R10 | ok del capo 06/12/2026 |
 
+**F56 nella versione costruita (R9d PR3, 07/12/2026, decisioni di Carlo).** Disposizione: diario di lettura, istruzioni e anteprima finale al posto delle tre colonne del prototipo (il sito vero è nella finestra del browser, non serve disegnarlo). Rotte aggiunte: `learn/pause`, `learn/step` («Avanti un passo»), `learn/review` («Rivedi»), `learn/correct` («Correggi a mano»: solo selettori, mai l'indirizzo di partenza, mai l'AI; la pagina di accesso resta quella data dall'utente o nello stesso dominio registrabile, altrimenti si chiede conferma con l'indirizzo intero). Campi nuovi: `session_expires` (il cookie con scadenza che scade per primo; vuoto = «finché non chiudi la sessione»), `captchas_30d` (dal registro `Audit`, 0 se manca) e `recipe` (le istruzioni imparate, per rivederle e correggerle). «Dimentica la sessione»: conferma sul posto, senza toast con «Annulla».
+
+**Voci del prototipo non previste in F56** (il backend non fa quelle domande o la voce non serve):
+- *Interruttore «Salva le credenziali nella cassaforte»*: non c'è. I cookie stanno sempre nella cassaforte chiusa e le password non si salvano mai.
+- *Domande sul banner dei cookie, sulla scelta della lista A/B, sul campo «reparto o luogo», su «seguo 3 pagine?»*: il backend non le fa; restano solo accesso, CAPTCHA, cassaforte chiusa, dominio diverso, costo e «riprova».
+- *Colonne «Il sito» e «Dati estratti» in diretta*: non ci sono; i dati arrivano solo nell'anteprima finale.
+- *Scelta della frequenza nel piede dell'anteprima*: resta nella riga della fonte (la conferma ha solo `accept`).
+- *Pulsante «Apri la pagina di accesso» / «Apri la finestra del CAPTCHA»*: la finestra del browser controllato si apre da sola dal backend; un pulsante che non fa nulla non entra.
+- *Voce nella campanella delle notifiche*: fatta in R10(a) (07/12/2026), in «Da fare tu», gruppo «Fonti e chiavi»: una voce per fonte che aspetta una risposta o un'anteprima, e sparisce da sola alla risposta. Resta anche il numero giallo sulla voce «Annunci» della barra laterale.
+- *Colonna «Contratto» dell'anteprima*: **non prevista**. `ListFields` (`jobs/recipe.py`) legge solo titolo, link, azienda, luogo, data e stipendio, con `extra="forbid"`: un campo nuovo cambierebbe il formato delle istruzioni già salvate e il lavoro di lettura (`jobs/site_learning.py`). Le colonne vere dell'anteprima sono Titolo, Azienda (se la legge), Luogo e Data.
+
 **Conteggio:** 65 funzioni. **No** (da costruire): 21 (F1, F3, F4, F8, F9, F10, F13, F15, F16, F17, F19, F22,
 F25, F26, F38, F41, F50, F51, F55, F57, F58). **In parte** (base esistente, pezzo nuovo): 36. **Sì** (si collega o
 si cambia solo un valore): 7 (F18, F29, F59, F61, F62, F63, F64). **In corso:** 1 (F60, PR #138). Collegate a una
@@ -283,7 +294,7 @@ Il capo ha risposto alle scelte qui sotto; queste righe prevalgono sul testo del
 
 | Scelta | Decisione | Data |
 |---|---|---|
-| A Invii | «Candidatura veloce» chiede sempre «Confermi l'invio?» (PR #133). Interruttore «Da solo» in Impostazioni › Candidature, **spento di serie**: con «Da solo» acceso l'agente invia al massimo 3 al giorno, sopra il voto minimo, con 10 minuti per annullare le email. Le spontanee in modalità C restano automatiche. Sostituisce l'«invio del tutto automatico» di S5 (annotato in `CRITICA-AGENTI.md`). | 06/12/2026 |
+| A Invii | «Candidatura veloce» chiede sempre «Confermi l'invio?» (PR #133). Interruttore «Da solo» in Impostazioni › Candidature, **spento di serie**: con «Da solo» acceso l'agente invia al massimo 3 al giorno, sopra il voto minimo; invio diretto, decisione del capo del 07/12/2026 (nessuna finestra per annullare). Le spontanee in modalità C restano automatiche. Sostituisce l'«invio del tutto automatico» di S5 (annotato in `CRITICA-AGENTI.md`). | 06/12/2026 |
 | B InfoJobs | Tolto (PR #138). | 05/12/2026 |
 | C Valutazione | Soglia salvata come voto, di serie **7**; «sopra la soglia» = `vote ≥ soglia`. Punti dei 4 livelli dal prototipo (`LVV`), con i predefiniti che cambiano il punteggio di oggi al massimo di ±5. | 06/12/2026 |
 | D DPAPI | In R9, con revisione di sicurezza dedicata, prove rosse sui segreti, niente segreti in log, backup o `AiCall`. | 06/12/2026 |
@@ -306,7 +317,7 @@ Ogni scelta ha una consigliata (**C**). Le scelte S1–S17 del 05/12/2026 restan
 | Opzione | Cosa vuol dire |
 |---|---|
 | A1 | Solo la regola della PR #133: niente invio automatico per gli annunci; resta automatico solo per le spontanee C. |
-| **A2 (C)** | Tutte e due, separate: il **clic** su «Candidatura veloce» apre sempre l'anteprima e chiede «Confermi l'invio?» (PR #133, nessun invio da un clic che non ha mostrato il materiale, errore 734); l'**agente** può inviare da solo solo se l'utente sceglie «Da solo» in Impostazioni › Candidature, con i limiti di S5/S14 scritti nei valori di serie (oggi `None`, F21), email con 10 minuti di Annulla (F22). Predefinita «Dopo il mio ok» finché il capo non accende «Da solo» a mano. |
+| **A2 (C)** | Tutte e due, separate: il **clic** su «Candidatura veloce» apre sempre l'anteprima e chiede «Confermi l'invio?» (PR #133, nessun invio da un clic che non ha mostrato il materiale, errore 734); l'**agente** può inviare da solo solo se l'utente sceglie «Da solo» in Impostazioni › Candidature, con i limiti di S5/S14 scritti nei valori di serie (oggi `None`, F21), invio diretto, decisione del capo del 07/12/2026 (F22). Predefinita «Dopo il mio ok» finché il capo non accende «Da solo» a mano. |
 | A3 | Come S5: predefinita «Da solo» per tutti gli invii, anche il clic. Contraddice l'errore 734 e la PR #133. |
 
 **B. InfoJobs Italia.** Chiuso a fine 2025 (C92, rilevato il 05/12/2026 nel blocco C; voce del quaderno «Riordino

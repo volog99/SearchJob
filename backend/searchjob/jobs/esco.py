@@ -2,6 +2,7 @@
 Senza i file in `data/esco/` ogni funzione restituisce un ripiego vuoto e nulla si rompe."""
 
 import csv
+import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -101,6 +102,32 @@ def load_relations() -> EscoRelations | None:
 
 def _freeze(groups: dict[str, set[str]]) -> dict[str, frozenset[str]]:
     return {k: frozenset(v) for k, v in groups.items()}
+
+
+def skills_fingerprint() -> str | None:
+    """Impronta del file delle competenze (`None` se non c'è): cambia il file, cambiano i vettori salvati."""
+    path = ESCO_DIR / "skills_it.csv"
+    if not path.exists():
+        return None
+    stat = path.stat()
+    return _digest(path, stat.st_size, stat.st_mtime_ns)
+
+
+@lru_cache(maxsize=4)
+def _digest(path: Path, _size: int, _mtime: int) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def skill_labels() -> list[tuple[str, str, str]]:
+    """(URI, etichetta principale, etichetta o sinonimo) di tutte le competenze; vuoto senza il file."""
+    path = ESCO_DIR / "skills_it.csv"
+    out: list[tuple[str, str, str]] = []
+    for row in _rows(path) if path.exists() else []:
+        uri, preferred = (row.get("conceptUri") or "").strip(), (row.get("preferredLabel") or "").strip()
+        if uri and preferred:
+            labels = [preferred, *(a.strip() for a in (row.get("altLabels") or "").splitlines())]
+            out += [(uri, preferred, label) for label in dict.fromkeys(labels) if label]
+    return out
 
 
 def occupations() -> list[Occupation]:

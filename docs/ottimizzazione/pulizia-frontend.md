@@ -16,9 +16,7 @@ Strumento: `bunx knip@latest` lanciato da fuori (nessuna dipendenza in `package.
 ## Rimandati
 | Candidato | Perché |
 |---|---|
-| `lib/dates.ts` `formatDayMonthLong` | file toccato dalla PR #212 |
-| `Profile/documentKind.ts` `PHASES` | componenti del profilo, in uso da un'altra tappa |
-| Altri `export` superflui nei file toccati da #206, #211, #212, #217, nel profilo e nelle preferenze | stesse ragioni |
+| `export` superflui nei file toccati da #206, #211, #212, #217, nel profilo e nelle preferenze | file in uso da altre tappe |
 
 ## Non sono codice morto
 - `tests/auth.setup.ts`, `tests/classico.*.ts`: li carica `playwright.config.ts`.
@@ -36,3 +34,22 @@ vulture dopo la loro unione. `mail/replies.py` escluso per incarico.
 
 5b: nessun intervento. `pulizia-misure.md` non indica colli di bottiglia su Candidature (l'elenco dell'API risponde in
 8 ms di mediana; il tempo della pagina è ancora «da misurare»).
+
+## Dopo l'unione della #212 (4b/2, 978b556f)
+Tolto `lib/dates.ts` `formatDayMonthLong` (nessun uso). Negli altri file di #212 e #206 liberi da PR aperte knip e
+vulture non trovano codice morto (i «metodi inutilizzati» sono validatori di Pydantic).
+
+Rimandati perché fuori dai file di quelle PR: usati solo dai loro test, da decidere se sono funzioni ancora da
+collegare o resti: `applications/letter.py` `answer_questions`, `jobs/salary.py` `forfettario`,
+`jobs/site_survey.py` `survey` e `apply_outcomes`, `jobs/vote.py` `threshold_from_score`.
+
+5b: nessun intervento, `pulizia-misure.md` non mostra colli di bottiglia su Impostazioni o Candidature.
+
+## Giro finale 4b + 5b, dopo #217 e #211 (07/12/2026)
+Tolti `Common/AiCost.tsx` `costOf` e `Profile/documentKind.ts` `PHASES` (nessun uso, nemmeno nel proprio file né nei
+test). Nessun file morto. Gli altri «unused exports» sono usati nel proprio file; vulture sui moduli di #217/#211
+segnala solo rotte FastAPI, campi Pydantic e la migrazione 0116 (falsi positivi). I file toccati da PR ancora aperte
+non sono stati modificati. Client API già allineato (`scripts/client.sh --verifica`).
+
+5b: nessun intervento, `pulizia-misure.md` non indica colli di bottiglia nel frontend (i tempi per pagina sono ancora
+«da misurare»).

@@ -208,6 +208,128 @@ export type AffinityStatus = {
 };
 
 /**
+ * AgencyIn
+ */
+export type AgencyIn = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Enrolled On
+     */
+    enrolled_on?: string | null;
+    /**
+     * Enrolled How
+     */
+    enrolled_how?: string | null;
+    /**
+     * Referent Contact Id
+     */
+    referent_contact_id?: string | null;
+    /**
+     * Last Call On
+     */
+    last_call_on?: string | null;
+    /**
+     * Recall Every Days
+     */
+    recall_every_days?: number;
+    /**
+     * Missions
+     */
+    missions?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * AgencyOut
+ */
+export type AgencyOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Company Id
+     */
+    company_id: string;
+    /**
+     * Enrolled On
+     */
+    enrolled_on: string | null;
+    /**
+     * Enrolled How
+     */
+    enrolled_how: string | null;
+    /**
+     * Referent Contact Id
+     */
+    referent_contact_id: string | null;
+    /**
+     * Last Call On
+     */
+    last_call_on: string | null;
+    /**
+     * Recall Every Days
+     */
+    recall_every_days: number;
+    /**
+     * Next Recall On
+     */
+    next_recall_on: string | null;
+    /**
+     * Overdue
+     */
+    overdue: boolean;
+    /**
+     * Missions
+     */
+    missions: string | null;
+    /**
+     * Notes
+     */
+    notes: string | null;
+};
+
+/**
+ * AgencyPatch
+ */
+export type AgencyPatch = {
+    /**
+     * Enrolled On
+     */
+    enrolled_on?: string | null;
+    /**
+     * Enrolled How
+     */
+    enrolled_how?: string | null;
+    /**
+     * Referent Contact Id
+     */
+    referent_contact_id?: string | null;
+    /**
+     * Last Call On
+     */
+    last_call_on?: string | null;
+    /**
+     * Recall Every Days
+     */
+    recall_every_days?: number | null;
+    /**
+     * Missions
+     */
+    missions?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
  * AgendaItem
  */
 export type AgendaItem = {
@@ -251,6 +373,10 @@ export type AgendaItem = {
      * End
      */
     end?: string | null;
+    /**
+     * Prep Ready
+     */
+    prep_ready?: boolean;
 };
 
 /**
@@ -1328,6 +1454,10 @@ export type ApplicationOut = {
     kind?: string;
     preview?: ApplicationPreviewOut | null;
     /**
+     * Has Cv
+     */
+    has_cv?: boolean;
+    /**
      * Self Reported
      */
     self_reported?: boolean;
@@ -1631,6 +1761,20 @@ export type Body_plugins_install_plugin = {
      * File
      */
     file: Blob | File;
+};
+
+/**
+ * Body_profiles-apply_connections
+ */
+export type Body_profiles_apply_connections = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Scope
+     */
+    scope?: 'all' | 'known_companies';
 };
 
 /**
@@ -2518,6 +2662,10 @@ export type Company = {
      */
     size?: string | null;
     /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
      * Created At
      */
     created_at?: string;
@@ -2647,6 +2795,69 @@ export type CompanyReputationIn = {
 };
 
 /**
+ * CompanyRow
+ */
+export type CompanyRow = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Aliases
+     */
+    aliases: Array<string>;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Company Id
+     */
+    company_id: string | null;
+    /**
+     * Sector
+     */
+    sector?: string | null;
+    /**
+     * Municipality
+     */
+    municipality?: string | null;
+    /**
+     * Domain
+     */
+    domain?: string | null;
+    /**
+     * Jobs
+     */
+    jobs: Array<OverviewJob>;
+    /**
+     * Applications
+     */
+    applications: Array<OverviewApplication>;
+    /**
+     * Contacts
+     */
+    contacts: Array<OverviewContact>;
+    /**
+     * Forms
+     */
+    forms: Array<OverviewForm>;
+    /**
+     * Last Contact
+     */
+    last_contact: string | null;
+    /**
+     * Excluded
+     */
+    excluded: boolean;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    agency: AgencyOut | null;
+};
+
+/**
  * CompareIn
  */
 export type CompareIn = {
@@ -2750,6 +2961,46 @@ export type ConnectionIn = {
      * Monthly Budget Eur
      */
     monthly_budget_eur?: number | null;
+};
+
+/**
+ * ConnectionsApplyOut
+ */
+export type ConnectionsApplyOut = {
+    summary: NetworkImportSummary;
+};
+
+/**
+ * ConnectionsPreview
+ *
+ * Connessioni di LinkedIn trovate nel file: dati di terzi, si mostrano solo qui e non si salvano finché l'utente
+ * non sceglie «Aggiungi alla rubrica».
+ */
+export type ConnectionsPreview = {
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Importable
+     */
+    importable: number;
+    /**
+     * In Known Companies
+     */
+    in_known_companies?: number;
+    /**
+     * With Email
+     */
+    with_email: number;
+    /**
+     * Sample
+     */
+    sample: Array<LinkedInConnection>;
+    /**
+     * Missing
+     */
+    missing?: Array<string>;
 };
 
 /**
@@ -2897,7 +3148,8 @@ export type ConnectorSetupSaved = {
 /**
  * Contact
  *
- * Almeno uno tra email e telefono; tutto il resto è facoltativo. `expires_at` None = permanente.
+ * Almeno uno tra email e telefono, tranne le connessioni di LinkedIn (`origin="linkedin"`: URL del profilo, o nome
+ * e azienda); tutto il resto è facoltativo. `expires_at` None = permanente.
  */
 export type Contact = {
     /**
@@ -2968,6 +3220,10 @@ export type Contact = {
      * Expires At
      */
     expires_at?: string | null;
+    /**
+     * Origin
+     */
+    origin?: string;
     /**
      * Created At
      */
@@ -3333,6 +3589,10 @@ export type ContactRow = {
      * Tie Strength
      */
     tie_strength?: number | null;
+    /**
+     * Origin
+     */
+    origin?: string;
 };
 
 /**
@@ -4123,6 +4383,16 @@ export type EnrichResult = {
 };
 
 /**
+ * EnsureIn
+ */
+export type EnsureIn = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * Estimate
  */
 export type Estimate = {
@@ -4317,6 +4587,20 @@ export type FeedbackOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * FieldSel
+ */
+export type FieldSel = {
+    /**
+     * Css
+     */
+    css: string;
+    /**
+     * Attr
+     */
+    attr?: 'text' | 'href' | 'html' | 'datetime';
 };
 
 /**
@@ -4613,6 +4897,20 @@ export type GeneratedCV = {
 };
 
 /**
+ * Group
+ */
+export type Group = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -4768,6 +5066,7 @@ export type ImportPreviewOut = {
      * Notes
      */
     notes?: Array<string>;
+    connections?: ConnectionsPreview | null;
 };
 
 /**
@@ -5789,6 +6088,14 @@ export type KnownContact = {
      * Last Contact
      */
     last_contact: string | null;
+    /**
+     * Origin
+     */
+    origin?: string;
+    /**
+     * Linkedin Url
+     */
+    linkedin_url?: string | null;
 };
 
 /**
@@ -5829,6 +6136,39 @@ export type LearnConfirmIn = {
      * Accept
      */
     accept: boolean;
+};
+
+/**
+ * LearnCorrectIn
+ *
+ * Solo ciò che si può correggere: nessun campo per l'indirizzo di partenza.
+ */
+export type LearnCorrectIn = {
+    /**
+     * List Item
+     */
+    list_item?: string | null;
+    fields?: SelectorsIn | null;
+    /**
+     * Pagination Next
+     */
+    pagination_next?: string | null;
+    /**
+     * Logged In
+     */
+    logged_in?: string | null;
+    /**
+     * Login Url
+     */
+    login_url?: string | null;
+    /**
+     * Confirm Login
+     */
+    confirm_login?: boolean;
+    /**
+     * Confirm Login Url
+     */
+    confirm_login_url?: string | null;
 };
 
 /**
@@ -5890,6 +6230,14 @@ export type LearnOut = {
      */
     session_saved: boolean;
     /**
+     * Session Expires
+     */
+    session_expires: string | null;
+    /**
+     * Captchas 30D
+     */
+    captchas_30d: number;
+    /**
      * Events
      */
     events: Array<LearnEventOut>;
@@ -5907,6 +6255,22 @@ export type LearnOut = {
      * Reason
      */
     reason: string;
+    /**
+     * Recipe
+     */
+    recipe: {
+        [key: string]: unknown;
+    } | null;
+};
+
+/**
+ * LearnReviewIn
+ */
+export type LearnReviewIn = {
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
 };
 
 /**
@@ -6128,6 +6492,40 @@ export type LinkView = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * LinkedInConnection
+ */
+export type LinkedInConnection = {
+    /**
+     * First Name
+     */
+    first_name?: string | null;
+    /**
+     * Last Name
+     */
+    last_name?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Company
+     */
+    company?: string | null;
+    /**
+     * Position
+     */
+    position?: string | null;
+    /**
+     * Connected On
+     */
+    connected_on?: string | null;
 };
 
 /**
@@ -6709,6 +7107,38 @@ export type MonitorStatus = {
 };
 
 /**
+ * NetworkImportSummary
+ */
+export type NetworkImportSummary = {
+    /**
+     * Created
+     */
+    created?: number;
+    /**
+     * Merged
+     */
+    merged?: number;
+    /**
+     * Skipped
+     */
+    skipped?: number;
+    /**
+     * Out Of Scope
+     */
+    out_of_scope?: number;
+};
+
+/**
+ * NetworkSize
+ */
+export type NetworkSize = {
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * NewPassword
  */
 export type NewPassword = {
@@ -6837,6 +7267,16 @@ export type NoteVersionOut = {
 };
 
 /**
+ * NotesIn
+ */
+export type NotesIn = {
+    /**
+     * Notes
+     */
+    notes?: string;
+};
+
+/**
  * Notification
  */
 export type Notification = {
@@ -6906,6 +7346,14 @@ export type Notizia = {
      * Created At
      */
     created_at: string;
+    /**
+     * System
+     */
+    system?: boolean;
+    /**
+     * Outside Title
+     */
+    outside_title?: string;
 };
 
 /**
@@ -7275,6 +7723,90 @@ export type OutsideIn = {
 };
 
 /**
+ * OverviewApplication
+ */
+export type OverviewApplication = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Sent At
+     */
+    sent_at: string | null;
+    /**
+     * Channel
+     */
+    channel: string;
+};
+
+/**
+ * OverviewContact
+ */
+export type OverviewContact = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string | null;
+    /**
+     * Role
+     */
+    role: string | null;
+};
+
+/**
+ * OverviewForm
+ */
+export type OverviewForm = {
+    /**
+     * System
+     */
+    system: string;
+    /**
+     * Tenant
+     */
+    tenant: string;
+};
+
+/**
+ * OverviewJob
+ */
+export type OverviewJob = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Posted At
+     */
+    posted_at: string | null;
+};
+
+/**
  * PairIn
  */
 export type PairIn = {
@@ -7390,6 +7922,10 @@ export type PostingOut = {
      * Saved At
      */
     saved_at: string | null;
+    /**
+     * Frozen
+     */
+    frozen?: boolean;
 };
 
 /**
@@ -8121,6 +8657,59 @@ export type Recommendation = {
 };
 
 /**
+ * ReferenceOut
+ */
+export type ReferenceOut = {
+    reference?: ReferencePay | null;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Groups
+     */
+    groups?: Array<Group>;
+};
+
+/**
+ * ReferencePay
+ */
+export type ReferencePay = {
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Gross Year
+     */
+    gross_year: number;
+    /**
+     * Year
+     */
+    year: number;
+    /**
+     * Updated
+     */
+    updated: string;
+    /**
+     * Source Url
+     */
+    source_url?: string;
+    /**
+     * Net Month
+     */
+    net_month?: number | null;
+};
+
+/**
  * ReferralDraftIn
  */
 export type ReferralDraftIn = {
@@ -8749,6 +9338,18 @@ export type SectorOut = {
 };
 
 /**
+ * SelectorsIn
+ */
+export type SelectorsIn = {
+    title?: FieldSel | null;
+    url?: FieldSel | null;
+    company?: FieldSel | null;
+    location?: FieldSel | null;
+    date?: FieldSel | null;
+    salary?: FieldSel | null;
+};
+
+/**
  * SendPreviewIn
  */
 export type SendPreviewIn = {
@@ -8857,6 +9458,58 @@ export type SiteOut = {
      * Guide
      */
     guide?: string | null;
+};
+
+/**
+ * SkillDemand
+ */
+export type SkillDemand = {
+    /**
+     * Uri
+     */
+    uri: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Have
+     */
+    have: boolean;
+    /**
+     * Course Query
+     */
+    course_query: string;
+    /**
+     * Score
+     */
+    score?: number;
+};
+
+/**
+ * SkillDemandView
+ */
+export type SkillDemandView = {
+    /**
+     * Status
+     */
+    status: 'ok' | 'no_esco' | 'no_model' | 'todo' | 'preparing' | 'error';
+    /**
+     * Message
+     */
+    message?: string;
+    /**
+     * Items
+     */
+    items?: Array<SkillDemand>;
+    /**
+     * All Ads
+     */
+    all_ads?: boolean;
 };
 
 /**
@@ -9962,6 +10615,10 @@ export type UserPublic = {
      * Created At
      */
     created_at?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: string;
 };
 
 /**
@@ -10072,6 +10729,10 @@ export type UserUpdateMe = {
      * Email
      */
     email?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: 'numerico' | 'esteso' | 'iso' | null;
 };
 
 /**
@@ -10132,6 +10793,10 @@ export type VaultStatus = {
      * Keys Readable
      */
     keys_readable?: boolean;
+    /**
+     * Unlocked At
+     */
+    unlocked_at?: string | null;
 };
 
 /**
@@ -13221,6 +13886,36 @@ export type profilesPreviewImportResponses = {
 
 export type profilesPreviewImportResponse = profilesPreviewImportResponses[keyof profilesPreviewImportResponses];
 
+export type profilesApplyConnectionsData = {
+    body: Body_profiles_apply_connections;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/import/connections';
+};
+
+export type profilesApplyConnectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesApplyConnectionsError = profilesApplyConnectionsErrors[keyof profilesApplyConnectionsErrors];
+
+export type profilesApplyConnectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectionsApplyOut;
+};
+
+export type profilesApplyConnectionsResponse = profilesApplyConnectionsResponses[keyof profilesApplyConnectionsResponses];
+
 export type profilesApplyImportData = {
     body: ImportApplyIn;
     path: {
@@ -15296,6 +15991,34 @@ export type applicationsReadPostingResponses = {
 
 export type applicationsReadPostingResponse = applicationsReadPostingResponses[keyof applicationsReadPostingResponses];
 
+export type applicationsReadSentCvData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/cv';
+};
+
+export type applicationsReadSentCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsReadSentCvError = applicationsReadSentCvErrors[keyof applicationsReadSentCvErrors];
+
+export type applicationsReadSentCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type applicationsEventScreenshotData = {
     body?: never;
     path: {
@@ -16979,6 +17702,128 @@ export type companiesFindContactsResponses = {
 
 export type companiesFindContactsResponse = companiesFindContactsResponses[keyof companiesFindContactsResponses];
 
+export type companiesCompaniesOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/overview';
+};
+
+export type companiesCompaniesOverviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesCompaniesOverviewError = companiesCompaniesOverviewErrors[keyof companiesCompaniesOverviewErrors];
+
+export type companiesCompaniesOverviewResponses = {
+    /**
+     * Response Companies-Companies Overview
+     *
+     * Successful Response
+     */
+    200: Array<CompanyRow>;
+};
+
+export type companiesCompaniesOverviewResponse = companiesCompaniesOverviewResponses[keyof companiesCompaniesOverviewResponses];
+
+export type companiesEnsureCompanyData = {
+    body: EnsureIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/ensure';
+};
+
+export type companiesEnsureCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesEnsureCompanyError = companiesEnsureCompanyErrors[keyof companiesEnsureCompanyErrors];
+
+export type companiesEnsureCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Company;
+};
+
+export type companiesEnsureCompanyResponse = companiesEnsureCompanyResponses[keyof companiesEnsureCompanyResponses];
+
+export type companiesSetNotesData = {
+    body: NotesIn;
+    path: {
+        /**
+         * Company Id
+         */
+        company_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/{company_id}/notes';
+};
+
+export type companiesSetNotesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesSetNotesError = companiesSetNotesErrors[keyof companiesSetNotesErrors];
+
+export type companiesSetNotesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Company;
+};
+
+export type companiesSetNotesResponse = companiesSetNotesResponses[keyof companiesSetNotesResponses];
+
+export type companiesUnblockCompanyData = {
+    body?: never;
+    path: {
+        /**
+         * Company Id
+         */
+        company_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/{company_id}/block';
+};
+
+export type companiesUnblockCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesUnblockCompanyError = companiesUnblockCompanyErrors[keyof companiesUnblockCompanyErrors];
+
+export type companiesUnblockCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type companiesUnblockCompanyResponse = companiesUnblockCompanyResponses[keyof companiesUnblockCompanyResponses];
+
 export type companiesBlockCompanyData = {
     body: CompanyBlockIn;
     path: {
@@ -17026,6 +17871,10 @@ export type contactsListContactsData = {
          * Filter
          */
         filter?: 'candidato' | 'risposta' | 'solo_annuncio' | 'non_contattare' | 'promemoria' | null;
+        /**
+         * Rete Linkedin
+         */
+        rete_linkedin?: boolean;
     };
     url: '/api/v1/profiles/{profile_id}/address-book';
 };
@@ -17169,6 +18018,66 @@ export type contactsUpdateContactResponses = {
 };
 
 export type contactsUpdateContactResponse = contactsUpdateContactResponses[keyof contactsUpdateContactResponses];
+
+export type contactsRemoveLinkedinNetworkData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsRemoveLinkedinNetworkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsRemoveLinkedinNetworkError = contactsRemoveLinkedinNetworkErrors[keyof contactsRemoveLinkedinNetworkErrors];
+
+export type contactsRemoveLinkedinNetworkResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type contactsRemoveLinkedinNetworkResponse = contactsRemoveLinkedinNetworkResponses[keyof contactsRemoveLinkedinNetworkResponses];
+
+export type contactsLinkedinNetworkSizeData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/linkedin';
+};
+
+export type contactsLinkedinNetworkSizeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsLinkedinNetworkSizeError = contactsLinkedinNetworkSizeErrors[keyof contactsLinkedinNetworkSizeErrors];
+
+export type contactsLinkedinNetworkSizeResponses = {
+    /**
+     * Successful Response
+     */
+    200: NetworkSize;
+};
+
+export type contactsLinkedinNetworkSizeResponse = contactsLinkedinNetworkSizeResponses[keyof contactsLinkedinNetworkSizeResponses];
 
 export type contactsListMergeProposalsData = {
     body?: never;
@@ -18249,6 +19158,41 @@ export type offersOfferMarketResponses = {
 };
 
 export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
+
+export type offersOfferReferenceData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: {
+        /**
+         * Group
+         */
+        group?: string | null;
+    };
+    url: '/api/v1/applications/{application_id}/offer/reference';
+};
+
+export type offersOfferReferenceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferReferenceError = offersOfferReferenceErrors[keyof offersOfferReferenceErrors];
+
+export type offersOfferReferenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReferenceOut;
+};
+
+export type offersOfferReferenceResponse = offersOfferReferenceResponses[keyof offersOfferReferenceResponses];
 
 export type insightsInsightsData = {
     body?: never;
@@ -19503,6 +20447,66 @@ export type affinitySimilarJobsResponses = {
 
 export type affinitySimilarJobsResponse = affinitySimilarJobsResponses[keyof affinitySimilarJobsResponses];
 
+export type affinitySkillDemandData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand';
+};
+
+export type affinitySkillDemandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandError = affinitySkillDemandErrors[keyof affinitySkillDemandErrors];
+
+export type affinitySkillDemandResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandResponse = affinitySkillDemandResponses[keyof affinitySkillDemandResponses];
+
+export type affinitySkillDemandPrepareData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/skill-demand/prepare';
+};
+
+export type affinitySkillDemandPrepareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySkillDemandPrepareError = affinitySkillDemandPrepareErrors[keyof affinitySkillDemandPrepareErrors];
+
+export type affinitySkillDemandPrepareResponses = {
+    /**
+     * Successful Response
+     */
+    200: SkillDemandView;
+};
+
+export type affinitySkillDemandPrepareResponse = affinitySkillDemandPrepareResponses[keyof affinitySkillDemandPrepareResponses];
+
 export type savedSearchesListSavedData = {
     body?: never;
     path: {
@@ -20208,6 +21212,249 @@ export type sourcesProfileLearningResponses = {
 };
 
 export type sourcesProfileLearningResponse = sourcesProfileLearningResponses[keyof sourcesProfileLearningResponses];
+
+export type sourcesPauseLearningData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/pause';
+};
+
+export type sourcesPauseLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesPauseLearningError = sourcesPauseLearningErrors[keyof sourcesPauseLearningErrors];
+
+export type sourcesPauseLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesPauseLearningResponse = sourcesPauseLearningResponses[keyof sourcesPauseLearningResponses];
+
+export type sourcesStepLearningData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/step';
+};
+
+export type sourcesStepLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesStepLearningError = sourcesStepLearningErrors[keyof sourcesStepLearningErrors];
+
+export type sourcesStepLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesStepLearningResponse = sourcesStepLearningResponses[keyof sourcesStepLearningResponses];
+
+export type sourcesReviewLearningData = {
+    /**
+     * Body
+     */
+    body?: LearnReviewIn | null;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/review';
+};
+
+export type sourcesReviewLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesReviewLearningError = sourcesReviewLearningErrors[keyof sourcesReviewLearningErrors];
+
+export type sourcesReviewLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesReviewLearningResponse = sourcesReviewLearningResponses[keyof sourcesReviewLearningResponses];
+
+export type sourcesCorrectLearningData = {
+    body: LearnCorrectIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/learn/correct';
+};
+
+export type sourcesCorrectLearningErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesCorrectLearningError = sourcesCorrectLearningErrors[keyof sourcesCorrectLearningErrors];
+
+export type sourcesCorrectLearningResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnOut;
+};
+
+export type sourcesCorrectLearningResponse = sourcesCorrectLearningResponses[keyof sourcesCorrectLearningResponses];
+
+export type agenciesEnrollData = {
+    body: AgencyIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/agencies';
+};
+
+export type agenciesEnrollErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesEnrollError = agenciesEnrollErrors[keyof agenciesEnrollErrors];
+
+export type agenciesEnrollResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyOut;
+};
+
+export type agenciesEnrollResponse = agenciesEnrollResponses[keyof agenciesEnrollResponses];
+
+export type agenciesLeaveData = {
+    body?: never;
+    path: {
+        /**
+         * Agency Id
+         */
+        agency_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agencies/{agency_id}';
+};
+
+export type agenciesLeaveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesLeaveError = agenciesLeaveErrors[keyof agenciesLeaveErrors];
+
+export type agenciesLeaveResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type agenciesLeaveResponse = agenciesLeaveResponses[keyof agenciesLeaveResponses];
+
+export type agenciesEditData = {
+    body: AgencyPatch;
+    path: {
+        /**
+         * Agency Id
+         */
+        agency_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agencies/{agency_id}';
+};
+
+export type agenciesEditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesEditError = agenciesEditErrors[keyof agenciesEditErrors];
+
+export type agenciesEditResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyOut;
+};
+
+export type agenciesEditResponse = agenciesEditResponses[keyof agenciesEditResponses];
+
+export type agenciesCalledTodayData = {
+    body?: never;
+    path: {
+        /**
+         * Agency Id
+         */
+        agency_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agencies/{agency_id}/called';
+};
+
+export type agenciesCalledTodayErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agenciesCalledTodayError = agenciesCalledTodayErrors[keyof agenciesCalledTodayErrors];
+
+export type agenciesCalledTodayResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyOut;
+};
+
+export type agenciesCalledTodayResponse = agenciesCalledTodayResponses[keyof agenciesCalledTodayResponses];
 
 export type jobmapJobMapData = {
     body?: never;
