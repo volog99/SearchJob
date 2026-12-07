@@ -32,12 +32,37 @@ def test_only_writes_with_a_body_to_the_form_site_count() -> None:
     log = network.RequestLog(FORM)
     log.mark(0)
     _write(log, "https://api.ats.example/salva", method="GET")  # lettura
-    _write(log, "https://www.google-analytics.com/collect")  # altro sito
-    _write(log, "https://ats.example/analytics/collect")  # analytics dello stesso sito
+    _write(log, "https://www.google-analytics.com/collect")  # analytics noti, di un altro sito
     _write(log, "https://ats.example/ping", body=None)  # nessun corpo
     _write(log, "https://ats.example/salva", status=422)  # rifiutata
     assert not log.committed(0)
     _write(log, "https://ats.example/candidature/123/bozza", method="PATCH", status=302)
+    assert log.committed(0) and not log.committed(1)
+
+
+@pytest.mark.parametrize("url", [
+    "https://boards-iframe.altro-ats.example/salva",  # modulo dell'ATS dentro un iframe
+    "https://upload.cdn-ignoto.example/files",  # caricamento verso un dominio sconosciuto
+    "https://ats.example/api/track/applications",  # stesso sito, indirizzo che somiglia agli analytics
+])
+def test_a_doubtful_write_keeps_the_step_prudent(url: str) -> None:
+    log = network.RequestLog(FORM)
+    log.mark(0)
+    _write(log, url)
+    assert log.committed(0)
+    log.mark(1)
+    _write(log, url)
+    assert log.submit_pattern(1) is None  # il modello d'invio viene solo dal sito del modulo
+
+
+def test_the_phase_is_the_one_of_the_request_not_of_the_response() -> None:
+    """Una risposta lenta, arrivata dopo l'«Avanti» seguente, resta nella fase in cui è partita la richiesta."""
+    log = network.RequestLog(FORM)
+    log.mark(0)
+    request = _Request("POST", "https://ats.example/bozza")
+    log.started(request)
+    log.mark(1)
+    log.seen(_Response(request))
     assert log.committed(0) and not log.committed(1)
 
 

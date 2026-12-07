@@ -124,6 +124,32 @@ def test_a_block_means_no_click_and_the_code_is_kept(tmp_path: Any) -> None:
                                                            "Il Selezionatore ferma l'invio")
 
 
+def test_the_gate_is_asked_before_every_next_and_a_no_means_no_click(tmp_path: Any,
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza ricetta ogni «Avanti» può registrare la candidatura (§4.3): prima il cancello sui campi scritti."""
+    monkeypatch.setattr(agent, "read_fields", lambda page: Snapshot(fields=FIELDS, buttons={"Avanti": "n1"}))
+    seen: list[list[Filled]] = []
+
+    def before_advance(filled: list[Filled]) -> Block | None:
+        seen.append(list(filled))
+        return Block("selezionatore", "Il Selezionatore ferma l'invio")
+
+    page = _Page()
+    result = agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=True,
+                             before_submit=lambda filled: None, before_advance=before_advance)
+    assert page.clicks == [] and (result.code, result.reason) == ("selezionatore", "Il Selezionatore ferma l'invio")
+    assert [f.label for f in seen[0]] == ["Telefono", "Perché vuoi lavorare con noi?", "Risposta inventata",
+                                          "Curriculum"]
+
+
+def test_a_yes_before_next_clicks_next(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(agent, "read_fields", lambda page: Snapshot(fields=FIELDS, buttons={"Avanti": "n1"}))
+    page = _Page()
+    agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=True, max_actions=1,
+                    before_submit=lambda filled: None, before_advance=lambda filled: None)
+    assert page.clicks == ["n1"]
+
+
 def test_without_submit_before_submit_is_never_called(tmp_path: Any) -> None:
     called: list[bool] = []
     result = agent.fill_form(_Page(), _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=False,
