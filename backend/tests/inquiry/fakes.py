@@ -99,9 +99,11 @@ class FakePage:
 
     def __init__(self, web: FakeWeb, actions: list[str]) -> None:
         self.web, self.actions, self.url, self._html = web, actions, "", ""
+        self.closed = False
 
     def goto(self, url: str, **_: Any) -> Any:
         self.web.requests.append(url)
+        self.actions.append("goto")
         self.url = url
         status, self._html, headers = self.web.answer(url)
         return type("Response", (), {"status": status, "headers": headers})()
@@ -112,6 +114,16 @@ class FakePage:
     def route(self, *_: Any, **__: Any) -> None:  # webpolicy.guard_requests
         self.actions.append("route")
 
+    def route_web_socket(self, *_: Any, **__: Any) -> None:
+        self.actions.append("route")
+
+    @property
+    def context(self) -> FakePage:  # `guard_requests` ferma anche le finestre aperte dalla pagina (contesto)
+        return self
+
+    def is_closed(self) -> bool:
+        return self.closed
+
     def click(self, *_: Any, **__: Any) -> None:
         self.actions.append("click")
 
@@ -119,6 +131,7 @@ class FakePage:
         self.actions.append("evaluate")
 
     def close(self) -> None:
+        self.closed = True
         self.actions.append("close")
 
 
