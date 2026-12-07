@@ -19,7 +19,7 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
     "ricerca": ("search_every_hours", "discovery_every_days", "places_monthly_cap",
                 "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "request_pace_seconds", "site_pace",
                 "open_portals", "local_pages_per_run",
-                "rendered_pages_per_run", "reviews_reddit", "routing_url"),
+                "rendered_pages_per_run", "source_notify_after", "source_off_after", "reviews_reddit", "routing_url"),
     "valutazione": ("score_threshold", "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap",
                     "minimi_malus", "protected_bonus", "affinity_prefilter", "affinity_threshold",
                     "ghost_no_deadline_malus", "ghost_unstructured_malus", "ghost_gone_malus", "ghost_multicity_malus",

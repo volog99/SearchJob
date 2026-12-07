@@ -96,6 +96,45 @@ describe("tabella Fonti", () => {
     m.unmount()
   })
 
+  test("gli errori di fila stanno sulla riga della fonte, e quella spenta da sola dice perché", async () => {
+    const m = await mountInRouter(
+      <Table
+        profileId="p"
+        sources={[
+          src({
+            id: "a",
+            kind: "remotive",
+            name: "Remotive",
+            status: "errore",
+            last_error: "Il sito non risponde",
+            error_streak: 3,
+          }),
+          src({
+            id: "b",
+            kind: "remoteok",
+            name: "RemoteOK",
+            status: "disattiva",
+            error_streak: 5,
+            auto_off: true,
+          }),
+          src({
+            id: "c",
+            kind: "himalayas",
+            name: "Himalayas",
+            status: "disattiva",
+            error_streak: 5,
+            auto_off: false,
+          }),
+        ]}
+      />,
+    )
+    const text = m.container.textContent ?? ""
+    expect(text).toContain("3 errori di fila")
+    expect(text).toContain("Spenta dopo 5 errori di fila")
+    expect(text.match(/errori di fila/g)?.length).toBe(2)
+    m.unmount()
+  })
+
   test("riga compatta: nome una volta sola, «Elimina» nel menu e non nella riga", async () => {
     const m = await mountInRouter(
       <Table

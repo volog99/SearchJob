@@ -10,6 +10,7 @@ import { useEffect } from "react"
 import SettingsSection from "@/components/Settings/SettingsSections"
 import { focusField } from "@/components/Settings/SettingsUi"
 import {
+  legacyTarget,
   type SectionId,
   sectionOf,
 } from "@/components/Settings/settingsSectionList"
@@ -24,16 +25,16 @@ export const Route = createFileRoute("/_layout/settings/$section")({
   beforeLoad: ({ params, search }) => {
     // Vecchio indirizzo «chiavi» (anche nei link del backend): le chiavi AI sono in «Intelligenza artificiale»;
     // quelle delle fonti (con `?servizio=`) restano in «Manutenzione e aggiornamenti», dove si aggiungono.
-    if (params.section === "chiavi")
+    const target = legacyTarget(params.section, search.servizio)
+    if (target === "collegamenti")
+      throw redirect({ to: "/collegamenti", replace: true })
+    if (target)
       throw redirect({
         to: "/settings/$section",
-        params: { section: search.servizio ? "sistema" : "ai" },
+        params: { section: target },
         search,
         replace: true,
       })
-    // Vecchia sezione «Connettori e plugin»: ora si gestiscono in Collegamenti (e la voce è in Avanzate).
-    if (params.section === "connettori")
-      throw redirect({ to: "/collegamenti", replace: true })
     if (!sectionOf(params.section as SectionId)) throw notFound()
   },
 })

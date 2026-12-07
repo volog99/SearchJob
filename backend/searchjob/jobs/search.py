@@ -16,7 +16,7 @@ from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.errors import friendly
-from searchjob.jobs import find_sources, webpolicy
+from searchjob.jobs import find_sources, source_failures, webpolicy
 from searchjob.jobs import limits as source_limits
 from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.dedup import KnownJobs, upsert_jobs
@@ -237,7 +237,9 @@ def _pipeline(session: Session, profile: Any, run: _Stats, query: SearchQuery | 
                 _event(run, name, "nuovo_tentativo", message="Riprovo: l'ultima volta non aveva risposto")
             tasks.report(5 + 75 * i // max(1, total), f"Fonte {i + 1} di {total}: leggo {name}")
             raws = fetch_source(session, source, query, client)
-            if source.status == "errore":
+            failed = source.status == "errore"
+            source_failures.record(session, profile.id, source)
+            if failed:
                 run.errors.append(f"{source.name or source.kind}: {source.last_error}")
                 _event(run, name, "errore", message=source.last_error)
             elif source.status in ("da_configurare", "da_aggiornare"):
