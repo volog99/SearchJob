@@ -21,10 +21,20 @@ from searchjob.applications import preview as preview_mod
 from searchjob.applications.forms import network, outcome
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import FormResult, fill_form
-from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill, profile_answers
+from searchjob.applications.forms.fields import (
+    FillPlan,
+    FormField,
+    plan_fill,
+    profile_answers,
+)
 from searchjob.applications.forms.models import FormRecipe
 from searchjob.applications.forms.outcome import Evidence
-from searchjob.applications.forms.replay import AnswerFn, OnAdvance, ReplayResult, replay
+from searchjob.applications.forms.replay import (
+    AnswerFn,
+    OnAdvance,
+    ReplayResult,
+    replay,
+)
 from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
@@ -321,11 +331,14 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
             quiet = network.quiet_steps(log, len(steps), steps[-1].submit_request or learned,
                                         email_before_final=_email_before_send(session, app))
             recipes.record_confirmed(session, row.owner_id, row.id, quiet=quiet, submit_request=learned, known=known)
+        else:  # nel dubbio (anche «in attesa») la serie di corse confermate si interrompe: si resta prudenti
+            recipes.record_uncertain(session, row.owner_id, row.id)
         return app
     reason = result.reason or "Invio fermato prima del clic"
+    started = _submit_started(session, app)
     if result.code not in (None, "altro", "esito_incerto"):  # cancello, domanda, CAPTCHA, accesso: il capo decide
-        return stop(session, app, result.code, reason)
-    if _submit_started(session, app):
+        return stop(session, app, result.code, f"{reason}. {HALFWAY}" if started else reason)
+    if started:
         return stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
     if result.code == "altro":  # campo, «Avanti» o segnale mancati, deriva: si reimpara fuori dal flusso (I5)
         recipes.mark_relearn(session, row.owner_id, row.id)

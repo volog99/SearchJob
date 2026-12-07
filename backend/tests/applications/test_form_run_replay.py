@@ -68,7 +68,7 @@ class _Browser:
 
 
 class _Playwright:
-    def __enter__(self) -> "_Playwright":
+    def __enter__(self) -> _Playwright:
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -144,9 +144,11 @@ def _claim_active(db: Session, app: Application) -> bool:
 
 
 def _sends(**hooks: Any) -> ReplayResult:
+    """Come `replay`: un «Avanti» prudente, poi il cancello; con un suo no nessun clic e il suo codice."""
     hooks["on_advance"](0, True)
-    block = hooks["before_submit"]([])
-    return ReplayResult(submitted=block is None, step=2, reason=None, code=None,
+    if (block := hooks["before_submit"]([])) is not None:
+        return ReplayResult(False, 2, block.reason, block.code, None)
+    return ReplayResult(submitted=True, step=2, reason=None, code=None,
                         evidence=outcome.Evidence(page=True, request=False, email=None))
 
 
@@ -227,8 +229,10 @@ def test_a_gate_block_keeps_its_code_and_does_not_relearn(env: dict[str, Any], m
     monkeypatch.setattr(gate, "final", lambda session, app, filled, auto: gate.Block(
         code="selezionatore", reason="Il selezionatore ha bloccato la candidatura"))
     app = form_run.run_form(db, _app(env), True, auto=True)
-    assert app.status == "serve_intervento" and app.reason == "Il selezionatore ha bloccato la candidatura"
+    assert app.status == "serve_intervento" and (app.reason or "").startswith("Il selezionatore ha bloccato")
+    assert "verifica sul sito" in (app.reason or "")  # un «Avanti» prudente era già superato: il capo lo sa
     assert recipe.current(db, env["recipe"].owner_id, "sito", SITE).status == "nuova"  # type: ignore[union-attr]
+    assert fake.replays == 1 and _claim_active(db, app)
 
 
 def test_crash_after_a_committing_step_never_runs_again(env: dict[str, Any]) -> None:
@@ -276,7 +280,7 @@ def test_pace_does_not_apply_to_a_send_confirmed_by_the_capo(env: dict[str, Any]
 
 
 def test_same_payload_twice_sends_once(env: dict[str, Any]) -> None:
-    db, fake = env["db"], env["fake"]
+    fake = env["fake"]
     fake.replay_does = _sends
     app = _app(env)
     payload = {"application_id": str(app.id), "submit": True, "url": None, "auto": True}
@@ -336,6 +340,24 @@ def test_two_confirmed_quiet_runs_free_the_first_step(env: dict[str, Any], monke
     steps = recipe.steps_of(recipe.current(db, env["recipe"].owner_id, "sito", SITE))  # type: ignore[arg-type]
     assert [s.commits_on_advance for s in steps] == [False, True]
     assert steps[-1].submit_request == "lavora.ditta-finta.example/api/jobs/{n}/applications"
+
+
+def test_an_uncertain_run_breaks_the_streak_of_quiet_runs(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Due corse confermate *consecutive* (§4.3): un esito incerto in mezzo riporta il passo prudente."""
+    db, fake = env["db"], env["fake"]
+    verdicts = iter(["confermata", "incerto", "confermata"])
+    monkeypatch.setattr(outcome, "verdict", lambda e: next(verdicts))
+
+    def quiet(**hooks: Any) -> ReplayResult:
+        hooks["log"].mark(1)
+        hooks["log"].seen(_Resp("https://lavora.ditta-finta.example/api/jobs/7/applications"))
+        return _sends(**hooks)
+
+    fake.replay_does = quiet
+    for company in ("Prima Ditta", "Seconda Ditta", "Terza Ditta"):
+        form_run.run_form(db, _app(env, company), True, auto=True)
+    steps = recipe.steps_of(recipe.current(db, env["recipe"].owner_id, "sito", SITE))  # type: ignore[arg-type]
+    assert [s.commits_on_advance for s in steps] == [True, True] and steps[0].quiet_runs == 1
 
 
 @dataclass

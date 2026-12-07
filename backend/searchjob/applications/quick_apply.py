@@ -98,8 +98,10 @@ MAYBE_SENT = "Potrebbe essere già stata inviata: controlla sul sito o nella pos
 
 
 def _maybe_sent(session: Session, app: Application) -> bool:
-    return session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
-                                                       ApplicationEvent.kind == "invio_in_corso")).first() is not None
+    """Invio partito o un «Avanti» che può aver registrato la candidatura (`percorso_avviato`, spec dell'invio §4.4)."""
+    return session.exec(select(ApplicationEvent).where(
+        ApplicationEvent.application_id == app.id,
+        col(ApplicationEvent.kind).in_(("invio_in_corso", "percorso_avviato")))).first() is not None
 
 
 @dataclass(frozen=True)

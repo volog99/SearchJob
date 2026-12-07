@@ -268,6 +268,16 @@ comportarsi come le altre.
   solo» → fermata; campi del profilo confrontati in locale (`applications/redact.py`, segnaposti `<TIPO:ok|diverso>`,
   diverso → fermata senza AI); risposte dalla lettera con provenienza e filtro dell'AI; al Selezionatore solo
   segnaposti e testo libero filtrato per tipo (`redact.redact`: date, URL, importi, CAP, codici, indirizzo e città).
+- **Riesecuzione e idempotenza (tappa I4b):** `run_form` in «Da solo» controlla prima `_submit_started` (eventi
+  `invio_in_corso` o `percorso_avviato` dopo l'ultimo `in_compilazione`: mai una corsa nuova), poi il ritmo per sito
+  (`claims.pace_wait`, il task si rimanda con `tasks.submit(delay=)` prima di preparare e di aprire il browser), poi
+  la ricetta dell'azienda (`forms/recipe.current`) solo con `gate.auto_send_enabled()`: `open_and_replay` →
+  `replay(on_advance=)` scrive `percorso_avviato` prima di ogni «Avanti» con `commits_on_advance`, e il registro
+  delle richieste (`forms/network.RequestLog`) libera un passo (`commits_on_advance=False`) solo dopo due corse
+  `confermata` consecutive con tutti i segnali (`quiet_steps`, `record_confirmed`; un esito diverso:
+  `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
+  è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
+  (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

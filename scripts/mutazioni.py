@@ -333,6 +333,25 @@ GUARDS = [
     # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
     Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
           "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
+    # I4b: mai due invii (un «Avanti» prudente superato blocca ogni nuova corsa), ritmo prima del browser,
+    # riesecuzione solo con l'interruttore acceso, un solo tentativo del task, claim tenuto se qualcosa può essere partito
+    Guard("I4b", "searchjob/applications/forms/run.py", 'STARTED = ("invio_in_corso", "percorso_avviato")',
+          'STARTED = ("invio_in_corso",)',
+          "tests/applications/test_form_run_replay.py::test_crash_after_a_committing_step_never_runs_again"),
+    Guard("I4b", "searchjob/applications/forms/run.py", "if auto and submit and (wait := claims.pace_wait(",
+          "if False and (wait := claims.pace_wait(",
+          "tests/applications/test_form_run_replay.py::test_pace_per_site_defers_before_opening_the_browser"),
+    Guard("I4b", "searchjob/applications/forms/run.py", "if auto and submit and gate.auto_send_enabled(session) else",
+          "if auto and submit else",
+          "tests/applications/test_form_run_replay.py::test_replay_runs_only_with_the_switch_on"),
+    Guard("I4b", "searchjob/applications/forms/run.py", 'lane="interactive", max_attempts=1)', 'lane="interactive")',
+          "tests/core/test_tasks.py::test_the_form_task_has_a_single_attempt"),
+    Guard("I4b", "searchjob/applications/forms/run.py",
+          'if app.status not in ("inviata", "in_compilazione") and not _submit_started(session, app):',
+          'if app.status not in ("inviata", "in_compilazione"):',
+          "tests/applications/test_form_run_replay.py::test_failure_after_a_committing_step_is_uncertain_and_never_retried"),
+    Guard("I4b", "searchjob/applications/quick_apply.py", 'in_(("invio_in_corso", "percorso_avviato"))',
+          'in_(("invio_in_corso",))', "tests/applications/test_quick_apply.py::test_maybe_sent_needs_explicit_resend"),
 ]
 
 

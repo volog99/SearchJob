@@ -242,6 +242,17 @@ def record_confirmed(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID
     return row
 
 
+def record_uncertain(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
+    """Invio senza esito `confermata`: le corse «tranquille» non sono più consecutive, ogni «Avanti» torna prudente
+    (§4.3, un segnale mancato). Stato e conteggio delle corse riuscite restano: la ricetta ha funzionato."""
+    row = _get(session, owner_id, recipe_id)
+    row.steps, row.updated_at = _prudent(steps_of(row)), _now()
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
 def mark_relearn(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
     """Un fallimento: `da_reimparare`, conteggio da capo e ogni «Avanti» di nuovo prudente (§4.3)."""
     row = _get(session, owner_id, recipe_id)

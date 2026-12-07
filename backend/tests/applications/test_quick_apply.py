@@ -150,10 +150,11 @@ def test_sent_application_never_resent_from_retry(env) -> None:  # type: ignore[
     assert len(env["mail"].sent) == 1
 
 
-def test_maybe_sent_needs_explicit_resend(env) -> None:  # type: ignore[no-untyped-def]
+@pytest.mark.parametrize("mark", ["invio_in_corso", "percorso_avviato"])  # un «Avanti» che può registrare (I4b)
+def test_maybe_sent_needs_explicit_resend(env, mark: str) -> None:  # type: ignore[no-untyped-def]
     db = env["db"]
     app = apply_and_send(db, env["profile"], env["job"].id)  # nessun account: si ferma
-    db.add(ApplicationEvent(application_id=app.id, kind="invio_in_corso"))
+    db.add(ApplicationEvent(application_id=app.id, kind=mark))
     db.commit()
     _account(db, env["profile"].owner_id)
     again = apply_and_send(db, env["profile"], env["job"].id)
