@@ -5,7 +5,7 @@
 - `page.route`: richieste lette con `expect.poll`; id finti in forma UUID; stati d'errore con un 4xx; caso «salvataggio fallito» (118, 220, 573, 631).
 - Filtro di navigazione: regole sul contesto, callback vere, stop con pagina vuota e non `abort`, WebSocket non collegato (581, 582, 591, 592, 593).
 - Menu, trascinamenti, invii: menu aperto da chiuso, rilascio fuori dalla fascia di auto-scorrimento, invio con Invio dal campo (156, 157, 198, 316).
-- Selettori: due campi senza la stessa etichetta; dopo un cambio di disposizione `grep` dei testi in `frontend/tests` (137, 235).
+- Selettori: due campi senza la stessa etichetta; dopo un cambio di disposizione `grep` in tutti gli E2E di testi, `data-testid` e misure di ciò che si sposta, provando anche il telefono (137, 235, 841, 864).
 - Stile e layout: misura con `locator.evaluate`; un fisso o `sticky` in basso richiede `scroll-padding-bottom` (40, 209, 318).
 - Rete assente: sulla pagina già aperta, senza navigare (210).
 - Backend di prova: stesse variabili che i test si aspettano (`FASTAPI_ENV`, indirizzi, password), `.env` finto nel clone nuovo (203, 236, 307).
