@@ -3425,6 +3425,10 @@ export type ContractDocument = {
      * Ready
      */
     ready: boolean;
+    /**
+     * Note
+     */
+    note?: string | null;
 };
 
 /**
