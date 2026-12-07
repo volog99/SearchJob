@@ -87,7 +87,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "candidature",
     "Da solo",
     "Esporta anche le candidature dopo ogni giro",
-    "Dopo ogni ricerca riscrive candidature.xlsx nella cartella dei dati di SearchJob (files, poi la cartella del profilo, poi esportazioni). Il file è in chiaro, non cifrato; spegnendo si cancella. Non si scrive se la cartella dei dati è sincronizzata (OneDrive, Desktop, Documenti e simili). Da «Candidature › Esporta» la scarichi quando vuoi.",
+    "Dopo ogni ricerca riscrive candidature.xlsx nella cartella dei dati di SearchJob (files, poi la cartella del profilo, poi esportazioni). Il file è in chiaro, non cifrato; spegnendo si cancella. Non si scrive se la cartella dei dati sta dentro una cartella sincronizzata col cloud (OneDrive, Dropbox, Google Drive, iCloud, Nextcloud); Desktop e Documenti vanno bene, salvo se sono salvati lì. Da «Candidature › Esporta» la scarichi quando vuoi.",
     false,
   ),
   c(

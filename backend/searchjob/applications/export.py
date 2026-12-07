@@ -11,7 +11,7 @@ from sqlmodel import Session, col, select
 from searchjob import jobs
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock, files
-from searchjob.core.paths import is_synced
+from searchjob.core.synced import is_synced
 from searchjob.insights.models import ApplicationVariant
 from searchjob.insights.service import CHANNELS
 from searchjob.jobs import vote_from_score

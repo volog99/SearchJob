@@ -30,7 +30,7 @@ export function AutoSendNotice({ autoApply }: { autoApply?: boolean | null }) {
 }
 
 export const EXPORT_BLOCKED =
-  "Esportazione automatica ferma: la cartella dei dati di SearchJob è in una cartella sincronizzata (OneDrive, Desktop, Documenti e simili) e il file sarebbe in chiaro. Sposta SearchJob fuori, oppure scarica da «Candidature › Esporta»."
+  "Esportazione automatica ferma: la cartella dei dati di SearchJob sta dentro una cartella sincronizzata col cloud (OneDrive, Dropbox, Google Drive, iCloud o Nextcloud, anche quando Desktop o Documenti sono salvati lì) e il file sarebbe in chiaro. Sposta SearchJob fuori, oppure scarica da «Candidature › Esporta»."
 
 export function ExportNotice({ on }: { on?: boolean | null }) {
   const status = useQuery({
