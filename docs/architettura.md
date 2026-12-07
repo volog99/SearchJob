@@ -210,6 +210,12 @@ comportarsi come le altre.
   dalle relazioni ESCO mestiere-competenza (`esco.load_relations`, file facoltativi in `data/esco/`), senza AI;
   la revisione di LinkedIn (`profiles/linkedin_review.py`, ruolo `revisore_linkedin`) toglie ogni parte che la
   verifica di fedeltà boccia.
+- **Dati ESCO dall'app (T3b):** `jobs/esco_fetch.py` legge l'API pubblica ESCO a pagine (pausa, riprova con attesa
+  crescente, `Retry-After`); `jobs/esco_install.py` (task `esco.scarica`, rotte `GET /esco/status` e
+  `POST /esco/download` in `affinity/api.py`) tiene le pagine in `data/esco/.scaricamento/` per riprendere, verifica
+  i conti e sostituisce i tre CSV tutti insieme; ogni 90 giorni due richieste dicono se l'API è cambiata.
+  Interfaccia: `components/Common/EscoDownload.tsx` nelle Competenze richieste e nella riga Eurostat dell'offerta.
+  Lo zip manuale (`scripts/esco_download.py`) resta come alternativa.
 - **Ruolo AI:** cartella `roles/<ruolo>/` copiata da `roles/_template/` (`role.yaml`, `system.md`, eventuali `skills/`),
   chiamata con `ai.runner.run_role`; `tests/ai/test_role_labels.py` vuole etichetta e gruppo in italiano.
 - **Confini tra moduli:** ogni modulo espone i nomi usati dagli altri nel suo `__init__.py` (già fatto per

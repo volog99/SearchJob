@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { OffersService } from "@/client"
+import EscoDownload from "@/components/Common/EscoDownload"
 import { K } from "@/lib/queryKeys"
 import { referenceCompare, referenceLine, referenceNote } from "./offerReply"
 
@@ -67,7 +68,11 @@ export default function ReferencePayRow({
           </p>
         </>
       ) : (
-        <p className={small}>{data.message}</p>
+        <>
+          <p className={small}>{data.message}</p>
+          {/* il mestiere si riconosce dal titolo con i dati ESCO: se mancano, si scaricano da qui */}
+          {!data.source && <EscoDownload onReady={() => query.refetch()} />}
+        </>
       )}
       {choose && (
         <label className="flex flex-wrap items-center gap-2 text-[13px]">
