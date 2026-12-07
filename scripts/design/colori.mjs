@@ -4,8 +4,7 @@
 //   - classi Tailwind di tavolozza (text-red-500, bg-[#…], border-zinc-700, bg-white);
 //   - --acc (e -h, -s) fuori dai componenti «scala» (Quadrant, Scale, Logo, DayClock, BudgetBar).
 // Eccezione: commento `colori-ok: <motivo>` sulla stessa riga; contate e stampate.
-// Uso: node scripts/design/colori.mjs            elenco completo, esce con 1 se ce n'è almeno uno
-//      node scripts/design/colori.mjs --conta    esce con 1 se compare una voce file:regola assente da scripts/design/colori-base.txt
+// Uso: node scripts/design/colori.mjs   elenca i colori scritti, esce con 1 se ce n'è almeno uno
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -74,12 +73,6 @@ export function scan(srcDir) {
   return { violations, exceptions }
 }
 
-/** Violazioni non presenti nella base (voci `file:regola`): una voce nuova è un errore anche a numero invariato. */
-export function nuove(violations, base) {
-  const noti = new Set(base)
-  return violations.filter((v) => !noti.has(`${v.file}:${v.regola}`))
-}
-
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -90,30 +83,7 @@ if (
   console.log(
     `colori scritti: ${violations.length}; eccezioni dichiarate: ${exceptions.length}`,
   )
-  if (process.argv.includes("--conta")) {
-    const base = fs
-      .readFileSync(path.join(REPO, "scripts/design/colori-base.txt"), "utf8")
-      .split(/\r?\n/)
-      .map((r) => r.trim())
-      .filter(Boolean)
-    const nuovi = nuove(violations, base)
-    if (nuovi.length) {
-      for (const v of nuovi.slice(0, 40))
-        console.error(`${v.file}:${v.line}  ${v.regola}  ${v.testo}`)
-      console.error(
-        `colori scritti nuovi (assenti da scripts/design/colori-base.txt, voci file:regola): ${nuovi.length}`,
-      )
-      process.exit(1)
-    }
-    const presenti = new Set(violations.map((v) => `${v.file}:${v.regola}`))
-    const sparite = base.filter((b) => !presenti.has(b))
-    if (sparite.length)
-      console.log(
-        `voci sparite (toglile da colori-base.txt): ${sparite.join(", ")}`,
-      )
-  } else {
-    for (const v of violations)
-      console.error(`${v.file}:${v.line}  ${v.regola}  ${v.testo}`)
-    if (violations.length) process.exit(1)
-  }
+  for (const v of violations)
+    console.error(`${v.file}:${v.line}  ${v.regola}  ${v.testo}`)
+  if (violations.length) process.exit(1)
 }
