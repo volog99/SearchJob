@@ -19,8 +19,8 @@ import {
   marketPosition,
   marketSentence,
   REPLIES,
-  referenceSentence,
   type ReplyKind,
+  referenceSentence,
   replyText,
 } from "./offerReply"
 import { ROWS } from "./offerRows"
