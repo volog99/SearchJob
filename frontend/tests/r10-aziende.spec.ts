@@ -46,11 +46,19 @@ test("contatti a due colonne: cambiare riga con campi non salvati chiede conferm
   await expect(aside.getByRole("heading", { name: a })).toBeVisible()
   // elenco e scheda stanno insieme: niente pannello laterale
   await expect(page.getByRole("dialog")).toHaveCount(0)
+  // i campi si aprono con «Modifica»: prima si legge soltanto
+  await expect(aside.getByLabel("Ruolo")).toHaveCount(0)
+  await aside.getByRole("button", { name: "Modifica" }).click()
   const role = aside.getByLabel("Ruolo")
   await role.fill("Responsabile magazzino")
   await page.getByRole("row", { name: b }).click()
   await expect(page.getByRole("alertdialog")).toContainText("non salvate")
   await page.getByRole("button", { name: "Annulla" }).click()
+  await expect(aside.getByRole("heading", { name: a })).toBeVisible()
+  await expect(role).toHaveValue("Responsabile magazzino")
+  // un filtro che toglie dall'elenco il contatto in modifica non cambia la scheda sotto le mani
+  await page.getByPlaceholder("Cerca nome, azienda, email…").fill(b)
+  await expect(page.getByRole("row", { name: a })).toHaveCount(0)
   await expect(aside.getByRole("heading", { name: a })).toBeVisible()
   await expect(role).toHaveValue("Responsabile magazzino")
   await page.getByRole("row", { name: b }).click()

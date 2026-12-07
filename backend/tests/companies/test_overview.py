@@ -56,6 +56,7 @@ def test_overview_groups_jobs_applications_and_contacts_by_normalized_name(
     assert len(rossi["jobs"]) == 2 and len(rossi["applications"]) == 1 and len(rossi["contacts"]) == 1
     assert rossi["applications"][0]["status"] == "inviata" and rossi["excluded"] is False
     assert rossi["last_contact"].startswith(event_at.date().isoformat())  # il più recente tra evento e invio
+    assert {"Rossi Logistica S.r.l.", "ROSSI LOGISTICA", "Rossi Logistica"} <= set(rossi["aliases"])
     assert len(rows["altra"]["jobs"]) == 1 and rows["altra"]["contacts"] == []
 
 

@@ -45,6 +45,7 @@ class OverviewForm(BaseModel):
 
 class CompanyRow(BaseModel):
     key: str  # nome normalizzato
+    aliases: list[str] = []
     name: str
     company_id: uuid.UUID | None
     sector: str | None = None
@@ -69,6 +70,7 @@ class _Acc:
         self.contacts: list[OverviewContact] = []
         self.forms: dict[tuple[str, str], OverviewForm] = {}
         self.dates: list[datetime] = []
+        self.aliases: set[str] = set()  # come è scritta nei vari annunci e contatti: i link dall'esterno la cercano così
         self.active = False  # ha un'attività: sennò un'azienda trovata e mai toccata non entra nell'elenco
 
 
@@ -84,7 +86,9 @@ def overview(session: Session, profile_id: uuid.UUID, now: datetime | None = Non
         key = normalize_name(name or "")
         if not key:
             return None
-        return groups.setdefault(key, _Acc(key, (name or "").strip()))
+        acc = groups.setdefault(key, _Acc(key, (name or "").strip()))
+        acc.aliases.add((name or "").strip())
+        return acc
 
     companies = list(session.exec(select(Company).where(Company.profile_id == profile_id)))
     by_id = {c.id: c for c in companies}
@@ -146,7 +150,7 @@ def overview(session: Session, profile_id: uuid.UUID, now: datetime | None = Non
         if not (acc.active or blocked or agency or (company and company.notes)):
             continue
         rows.append(CompanyRow(
-            key=acc.key, name=acc.name, company_id=company.id if company else None,
+            key=acc.key, aliases=sorted(acc.aliases), name=acc.name, company_id=company.id if company else None,
             sector=company.sector if company else None, municipality=company.municipality if company else None,
             domain=company.domain if company else None, jobs=acc.jobs, applications=acc.apps,
             contacts=acc.contacts, forms=list(acc.forms.values()), last_contact=max(acc.dates, default=None),
