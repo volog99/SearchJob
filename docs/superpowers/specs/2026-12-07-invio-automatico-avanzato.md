@@ -436,7 +436,9 @@ ma **l'invio aspetta la conferma del capo, anche in «Da solo»**.
 - **Soglia e bersaglio** (scelta 2A): dopo almeno 30 esiti chiusi il voto minimo si sposta di 1, **sempre tra 7 e 9**.
   Il tetto resta **tra 1 e 5** al giorno. Ogni spostamento va nel registro con il motivo.
 - **A/B:** `insights/experiments.py` c'è già. Si aggiungono le varianti del CV (una o due colonne) e la variante della
-  lettera anche nel ramo modulo. Nessuna conclusione prima di 30 invii per variante, e l'interfaccia lo dice.
+  lettera anche nel ramo modulo. Nessuna conclusione prima di 30 invii per variante, e l'interfaccia lo dice. Oggi
+  `exp_min_n` vale 15 (`settings/models.py:71`): I9 porta il valore di serie a 30; «Andamento» (T10 della spec
+  `2026-12-07-funzioni-prima-del-collaudo.md` §2.9) legge l'impostazione, senza un numero suo.
 - **Sollecito unico:** solo dove c'è un'email del canale, dopo 7 giorni lavorativi senza risposta. È breve, con un
   fatto nuovo e senza allegati. Passa da `excluded`, dall'assenza di risposte e da `mail/signals.py:26`
   `asks_not_to_contact`. Mai un secondo.
@@ -543,6 +545,13 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 Totale stimato: **83 ore** (erano 76: I0 +6, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
 - La copia ne risparmia circa 11.
 - Il critico ne ha aggiunte: la provenienza vera, il claim, l'esito incerto e lo sdoppiamento di I1.
+
+**Dipendenza da T10a** (spec `2026-12-07-funzioni-prima-del-collaudo.md` §2.9, «Andamento»): T10a crea
+`Application.sent_by` (`capo` | `da_solo`) e `Application.stop_code` con `applications/stops.py` (`STOP_CODES`,
+`stop(session, app, code, reason)` al posto di `_stop` e `forms/run._set`). Quindi **I1a** (`send_due` segna
+`sent_by="da_solo"`), **I1b** (`selezionatore`), **I1c** (`azienda_preferita`), **I7** (`domanda_senza_risposta`) e **I8** (`captcha`,
+`accesso`, `esito_incerto`) aspettano T10a e fermano con `stop`, senza testo libero nuovo. Il filtro «Inviate da
+solo» di I10 usa `sent_by`.
 
 I0 va per prima, dopo l'unione di #206. In parallelo, su file disgiunti:
 - I1a con I4a;
