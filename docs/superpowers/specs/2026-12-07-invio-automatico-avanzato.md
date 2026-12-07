@@ -324,8 +324,8 @@ campi dopo «Avanti») viene da `fill_multipage_form` di Skyvern.
   cognome, email, telefono, indirizzo esatto: `ai/runner.py:358-383`) e i modelli con etichetta o formato
   (`privacy/recognizers.py:171-181`: IBAN, CF, email, telefoni, documenti, «nato il …», «data di nascita:», via e numero,
   nomi con etichetta). **Non copre (oggi, in `main`)** una data di nascita nuda («15/03/1990»), un URL di LinkedIn o del profilo,
-  la città sola, la RAL desiderata, il preavviso, codici (CAP, matricola, codice fiscale non valido): lo chiude I0.
-  **I0 estende `known_values`** (§11) con `basics.birthDate` (ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`), URL di LinkedIn e dei profili, città, CAP,
+  la città sola, la RAL desiderata, il preavviso, codici (CAP, matricola, codice fiscale anche con cifra di controllo errata): lo chiude I0, con un modello nuovo in `privacy/recognizers.py` per il codice fiscale (16 caratteri nella forma, controllo non richiesto) e per la matricola con etichetta («matricola:», «n. matricola»).
+  **I0 estende `known_values`** (§11) e i modelli di `privacy/recognizers.py` (codice fiscale per forma, matricola con etichetta; test: «RSSMRA80A01H501X» con cifra errata e «matricola: AB12345» in una risposta della banca non arrivano al provider finto) con `basics.birthDate` (ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`), URL di LinkedIn e dei profili, città, CAP,
   indirizzo e telefono del profilo: da I0 `pseudonymize` li maschera in ogni payload al cloud, CV compreso.
   Per i valori compilati nel modulo resta il confronto locale qui sotto. Perciò i campi con `source="profilo"` e i campi
   che quei modelli non coprono **non vanno mai al selezionatore né alla fedeltà**: si confrontano **in locale e in modo deterministico** con il valore del profilo (normalizzato), e
@@ -378,10 +378,11 @@ Chiudono F21.
   - **Ogni percorso che invia da solo lo controlla fin dalla sua tappa:** `_send_due` in testa (`return []`, I1a: copre
     anche il ramo anteprima di «Da solo»); `choose_channel` per `email_referente` e `modulo` (I3); `replay` in `run_form`
     per «Da solo» (I4b); qualunque percorso nuovo. Prima di I11 nessuna tappa invia quindi in automatico: «Da solo»
-    prima di I11 non invia con `replay` e prepara soltanto. Gli invii **manuali** confermati dal capo (clic su
+    prima di I11 non invia e non prepara: `_send_due` esce subito con `[]`, la coda resta «pronte» e le anteprime restano quelle create dal flusso manuale. Gli invii **manuali** confermati dal capo (clic su
     «Candidatura veloce» e «Conferma») non passano dal flag e restano come oggi.
-  - I11 è solo la tappa di **accensione**: registra tutti i pezzi, compreso `accensione`, aggiunge l'interruttore in Impostazioni e il test
+  - I11 è solo la tappa di **accensione**: registra tutti i pezzi, compreso `accensione`, toglie il messaggio «Invio automatico non ancora disponibile» (l'interruttore «Da solo» esiste già, `settings/models.py:26`) e aggiunge il test
     end-to-end con provider finti. Dipende da I1b, I2, I4b, I5, I6, I7, I8.
+  - Messaggio (I1a): se il capo accende «Da solo» mentre `auto_send_enabled()` è `False`, Impostazioni mostra «Invio automatico non ancora disponibile» e le candidature restano in «pronte». Test in I1a: flag spento con `auto_apply=True` → il messaggio c'è e la coda è invariata; lo toglie I11.
   - Test in I1a: `auto_apply=True` e un pezzo mancante → `send_due` non chiama `send_preview`. Con il flag spento
     `choose_channel` non dà mai `modulo` né `email_referente` per l'invio automatico e `send_due` non chiama mai `replay`
     né `deliver_email` al referente; con un pezzo mancante il flag resta spento anche se il capo l'ha acceso; in
@@ -392,7 +393,7 @@ Chiudono F21.
 ### 6.4 Privacy
 | Dato | Percorso nel codice | Controllo |
 |---|---|---|
-| CV, lettera, testo libero delle risposte → selezionatore, Copywriter | `run_role` (`ai/runner.py:632`); mascherato se `policy.pseudonymize or not provider.is_local` (r.533), cioè **sempre al cloud**, in locale solo se la policy lo chiede | `_mask` → `pseudonymize` (r.398, 540). Copre i valori noti (r.358-383) e i modelli di `privacy/recognizers.py:171-181`. **Oggi non** una data di nascita nuda, URL di profilo, città, codici: **I0** estende `known_values` (`basics.birthDate` in ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`, `basics.url`, `basics.profiles[].url`, `location.city`, `postalCode`, indirizzo, telefono) con test: nessuno di questi valori del profilo finto arriva al provider finto. La RAL e il testo libero passano dal filtro locale per tipo (§6.1) |
+| CV, lettera, testo libero delle risposte → selezionatore, Copywriter | `run_role` (`ai/runner.py:632`); mascherato se `policy.pseudonymize or not provider.is_local` (r.533), cioè **sempre al cloud**, in locale solo se la policy lo chiede | `_mask` → `pseudonymize` (r.398, 540). Copre i valori noti (r.358-383) e i modelli di `privacy/recognizers.py:171-181`. **Oggi non** una data di nascita nuda, URL di profilo, città, codici: **I0** estende `known_values` e i modelli (codice fiscale per forma, matricola con etichetta, con test) (`basics.birthDate` in ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`, `basics.url`, `basics.profiles[].url`, `location.city`, `postalCode`, indirizzo, telefono) con test: nessuno di questi valori del profilo finto arriva al provider finto. La RAL e il testo libero passano dal filtro locale per tipo (§6.1) |
 | Valori compilati nel modulo → `gate.final` | oggi non esiste; nasce in I1b | **mai al cloud in chiaro**: confronto locale con il profilo e segnaposto tipizzato (§6.1); solo il testo libero con `source` banca/alias/lettera passa da `run_role`. Vero da I1b, con il test del §6.1 |
 | Snapshot del passo → mappatore | oggi non esiste; nasce in I5, via `run_role` | struttura prima di compilare, passata da `strip_contacts` (`jobs/contacts.py:96`). Vero da I5, con il test: nessun valore del profilo finto nel prompt del provider finto |
 | Contatti dell'annuncio | `JobContact` (`jobs/models.py:122-123`, docstring «mai al provider AI») | il messaggio al referente (§4.2) non li riceve; test in I3 |
@@ -437,7 +438,7 @@ Il mockup è l'artefatto dello spec principale e qui non si ridisegna.
   - testo dell'informativa;
   - «Esporta anche le candidature dopo ogni giro»;
   - se il capo accende «Da solo» prima di I11, vede «Invio automatico non ancora disponibile» e le candidature
-    restano in anteprima.
+    restano nella coda «pronte» (messaggio: I1a).
 - **Candidature:**
   - colonna «Esito» (confermata, in attesa, incerto) e filtro «Inviate da solo»;
   - nel dettaglio: canale, ricetta (versione), segnali, schermate, voto e motivi del selezionatore;
@@ -509,8 +510,8 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 
 | # | Tappa | Contenuto | Dipende da | Ore |
 |---|---|---|---|---|
-| I0 | Privacy: pseudonimizzazione completa | `known_values` (`ai/runner.py:358-383`) esteso a `basics.birthDate` (ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`), URL di LinkedIn e dei profili, città, CAP, indirizzo e telefono; test che fallisce se uno di questi valori del profilo finto arriva al provider finto; correzione di `mail/replies.py` (§6.4: `sanitize_external`, `strip_contacts`, `strip_people` sul corpo, taglio della firma, test della firma). Parte **dopo l'unione della PR #206** (tocca `mail` e `privacy`) | #206 | 3 |
-| I1a | Cancello pre e limiti | `gate.pre` 1–5, claim atomico, limiti di serie, ore permesse, ramo anteprima in «Da solo», test identità, `auto_send_enabled()` con `REQUIRED_PIECES` (spento) chiamato in testa a `_send_due`, test: `auto_apply=True` con un pezzo mancante → nessun `send_preview` | #212, I0 | 7 (−1) |
+| I0 | Privacy: pseudonimizzazione completa | `known_values` (`ai/runner.py:358-383`) esteso a `basics.birthDate` (ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`), URL di LinkedIn e dei profili, città, CAP, indirizzo e telefono; test che fallisce se uno di questi valori del profilo finto arriva al provider finto; modelli nuovi per codice fiscale (anche con cifra errata) e matricola con etichetta, con test; correzione di `mail/replies.py` (§6.4: `sanitize_external`, `strip_contacts`, `strip_people` sul corpo, taglio della firma, test della firma). Parte **dopo l'unione della PR #206** (tocca `mail` e `privacy`) | #206 | 4 |
+| I1a | Cancello pre e limiti | `gate.pre` 1–5, claim atomico, limiti di serie, ore permesse, ramo anteprima in «Da solo», messaggio «Invio automatico non ancora disponibile» con il suo test, test identità, `auto_send_enabled()` con `REQUIRED_PIECES` (spento) chiamato in testa a `_send_due`, test: `auto_apply=True` con un pezzo mancante → nessun `send_preview` | #212, I0 | 7 (−1) |
 | I1b | Selezionatore e gate.final | ruolo con eval, filtro delle frasi fatte, `before_submit(filled)` (cambio di firma solo qui), `gate.final` con confronto locale e segnaposto tipizzati, filtro locale per tipo sul testo libero, `source="somiglianza"`, test privacy, pezzi `gate_final` e `selector_on_filled` | I0, I1a | 8 (−1) |
 | I2 | Fedeltà con provenienza | `provenance`, affermazioni fattuali, casi di test | I1b | 9 (−1) |
 | I3 | Canale, coda, email | `channel.py`, referente con legame, SMTP «incerto», riga dell'informativa, A/B nel ramo modulo; `choose_channel` controlla `auto_send_enabled()` | I1a | 6 (−1) |
@@ -524,7 +525,7 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 | I10 | Interfaccia | Impostazioni, «Esito» e «incerto», «Moduli imparati», testo dell'informativa | I1a–I9 | 5 |
 | I11 | Accensione | solo accensione: registra tutti i pezzi, compreso `accensione` (`auto_send_enabled()` esiste da I1a), interruttore in Impostazioni, test end-to-end con provider finti | I1b, I2, I4b, I5, I6, I7, I8 | 1 |
 
-Totale stimato: **80 ore** (erano 76: I0 +3, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
+Totale stimato: **81 ore** (erano 76: I0 +4, I1a +1, I1b +1, I8 −1; prima 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
 - La copia ne risparmia circa 11.
 - Il critico ne ha aggiunte: la provenienza vera, il claim, l'esito incerto e lo sdoppiamento di I1.
 
