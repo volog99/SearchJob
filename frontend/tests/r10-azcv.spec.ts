@@ -237,3 +237,46 @@ test("aziende sotto 1360 px: il clic su una riga apre la scheda in un pannello, 
   await page.keyboard.press("Escape")
   await expect(card).toBeHidden()
 })
+
+test("scheda: «Candidatura spontanea» solo per le aziende con un'email", async ({
+  page,
+}) => {
+  const withMail = "00000000-0000-4000-8000-0000000000c1"
+  const without = "00000000-0000-4000-8000-0000000000c2"
+  await mockOverview(page, () => [
+    row({ name: "Alfa Finta", company_id: withMail }),
+    row({ name: "Beta Finta", company_id: without }),
+  ])
+  const found = (id: string, kind: string) => ({
+    company: { id, name: "Finta", found_by: [] },
+    excluded: null,
+    contacts: [{ kind, value: "lavoro@alfa-finta.example" }],
+    score: null,
+    summary: "",
+  })
+  await page.route("**/api/v1/profiles/*/companies", (r) =>
+    r.fulfill({
+      json: [found(withMail, "email"), found(without, "phone")],
+    }),
+  )
+  const sent: unknown[] = []
+  await page.route("**/api/v1/profiles/*/outreach", (r) => {
+    if (r.request().method() !== "POST") return r.fulfill({ json: [] })
+    sent.push(r.request().postDataJSON())
+    return r.fulfill({ json: [{ status: "draft" }] })
+  })
+  await page.goto("/aziende?c=Alfa%20Finta")
+  const card = page.getByRole("complementary", { name: "Azienda selezionata" })
+  await card.getByRole("button", { name: "Candidatura spontanea" }).click()
+  await expect(
+    page.getByText("1 lettera pronta in «Da inviare»."),
+  ).toBeVisible()
+  await expect
+    .poll(() => sent)
+    .toEqual([{ company_ids: [withMail], mode: expect.any(String) }])
+  await page.goto("/aziende?c=Beta%20Finta")
+  await expect(card.getByRole("heading", { name: "Beta Finta" })).toBeVisible()
+  await expect(
+    card.getByRole("button", { name: "Candidatura spontanea" }),
+  ).toHaveCount(0)
+})

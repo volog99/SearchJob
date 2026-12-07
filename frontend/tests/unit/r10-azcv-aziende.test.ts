@@ -10,6 +10,7 @@ import {
   matchesTab,
   recallText,
   sortRows,
+  spontaneousTarget,
 } from "../../src/components/Companies/overview"
 
 const row = (o: Partial<CompanyRow> = {}) =>
@@ -129,5 +130,34 @@ describe("richiamo dell'agenzia", () => {
     const ok = recallText({ ...base, next_recall_on: "2026-12-20" })
     expect(ok).toContain("ogni 14 giorni")
     expect(ok).not.toContain("ritardo")
+  })
+})
+
+describe("candidatura spontanea dalla scheda", () => {
+  const found = (o: object = {}) => [
+    {
+      company: { id: "c1" },
+      excluded: null,
+      contacts: [{ kind: "email" }],
+      ...o,
+    },
+  ]
+  const mine = row({ company_id: "c1" })
+  test("con id, email e non esclusa", () => {
+    expect(spontaneousTarget(mine, found())).toBe("c1")
+  })
+  test("niente pulsante senza id, senza email, esclusa o già contattata", () => {
+    expect(spontaneousTarget(row(), found())).toBeNull()
+    expect(spontaneousTarget(mine, undefined)).toBeNull()
+    expect(spontaneousTarget(mine, [])).toBeNull()
+    expect(
+      spontaneousTarget(mine, found({ contacts: [{ kind: "phone" }] })),
+    ).toBeNull()
+    expect(
+      spontaneousTarget(row({ company_id: "c1", excluded: true }), found()),
+    ).toBeNull()
+    expect(
+      spontaneousTarget(mine, found({ excluded: "contattata di recente" })),
+    ).toBeNull()
   })
 })
