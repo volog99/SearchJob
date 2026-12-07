@@ -77,13 +77,34 @@ export function mailtoLink(to: string, subject: string, body: string): string {
   return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
-/** La riga della media Eurostat: anno e gruppo sempre scritti, il netto è dichiarato come nostra stima. */
-export function referenceSentence(r: ReferencePay): string {
+/** Media Eurostat: gruppo, lordo annuo e netto stimato su una riga. */
+export function referenceLine(r: ReferencePay): string {
   const net =
     r.net_month != null
-      ? ` Netto stimato da SearchJob: ${euro.format(r.net_month)} € al mese (stima: lordo del mese × 12; Eurostat non ne risponde).`
+      ? ` · netto stimato ${euro.format(r.net_month)} € al mese`
       : ""
-  return `Media ufficiale ${r.year} in Italia, ${r.label}: ${euro.format(r.gross_month)} € lordi al mese (Eurostat).${net} Dato del ${r.year}, non rivalutato: imprese con almeno 10 addetti, esclusa la pubblica amministrazione.`
+  return `Media Eurostat, ${r.label}: ${euro.format(r.gross_year)} € lordi l'anno${net}`
+}
+
+/** La nota piccola sotto: da dove viene il gruppo, che il netto è nostro, quanto è vecchio il dato (anno una volta). */
+export function referenceNote(source: string | null | undefined): string {
+  const from =
+    source === "scelto" ? "Gruppo scelto da te" : "Gruppo dedotto dal titolo"
+  return `${from}. Italia 2022, tredicesima compresa, non rivalutato; imprese con almeno 10 addetti, esclusa la pubblica amministrazione. Il netto è una stima di SearchJob in 13 mensilità: Eurostat non ne risponde.`
+}
+
+/** La RAL dell'offerta contro la media annua; `null` se la RAL non si conosce. */
+export function referenceCompare(
+  r: ReferencePay,
+  ral: number | null | undefined,
+): string | null {
+  if (!ral) return null
+  const diff = Math.round((ral / r.gross_year - 1) * 100)
+  const where =
+    Math.abs(diff) <= 5
+      ? "in linea con la media"
+      : `il ${Math.abs(diff)}% ${diff < 0 ? "sotto" : "sopra"} la media`
+  return `La RAL dell'offerta (${euro.format(ral)} €) è ${where}.`
 }
 
 /** Dove cade l'offerta tra il minimo e il massimo del mercato, da 0 a 100; null se non si può dire. */

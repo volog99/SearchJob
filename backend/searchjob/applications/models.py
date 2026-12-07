@@ -46,6 +46,8 @@ class Application(SQLModel, table=True):
     interview_notes: str | None = Field(default=None, max_length=4000)
     note: str | None = Field(default=None, max_length=2000)  # «Nota» di una candidatura fatta fuori (R8b)
     followup_draft: str | None = None
+    cv_snapshot: str | None = Field(default=None, max_length=300)  # CV come inviato (file cifrato), R10a
+    job_snapshot: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))  # copia congelata dell'annuncio
     followup_sent_at: datetime | None = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)

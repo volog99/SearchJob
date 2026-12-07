@@ -7,9 +7,10 @@ from searchjob.privacy.recognizers import find_pii
 DATA = json.loads((Path(__file__).parents[1] / "fixtures/privacy/cases.json").read_text(encoding="utf-8"))
 
 
-def test_cf_with_valid_checksum_detected_invalid_ignored() -> None:
+def test_cf_detected_by_shape_even_with_a_wrong_check_digit() -> None:
+    """Tappa I0: un codice fiscale scritto male è sempre un codice fiscale (prima la cifra errata lo lasciava)."""
     assert [s.kind for s in find_pii(f"CF {DATA['valid_cf']}", {})] == ["CF"]
-    assert find_pii(f"CF {DATA['invalid_cf']}", {}) == []
+    assert [s.kind for s in find_pii(f"CF {DATA['invalid_cf']}", {})] == ["CF"]
 
 
 def test_known_name_with_apostrophe_and_accent() -> None:

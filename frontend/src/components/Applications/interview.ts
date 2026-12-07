@@ -13,10 +13,3 @@ export const OUTCOMES = [
   ["male", "Male"],
 ] as const
 export type Outcome = (typeof OUTCOMES)[number][0]
-
-export const kindLabel = (kind: string | null | undefined) =>
-  KINDS.find(([k]) => k === kind)?.[1] ?? null
-
-export const isKind = (v: unknown): v is Kind => KINDS.some(([k]) => k === v)
-export const isOutcome = (v: unknown): v is Outcome =>
-  OUTCOMES.some(([o]) => o === v)

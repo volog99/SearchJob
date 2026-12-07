@@ -5,6 +5,17 @@ import type { ContactRow } from "@/client"
 import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 
+/** Segno dei contatti importati da Connections.csv: nascosti dalla vista normale (scelta 2b). */
+export const NETWORK_LABEL = "Rete LinkedIn"
+export const isNetwork = (row: { origin?: string | null }) =>
+  row.origin === "linkedin"
+
+/** Indirizzo del profilo da aprire: solo http(s), mai `javascript:` o altro scritto a mano. */
+export function profileLink(url?: string | null): string | undefined {
+  const value = url?.trim()
+  return value && /^https?:\/\//i.test(value) ? value : undefined
+}
+
 /** Prima il promemoria aperto più vicino, poi la cancellazione automatica. */
 export function deadlineText(row: ContactRow): string {
   if (row.next_reminder) return `${formatDate(row.next_reminder)} (promemoria)`
