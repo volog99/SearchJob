@@ -32,13 +32,10 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | Voce | Perché non fatta |
 | --- | --- |
 | 8 «Da solo» (F20-F22): impostazioni, limiti, annullamento a 10 minuti (flusso 8, non costruito) | senza un motore degli invii in coda non si prova che nulla parta in automatico; resta spento. Quando si costruisce serve il test «zero invii senza ok» |
-| 9 (F24) «Inviata (segnata da te)» che si chiude con l'email | serve la lettura della posta |
-| F26 copia intera dell'annuncio nella pagina | il link «copia salvata il …» c'è; la copia intera no |
-| «Chi conosco qui» | nessun dato di rete |
+| «Chi conosco qui»: import del CSV delle connessioni LinkedIn (F46) | il riquadro nel dettaglio della candidatura c'è (chiuso in R10, `R10-candidature.md`); resta l'import del file, della pagina Contatti |
 | 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate: pagine funzionanti con lo stile precedente |
 | 24 Contatti a due colonne | non ridisegnata |
 | R9c «Riprova adesso» / «Riprovo da solo alle HH:MM» / «Riprova dopo» (minuti) per una fonte in errore | `run_search` gira per profilo, non per fonte: non c'è una rotta che legga una sola fonte (verificato con grep, 06-07/12/2026). Serve un parametro `source_id`, un lavoro in coda con attesa ed esito, l'orario del prossimo tentativo e il campo «Riprova dopo» (minuti) per fonte. Niente pulsanti finti nel frattempo: la riga mostra «N errori di fila» e «Spenta dopo N errori di fila» |
-| R9c2-1 privacy: `quick_apply` salva `user.email` nell'audit «candidatura_email» | stesso difetto di R9b-11 (l'email resta nel database): salvare il nome o «Amministratore», con test; da chiudere in R10 (registro: R9c2-1) |
 | R9c «Frequenza» per fonte | il backend ha una sola frequenza globale; un campo per fonte tocca `Source.config`, lo scheduler e le impostazioni di R9b |
 | R9c «Limite richieste» per fonte | nessun limite per fonte nel backend: campo nuovo, lettura nel giro di ricerca e controlli, con test |
 | R9c immagini «dopo» a 1366×768 (`docs/prove/ridisegno/R9c/`) | immagini R9c da rifare: servono backend e Vite insieme con un profilo finto di fonti rotte (due server, oltre il limite di uno); il critico ha giudicato dal codice |
