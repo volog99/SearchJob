@@ -1,7 +1,7 @@
 """feed_calendario: impronta del token del feed ICS, una per profilo (tabella calendar_token)
 
-Revision ID: 0115
-Revises: 0114
+Revision ID: 0121
+Revises: 0119
 Create Date: 2026-12-07 11:37:41.300463
 
 """
@@ -11,8 +11,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0115'
-down_revision = '0114'
+revision = '0121'
+down_revision = '0119'
 branch_labels = None
 depends_on = None
 
