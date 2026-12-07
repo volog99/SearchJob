@@ -90,7 +90,16 @@ def test_send_creates_spontaneous_application(db: Session, profile: Profile) -> 
     db.refresh(item)
     assert item.status == "sent" and sender.sent
     app = db.exec(select(Application).where(Application.outreach_id == item.id)).one()
-    assert app.kind == "spontaneous" and app.status == "inviata" and app.sent_by == "capo"
+    assert app.kind == "spontaneous" and app.status == "inviata" and app.sent_by == "da_solo"  # C: parte da sola
+
+
+def test_an_approved_draft_is_sent_by_the_boss(db: Session, profile: Profile) -> None:
+    """Modalità B: «Invia selezionate» è il clic del capo, «Andamento» la conta come sua (C0)."""
+    [item] = enqueue(db, profile, [c.id for c in _companies(db, profile, 1)], "B", now=NOW)
+    approve(db, profile, [item.id], now=NOW)
+    assert send_due(db, NOW + timedelta(hours=1), send=_Sender()) == 1
+    app = db.exec(select(Application).where(Application.outreach_id == item.id)).one()
+    assert app.sent_by == "capo"
 
 
 def test_blocked_or_recent_skipped_at_send_time(db: Session, profile: Profile) -> None:
