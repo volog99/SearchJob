@@ -24,7 +24,7 @@ from searchjob.ai.runner import automatic
 from searchjob.applications import auto_cap_reached, claims, gate
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.applications.quick_apply import _maybe_sent, quick_apply
+from searchjob.applications.quick_apply import IN_PROGRESS, _maybe_sent, quick_apply
 from searchjob.applications.send import send_preview
 from searchjob.applications.stops import stop
 from searchjob.core import clock, tasks
@@ -152,7 +152,9 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
                 continue
             sent = send_preview(session, profile, app, shown.id, user_email="Da solo")
             if sent.status != "inviata":
-                if not _maybe_sent(session, sent):
+                # il modulo torna «in_compilazione» prima di `invio_in_corso`: è ancora nel browser, il claim resta (a
+                # liberarlo quando il modulo finisce senza invio è `run_form`, tappa I4b)
+                if sent.status not in IN_PROGRESS and not _maybe_sent(session, sent):
                     claims.release(session, sent.id)  # non è partito nulla: l'azienda torna libera
                 _stay_in_confirm(session, sent, sent.reason or "L'invio non è partito")
         except Exception:  # noqa: BLE001 - l'errore resta su quell'annuncio, gli altri vanno avanti
