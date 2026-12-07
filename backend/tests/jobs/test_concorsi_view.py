@@ -136,7 +136,7 @@ def test_pdf_read_with_rules_and_saved(db: Session) -> None:
 
 def test_age_checked_at_the_deadline(db: Session) -> None:
     """Il limite vale alla scadenza del bando: chi compie gli anni prima della scadenza lo supera."""
-    birth = (TODAY.replace(year=TODAY.year - 35) + timedelta(days=5)).isoformat()  # 35 anni tra 5 giorni
+    birth = "1991-12-12"  # 35 anni tra 5 giorni rispetto a TODAY
     profile = _profile(db, {"basics": {"birthDate": birth}})
     _job(db, profile, days=10, description="Età non superiore a 34 anni.")
     _job(db, profile, days=None, description="Età massima 34 anni, senza scadenza: vale oggi.")

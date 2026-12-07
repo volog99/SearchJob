@@ -10,8 +10,8 @@ from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application, InterviewPrep
 from searchjob.assistant.models import ChatMessage, Conversation
 from searchjob.cv import check_fidelity
-from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
+from searchjob.jobs.service import posting_for_ai
 from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
 from searchjob.profiles.stories import Story
