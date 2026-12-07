@@ -157,6 +157,44 @@ def test_a_preview_never_clicks_next(tmp_path: Any, monkeypatch: pytest.MonkeyPa
     assert "Avanti" in (result.reason or "")
 
 
+CITY = [FormField(ref="c1", role="combobox", label="Città", kind="select", required=True)]
+
+
+def _city(monkeypatch: pytest.MonkeyPatch, wanted: str, shown: str) -> tuple[_Page, agent.FormResult, list[Filled]]:
+    """Menu a tendina che sulla pagina mostra `shown` per il valore del piano `wanted`."""
+    monkeypatch.setattr(agent, "read_fields", lambda page: Snapshot(fields=CITY, buttons={"Invia candidatura": "b1"}))
+    monkeypatch.setattr(agent, "widget_kind", lambda target, kind: "combobox")
+    monkeypatch.setattr(agent, "fill_widget", lambda target, kind, value, **_k: WidgetResult(ok=True, readback=shown))
+    seen: list[Filled] = []
+
+    def before_submit(filled: list[Filled]) -> Block | None:
+        seen.extend(filled)
+        return None
+
+    def plan(fields: list[FormField]) -> FillPlan:
+        p = FillPlan(values={"c1": wanted})
+        p.origins = {"c1": ("citta", "profilo", "profilo.citta")}
+        return p
+
+    page = _Page()
+    return page, agent.fill_form(page, plan, files={}, submit=True, before_submit=before_submit), seen
+
+
+def test_an_option_other_than_the_plan_stops_before_the_click(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il cancello controlla il valore sulla pagina: «Milano Marittima» scelta per «Milano» non è la città del
+    profilo, il modulo si ferma su quel campo e «Invia» non si clicca."""
+    page, result, seen = _city(monkeypatch, "Milano", "Milano Marittima")
+    assert page.clicks == [] and seen == [] and result.status == "serve_intervento"
+    assert "Città" in (result.reason or "") and "Milano" not in result.filled.values()
+
+
+def test_the_option_read_back_is_what_the_gate_sees(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: «Torino» per «Torino, Piemonte» è la stessa città; si registra ciò che la pagina mostra."""
+    page, result, seen = _city(monkeypatch, "Torino, Piemonte", "Torino")
+    assert page.clicks == ["b1"] and result.filled == {"Città": "Torino"}
+    assert [f.text for f in seen] == ["Torino"]
+
+
 def test_without_submit_before_submit_is_never_called(tmp_path: Any) -> None:
     called: list[bool] = []
     result = agent.fill_form(_Page(), _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=False,

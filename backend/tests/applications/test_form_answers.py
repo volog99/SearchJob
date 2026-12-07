@@ -18,6 +18,7 @@ from searchjob.applications.forms import run as form_run
 from searchjob.applications.forms.agent import FormResult
 from searchjob.applications.forms.fields import FormField
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
+from searchjob.applications.forms.widgets import WidgetResult
 from searchjob.applications.gate import Filled
 from searchjob.profiles import Missing, Resolved
 from searchjob.profiles.answers import Answer, upsert_answer
@@ -166,7 +167,6 @@ def test_replay_asks_with_the_question_and_its_canonical_kind(canonical: str, na
     (QUESTION, QUESTION, True, QUESTION),  # domanda della banca: in coda per il capo
     ("disponibilita", "Quando puoi iniziare?", True, "Quando puoi iniziare?"),
     ("nome", "Nome *", True, None),  # campo del profilo: si completa il profilo, non la banca
-    ("disponibilita", "Stato civile e disponibilità", True, None),  # dato riservato: mai nella banca
     (QUESTION, QUESTION, False, "facoltativa"),  # facoltativa: nessuna fermata
 ])
 def test_replay_stops_on_a_missing_answer_and_names_the_question_to_queue(canonical: str, name: str, required: bool,
@@ -195,3 +195,50 @@ def test_a_reserved_question_in_the_replay_is_left_to_the_boss_and_never_asked()
                                     float("inf"))
     assert stopped is not None and stopped.unanswered is None and "Hai una disabilità?" in stopped.reason
     assert asked == []
+
+
+def _one_step(rule: FieldRule) -> RecipeStep:
+    return RecipeStep(fields=[rule], advance=Locator(by="role", value="button", name="Invia"), end_signal="",
+                      fp_strict="x", fp_seq=[])
+
+
+def test_a_reserved_name_stops_as_sensitive_even_with_a_known_canonical() -> None:
+    """«Stato civile e disponibilità» salvata come `disponibilita`: il nome del campo dice dato riservato, la
+    fermata è quella dei dati sensibili (mai «rispondi tu e la candidatura riparte») e nulla si chiede."""
+    asked: list[str] = []
+    stopped = replay_mod._fill_step(None, _one_step(_rule("disponibilita", "Stato civile e disponibilità", "text")),
+                                    {}, {}, {}, lambda q, k: asked.append(q) or Missing(question=q), [],
+                                    float("inf"))
+    assert stopped is not None and stopped.reason == replay_mod.SENSITIVE.format(name="Stato civile e disponibilità")
+    assert stopped.unanswered is None and asked == []
+
+
+def test_a_reserved_question_never_goes_to_the_bank_queue() -> None:
+    """Difesa anche se la domanda rimasta senza risposta è riservata e il campo no: mai nella banca risposte."""
+    rule = _rule("disponibilita", "Quando puoi iniziare?", "text")
+    assert replay_mod._to_queue(rule, Missing(question="Stato civile e disponibilità")) is None
+    assert replay_mod._to_queue(rule, Missing(question="Quando puoi iniziare?")) == "Quando puoi iniziare?"
+
+
+def _replay_city(monkeypatch: pytest.MonkeyPatch, wanted: str, shown: str) -> tuple[Any, list[Filled]]:
+    monkeypatch.setattr(replay_mod, "_locate", lambda page, rule, refs: object())
+    monkeypatch.setattr(replay_mod, "widget_kind", lambda target, kind: "combobox")
+    monkeypatch.setattr(replay_mod, "fill_widget", lambda target, kind, value, **_k: WidgetResult(True, shown))
+    filled: list[Filled] = []
+    rule = FieldRule(canonical="citta", role="combobox", name="Città", kind="select", required=True,
+                     locators=[Locator(by="label", value="Città")], mapped_by="regole")
+    stopped = replay_mod._fill_step(None, _one_step(rule), {}, {"citta": Resolved(wanted, "profilo", "profilo.citta")},
+                                    {}, lambda q, k: Missing(question=q), filled, float("inf"))
+    return stopped, filled
+
+
+def test_replay_stops_when_the_page_shows_another_option(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il cancello controlla il valore sulla pagina: «Milano Marittima» per «Milano» ferma il passo su quel campo."""
+    stopped, filled = _replay_city(monkeypatch, "Milano", "Milano Marittima")
+    assert stopped is not None and "Città" in stopped.reason and filled == []
+
+
+def test_replay_records_the_option_read_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: «Torino» per «Torino, Piemonte» è la stessa scelta; il cancello vede «Torino»."""
+    stopped, filled = _replay_city(monkeypatch, "Torino, Piemonte", "Torino")
+    assert stopped is None and [f.text for f in filled] == ["Torino"]

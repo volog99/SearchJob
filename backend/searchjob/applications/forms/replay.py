@@ -16,7 +16,7 @@ struttura di ogni passo **prima** di compilarlo: serve a ripararlo o reimpararlo
 import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, NamedTuple, Protocol, runtime_checkable
 
 from searchjob.applications.forms import recipe as recipes
@@ -32,7 +32,13 @@ from searchjob.applications.forms.outcome import (
     wait_signals,
 )
 from searchjob.applications.forms.snapshot import Snapshot, read_fields
-from searchjob.applications.forms.widgets import fill_widget, widget_kind
+from searchjob.applications.forms.widgets import (
+    CHOICES,
+    OTHER_OPTION,
+    fill_widget,
+    same_choice,
+    widget_kind,
+)
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 from searchjob.core.errors import friendly
@@ -116,7 +122,10 @@ def _locate(page: Any, rule: recipes.FieldRule, refs: Mapping[str, str]) -> Any 
 
 
 def _kind(rule: recipes.FieldRule) -> str:
-    """Il tipo canonico di `classify`: `canonical` è un nome di `KINDS` o già il testo della domanda."""
+    """Il tipo canonico di `classify`: `canonical` è un nome di `KINDS` o già il testo della domanda. Un nome del
+    campo riservato («Stato civile e disponibilità») vince anche su un `canonical` noto: si ferma come dato sensibile."""
+    if rule.name and (named := classify(FormField(ref="", role=rule.role, label=rule.name))) in RESERVED:
+        return named
     c = rule.canonical
     return c if c in KINDS else classify(FormField(ref="", role=rule.role, label=c, kind=rule.kind))
 
@@ -179,9 +188,13 @@ def _fill_step(page: Any, step: recipes.RecipeStep, refs: Mapping[str, str], val
             if target.input_value(timeout=_ms(until)) != text:  # rilettura
                 return _Stop(REFUSED.format(name=name), "altro")
         elif rule.kind in WIDGET_KINDS:  # lo snapshot chiama «select» anche il menu a tendina scritto
-            done = fill_widget(target, widget_kind(target, rule.kind), text, options=rule.options)
+            done = fill_widget(target, widget := widget_kind(target, rule.kind), text, options=rule.options)
             if not done.ok:
                 return _Stop(f"Campo «{name}»: {done.reason}" if done.reason else MANUAL.format(name=name), "altro")
+            if widget in CHOICES:  # il cancello controlla l'opzione sulla pagina, mai una diversa dal piano
+                if not same_choice(text, shown := done.readback or ""):
+                    return _Stop(f"Campo «{name}»: {OTHER_OPTION}", "altro")
+                item = replace(item, text=shown)
         else:
             return _Stop(MANUAL.format(name=name), "altro")
         filled.append(item)

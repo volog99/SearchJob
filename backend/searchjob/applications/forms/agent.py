@@ -21,7 +21,13 @@ from searchjob.applications.forms.outcome import (
     wait_signals,
 )
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
-from searchjob.applications.forms.widgets import fill_widget, widget_kind
+from searchjob.applications.forms.widgets import (
+    CHOICES,
+    OTHER_OPTION,
+    fill_widget,
+    same_choice,
+    widget_kind,
+)
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 
@@ -74,10 +80,18 @@ def _item(f: FormField, plan: FillPlan, value: str) -> Filled:
     return Filled(canonical=canonical, text=value, source=source, ref=ref, label=f.label)
 
 
-def _put(target: Any, field_kind: str, value: str, label: str) -> str | None:
-    """Scrive con il widget giusto (`forms/widgets.py`) e rilegge; il motivo, con il nome del campo, se non tiene."""
-    done = fill_widget(target, widget_kind(target, field_kind), value)
-    return None if done.ok else f"Campo «{label}»: {done.reason or 'da compilare a mano'}"
+def _put(target: Any, field_kind: str, value: str, label: str) -> tuple[str | None, str]:
+    """Scrive con il widget giusto (`forms/widgets.py`) e rilegge: il motivo, con il nome del campo, se non tiene, e
+    il valore sulla pagina. Per un widget a opzioni vale l'opzione riletta, e un'opzione diversa dal piano ferma il
+    modulo: il cancello controlla ciò che parte, non ciò che si voleva scrivere."""
+    kind = widget_kind(target, field_kind)
+    done = fill_widget(target, kind, value)
+    if not done.ok:
+        return f"Campo «{label}»: {done.reason or 'da compilare a mano'}", value
+    if kind not in CHOICES:
+        return None, value
+    shown = done.readback or ""
+    return (None, shown) if same_choice(value, shown) else (f"Campo «{label}»: {OTHER_OPTION}", value)
 
 
 def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str], *,
@@ -94,22 +108,22 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
             return SLOW
         f, el = by_ref[ref], page.get_by_ref(ref)
         if f.kind == "radio":  # l'opzione del gruppo, spuntata e riletta come una casella
-            reason = _put(page.get_by_ref(snap.option_refs[ref][value]), "checkbox", "sì", f.label)
+            reason, shown = _put(page.get_by_ref(snap.option_refs[ref][value]), "checkbox", "sì", f.label)[0], value
         elif f.kind == "checkbox" and checkbox_state(value) is None:
             continue  # risposta non chiara: la casella resta all'utente
         elif f.kind not in ("checkbox", "select") and f.prefilled and el.input_value(timeout=3000) == value:
-            reason = None  # già giusto: non si riscrive a ogni giro
+            reason, shown = None, value  # già giusto: non si riscrive a ogni giro
         else:
-            reason = _put(el, f.kind, value, f.label)
+            reason, shown = _put(el, f.kind, value, f.label)
         if reason is not None:
             return reason
-        filled[f.label] = value
-        items[f.label] = _item(f, plan, value)
+        filled[f.label] = shown
+        items[f.label] = _item(f, plan, shown)
     for ref, kind in plan.files.items():
         if kind in files:
             if time.monotonic() >= until:
                 return SLOW
-            if (reason := _put(page.get_by_ref(ref), "file", files[kind], by_ref[ref].label)) is not None:
+            if (reason := _put(page.get_by_ref(ref), "file", files[kind], by_ref[ref].label)[0]) is not None:
                 return reason
             filled[by_ref[ref].label] = kind
             items[by_ref[ref].label] = Filled(canonical=kind, text=kind, source="lettera" if kind == "lettera"

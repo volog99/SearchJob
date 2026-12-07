@@ -105,6 +105,16 @@ def match_option(options: Sequence[str], value: str) -> str | None:
     return None
 
 
+CHOICES = frozenset({"select", "combobox"})  # widget a opzioni: sulla pagina può restare un'opzione diversa dal piano
+OTHER_OPTION = "Il sito mostra un'opzione diversa da quella prevista: scegli tu"
+
+
+def same_choice(value: str, shown: str) -> bool:
+    """L'opzione riletta dalla pagina è quella che `match_option` sceglierebbe per `value` («Torino» per «Torino,
+    Piemonte»), non un'altra («Milano Marittima» per «Milano»); vuota non vale."""
+    return match_option([shown], value) == shown
+
+
 # --- campi trappola ---
 
 _TRAP_TEXT = re.compile(r"leave (this )?(field )?(blank|empty)|do not fill|lascia(re)? (questo campo )?vuoto|"
