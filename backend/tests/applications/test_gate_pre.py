@@ -147,7 +147,10 @@ def test_same_company_twice_in_one_round_sends_once(db: Session, all_pieces: Non
     db.commit()
     second = _app(db, p, "Ditta Finta")
     v = gate.pre(db, p, second, _shown())
-    assert (v.ok, v.code) == (False, "limite") and "Ditta Finta" in v.reasons[0]
+    # il motivo della finestra di attesa, non quello dell'indice unico («già in corso»): la prima è partita, e
+    # l'indice da solo non vedrebbe nomi simili né candidature senza claim (errori-i1a, I1a-6)
+    wait = gate.limits_for(db).company_wait_days
+    assert (v.ok, v.code, v.reasons) == (False, "limite", (claims.busy_reason("Ditta Finta", wait),))
     assert [c.application_id for c in _claims(db, p)] == [first.id]
 
 
