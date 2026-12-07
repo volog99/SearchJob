@@ -67,7 +67,9 @@ def test_launch_prints_only_the_session_id(brief: Path, tmp_path: Path) -> None:
     assert out.stdout == "ab12cd34\n"
     args = (tmp_path / "bin" / "claude-args").read_text(encoding="utf-8").split("\0")[:-1]
     assert args[:7] == ["--bg", "-n", "prova", "--model", "sonnet", "--permission-mode", "auto"]
-    assert args[7].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[7]
+    # senza server MCP (anche quelli dei plugin): ~0,2 GB l'uno risparmiati per sessione
+    assert args[7:10] == ["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
+    assert args[10].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[10]
 
 
 def test_opus_flag_launches_with_opus(brief: Path, tmp_path: Path) -> None:
