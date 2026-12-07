@@ -16,4 +16,20 @@ Pagina Candidature (`/candidature`, dettaglio `ApplicationPane`). Ogni voce chiu
 - **8 «Da solo» (F20-F22)**: non fatto. Serve un motore degli invii in coda (3 al giorno, voto minimo, 10 minuti per annullare) con il test «zero invii senza ok» e l'interruttore in Impostazioni, che qui non si tocca. Resta spento; nessun pulsante finto.
 - **Import del CSV LinkedIn** per «Chi conosco qui» (pagina Contatti).
 - **Copia dell'annuncio congelata (PDF)**: oggi è il testo dell'annuncio locale con la data della candidatura; se l'annuncio viene riletto il testo può cambiare. Per congelarlo serve una colonna nuova (migrazione).
-- **Immagini a 1366×768 e misura `pixelmatch`**: non fatte, memoria libera sotto 1,5 GB (1,1 GB). Il voto 9 sui tre assi non è misurato e non si dichiara raggiunto.
+- **Immagini a 1366×768 e misura `pixelmatch`**: non fatte. La memoria libera era 1,7 GB, ma servono database, API, Vite e Chromium insieme (oltre 1 GB) e il PC deve restare libero; le prove di layout sono nei test E2E (`candidature-r10.spec.ts`, viewport 1366×768). Il voto 9 sui tre assi non è misurato e non si dichiara raggiunto.
+- **Scheda dell'azienda**: nell'app non esiste una pagina per singola azienda; «Azienda» apre l'annuncio, che la descrive. Una scheda vera è un lavoro a parte.
+- **CV della candidatura**: il CV inviato non ha una pagina propria (gli allegati sono nomi di file). Per le bozze «Apri il CV» apre l'anteprima, che mostra il CV di quella candidatura; per le inviate resta solo il nome del file.
+- **«L'ho inviata / Ho premuto Invia»** del prototipo per «Da inviare»: non esiste nel flusso attuale (l'invio passa da «Controlla e invia» e «Conferma invio»); non fatto.
+
+## Giro 1 delle correzioni (07/12/2026)
+
+| Punto | Correzione |
+| --- | --- |
+| Revisione 1 | guardie in `scripts/mutazioni.py` per l'audit «Amministratore» e per `_confirm_outside` (una sola conferma dalla posta) |
+| Revisione 2 | `quick_apply.py`: l'audit scrive sempre «Amministratore», mai l'email né un testo libero |
+| Revisione 3 | scelta dichiarata in `replies.py`: anche un rifiuto è una risposta vera e conferma la ricezione |
+| Critico 1 | «Correggi e invia» c'è solo se la bozza esiste (prova E2E, anche senza bozza), la copia negli appunti controlla l'esito e mostra l'errore |
+| Critico 2 | «Rivedi il sollecito» è l'azione primaria in testata per «inviata» con bozza; la scheda del sollecito sta subito sotto la testata |
+| Critico 3 | «Azienda» apre l'annuncio, «Contatto» apre la rubrica se il destinatario è un contatto noto; «Apri il CV» apre l'anteprima della candidatura |
+| Critico 4 | stato, report del CV, note e colloquio in un riquadro «Gestisci la candidatura», ripiegato (aperto per le bozze), subito sotto i dati; titoli coerenti, niente sfondo diverso |
+| Critico 5 | colonne della tabella 124/180/72/96 come nel prototipo |

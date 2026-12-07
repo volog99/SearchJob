@@ -79,10 +79,10 @@ export default function ApplicationsTable({
           <thead className="sticky top-0 z-[1] bg-card">
             <tr className="border-b">
               <th className={HEAD}>Annuncio</th>
-              <th className={cn(HEAD, "w-[100px]")}>Stato</th>
-              <th className={cn(HEAD, "w-[196px]")}>Prossimo passo</th>
-              <th className={cn(HEAD, "w-[96px] text-right")}>Inviata</th>
-              <th className={cn(HEAD, "w-[88px]")}>Canale</th>
+              <th className={cn(HEAD, "w-[124px]")}>Stato</th>
+              <th className={cn(HEAD, "w-[180px]")}>Prossimo passo</th>
+              <th className={cn(HEAD, "w-[72px] text-right")}>Inviata</th>
+              <th className={cn(HEAD, "w-[96px]")}>Canale</th>
             </tr>
           </thead>
           <tbody ref={body}>

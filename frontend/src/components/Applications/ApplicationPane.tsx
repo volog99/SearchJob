@@ -6,7 +6,9 @@ import { Check, FileText, Send, TriangleAlert } from "lucide-react"
 
 import { type ApplicationOut, ApplicationsService } from "@/client"
 import StatusBadge from "@/components/Common/StatusBadge"
-import KnownContacts from "@/components/Jobs/KnownContacts"
+import KnownContacts, {
+  useKnownContacts,
+} from "@/components/Jobs/KnownContacts"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate, formatShort } from "@/lib/dates"
@@ -15,6 +17,7 @@ import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import ApplicationDetail, { isDraft } from "./ApplicationDetail"
 import { eventText, mailConfirmation } from "./eventLog"
+import FollowupCard from "./FollowupCard"
 import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
 import PostingCopy from "./PostingCopy"
@@ -87,6 +90,20 @@ export default function ApplicationPane({
     .filter(Boolean)
     .join(" · ")
   const firstFile = app.attachments[0]
+  // il sollecito da rivedere (bozza pronta, non ancora partita) sta subito sotto l'intestazione
+  const followup =
+    app.status === "inviata" && !!app.followup_draft && !app.followup_sent_at
+  const goFollowup = () => {
+    const box = document.getElementById(`fu-${app.id}`)
+    box?.scrollIntoView?.({ block: "center" })
+    box?.focus()
+  }
+  const known = useKnownContacts(profileId, app.job_id).data
+  const contact = app.recipient
+    ? known?.find(
+        (c) => c.email?.toLowerCase() === app.recipient?.toLowerCase(),
+      )
+    : undefined
   return (
     <div className="flex flex-col text-sm" data-testid="dettaglio-candidatura">
       <div className="border-b p-4">
@@ -97,18 +114,16 @@ export default function ApplicationPane({
         <p className="text-foreground-secondary">{place}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {app.status === "anteprima" && (
-            <>
-              <Button size="lg" onClick={() => onPreview(app)}>
-                <Send aria-hidden="true" />
-                Controlla e invia
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to="/cv">
-                  <FileText aria-hidden="true" />
-                  Apri il CV
-                </Link>
-              </Button>
-            </>
+            <Button size="lg" onClick={() => onPreview(app)}>
+              <Send aria-hidden="true" />
+              Controlla e invia
+            </Button>
+          )}
+          {followup && (
+            <Button size="lg" onClick={goFollowup}>
+              <Send aria-hidden="true" />
+              Rivedi il sollecito
+            </Button>
           )}
           {app.status === "pronta" && (
             <Button
@@ -138,7 +153,7 @@ export default function ApplicationPane({
             <Button
               size="lg"
               variant={
-                ["colloquio", "offerta"].includes(app.status)
+                ["colloquio", "offerta"].includes(app.status) || followup
                   ? "outline"
                   : "default"
               }
@@ -172,17 +187,21 @@ export default function ApplicationPane({
           <p className="my-2 text-[13px] text-foreground-secondary">
             {stopped}
           </p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              document
-                .getElementById(`fu-${app.id}`)
-                ?.scrollIntoView?.({ block: "center" })
-            }
-          >
-            Correggi e invia
-          </Button>
+          {followup ? (
+            <Button size="sm" variant="outline" onClick={goFollowup}>
+              Correggi e invia
+            </Button>
+          ) : (
+            <p className="text-[13px] text-muted-foreground">
+              Non c'è una bozza da correggere: scrivi tu il sollecito
+              all'azienda.
+            </p>
+          )}
+        </div>
+      )}
+      {app.status === "inviata" && app.followup_draft && (
+        <div className="border-b p-4">
+          <FollowupCard app={app} profileId={profileId} />
         </div>
       )}
       <dl className="grid grid-cols-[116px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b p-4">
@@ -202,21 +221,53 @@ export default function ApplicationPane({
           )}
         </Row>
         <Row label="Azienda">
-          {app.company ? (
-            <Link to="/aziende" className="underline underline-offset-4">
+          {!app.company ? (
+            <span className="text-muted-foreground">non indicata</span>
+          ) : app.self_reported ? (
+            app.company
+          ) : (
+            // non c'è una scheda dell'azienda: si apre l'annuncio, che la descrive
+            <Link
+              to="/annunci"
+              search={{ annuncio: app.job_id }}
+              className="underline underline-offset-4"
+            >
               {app.company}
             </Link>
-          ) : (
-            <span className="text-muted-foreground">non indicata</span>
           )}
         </Row>
         <Row label="Contatto">
-          {app.recipient ?? (
+          {!app.recipient ? (
             <span className="text-muted-foreground">non indicato</span>
+          ) : contact ? (
+            <Link
+              to="/contatti"
+              search={{ c: contact.id }}
+              className="underline underline-offset-4"
+            >
+              {contact.title}
+              <span className="text-muted-foreground"> · {app.recipient}</span>
+            </Link>
+          ) : (
+            app.recipient
           )}
         </Row>
         <Row label="CV usato">
-          {firstFile ?? <span className="text-muted-foreground">—</span>}
+          {firstFile ??
+            (draft ? undefined : (
+              <span className="text-muted-foreground">—</span>
+            ))}
+          {draft && (
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              onClick={() => onPreview(app)}
+            >
+              <FileText aria-hidden="true" />
+              Apri il CV
+            </Button>
+          )}
         </Row>
         <Row label="Annuncio">
           {app.self_reported ? (
@@ -237,6 +288,12 @@ export default function ApplicationPane({
         </Row>
         {app.note && <Row label="Nota">{app.note}</Row>}
       </dl>
+      <ApplicationDetail
+        key={app.id}
+        app={app}
+        profileId={profileId}
+        onDeleted={onDeleted}
+      />
       {!app.self_reported && !draft && <PostingCopy appId={app.id} />}
       {app.company && (
         <div className="border-b p-4 empty:hidden">
@@ -284,12 +341,6 @@ export default function ApplicationPane({
           </ol>
         )}
       </div>
-      <ApplicationDetail
-        key={app.id}
-        app={app}
-        profileId={profileId}
-        onDeleted={onDeleted}
-      />
     </div>
   )
 }

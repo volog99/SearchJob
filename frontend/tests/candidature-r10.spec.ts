@@ -132,3 +132,88 @@ test("segnata da te: in attesa della posta, poi confermata", async ({
     "Confermata dalla posta il",
   )
 })
+
+const STOPPED = [
+  {
+    id: "e9",
+    kind: "sollecito_non_riuscito",
+    detail: "Invio non riuscito: casella piena",
+    screenshot: false,
+    created_at: "2026-11-10T09:00:00Z",
+  },
+]
+
+test("sollecito fermato con bozza: «Correggi e invia» porta al testo, azione primaria in testata", async ({
+  page,
+}) => {
+  await mock(
+    page,
+    { ...BASE, id: "a4", status: "inviata", followup_draft: "Buongiorno." },
+    STOPPED,
+  )
+  await page.goto("/candidature")
+  const detail = page.getByTestId("dettaglio-candidatura")
+  await expect(
+    detail.getByRole("button", { name: "Rivedi il sollecito" }),
+  ).toBeVisible()
+  await detail.getByRole("button", { name: "Correggi e invia" }).click()
+  await expect(page.getByLabel("Testo del sollecito")).toBeFocused()
+})
+
+test("sollecito fermato senza bozza: niente pulsante morto", async ({
+  page,
+}) => {
+  await mock(page, { ...BASE, id: "a5", status: "inviata" }, STOPPED)
+  await page.goto("/candidature")
+  const detail = page.getByTestId("dettaglio-candidatura")
+  await expect(detail).toContainText("Sollecito fermato")
+  await expect(
+    detail.getByRole("button", { name: "Correggi e invia" }),
+  ).toHaveCount(0)
+  await expect(
+    detail.getByRole("button", { name: "Rivedi il sollecito" }),
+  ).toHaveCount(0)
+})
+
+test("copia negli appunti che fallisce: dice l'errore, non conferma", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("negato")) },
+      configurable: true,
+    })
+  })
+  await mock(page, { ...BASE, id: "a6", status: "inviata" })
+  await page.goto("/candidature")
+  const copy = page.getByTestId("copia-annuncio")
+  await copy.getByText("Copia dell'annuncio").click()
+  await copy.getByRole("button", { name: "Copia il testo" }).click()
+  await expect(page.getByText("Non sono riuscito a copiare")).toBeVisible()
+  await expect(page.getByText("Testo dell'annuncio copiato")).toHaveCount(0)
+})
+
+test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si ripiega", async ({
+  page,
+}) => {
+  await mock(page, {
+    ...BASE,
+    id: "a7",
+    status: "inviata",
+    recipient: "anna@ditta-finta.example",
+  })
+  await page.goto("/candidature")
+  const detail = page.getByTestId("dettaglio-candidatura")
+  await expect(
+    detail.getByRole("link", { name: "Ditta Finta" }),
+  ).toHaveAttribute("href", /annunci/)
+  await expect(
+    detail.getByRole("link", { name: /Anna Finta/ }),
+  ).toHaveAttribute("href", /contatti.*c=k1/)
+  const gestione = page.getByTestId("gestione-candidatura")
+  const box = await gestione.locator("summary").boundingBox()
+  expect(box && box.y + box.height).toBeLessThanOrEqual(768)
+  await expect(gestione.getByRole("combobox", { name: "Stato" })).toBeHidden()
+  await gestione.locator("summary").click()
+  await expect(gestione.getByRole("combobox", { name: "Stato" })).toBeVisible()
+})

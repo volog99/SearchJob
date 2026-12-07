@@ -178,8 +178,8 @@ def _apply(session: Session, app: Application, category: Category, when: datetim
     session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
     if category == "altro" and not reply_like:
         return  # email generica dell'azienda (es. promozione): solo nello storico, lo stato non cambia
-    _confirm_outside(session, app)
-    job = session.get(Job, app.job_id)
+    _confirm_outside(session, app)  # scelta dichiarata: ogni risposta vera, anche un rifiuto, prova che l'azienda ha ricevuto
+    job =session.get(Job, app.job_id)
     company = (job.data if job else {}).get("company") or "un'azienda"
     if category != "conferma":
         kind = {"colloquio": "colloquio", "documenti": "serve_intervento"}.get(category, "risposta")

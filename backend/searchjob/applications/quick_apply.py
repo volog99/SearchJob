@@ -303,8 +303,7 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 
     record_sent(session, profile.id, to, subject, app.id)
-    who = "Amministratore" if "@" in user_email else user_email  # mai l'email nel database (R9c2-1)
-    audit.record(session, who, "candidatura_email", to, app.attachments,
+    audit.record(session, "Amministratore", "candidatura_email", to, app.attachments,
                  {"job_id": str(app.job_id), "profile_id": str(profile.id)})
     job = session.get(Job, app.job_id)
     what = " · ".join(x for x in ((job.data or {}).get("title"), (job.data or {}).get("company")) if x) if job else ""

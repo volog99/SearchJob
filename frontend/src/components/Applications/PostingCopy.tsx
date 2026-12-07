@@ -12,7 +12,7 @@ import { K } from "@/lib/queryKeys"
 
 export default function PostingCopy({ appId }: { appId: string }) {
   const [open, setOpen] = useState(false)
-  const { showSuccessToast } = useCustomToast()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
   const posting = useQuery({
     queryKey: [K.applicationPosting, appId],
     queryFn: () =>
@@ -29,8 +29,15 @@ export default function PostingCopy({ appId }: { appId: string }) {
     ]
       .filter(Boolean)
       .join("\n")
-    await navigator.clipboard?.writeText(text)
-    showSuccessToast("Testo dell'annuncio copiato")
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard")
+      await navigator.clipboard.writeText(text)
+      showSuccessToast("Testo dell'annuncio copiato")
+    } catch {
+      showErrorToast(
+        "Non sono riuscito a copiare: seleziona il testo e copialo a mano",
+      )
+    }
   }
   return (
     <details
