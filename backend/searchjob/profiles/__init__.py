@@ -8,7 +8,9 @@ from searchjob.profiles.answers import (
     AnswerSource,
     Missing,
     Resolved,
+    confirm_alias,
     resolve,
+    suggest_alias,
     usable_in_auto,
 )
 from searchjob.profiles.preferences import Preferences, Support
@@ -41,5 +43,5 @@ def pending_proposals(session: Any, profile_id: Any) -> int:
 
 
 __all__ = ["AUTO_SOURCES", "AnswerSource", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
-           "Support", "analyze_confirmed", "normalize_name", "pending_proposals", "resolve", "split_name",
+           "Support", "analyze_confirmed", "confirm_alias", "normalize_name", "pending_proposals", "resolve", "split_name", "suggest_alias",
            "usable_in_auto"]

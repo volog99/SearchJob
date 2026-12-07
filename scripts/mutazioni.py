@@ -286,6 +286,16 @@ GUARDS = [
     # I2: ruoli e numeri non si citano dalle sole competenze
     Guard("I2", "searchjob/cv/fidelity.py", "return None  # un ruolo, un datore", "pass  # un ruolo, un datore",
           "tests/cv/test_provenance_facts.py::test_a_role_or_number_is_not_cited_from_skills_alone"),
+    # I7: in automatico niente somiglianza; campi riservati mai; alias solo su risposte del proprio profilo
+    Guard("I7", "searchjob/profiles/answers.py", "    if auto:\n", "    if False:\n",
+          "tests/profiles/test_answers_resolve.py::test_find_answer_is_never_called_in_auto_mode"),
+    Guard("I7", "searchjob/profiles/answers.py", "if kind in _NEVER:", "if False:",
+          "tests/profiles/test_answers_resolve.py::test_forbidden_kinds_are_never_answered"),
+    Guard("I7", "searchjob/profiles/answers.py", "not _usable(session.get(Answer, answer_id), profile_id)", "False",
+          "tests/profiles/test_answers_resolve.py::test_alias_cannot_point_to_another_profile_or_to_a_pending_question"),
+    # I7: la risposta aperta dice solo i fatti della lettera
+    Guard("I7", "searchjob/applications/letter.py", " or facts_beyond(sheet, answer, text):", ":",
+          "tests/applications/test_open_answer.py::test_an_unfaithful_or_long_answer_is_missing"),
 ]
 
 

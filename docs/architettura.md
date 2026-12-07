@@ -242,6 +242,10 @@ comportarsi come le altre.
   `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
   «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
   contratto in `tests/applications/test_invio_contratti.py`.
+- **Banca delle risposte (I7):** `resolve` (profilo, formulazione esatta, alias confermato; somiglianza solo senza
+  `auto`), alias in `answer_alias` (`confirm_alias`, `suggest_alias`), risposte aperte di motivazione dalla lettera
+  verificata in `applications/letter.py::open_answer`. L'aggancio al modulo e la conferma degli alias nell'interfaccia
+  non ci sono ancora.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

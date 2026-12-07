@@ -266,3 +266,12 @@ def provenance(master: Sheet, text: str) -> list[Provenance]:
         ref = None if wrong else _origin(entries, hooks) if hooks else "work" if master.work else None
         out.append(Provenance(sentence, ref, "fatto"))
     return out
+
+
+def facts_beyond(master: Sheet, text: str, source: str) -> bool:
+    """Il testo ha appigli (ruoli, nomi, numeri, competenze) che `source` non dice: per le risposte tratte da una
+    lettera, dove non basta che il fatto sia nella scheda."""
+    have = _facts([claims.to_digits(source)])
+    known = _known_names(master)
+    return any(not _has(have, h.value) for sentence in claims.sentences(text)
+               for h in claims.hooks(claims.to_digits(sentence), known))

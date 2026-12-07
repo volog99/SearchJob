@@ -140,7 +140,7 @@ from searchjob.notifications.models import Notification  # noqa: E402,F401
 from searchjob.obligations.models import ObligationDone, ObligationNotice, Summons  # noqa: E402,F401
 from searchjob.offers.models import OfferDetails  # noqa: E402,F401
 from searchjob.plugins.models import Plugin  # noqa: E402,F401
-from searchjob.profiles.answers import Answer  # noqa: E402,F401
+from searchjob.profiles.answers import Answer, AnswerAlias  # noqa: E402,F401
 from searchjob.profiles.models import Profile  # noqa: E402,F401
 from searchjob.profiles.proposals import Proposal  # noqa: E402,F401
 from searchjob.profiles.stories import Story  # noqa: E402,F401

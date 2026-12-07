@@ -9,9 +9,7 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles import Sheet, split_name
-from searchjob.profiles.answers import find_answer
-from searchjob.profiles.contacts import effective_contacts
+from searchjob.profiles.answers import find_answer, profile_values
 
 # L'ordine conta: prima ciò che non va mai compilato in automatico
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for kind, rx in [
@@ -110,28 +108,18 @@ def _pick(options: list[str], value: str) -> str | None:
     return partial[0] if len(partial) == 1 else None  # più candidate: non si indovina
 
 
-def _profile_values(profile: Any) -> dict[str, str | None]:
-    sheet = Sheet.model_validate(profile.sheet or {})
-    first, last = split_name(sheet.basics.name or profile.name)
-    contacts = effective_contacts(profile)
-    url = sheet.basics.url or ""
-    full = " ".join(x for x in (first, last) if x) or None
-    return {"nome": first, "cognome": last, "nome_completo": full, "email": contacts.email, "telefono": contacts.phone,
-            "citta": sheet.basics.location.city, "linkedin": url if "linkedin" in url.lower() else None}
-
-
 _PREVIEW_LABELS = (("nome", "Nome"), ("cognome", "Cognome"), ("email", "Email"), ("telefono", "Telefono"),
                    ("citta", "Città"), ("linkedin", "LinkedIn"))
 
 
 def preview_values(profile: Any) -> list[tuple[str, str]]:
     """I dati del profilo con cui si compilano i campi del modulo, per l'anteprima (C0d); solo quelli presenti."""
-    known = _profile_values(profile)
+    known = profile_values(profile)
     return [(label, value) for key, label in _PREVIEW_LABELS if (value := known.get(key))]
 
 
 def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPlan:
-    plan, known = FillPlan(), _profile_values(profile)
+    plan, known = FillPlan(), profile_values(profile)
     for f in fields:
         kind = classify(f)
         if kind in ("sensibile", "identita"):
