@@ -451,6 +451,34 @@ GUARDS = [
           "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
     Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
           "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
+    # T1: recapiti e rete LinkedIn al client MCP solo con il sì dell'utente; nomi dei contatti sempre mascherati
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "if (con_recapiti or rete_linkedin) and not confirm:",
+          "if False:", "tests/mcp_server/test_mcp_tools.py::test_contact_details_only_after_the_user_says_yes"),
+    Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "        text = _masker(c, flags)",
+          "        text = lambda v, f=flags: clean(v, f)  # noqa: E731",
+          "tests/mcp_server/test_mcp_tools.py::test_every_contact_name_is_masked_and_search_skips_details"),
+    # T1: la rete LinkedIn importata resta nascosta nella rubrica e nella ricerca veloce
+    Guard("T1", "searchjob/api/routes/contacts.py", "    if not rete_linkedin:\n", "    if False:\n",
+          "tests/contacts/test_linkedin_network.py::test_import_writes_hidden_network_and_list_shows_it_only_on_request"),
+    Guard("T1", "searchjob/quicksearch/service.py", "AND contact.origin != 'linkedin' ", "",
+          "tests/quicksearch/test_quicksearch.py::test_at_most_eight_per_kind_and_few_queries"),
+    # T1: il nome del contatto entra nei valori noti della chiamata all'AI (un `motivo` che lo cita esce mascherato)
+    Guard("T1", "searchjob/ai/runner.py", "known_values(session, profile_id) | (known_extra or {})",
+          "known_values(session, profile_id)",
+          "tests/contacts/test_linkedin_network.py::test_free_reason_citing_the_contact_goes_out_masked"),
+    # T1 (revisione): testo di terzi ripulito, contatti nati altrove non riempiti, URL breve tra i valori noti
+    Guard("T1-7", "searchjob/contacts/actions.py", "return sanitize_external(text)[0] if text else text", "return text",
+          "tests/contacts/test_linkedin_network.py::test_role_and_company_from_the_csv_are_sanitized"),
+    Guard("T1-8", "searchjob/contacts/linkedin_import.py", "_FIELDS if contact.origin == LINKEDIN else ()", "_FIELDS",
+          "tests/contacts/test_linkedin_import.py::test_remove_network_deletes_only_the_linkedin_contacts"),
+    Guard("T1-9", "searchjob/contacts/linkedin_import.py", "session.expire_on_commit = False", "pass",
+          "tests/contacts/test_linkedin_import.py::test_second_import_does_not_reload_contacts_one_by_one"),
+    Guard("T1-10", "searchjob/contacts/service.py", '"contatto_url_breve":', '"contatto_url_corto":',
+          "tests/contacts/test_linkedin_import.py::test_contact_known_has_the_url_without_scheme_and_www"),
+    # T1-3: «non contattare» vale anche per un contatto senza email né telefono
+    Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
+          '    if False:\n        return "Ha chiesto',
+          "tests/contacts/test_linkedin_network.py::test_do_not_contact_blocks_a_contact_without_email"),
 ]
 
 
