@@ -229,3 +229,26 @@ def test_annotate_keeps_known_cause_and_other_rows() -> None:
 def test_annotate_without_test_names_records_the_check() -> None:
     text, again = cpr.annotate("", [], "05/12/2026", "E2E u (giro 2)")
     assert again == [] and "| (passo fuori dai test) E2E u (giro 2) | 05/12/2026 |" in text
+
+
+def _short(name: str, conclusion: str = "SUCCESS") -> dict:
+    return _check(name.replace("3 giri", "1 giro"), conclusion, run=22)
+
+
+def test_ready_pr_with_draft_and_full_runs_merges() -> None:
+    """#206: bozza passata a pronta, E2E «1 giro» e «3 giri» sulla stessa head: contano solo i «3 giri»."""
+    e2e = [n for n in HEAVY if n.startswith("E2E ")]
+    rollup = _code() + [_short(n) for n in e2e]
+    assert cpr.verdict(rollup, docs=False, draft=False) == "unisci 14/14"
+    red_short = _code() + [_short(n, "FAILURE" if i == 0 else "SUCCESS") for i, n in enumerate(e2e)]
+    assert cpr.verdict(red_short, docs=False) == "unisci 14/14"  # «1 giro» rosso ignorato: c'è il «3 giri» verde
+
+
+def test_missing_full_round_is_refused_and_names_the_part() -> None:
+    e2e = [n for n in HEAVY if n.startswith("E2E ")]
+    rollup = [_check(n) for n in HEAVY if n != e2e[1]] + [_short(e2e[1])]
+    why = cpr.verdict(rollup, docs=False, draft=False)
+    assert why.startswith("no ") and "bozza" not in why and "parte 2/3" in why
+    assert "bozza" in cpr.verdict(rollup, docs=False, draft=True)
+    red_full = _code(**{e2e[1]: "FAILURE"}) + [_short(e2e[1])]  # 3 giri rosso: il «1 giro» verde non lo sostituisce
+    assert not cpr.verdict(red_full, docs=False).startswith("unisci")
