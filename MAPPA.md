@@ -790,6 +790,7 @@ comportarsi come le altre.
 - `backend/searchjob/jobs/site_survey.py` — Classificazione dei siti dell'elenco dell'utente, senza AI e senza dati personali.
 - `backend/searchjob/jobs/sitemap.py` — Sitemap generiche: XML (`urlset` e `sitemapindex`), testo, gzip.
 - `backend/searchjob/jobs/staleness.py` — Annunci fantasma: annunci vecchi o ripubblicati spesso, con un malus.
+- `backend/searchjob/jobs/vat.py` — Partita IVA dell'annuncio (controllo locale, VIES in cache) e rimando all'Albo delle agenzie per il lavoro
 - `backend/searchjob/jobs/vote.py` — Voto da 1 a 10 derivato dal punteggio 0-100
 - `backend/searchjob/jobs/webpolicy.py` — Regole per le richieste web automatiche
 - `backend/searchjob/jobs/websearch.py` — Ricerca web per scoprire nuove fonti
