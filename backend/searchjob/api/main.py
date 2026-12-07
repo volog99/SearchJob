@@ -12,6 +12,7 @@ from searchjob.api.routes import (
     applications,
     assistant,
     backup,
+    calendar_feed,
     career,
     catalog,
     catalog_setup,
@@ -76,7 +77,7 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
                job_attachments, sources_raw, sources_learn,
-               jobmap, maintenance, updates, mcp_config, career, monitor, collaudo, useractions):
+               jobmap, maintenance, updates, mcp_config, career, monitor, collaudo, useractions, calendar_feed):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":

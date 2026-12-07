@@ -23,6 +23,15 @@ class Profile(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class CalendarToken(SQLModel, table=True):
+    """Impronta del token del feed ICS del profilo (spec funzioni prima del collaudo §2.6): il token in chiaro non
+    si salva; «Rigenera» la sostituisce. Va via con il profilo e con l'utente (CASCADE)."""
+    __tablename__ = "calendar_token"
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", primary_key=True, ondelete="CASCADE")
+    token_hash: str = Field(max_length=64, unique=True, index=True)  # sha256 esadecimale
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 def _strip(value: Any) -> Any:
     return value.strip() if isinstance(value, str) else value
 

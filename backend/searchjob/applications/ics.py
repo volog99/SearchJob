@@ -1,7 +1,7 @@
-"""Evento calendario del colloquio (RFC 5545) scritto a mano: nessuna dipendenza."""
+"""Calendario RFC 5545 scritto a mano, senza dipendenze: il .ics del colloquio e il feed in abbonamento."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 ROME = ZoneInfo("Europe/Rome")
@@ -36,17 +36,49 @@ def _local(value: datetime) -> str:
     return value.astimezone(ROME).strftime("%Y%m%dT%H%M%S")
 
 
-def interview_ics(app_id: uuid.UUID, title: str, start: datetime, minutes: int = 60,
-                  location: str | None = None, description: str | None = None) -> str:
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SearchJob//Colloqui//IT", "CALSCALE:GREGORIAN",
-             *_VTIMEZONE, "BEGIN:VEVENT", f"UID:{app_id}@searchjob",
-             f"DTSTAMP:{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}",
-             f"DTSTART;TZID=Europe/Rome:{_local(start)}",
-             f"DTEND;TZID=Europe/Rome:{_local(start + timedelta(minutes=minutes))}",
-             f"SUMMARY:{_escape(title)}"]
+def _stamp() -> str:
+    return f"DTSTAMP:{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+
+
+def _details(title: str, location: str | None, description: str | None, url: str | None) -> list[str]:
+    lines = [f"SUMMARY:{_escape(title)}"]
     if location:
         lines.append(f"LOCATION:{_escape(location)}")
     if description:
         lines.append(f"DESCRIPTION:{_escape(description)}")
-    lines += ["END:VEVENT", "END:VCALENDAR"]
+    if url:
+        lines.append(f"URL:{url}")
+    return lines
+
+
+def timed_event(uid: str, title: str, start: datetime, minutes: int = 60, location: str | None = None,
+                description: str | None = None, url: str | None = None) -> list[str]:
+    """Un evento con l'ora (colloquio), nell'ora di Roma."""
+    return ["BEGIN:VEVENT", f"UID:{uid}", _stamp(), f"DTSTART;TZID=Europe/Rome:{_local(start)}",
+            f"DTEND;TZID=Europe/Rome:{_local(start + timedelta(minutes=minutes))}",
+            *_details(title, location, description, url), "END:VEVENT"]
+
+
+def day_event(uid: str, title: str, day: date, location: str | None = None, description: str | None = None,
+              url: str | None = None) -> list[str]:
+    """Un evento di tutto il giorno (scadenza, sollecito): la fine è il giorno dopo, esclusa (RFC 5545)."""
+    return ["BEGIN:VEVENT", f"UID:{uid}", _stamp(), f"DTSTART;VALUE=DATE:{day.strftime('%Y%m%d')}",
+            f"DTEND;VALUE=DATE:{(day + timedelta(days=1)).strftime('%Y%m%d')}",
+            *_details(title, location, description, url), "END:VEVENT"]
+
+
+def calendar(events: list[list[str]], prodid: str = "-//SearchJob//Colloqui//IT", extra: tuple[str, ...] = ()) -> str:
+    """Il file completo: righe piegate a 75 ottetti, fine riga CRLF."""
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{prodid}", "CALSCALE:GREGORIAN", *extra, *_VTIMEZONE,
+             *(line for event in events for line in event), "END:VCALENDAR"]
     return "".join(f"{part}\r\n" for line in lines for part in _fold(line))
+
+
+def interview_uid(app_id: uuid.UUID) -> str:
+    """Lo stesso UID nel .ics scaricato e nel feed: il calendario aggiorna l'evento invece di duplicarlo."""
+    return f"{app_id}@searchjob"
+
+
+def interview_ics(app_id: uuid.UUID, title: str, start: datetime, minutes: int = 60,
+                  location: str | None = None, description: str | None = None) -> str:
+    return calendar([timed_event(interview_uid(app_id), title, start, minutes, location, description)])
