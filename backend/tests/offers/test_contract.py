@@ -141,3 +141,11 @@ def test_reading_goes_away_with_document_and_application(db: Session, profile: P
     db.delete(db.get(Application, app.id))
     db.commit()
     assert db.get(ContractReading, app.id) is None
+    fake.responses.append(json.dumps(ANSWER))
+    last = _offer(db, profile)
+    contract.review(db, last, _doc(db, profile).id)
+    last_id = last.id
+    db.delete(profile)  # con il profilo (e quindi con l'utente) vanno via documento e lettura
+    db.commit()
+    db.expunge_all()
+    assert db.get(ContractReading, last_id) is None
