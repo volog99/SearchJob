@@ -1,0 +1,4 @@
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| 1 | Test del backend del feed ICS scritti prima del codice ma non eseguiti in rosso: il primo giro è partito con il codice già scritto, e l'unico rosso era un errore del test (`profile.id` letto dopo la cancellazione) | Banale | Funzioni T6 | Il rosso si vede davvero prima del codice (regola 1); per i guardiani nuovi `scripts/mutate.sh` (fatto: token, proprietario attivo, profilo di un altro utente, 404) |
+| 2 | `scripts/mig.sh` eseguito con l'unione di `main` ancora in conflitto (client generato): la migrazione è uscita giusta, ma su un albero a metà | Banale | Funzioni T6 | Prima di `mig.sh` l'unione è chiusa (`git status` senza `UU`); un conflitto del client si risolve rigenerandolo con `scripts/client.sh` |
