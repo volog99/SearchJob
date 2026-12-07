@@ -1,0 +1,38 @@
+<html><head><meta charset="utf-8"><title>Candidatura - Ditta Finta</title></head><body><h1>Magazziniere - Ditta Finta</h1>
+<!-- Pagina finta per la riesecuzione (spec invio automatico §4.4, §13 «Mai due invii»). Il primo «Avanti» salva già
+     la candidatura (POST salva). ?rotto=1: al passo 2 la domanda è cambiata (deriva dopo un passo che registra).
+     ?errore=1: dopo «Invia» un errore di validazione, nessuna conferma. window.__invii conta i clic su «Invia». -->
+<form id=f>
+<div id=s1>
+<label for=nome>Nome *</label><input id=nome required>
+<label for=em>Email *</label><input id=em type=email required>
+<button type=button id=next>Avanti</button>
+</div>
+<div id=s2 hidden>
+<h2>Passo 2</h2>
+<label for=mot id=motl>Motivazione *</label><textarea id=mot required></textarea>
+<button type=submit>Invia candidatura</button>
+</div>
+<p id=err></p>
+</form>
+<script>
+const q = new URLSearchParams(location.search);
+window.__invii = 0;
+if (q.get("rotto")) document.getElementById("motl").textContent = "Perché proprio noi? *";
+document.getElementById("next").addEventListener("click", () => {
+  if (!document.getElementById("nome").value || !document.getElementById("em").value) return;
+  fetch("salva", {method: "POST", body: "bozza=1"}).catch(() => {});
+  document.getElementById("s1").hidden = true;
+  document.getElementById("s2").hidden = false;
+});
+document.getElementById("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  window.__invii += 1;
+  if (q.get("errore")) { document.getElementById("err").textContent = "Errore: campo obbligatorio mancante"; return; }
+  fetch("api/jobs/7/applications", {method: "POST", body: "invio=1"}).catch(() => {});
+  document.getElementById("f").hidden = true;
+  const h = document.createElement("h2");
+  h.textContent = "Grazie! La tua candidatura è stata inviata.";
+  document.body.appendChild(h);
+});
+</script></body></html>
