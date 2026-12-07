@@ -8,6 +8,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import FreeCourses from "./FreeCourses"
+import SkillDemand from "./SkillDemand"
 
 type Prefs = Record<string, unknown>
 
@@ -67,8 +68,9 @@ export default function Gaps({
     (s) => !hidden.includes(s.message),
   )
   const shownGaps = tipsOnly ? [] : (gaps.data ?? [])
-  if (!shownGaps.length && !tips.length) return null
-  return (
+  const demand = <SkillDemand profileId={profileId} />
+  if (!shownGaps.length && !tips.length) return demand
+  const card = (
     <Card data-testid={tipsOnly ? "consigli-preferenze" : "lacune"}>
       <CardHeader>
         <CardTitle>
@@ -124,5 +126,11 @@ export default function Gaps({
         ))}
       </CardContent>
     </Card>
+  )
+  return (
+    <>
+      {demand}
+      {card}
+    </>
   )
 }
