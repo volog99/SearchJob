@@ -74,7 +74,17 @@ def test_nightly_schedule_runs_the_full_matrix_on_main() -> None:
 def test_windows_check_skips_what_linux_already_checks() -> None:
     script = (WORKFLOW.parents[2] / "scripts" / "check.sh").read_text(encoding="utf-8")
     assert "SOLO_WINDOWS" in script
-    for cmd in ("ruff check", "scripts/mypy.sh", "e2e-schemi.sh", "colori.mjs", "contrasti.mjs", "controlla_errori.py",
+    # mypy resta su Windows: i rami win32 (lock.py con msvcrt, keyguard.py con DPAPI) li controlla solo lì
+    mypy = next(line for line in script.splitlines() if "scripts/mypy.sh" in line and not line.lstrip().startswith("#"))
+    assert mypy.startswith("scripts/mypy.sh") and "SOLO_WINDOWS" not in mypy
+    prima = script[:script.index(mypy)].splitlines()  # nessun blocco `if SOLO_WINDOWS` ancora aperto
+    aperti = sum(1 for r in prima if r.startswith("if ") and not r.endswith("fi")) - sum(1 for r in prima if r == "fi")
+    assert aperti == 0
+    # concurrency: la notturna ha un gruppo suo
+    group = FLOW["concurrency"]["group"]
+    assert "'schedule'" in group and "'notte'" in group and group.startswith("verifica-${{ github.ref }}")
+    assert FLOW["concurrency"]["cancel-in-progress"] is True
+    for cmd in ("ruff check", "e2e-schemi.sh", "colori.mjs", "contrasti.mjs", "controlla_errori.py",
                 "bun run lint", "bun run typecheck"):
         line = next(line for line in script.splitlines() if cmd in line and not line.lstrip().startswith("#"))
         before = script[:script.index(line)]

@@ -12,7 +12,7 @@ if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exi
 # Registro degli errori: 5 colonne, regola e gravità Banale/Medio/Grave/Critico (python3 su Linux, `py` su Windows)
 py=python3; python3 -c '' 2>/dev/null || py="py -3"
 # SOLO_WINDOWS=1 (job «codice-win» della CI, 07/12/2026): niente controlli identici su ogni sistema, già fatti su Linux
-# (registro e mappa, ruff, mypy, schemi E2E, colori, contrasti, lint e tipi del frontend). Restano test unitari e build.
+# (registro e mappa, ruff, schemi E2E, colori, contrasti, lint e tipi del frontend). Restano test unitari e build.
 [ -n "${SOLO_WINDOWS:-}" ] || $py -I scripts/controlla_errori.py
 # MAPPA.md: ogni file del runtime ha la sua voce (spec pulizia §3). Avviso finché le PR del ridisegno sono in corso:
 # quando R10 chiude (tappa 4b del piano di pulizia) mettere MAPPA_OPZIONI="--blocca" e basta.
@@ -30,8 +30,8 @@ fi
 if [ -z "${SKIP_MUTAZIONI:-}" ]; then
   (cd backend && uv run python ../scripts/mutazioni.py)
 fi
+scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt. Anche su Windows: i rami win32 (msvcrt, DPAPI) li vede solo lì
 if [ -z "${SOLO_WINDOWS:-}" ]; then
-  scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
   scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
   node scripts/design/colori.mjs --conta  # colori scritti nei componenti: il numero non cresce (spec ridisegno §2.5)
   node scripts/design/contrasti.mjs >/dev/null  # contrasti delle coppie di tokens.css

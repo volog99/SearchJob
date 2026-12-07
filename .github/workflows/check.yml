@@ -28,7 +28,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: verifica-${{ github.ref }}
+  # la notturna ha un gruppo suo: non annulla le corse di main e non è annullata da loro
+  group: verifica-${{ github.ref }}-${{ github.event_name == 'schedule' && 'notte' || 'corsa' }}
   cancel-in-progress: true
 
 defaults:
