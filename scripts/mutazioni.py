@@ -23,6 +23,13 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # tempo del capo: proprietà della candidatura e tetti (funzioni T10a)
+    Guard("T10a", 'searchjob/api/routes/applications.py', '    if app.profile_id != body.profile_id:\n',
+          '    if False:\n', 'tests/applications/test_active_time.py::test_route_404_for_another_profile'),
+    Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
+          'min(seconds, MAX_PER_DAY - done)', 'tests/applications/test_active_time.py::test_two_hours_per_request'),
+    Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
+          'min(seconds, MAX_PER_REQUEST)', 'tests/applications/test_active_time.py::test_eight_hours_per_day'),
     # sollecito unico, tetto e informativa (tappa I9)
     Guard("I9", 'searchjob/applications/followup.py', '    if not gate.auto_send_enabled(session) or not gate.in_hours(',
           '    if not gate.in_hours(', 'tests/applications/test_followup_auto.py::test_switch_off_sends_nothing'),

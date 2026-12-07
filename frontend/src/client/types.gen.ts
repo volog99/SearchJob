@@ -129,6 +129,20 @@ export type ActivationOut = {
 };
 
 /**
+ * ActiveTimeIn
+ */
+export type ActiveTimeIn = {
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Seconds
+     */
+    seconds: number;
+};
+
+/**
  * ActivityEvent
  *
  * Un lavoro in background o una pianificazione: il gruppo dentro cui stanno gli altri eventi.
@@ -16775,6 +16789,36 @@ export type applicationsInterviewCalendarResponses = {
      */
     200: unknown;
 };
+
+export type applicationsAddActiveTimeData = {
+    body: ActiveTimeIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/active-time';
+};
+
+export type applicationsAddActiveTimeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsAddActiveTimeError = applicationsAddActiveTimeErrors[keyof applicationsAddActiveTimeErrors];
+
+export type applicationsAddActiveTimeResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type applicationsAddActiveTimeResponse = applicationsAddActiveTimeResponses[keyof applicationsAddActiveTimeResponses];
 
 export type applicationsReadInterviewPrepData = {
     body?: never;

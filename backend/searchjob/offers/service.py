@@ -14,6 +14,12 @@ from searchjob.jobs.ccnl import minimum_status
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.jobs.salary import net_monthly
 from searchjob.offers.models import OfferDetails
+from searchjob.offers.reference_pay import ReferenceOut, ReferencePay
+from searchjob.offers.reference_pay import (
+    for_offer as reference_for,  # stipendio di riferimento, per «Andamento»
+)
+
+__all__ = ["ReferenceOut", "ReferencePay", "reference_for"]
 
 EDITABLE = ("ral", "mensilita", "contratto", "durata_mesi", "prova_giorni", "orario", "benefit", "scadenza_risposta",
             "bozza")

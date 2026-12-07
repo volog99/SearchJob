@@ -8,6 +8,7 @@ dall'utente prevale sulle risposte lette."""
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from statistics import quantiles
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,7 @@ from searchjob.jobs.models import Job, JobMatch
 from searchjob.profiles import Sheet
 
 WAIT_DAYS = 30
+MIN_MEASURES = 3  # tempi di risposta per dare mediana e p75
 POSITIVE_STATUS = {"colloquio", "offerta"}
 REPLY_STATUS = {"risposta", "colloquio", "rifiutata", "offerta"}
 CHANNELS = {"email": "email", "form": "modulo", "portale": "portale", "manual": "a mano"}
@@ -44,6 +46,8 @@ class GroupRate:
     positive_rate: float
     interview_rate: float
     avg_reply_days: float | None
+    median_days: float | None = None  # mediana e p75 solo con almeno MIN_MEASURES tempi (idea di
+    p75_days: float | None = None  # career-ops `funnel-velocity`, MIT)
 
 
 def _aware(value: datetime) -> datetime:
@@ -139,19 +143,29 @@ def _variant(session: Session, app: Application) -> str:
     return f"{row.experiment}: {row.variant}" if row and not row.overridden else "nessuna"
 
 
-def sent_applications(session: Session, profile: Any, since: datetime | None) -> list[Application]:
+def sent_applications(session: Session, profile: Any, since: datetime | None,
+                      until: datetime | None = None) -> list[Application]:
     query = select(Application).where(Application.profile_id == profile.id, Application.sent_at != None)  # noqa: E711
     if since is not None:
         query = query.where(Application.sent_at >= since)  # type: ignore[operator]
+    if until is not None:
+        query = query.where(Application.sent_at < until)  # type: ignore[operator]
     return list(session.exec(query))
 
 
+def _quartiles(times: list[float]) -> tuple[float | None, float | None]:
+    if len(times) < MIN_MEASURES:
+        return None, None
+    _, median, p75 = quantiles(times, n=4, method="inclusive")
+    return round(median, 1), round(p75, 1)
+
+
 def group_rates(session: Session, profile: Any, by: str, since: datetime | None, *,
-                now: datetime | None = None) -> list[GroupRate]:
+                until: datetime | None = None, now: datetime | None = None) -> list[GroupRate]:
     now = now or datetime.now(UTC)
     key_of = GROUPS[by]
     buckets: dict[str, list[Outcome]] = {}
-    for app in sent_applications(session, profile, since):
+    for app in sent_applications(session, profile, since, until):
         job = session.get(Job, app.job_id)
         result = outcome(session, app, now)
         if job is None or not result.counted:
@@ -164,5 +178,5 @@ def group_rates(session: Session, profile: Any, by: str, since: datetime | None,
         rates.append(GroupRate(key, n, round(sum(o.replied for o in items) / n, 3),
                                round(sum(o.positive for o in items) / n, 3),
                                round(sum(o.interview for o in items) / n, 3),
-                               round(sum(times) / len(times), 1) if times else None))
+                               round(sum(times) / len(times), 1) if times else None, *_quartiles(times)))
     return sorted(rates, key=lambda r: (-r.n, r.key))

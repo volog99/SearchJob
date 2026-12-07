@@ -21,6 +21,7 @@ import FollowupCard from "./FollowupCard"
 import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
 import PostingCopy from "./PostingCopy"
+import useActiveTime from "./useActiveTime"
 import useAppEvents from "./useAppEvents"
 
 /** Motivo per cui un sollecito si è fermato prima di partire (l'ultimo evento di sollecito è un'interruzione). */
@@ -55,12 +56,15 @@ export default function ApplicationPane({
   profileId,
   onPreview,
   onDeleted,
+  measure = false,
 }: {
   app: ApplicationOut
   profileId: string
   onPreview: (app: ApplicationOut) => void
   onDeleted: () => void
+  measure?: boolean // scelta dal capo, non mostrata da sé come prima: si conta il tempo
 }) {
+  useActiveTime(measure ? app.id : null, profileId)
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const events = useAppEvents(app.id)
