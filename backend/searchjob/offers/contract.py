@@ -19,6 +19,7 @@ from searchjob.applications.models import Application
 from searchjob.documents import consent
 from searchjob.documents.classify import classify
 from searchjob.documents.models import RESERVED, Document
+from searchjob.jobs.clean import clean_text
 from searchjob.offers.contract_rules import ClauseCheck, evaluate, rules
 from searchjob.offers.models import ContractReading
 from searchjob.privacy import Consent, Data
@@ -111,7 +112,9 @@ def review(session: Session, app: Application, document_id: uuid.UUID, *,
     # toglie i valori dei campi personali (`strip_identity`, solo qui: toglierebbe anche la sede di lavoro)
     data = Data.IDENTITY_TEXT if consent.sensitivity(doc) else Data.PERSONAL_TEXT
     used: dict[str, Any] = {}
-    result = run_role(ROLE, {"testo": text[:MAX_TEXT]}, profile_id=app.profile_id, session=session, data=data,
+    # testo scritto dall'azienda: via testo nascosto, caratteri invisibili e recapiti di terzi (`clean_text`); la
+    # citazione si controlla poi sul testo intero del documento
+    result = run_role(ROLE, {"testo": clean_text(text)[0][:MAX_TEXT]}, profile_id=app.profile_id, session=session, data=data,
                       consents=consents, document_id=doc.id, used=used)
     items = evaluate(result, text)
     row = session.get(ContractReading, app.id) or ContractReading(application_id=app.id, document_id=doc.id)

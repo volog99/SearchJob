@@ -19,6 +19,7 @@ from searchjob.offers.models import ContractReading
 from searchjob.privacy import Consent
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
+from tests.fakes.hostile import HOSTILE, leaks
 
 from .test_service import _offer, profile  # noqa: F401 - fixture condivisa
 
@@ -73,6 +74,12 @@ def test_review_saves_items_and_sends_no_personal_data(db: Session, profile: Pro
     assert out.analyzed_on == "cloud" and "CAF" in out.advice and "sindacato" in out.advice
     again = contract.stored(db, app)
     assert again is not None and [i.status for i in again.items] == [i.status for i in out.items]
+
+
+def test_hidden_text_and_third_party_names_never_reach_the_ai(db: Session, profile: Profile,  # noqa: F811
+                                                              fake: FakeProvider) -> None:
+    contract.review(db, _offer(db, profile), _doc(db, profile, f"{LETTER}\n{HOSTILE}").id)
+    assert len(fake.calls) == 1 and leaks(fake.calls) == []
 
 
 def test_identity_and_health_documents_are_refused_without_any_call(db: Session, profile: Profile,  # noqa: F811
