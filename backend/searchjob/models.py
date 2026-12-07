@@ -100,6 +100,7 @@ from searchjob.ai.models import (  # noqa: E402,F401
     RoleSetting,
 )
 from searchjob.applications import auto_apply as _auto_apply  # noqa: E402,F401  (registra «autoapply.prepare»)
+from searchjob.applications.forms.models import FormLearning, FormRecipe  # noqa: E402,F401
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,
@@ -114,7 +115,14 @@ from searchjob.assistant.models import ChatMessage, Conversation  # noqa: E402,F
 from searchjob.catalog.decisions import CatalogDecision  # noqa: E402,F401
 from searchjob.checks.models import Finding  # noqa: E402,F401
 from searchjob.commute.models import FuelPrice, RouteCache  # noqa: E402,F401
-from searchjob.companies.models import Company, CompanyBlock, CompanyContact, Outreach  # noqa: E402,F401
+from searchjob.companies.models import (  # noqa: E402,F401
+    AgencyEnrollment,
+    Company,
+    CompanyBlock,
+    CompanyContact,
+    CompanyPreferred,
+    Outreach,
+)
 from searchjob.connectors.models import Connector  # noqa: E402,F401
 from searchjob.contacts.models import (  # noqa: E402,F401
     Contact,

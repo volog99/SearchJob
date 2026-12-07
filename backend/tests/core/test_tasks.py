@@ -47,6 +47,28 @@ def test_transport_error_retried_then_error_after_3() -> None:
     assert calls["n"] == 3 and final.status == "error" and final.attempts == 3
 
 
+def test_single_attempt_kind_is_never_retried() -> None:
+    """Un'azione che può aver già prodotto effetti fuori (il modulo d'invio) non si ripete da sola."""
+    calls = {"n": 0}
+
+    def once(_p: dict) -> dict:
+        calls["n"] += 1
+        raise httpx.ConnectError("rete giù")
+
+    tasks.register("t.once", once, max_attempts=1)
+    t = tasks.submit("t.once", {})
+    for _ in range(3):
+        tasks.run_pending(ignore_schedule=True)
+    assert calls["n"] == 1 and _get(t.id).status == "error"
+
+
+def test_the_form_task_has_a_single_attempt() -> None:
+    from searchjob.applications.forms import run  # noqa: F401 - registra `application.form`
+
+    assert tasks.max_attempts_of("application.form") == 1
+    assert tasks.max_attempts_of("tipo.mai.registrato") == tasks.MAX_ATTEMPTS
+
+
 def test_retry_endpoint_requeues(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
     tasks.register("t.boom2", lambda p: (_ for _ in ()).throw(RuntimeError("x")))
     t = tasks.submit("t.boom2", {})

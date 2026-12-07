@@ -22,6 +22,7 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.itdates import future_dates as _dates
 from searchjob.core.vault import VaultLocked, vault
+from searchjob.jobs.contacts import strip_contacts, strip_people
 from searchjob.jobs.legal import current_salary_request
 from searchjob.jobs.models import Job
 from searchjob.jobs.scam import official_domain_violation
@@ -83,6 +84,39 @@ def parse_interview_at(text: str, sent: datetime) -> datetime | None:
         return None
 
 
+# Commiato in testa a una riga breve («Cordiali saluti,», «Un saluto, Anna») o separatore «-- »: da lì in giù
+# firma e messaggi citati. Dentro una frase lunga («Le porgiamo i nostri saluti e…») non conta
+_SIGN_OFF = re.compile(r"^[ \t]*(--[ \t]*$|(?:(?:cordiali|distinti|cari|molti|i migliori)[ \t]+saluti|saluti(?:[ \t]+cordiali)?"
+                       r"|un[ \t]+(?:cordiale[ \t]+)?saluto|(?:best|kind|warm)[ \t]+regards|regards|cordialmente"
+                       r"|a[ \t]+presto)\b)(?=[^\n]{0,40}$)"
+                       # «Grazie», «Thanks», «Best», «Buona giornata» aprono anche le frasi («Grazie per la
+                       # candidatura»): valgono solo da soli o con un nome dopo la virgola
+                       r"|^[ \t]*((?:grazie(?:[ \t]+mille)?|thanks|thank[ \t]+you|best|buona[ \t]+(?:giornata|serata)"
+                       r"|buon[ \t]+(?:lavoro|proseguimento))[ \t]*[,!.]?)"
+                       r"(?=[ \t]*(?:(?-i:[A-ZÀ-Ý][\w'’.-]*)(?:[ \t]+(?-i:[A-ZÀ-Ý][\w'’.-]*)){0,2}[ \t]*)?$)",
+                       re.I | re.M)
+
+
+# Inizio di un messaggio citato anche senza saluti: «Il … ha scritto:» / «On … wrote:» a fine riga (anche su due
+# righe, come Gmail), «-----Messaggio originale-----», l'intestazione «Da:» seguita entro 2 righe da «Inviato:»/«Data:»
+_QUOTE_HEAD = re.compile(
+    r"^[ \t]*(?:(?:il|on)\b[^\n]{0,200}(?:\n[^\n]{0,80})?\b(?:ha scritto|wrote)[ \t]*:[ \t]*$"
+    r"|-{2,}[ \t]*(?:messaggio originale|messaggio inoltrato|original message|forwarded message)[ \t]*-*[ \t]*$"
+    r"|(?:da|from)[ \t]*:[^\n]*\n(?:[^\n]*\n){0,2}?[ \t]*(?:inviato|sent|data|date)[ \t]*:)", re.I | re.M)
+_QUOTED_LINE = re.compile(r"^[ \t]*>[^\n]*(?:\n|$)", re.M)
+
+
+def ai_body(text: str) -> str:
+    """Il corpo che può andare allo Smistatore (spec invio automatico avanzato §6.4): senza firma né messaggi citati
+    (dopo i saluti, dopo un'intestazione di citazione, righe «>»), senza referenti, email e telefoni (dati di terzi).
+    Il testo è già passato da `sanitize_external`."""
+    if (m := _SIGN_OFF.search(text)) and m.start() > 0:
+        text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
+    if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:
+        text = text[:m.start()]
+    return strip_contacts(strip_people(_QUOTED_LINE.sub("", text)))[:AI_TEXT]
+
+
 def classify_reply(session: Session, profile_id: uuid.UUID, msg: imap.AlertMessage) -> tuple[Category, datetime | None]:
     text = message_text(msg)
     folded = _fold(f"{msg.subject} {text}")
@@ -93,7 +127,7 @@ def classify_reply(session: Session, profile_id: uuid.UUID, msg: imap.AlertMessa
     if len(found) == 1:
         return found[0], parse_interview_at(text, sent) if found[0] == "colloquio" else None
     try:  # nessun segnale o segnali in conflitto (es. conferma automatica che cita il colloquio): decide l'AI
-        result = run_role("smistatore", {"oggetto": sanitize_external(msg.subject or "")[0], "testo": text[:AI_TEXT]},
+        result = run_role("smistatore", {"oggetto": sanitize_external(msg.subject or "")[0], "testo": ai_body(text)},
                           profile_id=profile_id, session=session)
     except AllModelsFailed:
         return ("conferma" if "conferma" in found else "altro"), None

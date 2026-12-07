@@ -9,8 +9,8 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles import Sheet, split_name
-from searchjob.profiles.answers import find_answer
+from searchjob.profiles import Resolved, Sheet, split_name
+from searchjob.profiles.answers import AnswerSource, find_answer, normalize_question
 from searchjob.profiles.contacts import effective_contacts
 
 # L'ordine conta: prima ciò che non va mai compilato in automatico
@@ -54,6 +54,7 @@ class FormField:
     required: bool = False
     options: list[str] = field(default_factory=list)
     kind: str = "text"  # text | email | tel | select | radio | checkbox | file | textarea
+    prefilled: bool = False  # già scritto (dall'ATS, dal CV caricato, da un giro prima) o file già caricato
 
 
 @dataclass
@@ -63,6 +64,8 @@ class FillPlan:
     human: list[str] = field(default_factory=list)  # campi obbligatori che SearchJob non sa compilare
     sensitive: list[str] = field(default_factory=list)  # mai compilati in automatico
     open: list[FormField] = field(default_factory=list)  # domande aperte senza risposta in banca
+    # ref → (nome canonico, provenienza, prova) di ogni valore: diventa `gate.Filled` per `before_submit` (§6.1)
+    origins: dict[str, tuple[str, AnswerSource, str]] = field(default_factory=dict)
 
 
 def classify(f: FormField) -> str:
@@ -119,6 +122,12 @@ def _profile_values(profile: Any) -> dict[str, str | None]:
             "citta": sheet.basics.location.city, "linkedin": url if "linkedin" in url.lower() else None}
 
 
+def profile_answers(profile: Any) -> dict[str, Resolved]:
+    """I dati del profilo per la riesecuzione (`forms/replay.py`), con la provenienza; solo quelli presenti."""
+    return {key: Resolved(text=value, source="profilo", ref=f"profilo.{key}")
+            for key, value in _profile_values(profile).items() if value}
+
+
 _PREVIEW_LABELS = (("nome", "Nome"), ("cognome", "Cognome"), ("email", "Email"), ("telefono", "Telefono"),
                    ("citta", "Città"), ("linkedin", "LinkedIn"))
 
@@ -137,7 +146,8 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             plan.sensitive.append(f.label)
             continue
         if kind in ("cv", "lettera") and f.kind == "file":
-            plan.files[f.ref] = kind
+            if not f.prefilled:  # un file già caricato non si ricarica a ogni giro
+                plan.files[f.ref] = kind
             continue
         if kind == "privacy_consenso":
             if f.required and f.kind in ("radio", "select"):  # consenso a scelta: l'opzione «sì», mai indovinata
@@ -148,6 +158,8 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
                     plan.human.append(f.label)
             elif f.required:
                 plan.values[f.ref] = "true"
+            if f.ref in plan.values:  # regola fissa, non un dato: solo i consensi obbligatori, sempre «sì»
+                plan.origins[f.ref] = (kind, "profilo", "consenso")
             continue
         if kind == "ral_attuale":  # D.Lgs. 96/2026: non si chiede e non si compila mai
             from searchjob.agent_errors import service as agent_errors
@@ -157,16 +169,24 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             plan.human.append(f"{f.label} (richiesta non consentita dal D.Lgs. 96/2026: indica la RAL desiderata)")
             continue
         value: str | None = known.get(kind)
+        origin: tuple[str, AnswerSource, str] = (kind, "profilo", f"profilo.{kind}")
         if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
             answer = find_answer(session, profile.id, f.label)
             value = answer.answer if answer and answer.answer else None
+        if value is None and f.prefilled:
+            continue  # scritto dall'ATS o preso dal CV e nessun valore nostro: resta com'è, senza domande
+        if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
             if value is None and kind in ("aperta", "lettera"):
                 plan.open.append(f)
                 continue
+            exact = answer is not None and answer.question_norm == normalize_question(f.label)
+            # la somiglianza cita la risposta usata (da dove viene), ma non vale mai da sola in «Da solo»
+            origin = (kind, "banca" if exact else "somiglianza", str(answer.id)) if answer else origin
         if f.kind == "checkbox" and value is not None and checkbox_state(value) is None:
             plan.human.append(f.label)  # risposta non chiara per una casella: decide l'utente
         elif value is not None and (picked := _pick(f.options, value)) is not None:
             plan.values[f.ref] = picked
+            plan.origins[f.ref] = origin
         elif f.required:
             plan.human.append(f.label)
     return plan

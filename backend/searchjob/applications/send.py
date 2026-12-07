@@ -30,7 +30,13 @@ from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job, JobMatch
 
 log = logging.getLogger(__name__)
+AUTO_USER = "Da solo"  # chi invia quando è il motore di «Da solo» (`auto_apply.send_due`)
 NO_PREVIEW = "Questa candidatura non ha un'anteprima da inviare: premi di nuovo «Candidatura veloce»"
+
+
+def is_auto(user_email: str) -> bool:
+    """L'invio parte da «Da solo», non da un clic del capo: il cancello prima del clic è più severo (§6.1)."""
+    return user_email == AUTO_USER
 CHANGED = "L'anteprima è cambiata: riaprila e controllala prima di inviare"
 
 
@@ -82,7 +88,8 @@ def _send(session: Session, profile: Any, app: Application, shown: preview_mod.P
         from searchjob.applications.forms import run as form_run
 
         # i file e la pagina del modulo dell'anteprima, anche se l'annuncio riletto ha un indirizzo nuovo
-        return form_run.start_form_application(session, app, job, submit=True, url=shown.recipient)
+        return form_run.start_form_application(session, app, job, submit=True, url=shown.recipient,
+                                               auto=is_auto(user_email))
     account = pick_account(session, profile)
     if account is None:
         return _back(session, app, "Configura l'account email in Impostazioni")

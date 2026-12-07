@@ -20,11 +20,12 @@ class AppSettings(SQLModel, table=True):
     source_off_after: int | None = None  # errori di fila dopo cui la fonte si spegne (0/vuoto = mai)
     # manutenzione (otto funzioni §2.6): annunci scartati o scaduti da più di N mesi proposti per la pulizia
     cleanup_months: int | None = 6  # 0/vuoto = nessuna proposta automatica (il pulsante usa 6)
-    daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)
-    min_apply_score: int | None = None
+    # limiti del clic manuale, di serie (spec dell'invio §6.3, scelta 2A, F21); vuoto = nessun limite
+    daily_apply_cap: int | None = 3
+    min_apply_score: int | None = 75  # = jobs.min_score_for_vote(8), sulla scala 0–100
     # «Da solo» (spec ridisegno §5.0 A): spento di serie; acceso, l'agente invia al massimo N al giorno, sopra il voto minimo
     auto_apply: bool = False
-    auto_apply_daily_cap: int = 2
+    auto_apply_daily_cap: int = 3  # = applications.gate.DEFAULT_LIMITS.daily_cap
     auto_apply_min_vote: int = 8
     # criteri e affidabilità a 4 livelli (0 Non conta, 1 Poco, 2 Conta, 3 Molto), spec ridisegno §3.3
     criteria_levels: dict[str, Any] = Field(default_factory=default_criteria_levels, sa_column=Column(JSON))
