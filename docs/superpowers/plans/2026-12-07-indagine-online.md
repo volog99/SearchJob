@@ -1,7 +1,7 @@
 # Indagine online su chi assume — piano di esecuzione
 
 Spec (approvata dal capo il 07/12/2026, PR #236): `../specs/2026-12-07-indagine-online.md`.
-Stato: in attesa dell'ok di Carlo. N0 avviata il 07/12 alle 12:07.
+Stato: approvato da Carlo il 07/12/2026. N0 avviata il 07/12 alle 12:07.
 
 ## Come si va veloci senza abbassare la qualità
 - N0 (primo commit di N1) fissa i contratti; poi N1, N2 e N3 partono **insieme** dal suo branch, su file disgiunti.
