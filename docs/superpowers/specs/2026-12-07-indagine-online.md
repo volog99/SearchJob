@@ -57,8 +57,9 @@ Il «link alle recensioni» della pagina Aziende è solo nello spec (R8), nel co
 Nota onesta: oggi `jobs/reviews.py` **esclude** Trustpilot e Google per le condizioni d'uso, e `glassdoor.it`/
 `indeed.com` sono nella sezione `lista` di `jobs/data/blocked_portals.yaml`. La scelta 2 del capo vale **solo per
 l'indagine**: un elenco a parte (`inquiry/data/review_sites.yaml`), senza toccare le regole delle fonti di annunci.
-Le domande «recensioni/opinioni/truffa» e la deduplica di `jobs/reviews.py` si riusano importandole (diventano
-parametri), non si copiano.
+Le domande «recensioni/opinioni/truffa» e la deduplica di `jobs/reviews.py` si riusano importandole, non si
+copiano: `collect_reviews` lavora per dominio, non per soggetto, quindi N1 rende pubblica `_similar` (`similar`) e
+le domande diventano un parametro, con i test di `jobs/` invariati.
 
 **Riuso dall'esterno** (dettagli e licenze nella ricerca di riuso; nessuna dipendenza nuova):
 - prompt di sintesi con citazione obbligatoria per ogni affermazione: GPT Researcher `gpt_researcher/prompts.py`
@@ -134,13 +135,20 @@ scadenza, estratti ≤ 400, mai eccezioni fuori dal raccoglitore, blocco → `So
 ### 4.2 Soggetti — `inquiry/subjects.py`
 `subjects_for(session, job) -> list[Subject]`: `job.data["company"]`; agenzia con `jobs/criteria.agency_names()` e
 `jobs/data/agencies.yaml`; persona da `JobContact(kind="person")` con `employer` = azienda o agenzia; dominio da
-`apply_url`/`url` solo se non è un portale (`jobs/dedup.is_aggregator`); partita IVA con `jobs.vat.find_vat` (T7).
+`apply_url`/`url` solo se non è un portale (`jobs/dedup.is_aggregator`); partita IVA con `jobs.vat.find_vat` **solo
+se T7 è già unita** (`jobs/vat.py` oggi non esiste): import protetto, altrimenti `vat=None`. N1 non dipende da T7;
+un test gira «senza T7».
 Nessun campo obbligatorio: senza nome dell'azienda il pulsante dice «L'annuncio non dice chi assume» e propone di
 scriverlo a mano.
 
 ### 4.3 Politica di rete — `inquiry/policy.py`
 - `review_sites.yaml`: per sito il modo di lettura (`motore` = solo estratti dei motori; `pagina` = lettura diretta),
-  il tetto di pagine (3) e l'attesa minima tra richieste (5 s); usa `DomainRateLimiter`.
+  il tetto di pagine (3) e l'attesa minima tra richieste (5 s). Istanza propria `DomainRateLimiter(interval=5.0)`
+  (`jobs/sources/jsonld.py:34`, con `fits(url, deadline)` e `wait(url)`), non il singleton delle fonti di annunci.
+  **Seriale sullo stesso sito, fino a 4 siti diversi in parallelo.**
+- `BlockedSites`: insieme dei siti bloccati **per questa indagine** (vive nel lavoro, non nel database).
+- **Motori:** ddgs vuoto con errore (`last_error`) o limite di richieste = `SourceStatus("bloccata", site="motore")`;
+  si fermano le domande a quel backend e si prosegue con le altre fonti.
 - Ogni pagina passa da `webpolicy.safe_get` (httpx) o `guard_requests` (Playwright). Contesto del browser **nuovo,
   vuoto e senza accesso**: nessun cookie, profilo o account del capo; user agent normale di Chromium (nessuna finta).
 - `blocked(status, html, headers, page)`: `antibot.is_blocked` + i segnali di `forms/agent._blocker` (CAPTCHA, campo
@@ -156,13 +164,22 @@ persona); categoria `ragionamento`, livello `economico`, `max_tokens` 1800. Lo s
 ### 4.5 Servizio, modelli, API
 - `inquiry/models.py`: `Inquiry` (id, profile_id, job_id, subject_key = hash di tipo+nome normalizzato+dominio,
   subjects JSON, status `in_corso|pronta|errore`, report JSON, sources JSON, created_at, `updated_at`) e
-  `InquiryEvidence` (le prove, colonne di `Evidence`). Migrazione `0115_indagine` (numero libero al momento).
-  Contatori ed errori in variabili locali, assegnati alla fine (regola 10).
+  `InquiryEvidence` (le prove, colonne di `Evidence`), con `ondelete="CASCADE"` su profilo, annuncio e indagine.
+  Migrazione con il **prossimo numero libero al momento della PR** (oggi l'ultima è 0114). Contatori ed errori in
+  variabili locali, assegnati alla fine (regola 10). Pulizia giornaliera (`tasks.register_periodic`) delle indagini
+  oltre 30 giorni, prove della persona comprese.
 - `inquiry/service.py`: `start(session, job_id, *, include_person: bool, refresh: bool, confirmed: bool) -> Task |
   Inquiry`; `latest(session, job_id) -> InquiryOut | None`; `run_inquiry_task(payload)` registrato come
-  `inquiry.run`. Cache: stesso `subject_key` e `updated_at` < 30 giorni → si riusa anche da un altro annuncio.
+  `inquiry.run`. Cache: stessi `profile_id` + `subject_key` e `updated_at` < 30 giorni → si riusa anche da un altro
+  annuncio **dello stesso profilo**, mai tra profili.
 - `api/routes/inquiry.py`: `POST /jobs/{id}/inquiry` (`{include_person, refresh, confirmed}`; 409 con il costo se
-  serve conferma), `GET /jobs/{id}/inquiry`, `POST /jobs/{id}/inquiry/paste` (§6.3). Solo il proprietario del profilo.
+  serve conferma), `GET /jobs/{id}/inquiry`, `POST /jobs/{id}/inquiry/paste` (§6.3), `DELETE /jobs/{id}/inquiry`.
+  Solo il proprietario del profilo.
+- Tipi mancanti: `CollectContext(search: SearchBackend, client: httpx.Client, browser: Callable[[], Any], limiter,
+  blocked: BlockedSites, deadline: float, report: Callable[[str], None])`; `Report(giudizio, allarmi, sezioni,
+  tolte: int)` come §6.2; `InquiryOut(status, created_at, subjects, report, sources: list[SourceStatus],
+  evidence: list[Evidence], progress)`. Costo stimato per `NeedsCostConfirmation`: somma dei caratteri delle prove
+  / 4 + 2 000 (sistema e uscita), calcolato dopo la raccolta e prima della sintesi, come `reputation.py:94`.
 
 ## 5. Fonti per categoria
 
@@ -177,6 +194,9 @@ tempo. Domande ai motori (italiano, `region="it-it"`; massimo **14 ricerche** pe
 | Community | Reddit (API ufficiale con le credenziali che l'utente ha già messo per le recensioni, `jobs/sources/reddit.py`; `search_reddit` oggi cerca un dominio: si aggiunge la ricerca per nome), forum italiani, Hacker News (Algolia, già usato da `hn_hiring.py`) per aziende tech | API o motore con `site:` | link alla ricerca |
 | Dati ufficiali | VIES (T7), GLEIF (gruppo societario, gratis, senza chiave), Albo delle agenzie e Registro Imprese **solo come link precompilati** (nessuna API gratuita; OpenCorporates vuole sempre una chiave) | chiamata diretta (VIES, GLEIF), altrimenti link | «servizio occupato» o link |
 | Segnali locali | scudo `jobs/scam.py`; `jobs/staleness.ghost_signals` (annuncio vecchio, ripubblicato, stesso testo in più città) | nessuna rete | — |
+
+Senza credenziali Reddit, Places o chiave della fonte: `saltata` con il link. Con l'interruttore robots acceso, i
+siti che lo vietano (Trustpilot) sono `saltata` per la lettura diretta; gli estratti dei motori restano.
 
 **LinkedIn non si legge mai** in automatico (§10, scelta 1): il profilo o la pagina aziendale compaiono solo come
 estratto del motore e link.
@@ -209,7 +229,10 @@ sezioni:  {dipendenti|clienti|notizie|community|ufficiali: [{frase: str ≤ 300,
 `check(report, evidence) -> tuple[Report, list[str]]`:
 - ogni frase senza fonti, o con un numero di fonte che non esiste, **si toglie**;
 - numeri, cifre e date della frase devono comparire negli estratti citati; parole chiave degli allarmi («truffa»,
-  «causa», «non pagati», …) devono comparire in almeno un estratto citato; altrimenti la frase si toglie;
+  «causa», «non pagati», …) devono comparire in almeno un estratto citato; altrimenti la frase si toglie.
+  Confronto su testo normalizzato (minuscole, senza accenti, radice: «pagat», «licenzi», «truff»), con l'elenco
+  delle radici in `inquiry/data/alarm_terms.yaml`; una prova in cui la radice ha una negazione entro 4 parole prima
+  («non è una truffa», «nessun ritardo») **non** conferma l'allarme;
 - un allarme con una sola fonte resta ma diventa «segnalazione isolata»; uno con sole prove `incerta` si toglie;
 - data e sito accanto alla frase vengono **dalle prove**, mai dal modello;
 - la finestra dice quante frasi sono state tolte («2 frasi tolte perché la fonte non le conferma»).
@@ -219,14 +242,27 @@ Il ruolo è istruito a non giudicare oltre le prove, a separare «molte recensio
 non scrivere nulla sulla vita privata. Il controllo vero è quello locale, non il prompt.
 
 **Blocco → capo:** per ogni fonte `bloccata` la finestra mostra il link e **«Incolla il testo»**: il capo apre la
-pagina nel suo browser, copia ciò che vede e lo incolla; diventa una prova (`site`, `url`, data di oggi, `certa`)
-e «Rifai il giudizio» rifà solo la sintesi. Nessun browser automatico risolve CAPTCHA (scelta 3).
+pagina nel suo browser, copia ciò che vede e lo incolla (max 4 000 caratteri). Il testo passa dagli stessi filtri
+delle altre prove (`sanitize_external`, vita privata, omonimi, nome della persona), si divide in estratti da 400
+caratteri e diventa prove con `site`, `url` e data di oggi; «Rifai il giudizio» rifà solo la sintesi. Nessun browser automatico risolve CAPTCHA (scelta 3).
 
 ## 7. Privacy e limiti legali (una volta, chiari)
 
 - **Dove stanno i dati:** solo nel database locale; nessun invio a terzi oltre a: motori di ricerca (le parole
   della domanda, compreso il nome del soggetto), i siti letti (una richiesta di pagina), l'AI (estratti
   pseudonimizzati). Nei registri del server niente estratti né nomi di persone.
+| Dato | Dove va | Percorso nel codice | Controllo (test) |
+|---|---|---|---|
+| Nome azienda/agenzia, dominio | motori, siti letti, AI | `inquiry/collectors/search.py` → `websearch.get_backend().search`; `run_role(..., data=Data.PUBLIC_TEXT)` (`privacy/destination.py:20`) | domande attese con backend finto |
+| Nome della persona | **solo ddgs** (mai Tavily/Brave: sono legati alla chiave del capo); **mai all'AI** | sostituito con `<PERSONA_1>` in `inquiry/synthesis.py` prima di `run_role` (`ai/runner.py:632`); `known_values` (`ai/runner.py:358`) non si tocca | il provider finto non riceve mai il nome, né nei titoli né negli estratti; Tavily/Brave finti non ricevono mai il nome |
+| Estratti e titoli | AI (testo pubblico) | `privacy/sanitize.py:36` `sanitize_external`, poi `run_role` → `pseudonymize()` (`privacy/pseudonymize.py:34`) | estratto con istruzioni scartato |
+| Testo incollato dal capo | AI, come gli estratti | stessi filtri | test con istruzioni e con parole private |
+| Partita IVA | VIES (T7), GLEIF | `jobs/vat.py` se c'è | nessuna chiamata senza T7 |
+| Registro del server | — | solo sito, stato e conteggi; niente estratti né nomi | test sul registro |
+
+`JobContact` resta «mai al provider AI» (`jobs/models.py:123`): il nome non parte, partono solo estratti pubblici
+in cui è già stato sostituito. Le prove sono `Data.PUBLIC_TEXT`.
+
 - **Persona:** casella spenta di serie. Domande ai motori sempre con un termine professionale (`"<nome>"
   recruiter`, `"<nome>" "<employer>"`, `"<nome>" truffa colloquio`). Si scartano in locale, prima dell'AI: siti di
   social personali (Facebook, Instagram, TikTok, X), elenchi telefonici e di indirizzi, e gli estratti con parole di
@@ -277,8 +313,9 @@ Cache di 30 giorni per soggetto: lo stesso datore di lavoro in più annunci cost
 2. **Lettura diretta delle pagine.** (A, consigliata) prima i motori; la pagina si apre solo se i motori danno meno
    di 3 prove per quel sito. (B) sempre anche la pagina: più dati, ma il doppio del tempo e più blocchi.
 3. **Quando un sito blocca.** (A, consigliata) «fonte bloccata» + link + «Incolla il testo». (B) in più una
-   finestra del browser visibile dove risolvi tu il controllo e poi l'indagine legge la pagina: nessuna evasione
-   (lo risolve una persona), ma serve stare al PC e il sito vede lo stesso indirizzo.
+   finestra del browser visibile dove risolvi tu il controllo e poi, dopo il tuo clic su «Fatto», l'indagine legge
+   la pagina (durante la verifica l'automazione non tocca la finestra): nessuna evasione, la risolve una persona; ma
+   serve stare al PC e il sito vede lo stesso indirizzo.
 
 ## 11. Tappe
 
@@ -286,12 +323,12 @@ Ogni tappa: una PR, subagent in un worktree, revisione del diff. Ore con **+0,5*
 
 | Tappa | Contenuto | File | Ore |
 |---|---|---|---|
-| N1 | Tipi, soggetti, politica di rete, modelli e migrazione, raccoglitori dai motori (5 categorie), Reddit, HN, segnali locali (scudo, ripubblicato), omonimi, filtro vita privata, test di contratto | `inquiry/{__init__,types,subjects,policy,relevance,models}.py`, `inquiry/collectors/{search,reddit,hn,local}.py`, `inquiry/data/*.yaml`, `alembic/versions/0115_indagine.py` | 8 + 0,5 |
-| N2 | Pagine dirette: Trustpilot, Glassdoor, Indeed, Google Places, registro imprese gratuito, VIES (se T7 è unita, altrimenti solo link); rilevamento dei blocchi; pagine finte salvate come fixture | `inquiry/collectors/{pages,trustpilot,glassdoor,indeed,places,official}.py` | 7 + 0,5 |
+| N1 | Tipi, soggetti, politica di rete, modelli e migrazione, raccoglitori dai motori (5 categorie), Reddit, HN, segnali locali (scudo, ripubblicato), omonimi, filtro vita privata, test di contratto | `inquiry/{__init__,types,subjects,policy,relevance,models}.py`, `inquiry/collectors/{search,reddit,hn,local}.py`, `inquiry/data/*.yaml`, migrazione (prossimo numero libero) | 10 + 0,5 |
+| N2 | Pagine dirette: Trustpilot, Glassdoor, Indeed, Google Places, registro imprese gratuito, VIES (se T7 è unita, altrimenti solo link); rilevamento dei blocchi; fixture con dati inventati (per Glassdoor e Indeed spesso solo la pagina di blocco: il rendimento vero si prova in N4) | `inquiry/collectors/{pages,trustpilot,glassdoor,indeed,places,official}.py` | 10 + 0,5 |
 | N3 | Ruolo `investigatore`, sintesi, verifica delle fonti, servizio, lavoro con avanzamento, cache, API, «Incolla il testo», conferma del costo | `roles/investigatore/`, `inquiry/{synthesis,fidelity,service}.py`, `api/routes/inquiry.py`, `api/main.py` | 7 + 0,5 |
 | N4 | Pulsante e finestra, E2E con backend finto, prova reale su 3 datori veri (azienda nota, agenzia, piccola impresa), documenti (architettura, roadmap) | `Jobs/JobDetail.tsx`, `Jobs/InquiryDialog.tsx`, `api/` client generato, `frontend/tests/` | 6 + 0,5 |
 
-**Totale 30 ore.** Ordine: N1 → (N2 ∥ N3, file disgiunti) → N4. N2 usa `jobs/vat.py` di T7 solo se esiste.
+**Totale 36 ore** (prima stima 30; +6 dopo il giro del critico: N1 e N2 erano ottimistiche). Ordine: N1 → (N2 ∥ N3, file disgiunti) → N4. N2 usa `jobs/vat.py` di T7 solo se esiste.
 
 ## 12. Test
 
@@ -308,6 +345,12 @@ Ogni tappa: una PR, subagent in un worktree, revisione del diff. Ore con **+0,5*
   (Tavily, Brave, Reddit, Places) l'indagine funziona con ciò che c'è o dice cosa manca; mai un errore.
 - Cache: secondo clic entro 30 giorni non fa richieste; «Aggiorna» sì; stesso soggetto da due annunci, una sola
   indagine.
+- Motore bloccato (ddgs con errore o limite): `bloccata`, stop a quel backend, le altre fonti proseguono.
+- Cancellazione: «Elimina indagine», annuncio o profilo cancellati → prove sparite; pulizia oltre 30 giorni.
+- Due profili con la stessa azienda: nessuna prova condivisa.
+- Incolla con istruzioni per l'AI o parole private: filtrato come le altre prove; negazioni («non è una truffa»).
+- Test di architettura: il browser dell'indagine parte da `launch_chromium` senza profilo, cookie o accesso; nessun
+  `storage_state` e nessuna pagina di `linkedin.com` letta.
 - E2E: pulsante → avanzamento → giudizio con fonti cliccabili → fonte bloccata con «Incolla il testo».
 
 ## 13. Rischi
