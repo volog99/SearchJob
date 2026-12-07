@@ -10,6 +10,7 @@ import io
 import zipfile
 from datetime import UTC, date, datetime
 from pathlib import PurePosixPath
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -74,7 +75,7 @@ def _date(value: str) -> date | None:
     return None
 
 
-def _row(raw: dict) -> LinkedInConnection:
+def _row(raw: dict[str | None, Any]) -> LinkedInConnection:
     # una riga con più colonne dell'intestazione mette il resto sotto la chiave None (errore 394): si scarta
     clean = {COLUMNS[k.strip().lower()]: v.strip() or None for k, v in raw.items()
              if isinstance(k, str) and isinstance(v, str) and k.strip().lower() in COLUMNS}
