@@ -182,13 +182,27 @@ def test_profilo_vuoto_non_rompe(env):  # type: ignore[no-untyped-def]
     assert len(mail.sent) <= 1
 
 
-def test_documento_d_identita_chiesto_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
-    """Saltato prima di preparare (spec dell'invio §6.1, revisione I1a): nessuna candidatura, nessun token."""
-    db, profile, mail = _ready(env)
+def _held_for_the_boss(db: Session, job_id: uuid.UUID, word: str) -> Application:
+    """Spec dell'invio §3: «no» → «Serve intervento» con il motivo e la notifica; nessuna preparazione AI e nessun
+    segno nel tetto del giorno."""
+    app = db.exec(select(Application).where(Application.job_id == job_id)).one()
+    assert app.status == "serve_intervento" and word in (app.reason or "") and app.sent_at is None
+    assert auto_apply.EVENT not in _kinds(db, app)
+    assert any(n.kind == "serve_intervento" and n.link == f"/candidature?app={app.id}"
+               for n in db.exec(select(Notification)))
+    return app
+
+
+def test_documento_d_identita_chiesto_non_invia_e_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env, auto_apply_daily_cap=1)
     job = _job(db, profile, 95, "Inviare copia del documento d'identità a hr@azienda.it")
+    asked: list[uuid.UUID] = []
+    real = auto_apply.quick_apply
+    monkeypatch.setattr(auto_apply, "quick_apply", lambda s, p, job_id, **kw: asked.append(job_id) or real(s, p, job_id, **kw))
     out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
-    assert job.id not in out and len(mail.sent) == 1  # parte solo l'altro annuncio, mai questo
-    assert db.exec(select(Application).where(Application.job_id == job.id)).first() is None
+    _held_for_the_boss(db, job.id, "identità")
+    assert job.id not in asked  # nessun token per prepararla
+    assert out[env["job"].id].status == "inviata" and len(mail.sent) == 1  # il tetto (1) resta all'altro annuncio
 
 
 def test_mai_documenti_d_identita_in_allegato(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -203,15 +217,20 @@ def test_mai_documenti_d_identita_in_allegato(env, monkeypatch):  # type: ignore
     assert any(n.kind == "serve_intervento" for n in db.exec(select(Notification)))
 
 
-def test_sospetto_di_truffa_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
+def test_sospetto_di_truffa_non_invia_e_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     match = db.get(JobMatch, env["job"].id)
     match.scam_flags = ["chiede soldi"]
     db.add(match)
     db.commit()
+    monkeypatch.setattr(auto_apply, "quick_apply", _no_ai)
     out = auto_apply.send_due(db, profile)
-    assert out == [] and mail.sent == []  # saltato prima di preparare: nessuna candidatura, il tetto resta intero
-    assert db.exec(select(Application).where(Application.job_id == env["job"].id)).first() is None
+    assert out == [] and mail.sent == []  # non trattata dal motore: il tetto resta intero
+    _held_for_the_boss(db, env["job"].id, "truffa")
+
+
+def _no_ai(*args, **kwargs):  # type: ignore[no-untyped-def]
+    raise AssertionError("un annuncio fermato prima di preparare non spende token")
 
 
 def test_skipped_before_preparing_without_mark_or_tokens(env, monkeypatch):  # type: ignore[no-untyped-def]

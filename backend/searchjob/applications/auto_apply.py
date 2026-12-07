@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import inspect
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import automatic
@@ -25,6 +26,7 @@ from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import _maybe_sent, quick_apply
 from searchjob.applications.send import send_preview
+from searchjob.applications.stops import stop
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings as app_config
 from searchjob.jobs import min_score_for_vote
@@ -81,6 +83,21 @@ def _stay_in_confirm(session: Session, app: Application, reason: str) -> None:
            link=f"/candidature?app={app.id}")
 
 
+HAND_OVER = ("truffa", "documento_identita")  # fermate che il capo deve vedere; le altre di `before_prepare` no
+
+
+def _hand_over(session: Session, profile: Any, job: Job, verdict: gate.GateVerdict) -> None:
+    """La candidatura nasce già ferma in «Serve intervento», con il motivo e la notifica, senza preparare nulla."""
+    app = Application(profile_id=profile.id, job_id=job.id, status="preparazione")
+    session.add(app)
+    try:
+        session.commit()
+    except IntegrityError:  # creata nel frattempo da un clic del capo: decide lui
+        session.rollback()
+        return
+    stop(session, app, verdict.code or "altro", "; ".join(verdict.reasons))
+
+
 def send_due(session: Session, profile: Any) -> list[Application]:
     """Prepara e invia le migliori che mancano, fino al tetto del giorno. Ritorna le candidature trattate."""
     with _lock:
@@ -113,8 +130,12 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
         job = session.get(Job, match.job_id)
-        if job is None or gate.before_prepare(session, profile, job) is not None:
-            continue  # saltato prima di preparare: nessun token, nessun segno, il tetto resta intero
+        if job is None:
+            continue
+        if (verdict := gate.before_prepare(session, profile, job)) is not None:
+            if verdict.code in HAND_OVER:
+                _hand_over(session, profile, job, verdict)  # spec §3: «no» → «Serve intervento» con notifica
+            continue  # nessun token, nessun segno, il tetto resta intero; azienda occupata o esclusa: salto e basta
         try:
             with automatic():
                 # un sospetto di truffa o un documento d'identità richiesto fermano quick_apply in «Conferma»
