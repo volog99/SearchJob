@@ -2,6 +2,7 @@
 // i doppioni non si ripetono e un dato già presente cambia solo spuntando «sostituisce». Più l'export Europass.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { toast } from "sonner"
 
 import {
   DocumentsService,
@@ -10,7 +11,9 @@ import {
   ProfilesService,
 } from "@/client"
 import FilePicker from "@/components/Common/FilePicker"
-import ConnectionsImport from "@/components/Profile/ConnectionsImport"
+import ConnectionsImport, {
+  leftBehind,
+} from "@/components/Profile/ConnectionsImport"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -128,11 +131,13 @@ function Preview({
   preview,
   file,
   onDone,
+  onConnectionsAdded,
 }: {
   profileId: string
   preview: ImportPreviewOut
   file?: File
   onDone: () => void
+  onConnectionsAdded: () => void
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -207,6 +212,8 @@ function Preview({
           profileId={profileId}
           file={file}
           connections={connections}
+          onAdded={onConnectionsAdded}
+          onClose={onDone}
         />
       )}
       {!onlyConnections && (
@@ -284,10 +291,14 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
     },
     onError: handleError.bind(showErrorToast),
   })
+  const [added, setAdded] = useState(false) // connessioni di LinkedIn aggiunte alla rubrica
   const close = () => {
+    const note = leftBehind(preview?.connections, added)
+    if (note) toast.info(note) // chiudere senza aggiungerle: si dice, non si perde in silenzio
     setOpen(false)
     setPreview(undefined)
     setFile(undefined)
+    setAdded(false)
   }
   return (
     <>
@@ -328,6 +339,7 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
               preview={preview}
               file={file}
               onDone={close}
+              onConnectionsAdded={() => setAdded(true)}
             />
           ) : (
             <div className="flex flex-col gap-3">
