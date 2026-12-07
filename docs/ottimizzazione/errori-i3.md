@@ -1,0 +1,6 @@
+# Errori I3: canale, coda, email
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| I3-1 | Prima di I3 un QUIT con una risposta diversa da 221 dopo il 250 (email già accettata dal server) usciva come errore da `with smtplib.SMTP(...)` (`__exit__` solleva `SMTPResponseException`); un timeout dopo il DATA era trattato come un rifiuto. In tutti e due i casi `deliver_email` cancellava il segno `invio_in_corso` e rimetteva l'anteprima pronta: un secondo «Conferma» poteva inviare due volte | Grave | Invio automatico I3 | Dopo l'accettazione del messaggio gli errori del congedo non contano; tra DATA e risposta finale un errore di rete è «incerto» e tiene il segno. Controllo: `tests/applications/test_mail_uncertain.py` (server SMTP finto su socket), guardie I3 in `scripts/mutazioni.py` |
+| I3-2 | Il client SMTP ora è una sottoclasse (`mailer._Smtp`) per segnare l'inizio del DATA: il controllo dei client di rete senza `timeout` (regola 20, `test_error_rules_code.py`) riconosce solo i nomi `smtplib.SMTP`/`SMTP_SSL` e non la vede più | Banale | Invio automatico I3 | Una sottoclasse di un client di rete passa il `timeout` per nome e lo prova un test (qui `SEND_TIMEOUT`, usato da `test_lost_after_data_is_uncertain[silent]`) |

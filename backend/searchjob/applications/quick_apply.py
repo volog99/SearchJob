@@ -19,6 +19,7 @@ from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
+from searchjob.applications import privacy_note, stops
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
@@ -32,7 +33,7 @@ from searchjob.cv import FidelityError
 from searchjob.cv.service import draft_cv, save_cv
 from searchjob.documents.models import Document
 from searchjob.insights.experiments import Variant, assign, param_for
-from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.jobs.models import Job, JobContact, JobMatch, JobPosting
 from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
 from searchjob.profiles import Sheet
@@ -212,6 +213,20 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, "Possibile truffa: conferma per procedere")
     if reason := _limit_reason(session, profile, app, match):
         return _stop(session, app, reason)
+    to, referent_name = posting.apply_email, None
+    if auto:  # «Da solo»: il canale lo sceglie `choose_channel` (§4.2), con l'interruttore, prima di spendere token
+        from searchjob.applications import (
+            channel,  # import ritardato: channel → gate → questo modulo
+        )
+
+        rows = list(session.exec(select(JobContact).where(JobContact.job_id == job.id)).all())
+        target = posting.model_copy(update={"apply_url": posting.apply_url or job.url})
+        route = channel.choose_channel(session, target, rows, auto=True)
+        if route == "a_mano":
+            block = channel.by_hand(session, target, auto=True)
+            return stops.stop(session, app, block.code, block.reason)
+        if route == "email_referente" and (person := channel.referent(rows)) is not None:
+            to, referent_name = person.person_email, " ".join(person.value.split())  # dati di terzi: solo in locale
     if posting.apply_channel == "form" and (posting.apply_url or job.url):
         from searchjob.applications.forms import run as form_run
 
@@ -219,7 +234,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         if confirmed or (profile.apply_mode == "approvazione" and not auto):
             return form_run.start_form_application(session, app, job, submit=confirmed)
         return form_run.form_preview(session, profile, app, job)  # «manuale» (e ogni altro clic): anteprima
-    if posting.apply_channel != "email" or not posting.apply_email:
+    if not to or (referent_name is None and posting.apply_channel != "email"):
         return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
     contacts = effective_contacts(profile)
     account = pick_account(session, profile)
@@ -252,14 +267,18 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, "Manca la password dell'account email: inseriscila in Impostazioni")
     name = (sheet.basics.name or "").strip()
     signature = "\n".join(x for x in (name, contacts.phone, contacts.email) if x)
+    if referent_name:
+        letter = greet(letter, referent_name)
     body = "\n\n".join(letter) + (f"\n\n{signature}" if signature else "")
+    if auto:  # al primo contatto, la riga dell'informativa (§6.4): solo «Da solo» finché il testo è da confermare
+        body = privacy_note.with_note(session, profile.id, to, body)
     subject = f"Candidatura: {posting.title or 'posizione aperta'}" + (f" — {name}" if name else "")
     if param_for(session, variant, "oggetto") == "ruolo_forza":
         strength = next((x for x in [*(s.name for s in sheet.skills), *(w.position for w in sheet.work)] if x), None)
         if strength:
             subject = f"Candidatura: {posting.title or 'posizione aperta'} — {strength}" + (f" — {name}" if name else "")
     if not send_now:  # il clic prepara soltanto: l'invio parte da «Conferma» con l'id di questa anteprima
-        preview_mod.save(session, app, channel="email", recipient=posting.apply_email, subject=subject, body=body,
+        preview_mod.save(session, app, channel="email", recipient=to, subject=subject, body=body,
                          attachments=[attachment_name(d, i) for i, d in enumerate(docs)],
                          cv_document_id=prepared.cv_document_id, identity_document_ids=[d.id for d in docs[1:]],
                          kinds=["cv", *("identita" for _ in docs[1:])])
@@ -269,11 +288,18 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         session.commit()
         session.refresh(app)
         return app
-    return deliver_email(session, profile, app, account, password, posting.apply_email, subject, body, attachments,
+    return deliver_email(session, profile, app, account, password, to, subject, body, attachments,
                          user_email=user_email, on_fail=_stop)
 
 
 CV_GONE = "Il CV o un documento preparato non c'è più: premi «Riprova» per preparare tutto di nuovo"
+_GREETING = re.compile(r"(?i)(gentil|spett|egreg|buongiorno|buonasera|salve|alla cortese|car[oaie]\b|dear\b)")
+
+
+def greet(letter: list[str], name: str) -> list[str]:
+    """Saluto al referente con il suo nome, scritto in locale: il saluto generico della lettera si toglie."""
+    rest = letter[1:] if letter and len(letter[0]) <= 80 and _GREETING.match(letter[0].strip()) else letter
+    return [f"Gentile {name},", *rest]
 
 
 def attachment_documents(session: Session, profile: Any, cv_document_id: uuid.UUID | None,
@@ -299,12 +325,17 @@ def read_attachments(docs: list[Document]) -> list[Attachment]:
 def deliver_email(session: Session, profile: Any, app: Application, account: Any, password: str, to: str,
                   subject: str, body: str, attachments: list[Attachment], *, user_email: str,  # noqa: ARG001  (non si salva più: audit sempre «Amministratore»)
                   on_fail: Callable[[Session, Application, str], Application]) -> Application:
-    """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica."""
+    """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica. Esito
+    incerto (connessione persa dopo il DATA, spec dell'invio §4.6): il segno resta e decide il capo, mai `on_fail`,
+    che rimetterebbe l'anteprima pronta per un secondo invio."""
     marker = ApplicationEvent(application_id=app.id, kind="invio_in_corso")  # salvato prima dell'invio
     session.add(marker)
     session.commit()
     try:
         mailer_mod.mailer.send(account, password, to, subject, body, attachments)
+    except mailer_mod.DeliveryUncertain:
+        log.warning("Candidatura %s: il server di posta non ha confermato l'invio", app.id)
+        return stops.stop(session, app, "esito_incerto", MAYBE_SENT)
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)
         return on_fail(session, app, described("Invio email non riuscito", exc))
