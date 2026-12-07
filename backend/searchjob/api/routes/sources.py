@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from searchjob.api.deps import CurrentUser, SessionDep, get_current_user
 from searchjob.core import audit, tasks
-from searchjob.jobs import discovery, find_sources, rawdata
+from searchjob.jobs import discovery, find_sources, rawdata, site_session
 from searchjob.jobs.models import (
     EXCEPTION,
     EXCEPTION_KINDS,
@@ -191,6 +191,7 @@ def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     session.delete(_owned_source(session, user, source_id))
     session.commit()
     rawdata.delete(source_id)  # dati grezzi delle pagine rese (spec js-formati §6)
+    site_session.forget(source_id)  # accesso di «Impara un sito»
     return Message(message="Fonte eliminata")
 
 

@@ -42,6 +42,7 @@ from searchjob.documents.models import Document
 from searchjob.insights.models import Experiment
 from searchjob.jobs import rawdata
 from searchjob.jobs.models import Job, Source
+from searchjob.jobs.site_learning import SiteLearning
 from searchjob.main import app
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -105,6 +106,8 @@ def _seed(db: Session, profile_id: uuid.UUID) -> dict[str, str]:
               data={"title": "Magazziniere", "company": "Ditta Finta", "comune": "Bergamo", "salary_min": 27000})
     source = Source(profile_id=profile_id, kind="sito")
     db.add_all([job, source])
+    db.commit()
+    db.add(SiteLearning(source_id=source.id, profile_id=profile_id))  # «Impara un sito»: lo stato si legge senza scrivere
     db.commit()
     application = Application(profile_id=profile_id, job_id=job.id, status="offerta", interview_at=datetime.now(UTC))
     contact = Contact(profile_id=profile_id, name="Persona Finta", email=f"{tag}@example.com")

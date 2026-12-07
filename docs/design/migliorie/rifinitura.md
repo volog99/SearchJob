@@ -44,6 +44,7 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | R9b F50 «Molto grande» | è uno zoom CSS su tutta la pagina (1,15 e 1,3), non una ridisposizione: barra a icone ed elenco sopra il dettaglio restano da fare; non provato dal vivo a 1366×768 |
 | R9b Cassaforte «Aperta dalle…» e «Reimposta le chiavi» | il backend non salva l'ora dello sblocco (`/vault/status` dà solo sì/no): serve un dato nuovo |
 | R9b immagini «dopo» del terzo giro (`docs/prove/ridisegno/R9b/`) | servono backend e Vite insieme (due server), troppa memoria sul PC; il formato date è per browser e non per utente |
+| R9d `domains.py` SHARED_HOSTING parziale (revisione di sicurezza) | mancano per esempio `*.wordpress.com` e `*.pythonanywhere.com`: da completare l'elenco degli host condivisi || R9d `_http` in `sources_learn.py` e userinfo (revisione di sicurezza) | non rifiuta lo userinfo (`https://ditta.it@evil.com`): da rifiutare con test |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
 tre colonne con il migliore evidenziato, «Prossimo passo» su una riga e Canale intero, «Chi chiama» con nome, email e
