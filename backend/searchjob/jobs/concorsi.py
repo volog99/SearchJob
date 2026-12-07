@@ -182,7 +182,9 @@ def read_with_ai(session: Session, profile: Any, job_id: uuid.UUID) -> ConcorsoR
     if len(text.strip()) < MIN_TEXT:
         raise ValueError(TOO_SHORT)
     out = run_role("estrattore", {"compito": "requisiti_bando", "titolo": posting.title or "", "testo": text},
-                   profile_id=profile.id, session=session, skills=["requisiti_bando"], data=Data.PUBLIC_TEXT)
+                   profile_id=profile.id, session=session, skills=["requisiti_bando"],
+                   # il PDF l'ha caricato l'utente (potrebbe essere una domanda compilata): testo personale
+                   data=Data.PERSONAL_TEXT if saved.get("testo_pdf") else Data.PUBLIC_TEXT)
     reqs = [{"tipo": r["tipo"], "valore": str(r["valore"]).strip()[:120], "obbligatorio": True}
             for r in out.get("requisiti") or [] if isinstance(r, dict) and r.get("tipo") in KINDS
             and str(r.get("valore") or "").strip()]
