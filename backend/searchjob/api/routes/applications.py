@@ -452,6 +452,26 @@ def list_events(application_id: uuid.UUID, session: SessionDep, user: CurrentUse
             for e in events]
 
 
+class PostingOut(BaseModel):
+    title: str | None
+    company: str | None
+    url: str | None
+    text: str | None
+    requirements: list[str]
+    saved_at: datetime | None
+
+
+@router.get("/applications/{application_id}/posting", response_model=PostingOut)
+def read_posting(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> PostingOut:
+    """F26: la copia dell'annuncio come SearchJob l'ha salvata (testo e requisiti), anche se il sito poi lo toglie."""
+    app = _owned_app(session, user, application_id)
+    job = session.get(Job, app.job_id)
+    data = (job.data if job else None) or {}
+    return PostingOut(title=data.get("title"), company=data.get("company"), url=job.url if job else None,
+                      text=(data.get("description") or "").strip() or None,
+                      requirements=[str(r) for r in data.get("requirements") or []], saved_at=app.created_at)
+
+
 @router.get("/application-events/{event_id}/screenshot")
 def event_screenshot(event_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
     event = session.get(ApplicationEvent, event_id)
