@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from searchjob.inquiry.collectors.common import (
+    each,
     evidence,
     get_json,
     query_name,
@@ -25,6 +26,13 @@ def _day(value: Any) -> date | None:
         return None
 
 
+def _article(item: dict[str, Any]) -> Evidence | None:
+    if not item.get("url"):
+        return None
+    return evidence("notizie", str(item["url"]), item.get("title"), item.get("title"),
+                    published_at=_day(item.get("seendate")))
+
+
 class NewsCollector:
     name = "gdelt"
 
@@ -40,9 +48,7 @@ class NewsCollector:
             if status is not None:
                 return [], [status]
             articles = data.get("articles") if isinstance(data, dict) else None  # nessun risultato: `{}`
-            found = [ev for a in articles or [] if isinstance(a, dict) and a.get("url")
-                     if (ev := evidence("notizie", str(a["url"]), a.get("title"), a.get("title"),
-                                        published_at=_day(a.get("seendate")))) is not None]
+            found = each(articles, _article)
         except Exception:  # noqa: BLE001 - contratto: mai eccezioni fuori dal raccoglitore
             return [], [SourceStatus(site=SITE, status="errore", url=link, detail="lettura non riuscita")]
         return found, [SourceStatus(site=SITE, status="letta" if found else "vuota", url=link)]

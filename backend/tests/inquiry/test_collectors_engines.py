@@ -53,6 +53,13 @@ def test_results_become_clean_evidence() -> None:
     assert [(s.site, s.status) for s in statuses] == [("motore", "letta")]
 
 
+def test_a_malformed_url_skips_only_that_result() -> None:
+    ctx, world = make_ctx()
+    world.search.results["truffa"] = [_r("http://[rotto/a"), _r("https://news.example.it/b")]
+    evidence, statuses = SearchCollector().collect(COMPANY, ctx)
+    assert [e.url for e in evidence] == ["https://news.example.it/b"] and statuses[0].status == "letta"
+
+
 def test_no_results_is_empty_not_blocked() -> None:
     ctx, world = make_ctx()
     world.search.error = "Ricerca web non riuscita: il motore di ricerca non ha risposto"
@@ -66,6 +73,27 @@ def test_two_errors_in_a_row_stop_the_engine() -> None:
     world.search.error = "Tavily non risponde: connessione rifiutata"
     _evidence, statuses = SearchCollector().collect(COMPANY, ctx)
     assert len(world.search.queries) == 2
+    assert [(s.site, s.status) for s in statuses] == [("motore", "bloccata")]
+
+
+def test_a_blocked_engine_stays_blocked_for_the_next_subjects() -> None:
+    ctx, world = make_ctx()
+    world.search.error = "Ricerca web non riuscita: troppe richieste in poco tempo"
+    SearchCollector().collect(COMPANY, ctx)
+    _evidence, statuses = SearchCollector().collect(AGENCY, ctx)
+    assert len(world.search.queries) == 1, "l'agenzia non reinterroga il motore bloccato"
+    assert [(s.site, s.status) for s in statuses] == [("motore", "bloccata")]
+    PersonCollector().collect(PERSON, ctx)
+    assert world.person.queries, "ddgs è un altro motore: la persona prosegue"
+
+
+def test_ddgs_blocked_for_the_company_is_blocked_for_the_person_too() -> None:
+    ctx, world = make_ctx()
+    ctx.search = world.person  # senza chiavi Tavily o Brave anche l'azienda usa ddgs
+    world.person.error = "Ricerca web non riuscita: troppe richieste in poco tempo"
+    SearchCollector().collect(COMPANY, ctx)
+    _evidence, statuses = PersonCollector().collect(PERSON, ctx)
+    assert len(world.person.queries) == 1
     assert [(s.site, s.status) for s in statuses] == [("motore", "bloccata")]
 
 

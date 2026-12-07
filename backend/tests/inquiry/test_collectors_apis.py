@@ -103,6 +103,17 @@ def test_reddit_refusals_are_blocks(status: int) -> None:
     assert [s.status for s in statuses] == ["bloccata"]
 
 
+def test_request_timeouts_never_pass_the_deadline() -> None:
+    api = Api({"api.gdeltproject.org": (200, ARTICLES), "hn.algolia.com": (200, HITS)})
+    api.answers = _reddit(api)
+    ctx, _world = make_ctx(seconds=3, client=api.client())  # sotto i 5 s di serie di httpx
+    for collector in (RedditCollector(creds=lambda: dict(CREDS)), NewsCollector(), HnCollector()):
+        collector.collect(COMPANY, ctx)
+    assert {r.url.host for r in api.requests} == {"www.reddit.com", "oauth.reddit.com", "api.gdeltproject.org",
+                                                  "hn.algolia.com"}
+    assert all(0 < r.extensions["timeout"]["read"] <= 3 for r in api.requests)
+
+
 def test_reddit_broken_answers_are_errors() -> None:
     api = Api({"www.reddit.com": (200, {"no_token": 1})})
     ctx, _world = make_ctx(client=api.client())
@@ -129,6 +140,16 @@ def test_gdelt_titles_with_date_and_paper() -> None:
     assert statuses[0].status == "letta"
     query = api.requests[0].url.params["query"]
     assert query == '"Acme Finta" sourcelang:italian'
+
+
+def test_a_malformed_url_skips_only_that_article_or_hit() -> None:
+    bad = {"url": "http://[rotto/a", "title": "Acme Finta rotto", "seendate": "20261201T000000Z"}
+    api = Api({"api.gdeltproject.org": (200, {"articles": [bad, *ARTICLES["articles"]]}),
+               "hn.algolia.com": (200, {"hits": [{"objectID": "x]", "title": "Acme Finta", "url": "http://[x"},
+                                                 *HITS["hits"]]})})
+    ctx, _world = make_ctx(client=api.client())
+    assert [e.title for e in NewsCollector().collect(COMPANY, ctx)[0]] == ["Acme Finta, sciopero in fabbrica"]
+    assert len(HnCollector().collect(COMPANY, ctx)[0]) >= 2
 
 
 def test_gdelt_empty_answer_is_empty() -> None:

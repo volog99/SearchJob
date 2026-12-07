@@ -67,7 +67,8 @@ def subjects_for(session: Session, job: Job) -> list[Subject]:
     company = _clean(data.get("company"))
     city = _clean(data.get("comune")) or _clean(data.get("location")) or None
     urls = [u for u in (_clean(data.get("apply_url")), _clean(data.get("url")), _clean(job.url)) if u]
-    text = "\n".join(t for t in (_clean(job.raw_text), _clean(data.get("description"))) if t)
+    # testo intero, senza il taglio dei nomi: la partita IVA sta spesso in fondo all'annuncio
+    text = "\n".join(t for t in (job.raw_text, data.get("description")) if isinstance(t, str) and t)
 
     subjects: list[Subject] = []
     agency: str | None = None

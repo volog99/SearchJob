@@ -12,7 +12,7 @@ from searchjob.inquiry.types import (
     SourceStatus,
     Subject,
 )
-from searchjob.jobs import SearchBackend
+from searchjob.jobs import DdgsBackend, SearchBackend
 
 PER_QUERY = 5  # risultati per domanda: 14 domande × 5 ≈ il tetto di prove della sintesi
 
@@ -46,10 +46,20 @@ AGENCY: list[Query] = [
 ]
 
 
+def engine_key(engine: SearchBackend) -> str:
+    """Nome del motore in `ctx.blocked`: un blocco vale per tutta l'indagine. ddgs è uno solo, che lo usi l'azienda
+    (senza chiavi Tavily o Brave) o la persona."""
+    name = "ddgs" if isinstance(engine, DdgsBackend) else type(engine).__name__.lower()
+    return f"{name}.motore"
+
+
 def run_queries(engine: SearchBackend, queries: list[Query], ctx: CollectContext, *, label: str,
                 skip_domain: str | None = None) -> tuple[list[Evidence], list[SourceStatus]]:
     """Domande in ordine finché c'è tempo e il motore risponde; un risultato per URL. Stato `motore`: `letta`,
     `vuota` (nessun risultato: non è un blocco), `errore` o `bloccata` (limite di richieste o 2 errori di fila)."""
+    key = engine_key(engine)
+    if key in ctx.blocked:
+        return [], [SourceStatus(site="motore", status="bloccata", detail=ctx.blocked.reason(key))]
     guard = EngineGuard()
     found: list[Evidence] = []
     seen: set[str] = set()
@@ -61,13 +71,17 @@ def run_queries(engine: SearchBackend, queries: list[Query], ctx: CollectContext
         results = engine.search(query, max_results=PER_QUERY)
         outcomes.append(guard.check(engine.last_error, len(results)))
         for r in results:
-            host = host_of(r.url)
-            if r.url in seen or (skip_domain and (host == skip_domain or host.endswith("." + skip_domain))):
-                continue  # il sito dell'azienda non è una recensione
-            seen.add(r.url)
-            if (ev := evidence(category, r.url, r.title, r.snippet)) is not None:
-                found.append(ev)
+            try:
+                host = host_of(r.url)
+                if r.url in seen or (skip_domain and (host == skip_domain or host.endswith("." + skip_domain))):
+                    continue  # il sito dell'azienda non è una recensione
+                seen.add(r.url)
+                if (ev := evidence(category, r.url, r.title, r.snippet)) is not None:
+                    found.append(ev)
+            except ValueError:  # URL malformato (es. «http://[x»): si salta solo quel risultato
+                continue
     if (status := guard.status()) is not None:
+        ctx.blocked.add(key, status.detail)  # vale per i soggetti seguenti della stessa indagine
         return found, [status]
     if not outcomes:
         return found, []

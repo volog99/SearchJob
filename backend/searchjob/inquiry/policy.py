@@ -108,6 +108,22 @@ class InquiryLimiter(DomainRateLimiter):
         self._used: dict[str, int] = {}
         self._parallel = threading.BoundedSemaphore(max_parallel)
 
+    # Ritmo per **sito** (`site_key`), non per host: www.glassdoor.it, glassdoor.it e glassdoor.com sono uno solo
+    def slow_down(self, url: str, seconds: float) -> None:
+        key = site_key(url)
+        self._slow[key] = max(seconds, self._slow.get(key, 0.0))
+
+    def pending(self, url: str) -> float:
+        key = site_key(url)
+        if (last := self._last.get(key)) is None:
+            return 0.0
+        return max(0.0, last + max(self._interval(host_of(url)), self._slow.get(key, 0.0)) - self.clock())
+
+    def wait(self, url: str) -> None:
+        if (delay := self.pending(url)) > 0:
+            self.sleep(delay)
+        self._last[site_key(url)] = self.clock()
+
     def pages_left(self, url: str) -> int:
         rule = site_rule(url)
         return (rule.max_pages if rule else 3) - self._used.get(site_key(url), 0)
@@ -177,6 +193,9 @@ def blocked(status: int | None, html: str, headers: Mapping[str, str] | None = N
     hit, why = is_blocked(status, html, headers)
     if hit:
         return True, why
+    content_type = next((v for k, v in (headers or {}).items() if k.lower() == "content-type"), "")
+    if "json" in content_type.lower():  # risposta di un'API: un testo che cita «captcha» o un campo password è un dato
+        return False, ""
     if len(" ".join(_TAGS.sub(" ", without_scripts(html)).split())) < WALL_TEXT_MAX:
         if _CAPTCHA_FRAME.search(html) or _CAPTCHA_TEXT.search(_TAGS.sub(" ", without_scripts(html))):
             return True, "CAPTCHA"

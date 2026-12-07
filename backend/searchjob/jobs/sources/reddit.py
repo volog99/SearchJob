@@ -24,22 +24,25 @@ def search_reddit(domain: str, *, client: httpx.Client, creds: dict[str, Any]) -
 
 
 def search_reddit_name(name: str, *, client: httpx.Client, creds: dict[str, Any], limit: int = 10,
-                       check: Check | None = None) -> list[Review]:
+                       check: Check | None = None, timeout: float | None = None) -> list[Review]:
     """Post che citano il nome esatto di un'azienda o di un'agenzia (indagine online). `check` vede ogni risposta
-    prima che si legga: l'indagine lo usa per riconoscere un blocco e fermarsi senza altri tentativi."""
-    return _search(f'"{name}"', name, client=client, creds=creds, limit=limit, check=check)
+    prima che si legga: l'indagine lo usa per riconoscere un blocco e fermarsi senza altri tentativi. `timeout`
+    vale per ciascuna delle due richieste (senza: quello del client)."""
+    return _search(f'"{name}"', name, client=client, creds=creds, limit=limit, check=check, timeout=timeout)
 
 
 def _search(query: str, domain: str, *, client: httpx.Client, creds: dict[str, Any], limit: int,
-            check: Check | None = None) -> list[Review]:
+            check: Check | None = None, timeout: float | None = None) -> list[Review]:
+    extra: dict[str, Any] = {} if timeout is None else {"timeout": timeout}  # `timeout=None` sarebbe «senza limite»
     token = client.post(TOKEN_URL, auth=(creds["client_id"], creds["client_secret"]),
                         data={"grant_type": "password", "username": creds["username"], "password": creds["password"]},
-                        headers={"User-Agent": USER_AGENT})
+                        headers={"User-Agent": USER_AGENT}, **extra)
     if check:
         check(token)
     token.raise_for_status()
     response = client.get(SEARCH_URL, params={"q": query, "limit": limit, "sort": "new"},
-                          headers={"Authorization": f"bearer {token.json()['access_token']}", "User-Agent": USER_AGENT})
+                          headers={"Authorization": f"bearer {token.json()['access_token']}", "User-Agent": USER_AGENT},
+                          **extra)
     if check:
         check(response)
     response.raise_for_status()

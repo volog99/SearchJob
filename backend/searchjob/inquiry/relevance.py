@@ -65,9 +65,18 @@ def private_text(text: str) -> bool:
     return bool(_private()[1].search(fold(text)))
 
 
+def _without(text: str, phrases: list[str]) -> str:
+    """Testo piegato senza le frasi date, a parole intere: «Chiesa» del cognome o «Figli» di «Bianchi & Figli» non
+    sono vita privata. Si tolgono solo le frasi intere: «va in chiesa» resta."""
+    for phrase in sorted({p for p in phrases if p}, key=len, reverse=True):
+        text = re.sub(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", "|", text)
+    return text
+
+
 def _keeps_person(subject: Subject, ev: Evidence) -> bool:
     text = fold(f"{ev.title} {ev.excerpt}")
-    if private_site(ev.site) or private_site(ev.url) or _private()[1].search(text):
+    names = [fold(subject.name), name_words(subject.name), fold(subject.employer), name_words(subject.employer)]
+    if private_site(ev.site) or private_site(ev.url) or _private()[1].search(_without(text, names)):
         return False
     if not cites(text, name_words(subject.name)):
         return False
@@ -103,10 +112,15 @@ def _match(subject: Subject, ev: Evidence) -> Match:
         return "certa"
     text = fold(f"{ev.title} {ev.excerpt}")
     if cites(text, name_words(subject.name)) and (
-            cites(text, fold(subject.city)) or
+            cites(text, city_words(subject.city)) or
             (subject.kind == "persona" and cites(text, name_words(subject.employer)))):
         return "probabile"
     return "incerta"
+
+
+def city_words(city: str | None) -> str:
+    """Solo la prima parte della città: «Bologna (BO)» → «bologna», «San Lazzaro di Savena, Bologna» → il comune."""
+    return fold(re.split(r"[(,/;]| - ", city or "", maxsplit=1)[0])
 
 
 def _url_key(url: str | None) -> str:

@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 from urllib.parse import quote_plus
 
-from searchjob.inquiry.collectors.common import evidence, get_json, query_name
+from searchjob.inquiry.collectors.common import each, evidence, get_json, query_name
 from searchjob.inquiry.relevance import cites, fold, name_words
 from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus, Subject
 
@@ -44,7 +44,7 @@ class HnCollector:
             if status is not None:
                 return [], [status]
             hits = data.get("hits") if isinstance(data, dict) else None
-            found = [ev for h in hits or [] if isinstance(h, dict) if (ev := _hit(h, name_words(name))) is not None]
+            found = each(hits, lambda h: _hit(h, name_words(name)))
         except Exception:  # noqa: BLE001 - contratto: mai eccezioni fuori dal raccoglitore
             return [], [SourceStatus(site=SITE, status="errore", url=link, detail="lettura non riuscita")]
         return found, [SourceStatus(site=SITE, status="letta" if found else "vuota", url=link)]

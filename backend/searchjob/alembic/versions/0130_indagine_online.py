@@ -1,7 +1,7 @@
 """indagine_online
 
 Revision ID: 0130
-Revises: 0114
+Revises: 0115
 Create Date: 2026-12-07 12:28:24.157521
 
 """
@@ -11,7 +11,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '0130'
-down_revision = '0114'
+down_revision = '0115'
 branch_labels = None
 depends_on = None
 

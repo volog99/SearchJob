@@ -9,7 +9,12 @@ from urllib.parse import quote_plus
 import httpx
 
 from searchjob.core import keys
-from searchjob.inquiry.collectors.common import evidence, query_name, wants_company
+from searchjob.inquiry.collectors.common import (
+    evidence,
+    query_name,
+    request_timeout,
+    wants_company,
+)
 from searchjob.inquiry.policy import blocked
 from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus, Subject
 from searchjob.jobs import search_reddit_name
@@ -73,7 +78,8 @@ class RedditCollector:
                 if not ok:
                     return [], [SourceStatus(site=SITE, status="saltata", url=link, detail="tempo finito")]
                 keys.record_use(creds.get("_id"), 2)  # token + ricerca (§6.5)
-                posts = search_reddit_name(name, client=ctx.client, creds=creds, limit=PER_SUBJECT, check=check)
+                posts = search_reddit_name(name, client=ctx.client, creds=creds, limit=PER_SUBJECT, check=check,
+                                           timeout=request_timeout(ctx))
         except _Blocked as exc:
             return [], [SourceStatus(site=SITE, status="bloccata", url=link, detail=exc.why)]
         except Exception:  # noqa: BLE001 - rete, JSON inatteso, credenziali incomplete: mai fuori dal raccoglitore

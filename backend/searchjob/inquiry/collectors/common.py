@@ -2,6 +2,7 @@
 
 Un estratto passa sempre da `sanitize_external`; se contiene istruzioni rivolte all'AI la prova non si crea."""
 
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -20,6 +21,14 @@ from searchjob.privacy import sanitize_external
 
 TITLE_MAX = 300
 USER_AGENT = "SearchJob/1.0 (strumento personale di ricerca lavoro)"
+
+
+REQUEST_SECONDS = 20.0
+
+
+def request_timeout(ctx: CollectContext) -> float:
+    """Tempo di una richiesta: 20 s, mai oltre la scadenza della raccolta (almeno 1 s)."""
+    return max(1.0, min(REQUEST_SECONDS, ctx.deadline - ctx.clock()))
 
 
 def clean(text: str | None, limit: int = EXCERPT_MAX) -> str | None:
@@ -46,6 +55,19 @@ def evidence(category: Category, url: str | None, title: str | None, excerpt: st
     return Evidence(category=rule.category if rule else category,  # type: ignore[arg-type]
                     site=site or host_of(url or "") or "web", url=url, title=head, excerpt=body,
                     published_at=published_at)
+
+
+def each(items: Any, make: Callable[[dict[str, Any]], Evidence | None]) -> list[Evidence]:
+    """Una prova per voce di una risposta JSON; una voce rotta (URL malformato, campi strani) salta solo lei."""
+    out: list[Evidence] = []
+    for item in items if isinstance(items, list) else []:
+        try:
+            ev = make(item) if isinstance(item, dict) else None
+        except (ValueError, TypeError, KeyError):
+            continue
+        if ev is not None:
+            out.append(ev)
+    return out
 
 
 def query_name(name: str | None) -> str:
@@ -75,7 +97,7 @@ def get_json(ctx: CollectContext, url: str, *, params: dict[str, Any] | None = N
         with ctx.limiter.slot(url, ctx.deadline) as ok:
             if not ok:
                 return None, SourceStatus(site=site, status="saltata", url=link, detail="tempo finito")
-            response = ctx.client.get(url, params=params, timeout=20,
+            response = ctx.client.get(url, params=params, timeout=request_timeout(ctx),
                                       headers={"User-Agent": USER_AGENT, **(headers or {})})
     except httpx.HTTPError:
         return None, SourceStatus(site=site, status="errore", url=link, detail="servizio non raggiungibile")

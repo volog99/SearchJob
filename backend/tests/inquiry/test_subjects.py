@@ -95,6 +95,14 @@ def test_vat_only_with_t7(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     assert seen
 
 
+def test_vat_at_the_end_of_a_long_posting_is_found(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    long_text = "Descrizione del lavoro. " * 300 + "P.IVA 01234567897"
+    job = _job(db, {"company": "Acme Finta Srl", "description": long_text}, raw_text="Altro " * 500 + "fine")
+    monkeypatch.setattr(searchjob.jobs, "find_vat",
+                        lambda text: "01234567897" if "01234567897" in text else None, raising=False)
+    assert [s.vat for s in subjects_for(db, job)] == ["01234567897"]
+
+
 def test_without_t7_vat_is_none(db: Session, no_t7: None) -> None:
     job = _job(db, {"company": "Acme Finta Srl", "description": "P.IVA 01234567897"})
     assert [s.vat for s in subjects_for(db, job)] == [None]

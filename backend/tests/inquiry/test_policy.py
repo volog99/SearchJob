@@ -51,6 +51,13 @@ def test_real_review_page_with_hidden_login_and_captcha_word_is_not_a_block() ->
     assert blocked(200, REVIEWS) == (False, "")
 
 
+def test_json_answer_mentioning_captcha_or_password_is_not_a_block() -> None:
+    body = '{"hits": [{"title": "Show HN: a captcha solver", "story_text": "<input type=password>"}]}'
+    assert blocked(200, body, {"content-type": "application/json; charset=utf-8"}) == (False, "")
+    assert blocked(200, body, {"content-type": "text/html"})[0] is True  # come pagina corta resta un muro
+    assert blocked(403, body, {"content-type": "application/json"})[0] is True
+
+
 def test_block_reads_only_the_html_of_a_live_page() -> None:
     class Page:
         actions: list[str] = []
@@ -95,6 +102,19 @@ def test_limiter_waits_five_seconds_per_site_and_stops_at_three_pages() -> None:
     with limiter.slot("https://news.example.it/a") as ok:  # un altro sito non aspetta
         assert ok
     assert clock.slept == [5.0, 5.0]
+
+
+def test_limiter_pace_is_per_site_not_per_host() -> None:
+    """www.glassdoor.it, glassdoor.it e glassdoor.com sono lo stesso sito: 5 s anche cambiando host."""
+    clock = FakeClock()
+    limiter = InquiryLimiter(clock=clock, sleep=clock.sleep)
+    for url in ("https://www.glassdoor.it/a", "https://glassdoor.com/b", "https://glassdoor.it/c"):
+        with limiter.slot(url) as ok:
+            assert ok
+    assert clock.slept == [5.0, 5.0]
+    assert limiter.pending("https://www.glassdoor.com/d") == 5.0
+    limiter.slow_down("https://glassdoor.it/robots.txt", 30.0)
+    assert limiter.pending("https://www.glassdoor.com/d") == 30.0
 
 
 def test_limiter_refuses_a_page_past_the_deadline() -> None:

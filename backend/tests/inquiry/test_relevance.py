@@ -104,6 +104,23 @@ def test_person_professional_wording_is_kept(excerpt: str) -> None:
     assert len(relevance.screen(PERSON, [_ev(excerpt)])) == 1
 
 
+def test_private_words_inside_the_name_or_employer_do_not_count() -> None:
+    """Falso positivo realistico: «Chiesa» è un cognome, «Figli» e «Salute» stanno nei nomi delle aziende."""
+    person = Subject(kind="persona", name="Anna Chiesa", employer="Bianchi & Figli S.r.l.")
+    clinic = Subject(kind="persona", name="Luca Finto", employer="Gruppo Salute Srl")
+    assert len(relevance.screen(person, [_ev("Anna Chiesa, HR di Bianchi & Figli, risponde a tutti.")])) == 1
+    assert len(relevance.screen(clinic, [_ev("Luca Finto seleziona infermieri per Gruppo Salute.")])) == 1
+    assert relevance.screen(person, [_ev("Anna Chiesa, recruiter, va in chiesa ogni domenica.")]) == []
+    assert relevance.screen(clinic, [_ev("Luca Finto, recruiter di Gruppo Salute: la sua salute è fragile.")]) == []
+
+
+def test_only_the_first_part_of_the_city_is_compared() -> None:
+    subject = Subject(kind="azienda", name="Acme Finta", city="Bologna (BO)")
+    other = Subject(kind="azienda", name="Acme Finta", city="San Lazzaro di Savena, Bologna")
+    assert relevance.apply(subject, [_ev("Acme Finta a Bologna paga puntuale.")])[0].match == "probabile"
+    assert relevance.apply(other, [_ev("Acme Finta a Bologna paga puntuale.")])[0].match == "incerta"
+
+
 def test_private_words_only_filter_the_person() -> None:
     ev = _ev("Acme Finta produce prodotti per la salute della famiglia.")
     assert len(relevance.apply(COMPANY, [ev])) == 1
