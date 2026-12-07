@@ -75,6 +75,7 @@ def test_challenge_is_detected_and_stops_the_form(page: Any, body: str, title: s
     # riquadro di sfida precaricato piccolo (1×1): cresce solo quando chiede qualcosa
     '<iframe src="https://challenges.cloudflare.com/cdn-cgi/finto" width="1" height="1"></iframe>',
     '<script src="https://www.google.com/recaptcha/api.js?render=explicit"></script>',  # nessun widget
+    '<div data-sitekey="k-finta"></div>',  # chiave di un altro servizio, senza script di hCaptcha o reCAPTCHA
     "<p>Questo sito è protetto da reCAPTCHA e si applicano le Norme sulla privacy e i Termini di servizio di "
     "Google.</p>",
     "<p>This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply.</p>",
