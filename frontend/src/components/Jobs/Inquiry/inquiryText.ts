@@ -1,5 +1,6 @@
 // Testi dell'indagine su chi assume (spec indagine §8).
 import type { Alarm, Evidence, SourceStatus, SubjectOut } from "@/client"
+import { romeDay, serverDate } from "@/lib/dates"
 
 export const SUBJECT_LABELS: Record<SubjectOut["kind"], string> = {
   azienda: "Azienda",
@@ -50,11 +51,11 @@ export const sourceLabel = (site: string, date?: string | null) =>
 export const sourceKey = (s: SourceStatus) =>
   `${s.site}|${s.status}|${s.url ?? ""}`
 
-export const dayMonth = (iso: string) =>
-  new Date(iso).toLocaleDateString("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-  })
+/** «03/12» nel giorno di Roma: l'orario del server si legge con `lib/dates` (regola 164). */
+export function dayMonth(iso: string): string {
+  const day = romeDay(serverDate(iso))
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}`
+}
 
 export const webUrl = (url?: string | null) =>
   url && /^https?:\/\//i.test(url) ? url : undefined
