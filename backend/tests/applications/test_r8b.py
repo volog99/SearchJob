@@ -1,5 +1,6 @@
 """R8b: «Candidati» crea solo la bozza, «Nota» della candidatura fuori, tipo ed esito del colloquio. Dati finti."""
 
+import uuid
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -60,6 +61,17 @@ def test_outside_note_is_saved_and_empty_is_fine(client: Any, superuser_token_he
     assert missing.status_code == 200 and missing.json()["note"] is None
     too_long = client.post(url, headers=h, json={**base, "note": "x" * 2001})
     assert too_long.status_code == 422
+
+
+def test_outside_application_is_sent_by_the_boss(client: Any, superuser_token_headers: dict[str, str],
+                                                 db: Session) -> None:
+    """Fatta fuori da SearchJob: l'ha mandata il capo («Andamento» la conta tra le sue)."""
+    h = superuser_token_headers
+    url = f"{API}/profiles/{_profile(client, h)}/applications/outside"
+    r = client.post(url, headers=h, json={"title": "Cuoco", "company": "Trattoria Finta", "channel": "passaparola",
+                                          "day": "2026-11-20"})
+    app = db.get(Application, uuid.UUID(r.json()["id"]))
+    assert app is not None and app.sent_by == "capo"
 
 
 def test_interview_kind_and_outcome(client: Any, superuser_token_headers: dict[str, str], db: Session) -> None:

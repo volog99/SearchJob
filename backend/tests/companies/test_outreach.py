@@ -90,7 +90,7 @@ def test_send_creates_spontaneous_application(db: Session, profile: Profile) -> 
     db.refresh(item)
     assert item.status == "sent" and sender.sent
     app = db.exec(select(Application).where(Application.outreach_id == item.id)).one()
-    assert app.kind == "spontaneous" and app.status == "inviata"
+    assert app.kind == "spontaneous" and app.status == "inviata" and app.sent_by == "capo"
 
 
 def test_blocked_or_recent_skipped_at_send_time(db: Session, profile: Profile) -> None:

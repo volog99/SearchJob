@@ -184,7 +184,7 @@ def _record_application(session: Session, item: Outreach, company: Company, now:
     session.add(job)
     session.flush()
     app = Application(profile_id=item.profile_id, job_id=job.id, kind="spontaneous", outreach_id=item.id,
-                      channel=item.channel, status="inviata", sent_at=now)
+                      channel=item.channel, status="inviata", sent_at=now, sent_by="capo")  # la coda la avvia il capo
     session.add(app)
     if item.variant:
         from searchjob.insights.models import ApplicationVariant
