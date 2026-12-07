@@ -20,8 +20,11 @@ export const Route = createFileRoute("/_layout/aziende")({
 
 /** Numero accanto al nome della linguetta (come nel prototipo): in mono e spento. */
 function Count({ n }: { n?: number }) {
-  if (n === undefined) return null
-  return <span className="text-muted-foreground ml-1.5 font-mono">{n}</span>
+  return n === undefined ? (
+    <></>
+  ) : (
+    <span className="text-muted-foreground ml-1.5 font-mono">{n}</span>
+  )
 }
 
 function Aziende() {
