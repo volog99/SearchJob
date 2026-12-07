@@ -54,6 +54,9 @@ def _rich(db: Session, profile: Profile) -> None:
     db.add(CourseTaken(profile_id=pid, title="Corso senza data", created_at=_at(14)))
     db.add(Summons(profile_id=pid, at=_at(15), place="CPI Finto", done=True))
     db.add(Summons(profile_id=pid, at=_at(16)))
+    # stesso giorno (17): a parità di giorno restano nell'ordine di generazione (corsi, poi convocazioni)
+    db.add(Summons(profile_id=pid, at=_at(17), place="CPI Stesso Giorno"))
+    db.add(CourseTaken(profile_id=pid, title="Corso stesso giorno", started_on=date(2026, 11, 17)))
     db.add(ObligationDone(profile_id=pid, kind="naspi", key="chiave_sconosciuta", due_on=date(2026, 11, 1),
                           done_on=date(2026, 11, 18)))
     db.commit()
@@ -80,6 +83,8 @@ U1, ANON = "https://esempio.it/uno", "Azienda non indicata"
 EXPECTED: list[tuple[int, str, str, str, str, str | None]] = [
     (20, "Offerta", "Solo titolo", "—", "ricevuta, da valutare", None),
     (18, "Obbligo", "chiave_sconosciuta", "NASPI", "fatto", None),
+    (17, "Corso", "Corso stesso giorno", "formazione", "seguito", None),
+    (17, "Convocazione", "CPI Stesso Giorno", "in sede", "programmata", None),
     (16, "Convocazione", "Centro per l'impiego", "in sede", "programmata", None),
     (15, "Convocazione", "CPI Finto", "in sede", "presente", None),
     (14, "Corso", "Corso senza data", "formazione", "seguito", None),
