@@ -1,6 +1,6 @@
 """Indice FTS5 per la ricerca veloce: una tabella per tipo, con rowid uguale a quello della tabella d'origine,
 tenuta allineata da trigger. Il testo sta nell'indice (annunci con campi JSON: niente contenuto esterno).
-Usato dalla migrazione 0086, da `create_all` (test) e all'avvio (`rebuild`, dopo un ripristino)."""
+Usato dalla migrazione 0086, da `create_all` (test), all'avvio (`install`) e al ripristino (`rebuild_statements`)."""
 
 from typing import Any
 
@@ -57,14 +57,6 @@ def install(conn: Any) -> None:
     if conn.dialect.name != "sqlite":
         return  # altrove la ricerca ripiega su LIKE
     for sql in statements():
-        conn.exec_driver_sql(sql)
-
-
-def rebuild(conn: Any) -> None:
-    """All'avvio: l'indice torna allineato anche dopo un ripristino del database (millisecondi)."""
-    if conn.dialect.name != "sqlite":
-        return
-    for sql in rebuild_statements():
         conn.exec_driver_sql(sql)
 
 
