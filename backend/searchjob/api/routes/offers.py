@@ -4,17 +4,22 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 from pydantic_core import PydanticCustomError
 
-from searchjob.ai.runner import AllModelsFailed
+from searchjob.ai.runner import AllModelsFailed, ConsentRequired
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.routes.documents import MAX_UPLOAD
 from searchjob.applications.models import Application
 from searchjob.contacts import service as contacts_service
+from searchjob.core.vault import VaultLocked
 from searchjob.cv import FidelityError
-from searchjob.offers import market, negotiate, reference_pay, service
+from searchjob.documents.ingest import ingest_upload
+from searchjob.offers import contract, market, negotiate, reference_pay, service
 from searchjob.offers.models import OfferDetails
+from searchjob.privacy import Consent
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["offers"])
@@ -125,6 +130,81 @@ def offer_market(application_id: uuid.UUID, session: SessionDep, user: CurrentUs
     """«Rispetto al mercato» (F32): stipendi degli annunci raccolti, stessa mansione, 30 km, 60 giorni."""
     _, app = _app(session, user, application_id)
     return market.for_offer(session, app)
+
+
+class ContractDocument(BaseModel):
+    id: uuid.UUID
+    name: str
+    doc_type: str | None = None
+    ready: bool  # testo letto: si può leggere come contratto
+
+
+class ContractIn(BaseModel):
+    document_id: uuid.UUID
+    consent: bool = False  # «Leggi con l'AI» nella finestra di conferma, per un documento nel dubbio
+
+
+class ContractConsentAsk(BaseModel):
+    detail: str
+    ask: str
+    provider: str
+
+
+def _contract_doc(doc: Any) -> ContractDocument:
+    return ContractDocument(id=doc.id, name=doc.original_name, doc_type=doc.doc_type,
+                            ready=doc.status in contract.READY and bool((doc.text or "").strip()))
+
+
+@router.get("/applications/{application_id}/offer/contract", response_model=contract.ContractReview | None)
+def contract_reading(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Any:
+    """Ultima lettura del contratto salvata, o null se non c'è ancora."""
+    _, app = _app(session, user, application_id)
+    return contract.stored(session, app)
+
+
+@router.get("/applications/{application_id}/offer/contract/documents", response_model=list[ContractDocument])
+def contract_documents(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[ContractDocument]:
+    """Contratti e lettere d'offerta già nell'archivio (mai identità né documenti sanitari)."""
+    profile, _ = _app(session, user, application_id)
+    return [_contract_doc(d) for d in contract.choosable(session, profile.id)]
+
+
+@router.post("/applications/{application_id}/offer/contract/file", response_model=ContractDocument)
+def upload_contract(application_id: uuid.UUID, file: UploadFile, session: SessionDep,
+                    user: CurrentUser) -> ContractDocument:
+    """Carica il contratto: si legge il testo, ma il Lettore di documenti non lo analizza per la scheda."""
+    # `def`, non `async def` (SE-4): database e file nel pool di thread
+    profile, _ = _app(session, user, application_id)
+    data = file.file.read()
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "File troppo grande (massimo 25 MB)")
+    try:
+        doc = ingest_upload(session, profile, file.filename or "contratto", data, purpose=contract.PURPOSE)
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per caricare il contratto") from None
+    return _contract_doc(doc)
+
+
+@router.post("/applications/{application_id}/offer/contract", response_model=contract.ContractReview,
+             responses={409: {"model": ContractConsentAsk}})
+def read_contract(application_id: uuid.UUID, body: ContractIn, session: SessionDep, user: CurrentUser) -> Any:
+    """Legge il documento scelto e lo confronta con le regole di legge (senza AI); l'esito resta salvato."""
+    _, app = _app(session, user, application_id)
+    consents = (Consent("identita", body.document_id),) if body.consent else ()
+    try:
+        return contract.review(session, app, body.document_id, consents=consents)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except contract.ContractRefused as exc:
+        raise HTTPException(422, str(exc)) from None
+    except contract.NotReady as exc:
+        raise HTTPException(409, str(exc)) from None
+    except ConsentRequired as exc:
+        return JSONResponse(status_code=409, content=ContractConsentAsk(
+            detail=f"Il documento si legge male e può essere un documento d'identità: per leggerlo con {exc.provider} "
+                   "serve la tua conferma", ask=exc.ask, provider=exc.provider).model_dump())
+    except AllModelsFailed:
+        raise HTTPException(502, "AI non disponibile: riprova più tardi o leggi il contratto con un CAF") from None
 
 
 @router.get("/applications/{application_id}/offer/reference", response_model=reference_pay.ReferenceOut)
