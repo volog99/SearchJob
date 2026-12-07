@@ -47,7 +47,7 @@ def _app(db: Session, p: Profile, company: str = "Ditta Finta", *, status: str =
          url: str | None = None, scam: list[str] | None = None, fingerprint: int | None = None,
          sent_at: datetime | None = None) -> Application:
     job = Job(profile_id=p.id, status="pronto", raw_text=raw, url=url, fingerprint=fingerprint,
-              data={"title": f"Magazziniere {uuid.uuid4().hex[:6]}", "company": company})
+              data={"title": f"Magazziniere {uuid.uuid4().hex[:12]}", "company": company})
     db.add(job)
     db.flush()
     db.add(JobMatch(job_id=job.id, profile_id=p.id, score=90, scam_flags=scam or []))

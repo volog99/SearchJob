@@ -52,7 +52,7 @@ def _engine_on(monkeypatch):  # type: ignore[no-untyped-def]
 def _job(db: Session, profile: Profile, score: int, raw: str = "Cercasi carrellista") -> Job:
     """Un'azienda diversa per annuncio: la stessa azienda riceve una sola candidatura ogni 30 giorni (§6.1)."""
     job = Job(profile_id=profile.id, status="pronto", raw_text=raw,
-              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": f"Azienda {uuid.uuid4().hex[:8]}",
+              data={"title": f"Ruolo {uuid.uuid4().hex[:12]}", "company": f"Azienda {uuid.uuid4().hex[:12]}",
                     "apply_channel": "email", "apply_email": "hr@azienda.it"})
     db.add(job)
     db.flush()
@@ -466,7 +466,9 @@ def test_periodic_wakes_up_only_when_on_and_in_hours(env, monkeypatch):  # type:
         queued.clear()
         monkeypatch.setattr(gate, "REGISTERED_PIECES", pieces)
         monkeypatch.setattr(gate, "in_hours", lambda limits, now=None, on=hours: on)
-        monkeypatch.setattr(auto_apply, "_last_poll", 0.0)
+        # -inf, non 0.0: 0.0 vuol dire «girato all'avvio del PC» e su un runner acceso da meno di un'ora
+        # monotonic() < 3600 salta il giro (dipende dall'uptime della macchina, non dall'ora del giorno)
+        monkeypatch.setattr(auto_apply, "_last_poll", float("-inf"))
         auto_apply.poll_send_due()
         assert bool(queued) is expected
     queued.clear()
