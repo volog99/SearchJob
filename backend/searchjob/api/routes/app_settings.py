@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.catalog.portals import portal_ids
@@ -85,6 +85,15 @@ class AppSettingsIn(BaseModel):
         if not value.startswith(("http://", "https://")):
             raise ValueError("Indirizzo del server dei percorsi: deve iniziare con http:// o https://")
         return value
+
+    @model_validator(mode="after")
+    def _auto_apply_needs_limits(self) -> AppSettingsIn:
+        """«Da solo» invia senza chiedere: voto minimo e tetto al giorno non si lasciano vuoti."""
+        sent = self.model_fields_set
+        empty = [k for k in ("auto_apply_daily_cap", "auto_apply_min_vote") if k in sent and getattr(self, k) is None]
+        if empty and self.auto_apply is not False:
+            raise ValueError("Voto minimo e tetto al giorno di «Da solo» sono obbligatori: non si lasciano vuoti")
+        return self
 
     @field_validator("criteria_levels")
     @classmethod
