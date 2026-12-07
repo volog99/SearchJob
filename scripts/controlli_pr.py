@@ -22,8 +22,9 @@ from pathlib import Path
 _DOC_DIRS = ("docs/", ".claude/")
 _APP_DIRS = ("roles/", "backend/", "frontend/", "catalog/", "data-static/", "scripts/")
 HEAVY = ("Backend, ", "E2E ")  # job pesanti, saltati nelle PR di soli documenti
-EXPECTED = 14  # 2 di codice, 6 di test del backend e 6 di E2E (2 sistemi x 3 parti, check.yml)
+EXPECTED = 14  # minimo di controlli pesanti: 2 di codice, 6 di test del backend e 6 di E2E «3 giri» (2 SO x 3 parti)
 FULL = "3 giri"  # gli E2E dicono nel nome quanti giri fanno: in bozza «1 giro», e una bozza non si unisce
+SHORT = "1 giro"
 ALWAYS = ("Tipo di modifica", "Documenti")
 
 
@@ -57,17 +58,33 @@ def _norm(c: dict) -> tuple[str, str, str]:
     return name, state, m.group(1) if m else ""
 
 
-def _mergeable(checks: list[tuple[str, str, str]], docs: bool) -> tuple[bool, str]:
+def _base(name: str) -> str:
+    return name.replace(FULL, "#").replace(SHORT, "#")
+
+
+def _drop_short(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """Toglie gli E2E «1 giro» (corsa in bozza, stessa head) se la stessa parte e lo stesso SO hanno il «3 giri»
+    verde: valgono solo i «3 giri»."""
+    full_ok = {_base(c[0]) for c in checks if c[0].startswith("E2E ") and FULL in c[0] and c[1] == "ok"}
+    return [c for c in checks if not (c[0].startswith("E2E ") and FULL not in c[0] and _base(c[0]) in full_ok)]
+
+
+def _mergeable(checks: list[tuple[str, str, str]], docs: bool, draft: bool = False) -> tuple[bool, str]:
     heavy = [c for c in checks if c[0].startswith(HEAVY)]
     other = [c for c in checks if not c[0].startswith(HEAVY)]
     green = {c[0] for c in heavy if c[1] == "ok"}
-    rounds = all(FULL in n for n in green if n.startswith("E2E "))
-    if all(c[1] == "ok" for c in checks) and len(heavy) == len(green) == EXPECTED and rounds:
-        return True, f"{EXPECTED}/{EXPECTED}"
+    e2e = [c for c in heavy if c[0].startswith("E2E ")]
+    missing = sorted({_base(c[0]) for c in e2e} - {_base(c[0]) for c in e2e if FULL in c[0] and c[1] == "ok"})
+    if all(c[1] == "ok" for c in checks) and len(heavy) == len(green) >= EXPECTED and not missing:
+        return True, f"{len(green)}/{len(heavy)}"
     skipped = any(c[1] == "skip" for c in heavy)
     if not docs:
-        return False, ("PR di codice con controlli saltati" if skipped
-                       else f"controlli verdi {len(green)} su {EXPECTED}" if rounds else "E2E con meno di 3 giri (PR in bozza)")
+        if skipped:
+            return False, "PR di codice con controlli saltati"
+        if missing:
+            return False, ("E2E con meno di 3 giri (PR in bozza)" if draft
+                           else "manca il «3 giri» verde di: " + ", ".join(m.replace("#", FULL) for m in missing))
+        return False, f"controlli verdi {len(green)} su {max(len(heavy), EXPECTED)}"
     names = {c[0] for c in other if c[1] == "ok"}
     groups = all(any(c[0].startswith(h) for c in heavy) for h in HEAVY)
     if (groups and all(c[1] in ("ok", "skip") for c in heavy) and all(c[1] == "ok" for c in other)
@@ -76,8 +93,8 @@ def _mergeable(checks: list[tuple[str, str, str]], docs: bool) -> tuple[bool, st
     return False, "PR di soli documenti senza tutti i controlli verdi o saltati"
 
 
-def verdict(rollup: list[dict], docs: bool) -> str:
-    checks = [_norm(c) for c in rollup]
+def verdict(rollup: list[dict], docs: bool, draft: bool = False) -> str:
+    checks = _drop_short([_norm(c) for c in rollup])
     if not checks:
         return "no nessun controllo: la CI non è partita"
     pending = [c[0] for c in checks if c[1] == "att"]
@@ -87,11 +104,11 @@ def verdict(rollup: list[dict], docs: bool) -> str:
     if len(red) == 1 and red[0][2]:
         name, _, run = red[0]
         healed = [(n, "ok" if n == name else s, r) for n, s, r in checks]
-        if _mergeable(healed, docs)[0]:
+        if _mergeable(healed, docs, draft)[0]:
             return f"rilancia {run} {name}"
     if red:
         return "no controlli rossi: " + ", ".join(c[0] for c in red)
-    ok, why = _mergeable(checks, docs)
+    ok, why = _mergeable(checks, docs, draft)
     return f"{'unisci' if ok else 'no'} {why}"
 
 
@@ -175,10 +192,11 @@ def main(argv: list[str]) -> int:
         return 0
     if (cmd == "esito" and len(argv) == 2) or cmd == "runs":
         try:
-            rollup = json.loads(sys.stdin.read() or "{}").get("statusCheckRollup") or []
+            data = json.loads(sys.stdin.read() or "{}")
+            rollup, draft = data.get("statusCheckRollup") or [], data.get("isDraft") is True
         except (ValueError, AttributeError):
-            rollup = []
-        _out(verdict(rollup, docs=argv[1] == "documenti") if cmd == "esito" else "\n".join(runs(rollup)))
+            rollup, draft = [], False
+        _out(verdict(rollup, docs=argv[1] == "documenti", draft=draft) if cmd == "esito" else "\n".join(runs(rollup)))
         return 0
     if cmd == "nomi":
         _out("\n".join(failed_names(sys.stdin.read())))

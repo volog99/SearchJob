@@ -29,7 +29,7 @@ if git fetch -q origin main 2>/dev/null && git fetch -q origin "refs/pull/$n/hea
    [ "$(git rev-parse FETCH_HEAD 2>/dev/null)" = "$sha" ]; then
   tipo=$("${py[@]}" -I "$cpr" tipo origin/main "$sha")
 fi
-esito() { gh pr view "$n" --json statusCheckRollup 2>/dev/null | "${py[@]}" -I "$cpr" esito "$tipo"; }
+esito() { gh pr view "$n" --json statusCheckRollup,isDraft 2>/dev/null | "${py[@]}" -I "$cpr" esito "$tipo"; }
 v=$(esito)
 if [ "${v%% *}" = rilancia ]; then
   rest=${v#rilancia }; run=${rest%% *}; rosso=${rest#* }
@@ -64,7 +64,7 @@ while IFS= read -r r; do
     rossi+=("$j")
     nomis+=("$(timeout 120 gh run view "$r" --attempt "$k" --log-failed 2>/dev/null | "${py[@]}" -I "$cpr" nomi)")
   done
-done < <(gh pr view "$n" --json statusCheckRollup 2>/dev/null | "${py[@]}" -I "$cpr" runs)
+done < <(gh pr view "$n" --json statusCheckRollup,isDraft 2>/dev/null | "${py[@]}" -I "$cpr" runs)
 come="${v#unisci }"
 [ ${#rossi[@]} -eq 0 ] || come="$come dopo un rilancio"
 
