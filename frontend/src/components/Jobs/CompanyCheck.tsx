@@ -5,13 +5,14 @@ import { toast } from "sonner"
 
 import { JobsService, type VatCheck } from "@/client"
 import { Button } from "@/components/ui/button"
+import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 
 function viesText(check: VatCheck) {
   if (check.status === "occupato")
     return "Il servizio europeo VIES è occupato o non raggiungibile: riprova più tardi."
-  const when = new Date(check.checked_at).toLocaleDateString("it-IT")
+  const when = formatDate(check.checked_at)
   const who = [check.name, check.city].filter(Boolean).join(", ")
   const result =
     check.status === "non_iscritta_vies"

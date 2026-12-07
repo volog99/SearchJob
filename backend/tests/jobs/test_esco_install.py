@@ -312,6 +312,22 @@ def test_pace_holds_every_request_and_drops_to_one(monkeypatch: pytest.MonkeyPat
     assert waits == [5] and pace.limit == 1
 
 
+def test_a_429_brakes_before_the_slot_is_free(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il freno scatta con il posto ancora occupato: liberato prima, una richiesta in attesa partiva lo stesso."""
+    monkeypatch.setattr(esco_fetch, "_sleep", lambda s: None)
+    replies = [httpx.Response(429), httpx.Response(200, json={"total": 1})]
+    busy: list[int] = []
+
+    class Watched(esco_fetch.Pace):
+        def hold(self, seconds: float) -> None:
+            busy.append(self.active)
+            super().hold(seconds)
+
+    with httpx.Client(transport=httpx.MockTransport(lambda r: replies.pop(0))) as http:
+        esco_fetch.get_page(http, "occupation", 0, pace=Watched(3))
+    assert busy == [1]
+
+
 def _old_files() -> None:
     esco.ESCO_DIR.mkdir(parents=True, exist_ok=True)
     for name in (esco_install.OCCUPATIONS, esco_install.SKILLS, esco.RELATIONS):

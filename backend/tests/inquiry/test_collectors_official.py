@@ -157,7 +157,7 @@ def test_places_quota_lives_in_the_settings(db: Session) -> None:
 def test_gleif_keeps_only_the_same_name_and_adds_the_parent() -> None:
     api = Api({"/ultimate-parent": (200, PARENT), "lei-records": (200, GLEIF_RECORDS)})
     ctx, _world = _ctx(api)
-    evidence, statuses = OfficialCollector().collect(COMPANY, ctx)
+    evidence, statuses = OfficialCollector().collect(COMPANY.model_copy(update={"vat": None}), ctx)
     [ev] = evidence
     assert ev.category == "ufficiali" and "LEI00000000000000ACME" in ev.excerpt and "BOLOGNA" in ev.excerpt
     assert "Gruppo Finto SpA" in ev.excerpt and str(ev.published_at) == "2026-05-01"
@@ -177,7 +177,6 @@ def test_agency_gets_the_albo_link_and_the_person_nothing() -> None:
 
 
 def test_vies_is_never_called_without_t7(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delattr(jobs, "check_vat", raising=False)
     monkeypatch.setitem(jobs._LAZY, "check_vat", "vat_non_ancora_unito")
     api = Api({"lei-records": (200, {"data": []})})
     ctx, _world = _ctx(api)

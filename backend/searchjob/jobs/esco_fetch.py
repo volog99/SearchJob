@@ -177,7 +177,15 @@ def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True, ver
         wait, braked = min(MAX_WAIT, 2.0**attempt), False
         try:
             with pace.slot():
-                data = _get_json(http, params)
+                try:
+                    data = _get_json(http, params)
+                except _Status as exc:
+                    # freno con il posto ancora occupato: liberato prima, una richiesta in attesa partiva lo stesso
+                    asked = retry_after(exc.retry_after)
+                    if exc.code == 429 or (exc.code in RETRY_STATUS and asked is not None):
+                        if asked is None or asked <= MAX_WAIT:
+                            pace.hold(max(wait, asked or 0.0))
+                    raise
         except _Status as exc:
             if exc.code in (400, 404, 500) and "invalid esco version" in exc.text.lower():
                 raise EscoDownloadError(BAD_FORMAT, missing_version=True) from exc
@@ -205,9 +213,7 @@ def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True, ver
             return data
         if attempt >= tries or _clock() + wait > deadline:
             raise EscoDownloadError(message, temporary=True)
-        if braked:
-            pace.hold(wait)  # freno per tutte le richieste: l'attesa la fa `slot()` prima della prossima
-        else:
+        if not braked:  # con il freno l'attesa la fa `slot()` prima della prossima richiesta
             _sleep(wait)
     raise EscoDownloadError(BUSY, temporary=True)
 
