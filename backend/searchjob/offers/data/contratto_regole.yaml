@@ -30,6 +30,9 @@ voci:
 testi:
   manca: "Non trovato nel testo: chiedilo all'azienda"
   citazione: "La frase citata non si ritrova nel documento: controlla tu questa voce"
+  cifra: "La cifra letta dall'AI non è nella frase citata: controlla tu questa voce"
+  dipende: "Dipende da un dato (durata o orario) che non sono riuscito a verificare: controlla tu"
+  tagliato: "Il documento è molto lungo e ne ho letto solo la prima parte: cercalo nel resto"
 
 regole:
   prova:

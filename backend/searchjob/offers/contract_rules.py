@@ -2,7 +2,8 @@
 
 Le regole, con fonte e data, stanno in `data/contratto_regole.yaml`. Una voce trovata vale solo se la sua citazione
 si ritrova nel testo del documento (sul PC, dopo che il runner ha rimesso i dati veri al posto dei segnaposto):
-altrimenti è «non verificabile». Una voce assente si chiede all'azienda, mai «illegale».
+altrimenti è «non verificabile»; lo stesso se la cifra usata dal giudizio non è nella frase citata. Una voce assente
+si chiede all'azienda, mai «illegale»; se il testo è stato tagliato non si dice che manca.
 """
 
 import math
@@ -22,6 +23,17 @@ RULES = Path(__file__).parent / "data" / "contratto_regole.yaml"
 Status = Literal["ok", "attenzione", "manca", "non_verificabile"]
 Judged = tuple[Status, str, dict[str, Any]]  # stato, regola per l'utente, regola del YAML (fonte e link)
 _DAYS = {"giorni": 1.0, "settimane": 7.0, "mesi": 30.0, "anni": 365.0}
+_MONTHS = {"giorni": 12 / 365, "settimane": 84 / 365, "mesi": 1.0, "anni": 12.0}
+_JUDGED_BY_FIGURE = ("prova", "durata", "orario", "ferie", "non_concorrenza", "ral")  # giudicate su `numero`
+_UNIT_WORDS = {"giorni": ("giorno", "giorni", "gg"), "settimane": ("settimana", "settimane"),
+               "mesi": ("mese", "mesi"), "anni": ("anno", "anni")}
+_NUMBER_WORDS = {w: float(n) for w, n in (
+    ("un", 1), ("uno", 1), ("una", 1), ("due", 2), ("tre", 3), ("quattro", 4), ("cinque", 5), ("sei", 6),
+    ("sette", 7), ("otto", 8), ("nove", 9), ("dieci", 10), ("undici", 11), ("dodici", 12), ("tredici", 13),
+    ("quattordici", 14), ("quindici", 15), ("sedici", 16), ("diciotto", 18), ("venti", 20), ("ventidue", 22),
+    ("ventiquattro", 24), ("venticinque", 25), ("ventisei", 26), ("ventotto", 28), ("trenta", 30),
+    ("trentadue", 32), ("trentasei", 36), ("trentotto", 38), ("trentanove", 39), ("quaranta", 40),
+    ("quarantacinque", 45), ("sessanta", 60), ("novanta", 90))}
 
 
 class ClauseCheck(BaseModel):
@@ -41,16 +53,37 @@ def rules() -> dict[str, Any]:
     return yaml.safe_load(RULES.read_text(encoding="utf-8")) or {}
 
 
+def _fold(text: str | None) -> str:
+    s = unicodedata.normalize("NFD", (text or "").casefold())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
 def _plain(text: str | None) -> str:
     """Solo lettere e cifre in minuscolo, senza accenti: spazi, a capo e apostrofi dell'OCR non contano."""
-    s = unicodedata.normalize("NFD", (text or "").casefold())
-    s = "".join(c for c in s if not unicodedata.combining(c))
-    return " ".join(re.findall(r"[a-z0-9]+", s))
+    return " ".join(re.findall(r"[a-z0-9]+", _fold(text)))
 
 
 def quoted(quote: str | None, text: str) -> bool:
     plain = _plain(quote)
     return bool(plain) and plain in _plain(text)
+
+
+def figure_quoted(item: dict[str, Any], quote: str) -> bool:
+    """La cifra dichiarata dall'AI sta nella frase citata, in numeri («22.000») o in lettere («sei»); per le durate
+    anche accanto alla sua unità («8 mesi», «mesi 8»), così un «un» qualunque non vale come 1."""
+    number = _number(item)
+    if number is None:
+        return False
+    digits = re.sub(r"(?<=\d)[.'](?=\d{3}(?!\d))", "", quote.casefold())  # separatore delle migliaia
+    tokens = re.findall(r"\d+(?:\.\d+)?|[a-z]+", _fold(re.sub(r"(?<=\d),(?=\d)", ".", digits)))
+    units = _UNIT_WORDS.get(item.get("unita") or "")
+    for i, token in enumerate(tokens):
+        value = float(token) if token[0].isdigit() else _NUMBER_WORDS.get(token)
+        if value is None or abs(value - number) > 1e-6:
+            continue
+        if units is None or set(units) & set(tokens[max(0, i - 1):i + 3]):
+            return True
+    return False
 
 
 def _clauses(extracted: Any) -> dict[str, dict[str, Any]]:
@@ -72,6 +105,12 @@ def _days(item: dict[str, Any] | None) -> float | None:
     """La durata in giorni di calendario (un mese = 30), o None senza numero o unità."""
     number, unit = _number(item), (item or {}).get("unita")
     return number * _DAYS[unit] if number is not None and unit in _DAYS else None
+
+
+def _months(item: dict[str, Any] | None) -> float | None:
+    """La durata in mesi: «1 anno» sono 12 mesi, non 365 giorni divisi per 30."""
+    number, unit = _number(item), (item or {}).get("unita")
+    return number * _MONTHS[unit] if number is not None and unit in _MONTHS else None
 
 
 def _rule(key: str) -> dict[str, Any]:
@@ -106,10 +145,10 @@ def _probation(found: dict[str, dict[str, Any]]) -> tuple[Status, str, dict[str,
 
 
 def _term(found: dict[str, dict[str, Any]]) -> tuple[Status, str, dict[str, Any]] | None:
-    days = _days(found.get("durata"))
-    if days is None:
+    months = _months(found.get("durata"))
+    if months is None:
         return None
-    rule, months = _rule("durata"), days / 30
+    rule = _rule("durata")
     if months > rule["mesi_massimi"]:
         return _warn(rule, f"Durata oltre i {rule['mesi_massimi']} mesi")
     if months > rule["mesi_senza_condizioni"]:
@@ -160,7 +199,9 @@ def _pay(found: dict[str, dict[str, Any]]) -> tuple[Status, str, dict[str, Any]]
     rule = _rule("minimo")
     hours = _number(found.get("orario"))  # minimi a tempo pieno: con un part-time il confronto non vale
     weekly = f", {round(hours)} ore settimanali" if hours is not None and 0 < hours < 100 else ""
-    label, status, _ = minimum_status(f"CCNL {ccnl or ''} livello {level or ''}{weekly}", ral)
+    # «part-time» può essere scritto senza ore nell'orario o nella durata
+    words = "".join(f", {v}" for name in ("orario", "durata") if (v := (found.get(name) or {}).get("valore")))
+    label, status, _ = minimum_status(f"CCNL {ccnl or ''} livello {level or ''}{weekly}{words}", ral)
     if status == "sotto":
         return _warn(rule, f"RAL sotto il minimo del CCNL {label}")
     if status is None:
@@ -174,21 +215,40 @@ def _info(key: str) -> tuple[Status, str, dict[str, Any]]:
     return "attenzione", rule["testo"], rule
 
 
-def evaluate(extracted: Any, text: str) -> list[ClauseCheck]:
-    """Le voci in ordine di pagina, ognuna con stato, regola e fonte. `text`: il testo del documento sul PC."""
-    found = _clauses(extracted)
+def evaluate(extracted: Any, text: str, *, truncated: bool = False) -> list[ClauseCheck]:
+    """Le voci in ordine di pagina, ognuna con stato, regola e fonte. `text`: il testo del documento sul PC;
+    `truncated`: l'AI ne ha letto solo la prima parte."""
+    claimed = _clauses(extracted)
+    found: dict[str, dict[str, Any]] = {}  # solo le voci con la citazione ritrovata: le altre non pesano sui giudizi
+    doubtful: set[str] = set()  # voci il cui dato non si può usare
+    for name, item in claimed.items():
+        quote = item.get("citazione")
+        if not isinstance(quote, str) or not quoted(quote, text):
+            doubtful.add(name)
+            continue
+        found[name] = item
+        if name in _JUDGED_BY_FIGURE and _number(item) is not None and not figure_quoted(item, quote):
+            doubtful.add(name)
+            found[name] = {**item, "numero": None, "valore": None}
+    if truncated:  # durata e orario possono stare nella parte non letta
+        doubtful |= {"durata", "orario"} - claimed.keys()
     cfg = rules()
-    checks: dict[str, Callable[[], Judged | None]] = {"prova": lambda: _probation(found), "durata": lambda: _term(found), "orario": lambda: _hours(found),
-              "ferie": lambda: _holidays(found), "non_concorrenza": lambda: _non_compete(found),
-              "ral": lambda: _pay(found), "patto_stabilita": lambda: _info("patto_stabilita")}
+    checks: dict[str, Callable[[], Judged | None]] = {
+        "prova": lambda: _probation(found), "durata": lambda: _term(found), "orario": lambda: _hours(found),
+        "ferie": lambda: _holidays(found), "non_concorrenza": lambda: _non_compete(found),
+        "ral": lambda: _pay(found), "patto_stabilita": lambda: _info("patto_stabilita")}
+    needs = {"prova": "durata", "ral": "orario"}  # il giudizio dipende anche da quest'altra voce
     items: list[ClauseCheck] = []
     for name, voice in cfg["voci"].items():
-        item = found.get(name)
+        item = claimed.get(name)
         missing = voice["se_manca"]
         if missing == "patto" and "non_concorrenza" not in found:
             continue  # compenso e luogo si chiedono solo se c'è il patto
-        base = {"name": name, "label": voice["etichetta"], "found": item is not None}
+        base = {"name": name, "label": voice["etichetta"], "found": name in found}
         if item is None:
+            if truncated:
+                items.append(ClauseCheck(**base, status="non_verificabile", rule=cfg["testi"]["tagliato"]))
+                continue
             if missing == "bene":
                 items.append(ClauseCheck(**base, status="ok", rule=voice["assente"]))
                 continue
@@ -197,16 +257,21 @@ def evaluate(extracted: Any, text: str) -> list[ClauseCheck]:
             why = cfg["testi"]["manca"] + (f". {rule['testo']}" if rule else "")
             items.append(ClauseCheck(**base, status=status, rule=why, source=rule.get("fonte"), url=rule.get("url")))
             continue
-        value = item.get("valore") if isinstance(item.get("valore"), str) else None
+        shown = found.get(name, item)
+        value = shown.get("valore") if isinstance(shown.get("valore"), str) else None
         quote = item.get("citazione") if isinstance(item.get("citazione"), str) else None
         base |= {"value": value, "quote": quote}
-        if not quoted(quote, text):
-            items.append(ClauseCheck(**base, status="non_verificabile", rule=cfg["testi"]["citazione"]))
+        if name in doubtful:
+            why = cfg["testi"]["cifra" if name in found else "citazione"]
+            items.append(ClauseCheck(**base, status="non_verificabile", rule=why))
             continue
         judged = checks[name]() if name in checks else None
         if judged is None:
             items.append(ClauseCheck(**base, status="ok", rule="Trovato nel testo"))
             continue
         status, why, rule = judged
+        # una prova oltre i 6 mesi resta un avviso; la RAL «sotto» no: con un part-time il confronto non vale
+        if needs.get(name) in doubtful and (status == "ok" or name == "ral"):
+            status, why = "non_verificabile", f"{cfg['testi']['dipende']}. {rule['testo']}"
         items.append(ClauseCheck(**base, status=status, rule=why, source=rule.get("fonte"), url=rule.get("url")))
     return items

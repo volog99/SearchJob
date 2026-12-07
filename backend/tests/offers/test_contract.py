@@ -76,6 +76,17 @@ def test_review_saves_items_and_sends_no_personal_data(db: Session, profile: Pro
     assert again is not None and [i.status for i in again.items] == [i.status for i in out.items]
 
 
+def test_long_document_is_flagged_and_nothing_is_said_missing(db: Session, profile: Profile,  # noqa: F811
+                                                              fake: FakeProvider) -> None:
+    app = _offer(db, profile)
+    out = contract.review(db, app, _doc(db, profile, LETTER + "\nAltra clausola." * 4000).id)
+    assert out.truncated and "manca" not in {i.status for i in out.items}
+    again = contract.stored(db, app)
+    assert again is not None and again.truncated
+    fake.responses.append(json.dumps(ANSWER))
+    assert contract.review(db, app, _doc(db, profile).id).truncated is False
+
+
 def test_hidden_text_and_third_party_names_never_reach_the_ai(db: Session, profile: Profile,  # noqa: F811
                                                               fake: FakeProvider) -> None:
     contract.review(db, _offer(db, profile), _doc(db, profile, f"{LETTER}\n{HOSTILE}").id)

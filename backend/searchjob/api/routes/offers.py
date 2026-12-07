@@ -196,8 +196,8 @@ def read_contract(application_id: uuid.UUID, body: ContractIn, session: SessionD
     consents = (Consent("identita", body.document_id),) if body.consent else ()
     try:
         return contract.review(session, app, body.document_id, consents=consents)
-    except LookupError as exc:
-        raise HTTPException(404, str(exc)) from None
+    except LookupError:  # mai il testo dell'eccezione: anche un KeyError è un LookupError (regola 165)
+        raise HTTPException(404, "Documento non trovato") from None
     except contract.ContractRefused as exc:
         raise HTTPException(422, str(exc)) from None
     except contract.NotReady as exc:

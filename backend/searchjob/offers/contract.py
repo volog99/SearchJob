@@ -45,6 +45,7 @@ class ContractReview(BaseModel):
     items: list[ClauseCheck]
     analyzed_on: str | None = None  # pc | cloud
     created_at: datetime
+    truncated: bool = False  # documento più lungo di `MAX_TEXT`: l'AI ne ha letto solo la prima parte
     advice: str  # «fallo vedere a un CAF, a un sindacato o a un consulente del lavoro»
 
 
@@ -82,7 +83,7 @@ def _owned_doc(session: Session, app: Application, document_id: uuid.UUID) -> Do
 
 
 def _out(row: ContractReading, doc: Document) -> ContractReview:
-    return ContractReview(document_id=doc.id, document_name=doc.original_name, analyzed_on=row.analyzed_on,
+    return ContractReview(document_id=doc.id, document_name=doc.original_name, analyzed_on=row.analyzed_on, truncated=row.truncated,
                           items=[ClauseCheck.model_validate(i) for i in row.items or []], created_at=row.created_at,
                           advice=rules()["consiglio"].strip())
 
@@ -116,11 +117,14 @@ def review(session: Session, app: Application, document_id: uuid.UUID, *,
     used: dict[str, Any] = {}
     # testo scritto dall'azienda: via testo nascosto, caratteri invisibili e recapiti di terzi (`clean_text`); la
     # citazione si controlla poi sul testo intero del documento
-    result = run_role(ROLE, {"testo": clean_text(text)[0][:MAX_TEXT]}, profile_id=app.profile_id, session=session, data=data,
+    cleaned = clean_text(text)[0]
+    truncated = len(cleaned) > MAX_TEXT
+    result = run_role(ROLE, {"testo": cleaned[:MAX_TEXT]}, profile_id=app.profile_id, session=session, data=data,
                       consents=consents, document_id=doc.id, used=used)
-    items = evaluate(result, text)
+    items = evaluate(result, text, truncated=truncated)
     row = session.get(ContractReading, app.id) or ContractReading(application_id=app.id, document_id=doc.id)
     row.document_id, row.items = doc.id, [i.model_dump(mode="json") for i in items]
+    row.truncated = truncated
     row.analyzed_on = ("pc" if used["local"] else "cloud") if used else None
     row.created_at = datetime.now(UTC)
     session.add(row)

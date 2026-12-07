@@ -1,9 +1,9 @@
 """lettura_contratto: tabella `contract_reading` e `document.purpose` (spec Funzioni prima del collaudo §2.4)
 
-Numero provvisorio: all'unione prende il primo libero dopo la migrazione di T1 (ordine T1, T4, T8, T6).
+Numero dopo la 0117 di T1 (ordine T1, T4, T8, T6): quando T1 è in `main`, `down_revision` diventa 0117.
 
-Revision ID: 0116
-Revises: 0115
+Revision ID: 0118
+Revises: 0116
 Create Date: 2026-12-07 15:42:09.964395
 
 """
@@ -13,8 +13,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0116'
-down_revision = '0115'
+revision = '0118'
+down_revision = '0116'
 branch_labels = None
 depends_on = None
 
@@ -26,6 +26,7 @@ def upgrade():
     sa.Column('document_id', sa.Uuid(), nullable=False),
     sa.Column('items', sa.JSON(), nullable=True),
     sa.Column('analyzed_on', sqlmodel.sql.sqltypes.AutoString(length=5), nullable=True),
+    sa.Column('truncated', sa.Boolean(), nullable=False),
     sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.ForeignKeyConstraint(['application_id'], ['application.id'], name='fk_contract_reading_application',
                             ondelete='CASCADE'),

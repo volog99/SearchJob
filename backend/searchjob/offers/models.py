@@ -35,4 +35,5 @@ class ContractReading(SQLModel, table=True):
     document_id: uuid.UUID = Field(foreign_key="document.id", index=True, ondelete="CASCADE")
     items: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # ClauseCheck
     analyzed_on: str | None = Field(default=None, max_length=5)  # pc | cloud
+    truncated: bool = False  # letta solo la prima parte del documento
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

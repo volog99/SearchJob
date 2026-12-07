@@ -57,13 +57,17 @@ def test_long_probation_unpaid_non_compete_and_pay_below_minimum() -> None:
 
 
 def test_pay_above_minimum_is_ok() -> None:
-    better = {"clausole": [c if c["nome"] != "ral" else {**c, "numero": 30000} for c in EXTRACTED["clausole"]]}
-    assert _by_name(evaluate(better, TEXT))["ral"].status == "ok"
+    quote = "Retribuzione annua lorda: 30.000,00 euro"
+    better = {"clausole": [c if c["nome"] != "ral" else _c("ral", quote, "30.000 €", 30000, "euro")
+                           for c in EXTRACTED["clausole"]]}
+    assert _by_name(evaluate(better, f"{TEXT} {quote}"))["ral"].status == "ok"
 
 
 def test_part_time_pay_is_not_compared_with_full_time_minimum() -> None:
-    part = {"clausole": [c if c["nome"] != "orario" else {**c, "numero": 20} for c in EXTRACTED["clausole"]]}
-    ral = _by_name(evaluate(part, TEXT))["ral"]
+    quote = "Orario di lavoro: 20 ore settimanali"
+    part = {"clausole": [c if c["nome"] != "orario" else _c("orario", quote, "20 ore", 20, "ore")
+                         for c in EXTRACTED["clausole"]]}
+    ral = _by_name(evaluate(part, f"{TEXT} {quote}"))["ral"]
     assert ral.status == "non_verificabile" and "minimo" in ral.rule
 
 
@@ -94,8 +98,8 @@ def test_fixed_term_probation_follows_the_proportional_rule() -> None:
                            _c("prova", "Periodo di prova: 30 giorni", "30 giorni", 30, "giorni")]}
     prova = _by_name(evaluate(answer, text))["prova"]
     assert prova.status == "attenzione" and prova.source == "D.Lgs. 104/2022, art. 7, c. 2"
-    ok = {"clausole": [answer["clausole"][0], _c("prova", "Periodo di prova: 30 giorni", "8 giorni", 8, "giorni")]}
-    assert _by_name(evaluate(ok, text))["prova"].status == "ok"
+    ok = {"clausole": [answer["clausole"][0], _c("prova", "Periodo di prova: 8 giorni", "8 giorni", 8, "giorni")]}
+    assert _by_name(evaluate(ok, text.replace("30 giorni", "8 giorni")))["prova"].status == "ok"
 
 
 def test_hours_holidays_term_and_long_non_compete() -> None:
