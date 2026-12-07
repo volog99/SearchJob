@@ -242,6 +242,10 @@ comportarsi come le altre.
   `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
   «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
   contratto in `tests/applications/test_invio_contratti.py`.
+  Già scritti (I8, prima parte): `forms/outcome.py` con `verdict` a tre segnali, `page_signal` e `RequestWatch` (la
+  prima POST/PUT d'invio allo stesso sito o all'ATS, analytics esclusi); `forms/captcha.py::detect`, usato da
+  `forms/agent._blocker`, rileva hCaptcha, Turnstile, «Just a moment», reCAPTCHA v3 e v2 (mai risolve, badge
+  passivo ignorato). Non ancora collegati a `forms/run.py` né salvati sulla candidatura.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

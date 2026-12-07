@@ -267,6 +267,13 @@ GUARDS = [
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
           "return bool(found.ref)",
           "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
+    # I8: un invio non è mai «confermato» da un solo segnale (spec dell'invio §4.6)
+    Guard("I8", "searchjob/applications/forms/outcome.py", "if e.email or (e.page and e.request):",
+          "if e.email or e.page or e.request:",
+          "tests/applications/test_form_outcome.py::test_verdict_needs_two_signals_or_the_email"),
+    # I8: GraphQL risponde 200 anche quando rifiuta l'invio: `errors` nel JSON non è una prova
+    Guard("I8", "searchjob/applications/forms/outcome.py", "(status >= 300 or not _has_errors(response))", "True",
+          "tests/applications/test_form_outcome.py::test_a_failed_first_request_is_no_signal"),
 ]
 
 
