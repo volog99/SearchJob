@@ -10,6 +10,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.api.mcp_server.context import (
     McpError,
+    mask_with,
     owner_of,
     parse_id,
     profile_for,
@@ -19,6 +20,7 @@ from searchjob.api.routes.applications import list_applications, list_events
 from searchjob.api.routes.companies import list_companies
 from searchjob.api.routes.contacts import list_contacts
 from searchjob.applications.models import Application
+from searchjob.contacts.service import contact_known
 from searchjob.core.tasks import Task
 from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.notes.api import read_note
@@ -152,30 +154,38 @@ def aziende(s: Session, testo: str | None = None, limite: int = 20, profilo: str
     return profile.id, out
 
 
-ASK_CONTACTS = ("Email e telefono dei contatti sono dati di terzi: chiedi all'utente se vuole condividerli e, solo "
-                "dopo il suo sì, richiama con confirm: true")
+ASK_CONTACTS = ("Recapiti e rete LinkedIn dei contatti sono dati di terzi: chiedi all'utente se vuole condividerli e, "
+                "solo dopo il suo sì, richiama con confirm: true")
+
+
+def _network_name(row: Any, flags: list[str]) -> Any:
+    """Contatto della rete LinkedIn: nome e cognome escono sempre come segnaposto, anche dentro ruolo e azienda."""
+    known = contact_known(row.name, row.email, row.phone)
+    return lambda text: clean(mask_with(text, known) if isinstance(text, str) else text, flags)
 
 
 def contatti(s: Session, testo: str | None = None, limite: int = 20, con_recapiti: bool = False,
-             confirm: bool = False, profilo: str | None = None) -> Out:
-    """Di serie senza email né telefono (solo `ha_email`/`ha_telefono`): i recapiti sono dati di terzi e vanno
-    all'AI solo con `con_recapiti` e il sì esplicito dell'utente (`confirm`), come per gli appunti."""
+             rete_linkedin: bool = False, confirm: bool = False, profilo: str | None = None) -> Out:
+    """Di serie senza email né telefono (solo `ha_email`/`ha_telefono`) e senza la rete LinkedIn importata: dati di
+    terzi che vanno all'AI solo con `con_recapiti` o `rete_linkedin` e il sì esplicito dell'utente (`confirm`), come
+    per gli appunti. La rete esce con nome e cognome mascherati."""
     profile = profile_for(s, profilo)
-    if con_recapiti and not confirm:
+    if (con_recapiti or rete_linkedin) and not confirm:
         return profile.id, {"letti": False, "messaggio": ASK_CONTACTS}
-    rows = list_contacts(profile.id, s, owner_of(s, profile), q=testo or None)
+    rows = list_contacts(profile.id, s, owner_of(s, profile), q=testo or None, rete_linkedin=rete_linkedin)
     out = []
     for c in rows[:_rows(limite)]:
         flags: list[str] = []
-        row = {"id": str(c.id), "nome": clean(c.title, flags), "ruolo": clean(c.role, flags),
-               "azienda": clean(c.company_name, flags), "ha_email": bool(c.email), "ha_telefono": bool(c.phone),
+        text = _network_name(c, flags) if c.origin == "linkedin" else (lambda v, f=flags: clean(v, f))
+        row = {"id": str(c.id), "nome": text(c.title), "ruolo": text(c.role), "azienda": text(c.company_name),
+               "ha_email": bool(c.email), "ha_telefono": bool(c.phone), "rete_linkedin": c.origin == "linkedin",
                "da_non_contattare": c.status == "do_not_contact",
                "ultimo_contatto": c.last_contact.isoformat() if c.last_contact else None, "avvisi": flags}
         if con_recapiti:
-            row |= {"email": clean(c.email, flags), "telefono": clean(c.phone, flags)}
+            row |= {"email": text(c.email), "telefono": text(c.phone)}
         out.append(row)
-    if con_recapiti:
-        record(s, profile.id, "mcp_leggi_recapiti")  # condivisi con un'AI cloud: resta traccia
+    if con_recapiti or rete_linkedin:  # condivisi con un'AI cloud: resta traccia
+        record(s, profile.id, "mcp_leggi_recapiti" if con_recapiti else "mcp_leggi_rete_linkedin")
     return profile.id, out
 
 

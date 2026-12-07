@@ -8,7 +8,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
-from searchjob.contacts.service import blocked_reason, keep
+from searchjob.contacts.service import contact_blocked, contact_known, keep
 from searchjob.core.errors import described
 
 
@@ -44,7 +44,8 @@ def faithful_draft(session: Session, profile: Any, contact: Contact, payload: di
     from searchjob.profiles import Sheet
 
     sheet = Sheet.model_validate(profile.sheet or {})
-    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=[skill])
+    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=[skill],
+                      known_extra=contact_known(contact.name, contact.email, contact.phone, contact.linkedin_url))
     body = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
     if not body or (violations := check_fidelity(sheet, body)):
         if body:
@@ -62,7 +63,7 @@ def send_email(session: Session, profile: Any, contact: Contact, subject: str, b
     from searchjob.applications.accounts import pick_account
     from searchjob.core.vault import VaultLocked, vault
 
-    if reason := blocked_reason(session, profile.id, email=contact.email, phone=contact.phone):
+    if reason := contact_blocked(session, profile.id, contact):
         raise ActionError(409, reason)
     if not contact.email:
         raise ActionError(409, "Questo contatto non ha un'email")

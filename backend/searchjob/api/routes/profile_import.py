@@ -7,28 +7,52 @@ conferma dell'utente, la carica nei Documenti con la loro rotta.
 
 import json
 import uuid
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.contacts.linkedin_import import (
+    NetworkImportSummary,
+    Scope,
+    import_connections,
+)
 from searchjob.core import sysinfo
 from searchjob.documents import is_edc
 from searchjob.profiles import Sheet, auto_accept, imports
+from searchjob.profiles.imports.linkedin import BROKEN
+from searchjob.profiles.imports.linkedin_connections import (
+    NOT_CONNECTIONS,
+    LinkedInConnection,
+    missing_columns,
+    read_connections,
+)
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["profiles"])
 MAX_IMPORT = 25 * 1024 * 1024
 CHUNK = 1024 * 1024
+SAMPLE = 20  # connessioni mostrate nell'anteprima
 EDC_NOTE = "È una credenziale digitale europea: non va nel profilo ma si conserva nei Documenti"
+
+
+class ConnectionsPreview(BaseModel):
+    """Connessioni di LinkedIn trovate nel file: dati di terzi, si mostrano solo qui e non si salvano finché l'utente
+    non sceglie «Aggiungi alla rubrica»."""
+    total: int
+    importable: int  # con l'URL del profilo, o con nome e azienda
+    with_email: int
+    sample: list[LinkedInConnection]
+    missing: list[str] = []  # colonne che l'export non ha (azienda, ruolo, email)
 
 
 class ImportPreviewOut(BaseModel):
     format: Literal["linkedin", "europass", "edc"]  # «edc»: credenziale, da confermare nei Documenti
     items: list[imports.ImportPreviewItem] = []
     notes: list[str] = []
+    connections: ConnectionsPreview | None = None
 
 
 class ImportApplyIn(BaseModel):
@@ -56,22 +80,77 @@ def preview_import(profile_id: uuid.UUID, file: UploadFile, session: SessionDep,
     """Anteprima delle voci del file, ognuna con «nuovo», «doppione» o «conflitto»: non salva nulla."""
     # `def` (SE-4): la lettura del CV o dell'archivio gira nel pool di thread e non ferma il server
     profile = get_owned_profile(session, user, profile_id)
+    filename, data = _upload(file)
+    if filename.lower().endswith((".json", ".jsonld")) and _edc(data):
+        # Spec §2.4: le credenziali si conservano nei Documenti. L'anteprima non salva: la finestra chiede conferma
+        # e carica il file con la rotta dei Documenti, che lo legge e lo cifra come gli altri attestati.
+        return ImportPreviewOut(format="edc", notes=[EDC_NOTE])
+    notes: list[str] = []
+    connections = _connections(filename, data, notes)
+    if filename.lower().endswith(".csv"):
+        if connections is None:
+            raise HTTPException(422, f"{filename}: {NOT_CONNECTIONS}"[:300])
+        return ImportPreviewOut(format="linkedin", connections=connections)
+    try:
+        result = imports.read_import(filename, data)
+    except imports.UnsupportedImport as exc:
+        if connections is not None:  # archivio con le sole connessioni («Connessioni» nella richiesta a LinkedIn)
+            return ImportPreviewOut(format="linkedin", connections=connections)
+        raise HTTPException(422, f"{filename}: {exc}"[:300]) from None
+    sheet = Sheet.model_validate(profile.sheet or {})
+    return ImportPreviewOut(format=result.format, items=imports.preview(sheet, result.items),
+                            notes=[*result.notes, *notes], connections=connections)
+
+
+def _upload(file: UploadFile) -> tuple[str, bytes]:
     filename = file.filename or "file"
     data = bytearray()
     while chunk := file.file.read(CHUNK):  # a pezzi: un file enorme si ferma al tetto, non resta tutto in memoria
         data += chunk
         if len(data) > MAX_IMPORT:
             raise HTTPException(413, f"{filename}: file troppo grande per un CV o un archivio del profilo")
-    if filename.lower().endswith((".json", ".jsonld")) and _edc(bytes(data)):
-        # Spec §2.4: le credenziali si conservano nei Documenti. L'anteprima non salva: la finestra chiede conferma
-        # e carica il file con la rotta dei Documenti, che lo legge e lo cifra come gli altri attestati.
-        return ImportPreviewOut(format="edc", notes=[EDC_NOTE])
+    return filename, bytes(data)
+
+
+def _rows(filename: str, data: bytes, notes: list[str] | None = None) -> list[LinkedInConnection] | None:
+    """Connessioni di un CSV o di uno ZIP; `None` se il file non le ha (un CV, un archivio senza Connections.csv).
+    Con `notes`, un Connections.csv illeggibile dentro l'archivio del profilo diventa una nota e non ferma il resto."""
+    if not filename.lower().endswith((".csv", ".zip")):
+        return None
     try:
-        result = imports.read_import(filename, bytes(data))
+        return read_connections(data)
     except imports.UnsupportedImport as exc:
+        if str(exc) in (NOT_CONNECTIONS, BROKEN):
+            return None
+        if notes is not None and filename.lower().endswith(".zip"):
+            notes.append(str(exc))
+            return None
         raise HTTPException(422, f"{filename}: {exc}"[:300]) from None
-    sheet = Sheet.model_validate(profile.sheet or {})
-    return ImportPreviewOut(format=result.format, items=imports.preview(sheet, result.items), notes=result.notes)
+
+
+def _connections(filename: str, data: bytes, notes: list[str]) -> ConnectionsPreview | None:
+    rows = _rows(filename, data, notes)
+    if rows is None:
+        return None
+    importable = [r for r in rows if r.url or (r.first_name or r.last_name) and r.company]
+    return ConnectionsPreview(total=len(rows), importable=len(importable), with_email=sum(1 for r in rows if r.email),
+                              sample=importable[:SAMPLE], missing=missing_columns(data))
+
+
+class ConnectionsApplyOut(BaseModel):
+    summary: NetworkImportSummary
+
+
+@router.post("/profiles/{profile_id}/import/connections", response_model=ConnectionsApplyOut)
+def apply_connections(profile_id: uuid.UUID, file: UploadFile, session: SessionDep, user: CurrentUser,
+                      scope: Annotated[Scope, Form()] = "all") -> ConnectionsApplyOut:
+    """Scrive nella rubrica le connessioni del file, segnate «Rete LinkedIn» e nascoste dalla vista normale."""
+    profile = get_owned_profile(session, user, profile_id)
+    filename, data = _upload(file)
+    rows = _rows(filename, data)
+    if rows is None:
+        raise HTTPException(422, f"{filename}: {NOT_CONNECTIONS}"[:300])
+    return ConnectionsApplyOut(summary=import_connections(session, profile.id, rows, scope))
 
 
 @router.post("/profiles/{profile_id}/import/apply", response_model=ImportApplyOut)

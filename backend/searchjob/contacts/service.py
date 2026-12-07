@@ -97,6 +97,20 @@ def normalize_linkedin_url(url: str | None) -> str | None:
     return text.rstrip("/")
 
 
+def contact_known(name: str | None, email: str | None = None, phone: str | None = None,
+                  url: str | None = None) -> dict[str, str]:
+    """Nome, cognome e recapiti di un contatto come valori noti di una chiamata all'AI: anche un testo libero che li
+    cita esce mascherato (spec funzioni §2.1). Il solo nome di battesimo si maschera se c'è anche il cognome."""
+    from searchjob.profiles import split_name
+
+    known = {"contatto_nome_completo": name or "", "contatto_email": email or "", "contatto_telefono": phone or "",
+             "contatto_url": url or ""}
+    first, surname = split_name(name or "")
+    if first and surname:
+        known |= {"contatto_nome": first, "contatto_cognome": surname}
+    return {k: v for k, v in known.items() if v}
+
+
 def _person(name: str | None) -> str:
     return " ".join((name or "").lower().split())
 
@@ -217,6 +231,8 @@ def merge(session: Session, keep: Contact, drop: Contact) -> Contact:  # noqa: P
     move_links(session, "contact", drop.id, keep.id)
     if drop.status == "do_not_contact":
         keep.status = "do_not_contact"
+    if drop.origin != LINKEDIN:  # unito a un contatto nato altrove: non è più solo della rete, torna visibile
+        keep.origin = drop.origin
     keep.expires_at = None if keep.expires_at is None or drop.expires_at is None else max(keep.expires_at,
                                                                                           drop.expires_at)
     for model in (ContactLink, ContactEvent, ContactReminder):
@@ -290,6 +306,16 @@ def blocked_reason(session: Session, profile_id: uuid.UUID, email: str | None = 
         if reason := _blocked_in(session, pid, email, phone):
             return reason
     return None
+
+
+def contact_blocked(session: Session, profile_id: uuid.UUID, contact: Contact) -> str | None:
+    """Motivo del blocco di un contatto già in rubrica, anche senza email né telefono (connessioni di LinkedIn):
+    `blocked_reason` lo ritrova dai recapiti, qui si guarda il contatto stesso."""
+    if contact.status == "do_not_contact":
+        return "Ha chiesto di non essere contattato"
+    if _company_blocks(session, profile_id, contact):
+        return "L'azienda è bloccata"
+    return blocked_reason(session, profile_id, email=contact.email, phone=contact.phone)
 
 
 def _blocked_in(session: Session, profile_id: uuid.UUID, email: str | None, phone: str | None) -> str | None:

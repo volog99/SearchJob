@@ -437,6 +437,24 @@ def test_contact_details_only_after_the_user_says_yes(env, db: Session) -> None:
     assert "email" not in plain
 
 
+def test_linkedin_network_hidden_and_masked(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    _contact(db, env, name="Paolo Neri", email="paolo@finto.it")
+    # in minuscolo: lo maschera solo il valore noto del contatto, non la regola dei nomi con la maiuscola
+    _contact(db, env, name="giulia verdi", company_name="Ditta Finta Srl", role="Magazziniera", origin="linkedin",
+             linkedin_url="https://www.linkedin.com/in/giulia-verdi-finta")
+    assert [c["rete_linkedin"] for c in call("contatti", profilo=env["p"])] == [False]  # di serie: nascosta
+    asked = call("contatti", profilo=env["p"], rete_linkedin=True)
+    assert asked["letti"] is False and "giulia" not in json.dumps(asked)
+    rows = call("contatti", profilo=env["p"], rete_linkedin=True, confirm=True)
+    [giulia] = [c for c in rows if c["rete_linkedin"]]
+    assert re.fullmatch(r"<NOME_\d+>", giulia["nome"]), giulia
+    assert giulia["azienda"] == "Ditta Finta Srl" and giulia["ruolo"] == "Magazziniera"  # solo il nome si maschera
+    text = json.dumps(rows)
+    assert "giulia" not in text.lower() and "verdi" not in text.lower() and "email" not in giulia
+    with Session(engine) as s:
+        assert s.exec(select(Audit).where(Audit.who == WHO, Audit.what == "mcp_leggi_rete_linkedin")).first()
+
+
 def test_job_reads_are_masked_and_searchable(env) -> None:  # type: ignore[no-untyped-def]
     found = call("cerca_annunci", profilo=env["p"], testo="carrel")
     assert [j["id"] for j in found] == [env["j"]]

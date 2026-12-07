@@ -7,7 +7,8 @@ sovrascrive e «non contattare» resta.
 """
 
 import uuid
-from typing import Literal
+from collections.abc import Sequence
+from typing import Literal, Protocol
 
 from pydantic import BaseModel
 from sqlmodel import Session, col, delete, select
@@ -16,10 +17,21 @@ from searchjob.contacts.models import Contact, ContactLink
 from searchjob.contacts.service import (
     LINKEDIN,
     LinkedInIndex,
+    _norm,
     is_valid,
     normalize_linkedin_url,
 )
-from searchjob.profiles.imports.linkedin_connections import LinkedInConnection
+
+
+class LinkedInConnection(Protocol):
+    """Una riga di Connections.csv (`profiles.imports.linkedin_connections.LinkedInConnection`): tutto facoltativo."""
+    first_name: str | None
+    last_name: str | None
+    url: str | None
+    email: str | None
+    company: str | None
+    position: str | None
+
 
 Scope = Literal["all", "known_companies"]  # tutte, o solo chi lavora in aziende già tra annunci e candidature
 _FIELDS = ("name", "role", "company_name", "email", "linkedin_url")
@@ -42,18 +54,15 @@ def _values(row: LinkedInConnection) -> dict[str, str | None]:
 
 
 def _known_companies(session: Session, profile_id: uuid.UUID) -> set[str]:
-    from searchjob.companies.dedup import normalize_name
     from searchjob.jobs.models import Job
 
     names = (data.get("company") for data in session.exec(select(Job.data).where(Job.profile_id == profile_id)))
-    return {n for n in (normalize_name(x) for x in names if isinstance(x, str)) if n}
+    return {n for n in (_norm(x) for x in names if isinstance(x, str)) if n}
 
 
-def import_connections(session: Session, profile_id: uuid.UUID, rows: list[LinkedInConnection],
+def import_connections(session: Session, profile_id: uuid.UUID, rows: Sequence[LinkedInConnection],
                        scope: Scope) -> NetworkImportSummary:
     """Scrive le connessioni scelte; una riga senza URL e senza nome con azienda si scarta e si conta."""
-    from searchjob.companies.dedup import normalize_name
-
     index = LinkedInIndex.load(session, profile_id)
     known = _known_companies(session, profile_id) if scope == "known_companies" else None
     linked = set(session.exec(select(ContactLink.contact_id).join(Contact).where(
@@ -62,7 +71,7 @@ def import_connections(session: Session, profile_id: uuid.UUID, rows: list[Linke
     for row in rows:
         values = _values(row)
         if not is_valid(values, LINKEDIN) or (
-                known is not None and normalize_name(values["company_name"] or "") not in known):
+                known is not None and _norm(values["company_name"]) not in known):
             skipped += 1
             continue
         contact = index.find(values["linkedin_url"], values["email"], values["name"], values["company_name"])
