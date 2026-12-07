@@ -302,6 +302,12 @@ comportarsi come le altre.
   `invio_in_corso` e ferma con `stop("esito_incerto")`; dopo il 250 un QUIT perso non conta. Al primo contatto
   (storico della rubrica) l'email di «Da solo» porta la riga dell'informativa (`applications/privacy_note.py`, testo
   «da confermare»).
+- **Apprendimento ed esportazione (tappa I9):** `insights/learning.tune_min_vote` (dal periodico di «Da solo») sposta il
+  voto minimo di 1, tra 7 e 9, dopo 30 esiti chiusi successivi all'ultimo cambio, con il motivo nel registro
+  (`setting_change.reason`, migrazione 0125); il tetto resta al massimo 5. Esperimenti: 30 invii per variante (tetto
+  60), colonne del CV e varianti anche nel ramo modulo. `applications/followup.py`: sollecito unico, solo per il
+  canale email, mai a chi è escluso o ha chiesto di non essere contattato; da solo dopo 7 giorni lavorativi con
+  `auto_send_enabled()`. Esportazione: `GET /profiles/{id}/applications/export` (`applications/export.py`).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

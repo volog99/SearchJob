@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.jobs import vote_from_score
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.profiles import Sheet
@@ -116,6 +117,7 @@ GROUPS: dict[str, Key] = {
     "fonte": lambda s, p, a, j: _source(s, a, j),
     "canale": lambda s, p, a, j: CHANNELS.get(a.channel, a.channel),
     "punteggio": lambda s, p, a, j: _band(m.score if (m := s.get(JobMatch, j.id)) else None),
+    "voto": lambda s, p, a, j: f"voto {vote_from_score(m.score)}" if (m := s.get(JobMatch, j.id)) else "n.d.",
     "variante": lambda s, p, a, j: _variant(s, a),
     "giorno": lambda s, p, a, j: DAYS[_local(a.sent_at).weekday()] if a.sent_at else "n.d.",
     "fascia_oraria": lambda s, p, a, j: _hour(_local(a.sent_at)) if a.sent_at else "n.d.",

@@ -63,9 +63,10 @@ def block(session: Session, profile: Any, company: Company, reason: str) -> Comp
 
 
 def excluded(session: Session, profile: Any, company: Company, *, now: datetime | None = None,
-             job_applications: bool = True) -> str | None:
+             job_applications: bool = True, recontact: bool = True) -> str | None:
     """Perché non contattare l'azienda (`None` = si può). `job_applications=False` (invio automatico, spec dell'invio
-    §6.1): le candidature agli annunci non escludono per sempre, l'attesa tra due la decide il claim."""
+    §6.1): le candidature agli annunci non escludono per sempre, l'attesa tra due la decide il claim.
+    `recontact=False` (sollecito): continua un contatto già fatto, la regola dei 6 mesi non vale."""
     now = now or datetime.now(UTC)
     for b in session.exec(select(CompanyBlock).where(CompanyBlock.profile_id == profile.id)):
         if b.company_id == company.id or _matches(company, b):
@@ -81,7 +82,7 @@ def excluded(session: Session, profile: Any, company: Company, *, now: datetime 
     rows = session.exec(select(Outreach, Company).join(Company, col(Company.id) == col(Outreach.company_id))
                         .where(Outreach.profile_id == profile.id, Outreach.sent_at != None,  # noqa: E711
                                col(Outreach.status).in_(("sent", "closed")))).all()
-    for out, other in rows:
+    for out, other in rows if recontact else []:
         sent = out.sent_at if out.sent_at.tzinfo else out.sent_at.replace(tzinfo=UTC)  # type: ignore[union-attr]
         if sent >= since and (other.id == company.id or _matches(company, other)):
             again = sent + timedelta(days=30 * months)

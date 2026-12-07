@@ -69,9 +69,9 @@ class AppSettings(SQLModel, table=True):
     spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
     experiments_enabled: bool = False  # esperimenti A/B (spec Analisi dei risultati §3)
-    exp_min_n: int = 15  # candidature minime per variante
+    exp_min_n: int = 30  # candidature minime per variante
     exp_threshold: int = 90  # % di probabilità per dichiarare un vincitore
-    exp_cap: int = 40  # tetto per variante: oltre, «nessuna differenza»
+    exp_cap: int = 60  # tetto per variante: oltre, «nessuna differenza»
     ai_weekly_comment: bool = True  # osservazioni dell'Assistente nel riepilogo settimanale
     default_variants: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # vincitrici applicate
     default_send_window: str | None = Field(default=None, max_length=12)  # mattina | pomeriggio
@@ -110,4 +110,5 @@ class SettingChange(SQLModel, table=True):
     before: Any = Field(default=None, sa_column=Column(JSON))
     after: Any = Field(default=None, sa_column=Column(JSON))
     who: str = Field(default="", max_length=120)
+    reason: str | None = Field(default=None, max_length=300)  # perché, per i cambi fatti da SearchJob
     undone: bool = False

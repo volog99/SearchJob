@@ -28,7 +28,7 @@ class AppSettingsIn(BaseModel):
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     auto_apply: bool | None = None  # «Da solo»
-    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=20)] | None = None
+    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=5)] | None = None
     auto_apply_min_vote: Annotated[int, Field(ge=1, le=10)] | None = None
     criteria_levels: dict[str, int] | None = None  # criterio → livello 0-3 (si unisce la voce inviata)
     reliability_levels: dict[str, int] | None = None

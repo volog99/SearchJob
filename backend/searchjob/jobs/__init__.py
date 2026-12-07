@@ -108,6 +108,18 @@ def site_key(url: str) -> str:
     return key(url)
 
 
+def same_site(a: str, b: str) -> bool:
+    from searchjob.jobs import domains
+
+    return domains.same_site(a, b)
+
+
+def is_ats(url: str) -> bool:
+    from searchjob.jobs import domains
+
+    return domains.is_ats(url)
+
+
 def net_monthly(ral: float | None, **kwargs: Any) -> Any:
     from searchjob.jobs import salary
 
@@ -133,3 +145,10 @@ def deadline_text(days: int) -> str:
     from searchjob.jobs import deadlines
 
     return deadlines.when(days)
+
+
+def table_file(name: str, headers: list[str], rows: list[list[Any]], fmt: Any) -> bytes:
+    """Tabella in Excel o CSV senza formule eseguibili (per le altre esportazioni)."""
+    from searchjob.jobs import export
+
+    return export.table_file(name, headers, rows, fmt)

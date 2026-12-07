@@ -29,6 +29,7 @@ from searchjob.applications.send import AUTO_USER, send_preview
 from searchjob.applications.stops import stop
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings as app_config
+from searchjob.insights.service import tune_min_vote
 from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.notifications.service import notify
@@ -202,6 +203,7 @@ def poll_send_due() -> None:
     with Session(engine) as session:
         if not gate.auto_send_enabled(session) or not gate.in_hours(gate.limits_for(session)):
             return
+        tune_min_vote(session)  # il voto minimo impara dagli esiti (§7), solo con «Da solo» attivo
         for profile_id in session.exec(select(Profile.id)).all():
             schedule(profile_id)
 

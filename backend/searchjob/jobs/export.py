@@ -51,21 +51,26 @@ def export_jobs(rows: list[Row], fmt: Literal["xlsx", "csv"],
                 attachments: dict[uuid.UUID, list[str]] | None = None) -> bytes:
     """`attachments`: nomi dei file salvati nei documenti per ogni annuncio (colonna «Allegati»)."""
     files = attachments or {}
+    if fmt == "csv":  # i nomi dei file stanno uno per riga in una cella: l'apice va su ciascuno
+        files = {job_id: [_safe(f) for f in names] for job_id, names in files.items()}
+    return table_file("Annunci", HEADERS, [_values(*row, files.get(row[0].id, [])) for row in rows], fmt)
+
+
+def table_file(name: str, headers: list[str], rows: list[list[Any]], fmt: Literal["xlsx", "csv"]) -> bytes:
+    """Una tabella in Excel (foglio `name`) o CSV (`;`, BOM), senza formule eseguibili."""
     if fmt == "csv":  # l'apice serve solo al CSV; nell'xlsx le formule sono già spente
-        table = [[_safe(v) for v in _values(*row, [_safe(f) for f in files.get(row[0].id, [])])] for row in rows]
         out = io.StringIO()
         writer = csv.writer(out, delimiter=";", quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
-        writer.writerow(HEADERS)
-        writer.writerows(table)
+        writer.writerow(headers)
+        writer.writerows([[_safe(v) for v in row] for row in rows])
         return out.getvalue().encode("utf-8-sig")
-    table = [list(_values(*row, files.get(row[0].id, []))) for row in rows]
     buffer = io.BytesIO()
     book = xlsxwriter.Workbook(buffer, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False,
                                         "strings_to_numbers": False})
-    sheet = book.add_worksheet("Annunci")
+    sheet = book.add_worksheet(name)
     bold = book.add_format({"bold": True})
-    sheet.write_row(0, 0, HEADERS, bold)
-    for i, values in enumerate(table, start=1):
+    sheet.write_row(0, 0, headers, bold)
+    for i, values in enumerate(rows, start=1):
         sheet.write_row(i, 0, values)
     sheet.freeze_panes(1, 0)
     book.close()

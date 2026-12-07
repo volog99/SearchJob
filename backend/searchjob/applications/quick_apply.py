@@ -119,7 +119,8 @@ def prepare_material(session: Session, profile: Any, job: Job, variant: Variant 
     posting = JobPosting.model_validate(job.data)
     ad_text = posting.description or job.raw_text or ""
     draft = draft_cv(session, profile, ad_text,  # in inglese se l'annuncio è in inglese
-                     variante=param_for(session, variant, "cv_sommario"))
+                     variante=param_for(session, variant, "cv_sommario"),
+                     colonne=param_for(session, variant, "cv_colonne"))
     letter = write_letter(session, profile, posting, variante=param_for(session, variant, "lettera"))
     cv = save_cv(session, profile, draft, job_id=job.id)
     if cv.pdf_document_id is None:

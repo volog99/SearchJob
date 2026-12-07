@@ -51,9 +51,11 @@ from searchjob.core.vault import VaultLocked
 from searchjob.cv import FidelityError
 from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.render import generate_cv, html_to_pdf, render_letter_html
+from searchjob.cv.service import style_for
 from searchjob.cv.tailor import tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
+from searchjob.insights.service import FORM_EXPERIMENTS, assign, param_for
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.jobs.webpolicy import (
     ForbiddenRedirect,
@@ -202,14 +204,15 @@ def prepare_form_material(session: Session, profile: Any, job: Job) -> tuple[dic
     """I file di `prepare_files` e i paragrafi della lettera (per l'anteprima)."""
     posting = JobPosting.model_validate(job.data)
     ad_text = posting.description or job.raw_text or ""
-    tailored = tailor_cv(session, profile, ad_text)
+    params = _variants(session, profile, job)  # A/B anche nel ramo modulo (spec dell'invio §7)
+    tailored = tailor_cv(session, profile, ad_text, variante=params.get("cv_sommario"))
     lang = "en" if is_english(ad_text) else "it"  # annuncio in inglese → CV in inglese, verificato
     cv_sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
-    cv = generate_cv(session, profile, "moderno", lang, sheet=cv_sheet, job_id=job.id,
+    cv = generate_cv(session, profile, style_for(params.get("cv_colonne")), lang, sheet=cv_sheet, job_id=job.id,
                          report=tailored.report, privacy=needs_clause(ad_text, get_settings(session).privacy_clause))
     cv_doc = session.get(Document, cv.pdf_document_id)
     assert cv_doc is not None
-    letter = write_letter(session, profile, posting)  # può fallire (fedeltà, AI): prima di scrivere su disco
+    letter = write_letter(session, profile, posting, variante=params.get("lettera"))  # può fallire (fedeltà, AI): prima di scrivere su disco
     content = {"cv": read_file(cv_doc.storage_path),
                "lettera": html_to_pdf(render_letter_html(tailored.sheet, effective_contacts(profile), letter, posting.company))}
     folder = Path(tempfile.mkdtemp(prefix="searchjob-form-"))
@@ -221,6 +224,14 @@ def prepare_form_material(session: Session, profile: Any, job: Job) -> tuple[dic
         shutil.rmtree(folder, ignore_errors=True)
         raise
     return {k: str(v) for k, v in paths.items()}, letter
+
+
+def _variants(session: Session, profile: Any, job: Job) -> dict[str, str | None]:
+    """I parametri degli esperimenti per questa candidatura; la variante si assegna una volta sola."""
+    app = session.exec(select(Application).where(Application.profile_id == profile.id,
+                                                 Application.job_id == job.id)).first()
+    variant = assign(session, app, only=FORM_EXPERIMENTS) if app is not None else None
+    return {key: param_for(session, variant, key) for key in FORM_EXPERIMENTS}
 
 
 def _builder(session: Session, profile: Any) -> Any:

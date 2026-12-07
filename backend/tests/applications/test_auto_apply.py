@@ -9,7 +9,14 @@ import uuid
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.applications import auto_apply, claims, gate, preview, selector
+from searchjob.applications import (
+    auto_apply,
+    claims,
+    gate,
+    preview,
+    privacy_note,
+    selector,
+)
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core.db import engine
@@ -481,7 +488,8 @@ def test_selezionatore_dice_no_una_volta_la_lettera_si_rifa_e_parte(env, monkeyp
     assert [a.status for a in out] == ["inviata"] and len(mail.sent) == 1
     assert calls == [["Lettera generica"]]  # le debolezze come istruzione, una volta sola
     body = mail.sent[0]["body"]
-    assert "lettera rifatta e mirata." in body and body.endswith("marco@mail.it")  # parte la lettera nuova, con la firma
+    assert "lettera rifatta e mirata." in body  # parte la lettera nuova, con la firma e la riga dell'informativa
+    assert body.endswith(f"marco@mail.it\n\n{privacy_note.LINE}")
 
 
 def test_selezionatore_dice_no_due_volte_resta_in_conferma(env, monkeypatch):  # type: ignore[no-untyped-def]

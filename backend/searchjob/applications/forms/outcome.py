@@ -14,7 +14,7 @@ from types import TracebackType
 from typing import Any, Literal, Self
 from urllib.parse import urlsplit
 
-from searchjob.jobs.domains import is_ats, same_site
+from searchjob.jobs import is_ats, same_site
 
 Verdict = Literal["confermata", "in_attesa", "incerto"]
 

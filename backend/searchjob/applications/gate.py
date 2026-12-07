@@ -82,6 +82,7 @@ class SendLimits:
     hours: tuple[int, int]  # ore permesse nei giorni feriali: dalle, alle
 
 
+MAX_DAILY_CAP = 5  # «Da solo»: il tetto resta tra 1 e 5 al giorno (scelta 2A)
 DEFAULT_LIMITS = SendLimits(min_vote=8, daily_cap=3, per_site_gap_min=20, company_wait_days=30, hours=(8, 19))
 
 _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
@@ -97,7 +98,7 @@ def limits_for(session: Session) -> SendLimits:
     """I limiti dell'invio da solo, da un solo punto (§4.1): voto e tetto da Impostazioni, il resto di serie."""
     cfg = get_settings(session)
     return SendLimits(min_vote=cfg.auto_apply_min_vote or DEFAULT_LIMITS.min_vote,
-                      daily_cap=cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap,
+                      daily_cap=min(cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap, MAX_DAILY_CAP),
                       per_site_gap_min=DEFAULT_LIMITS.per_site_gap_min,
                       company_wait_days=DEFAULT_LIMITS.company_wait_days, hours=DEFAULT_LIMITS.hours)
 
@@ -121,6 +122,9 @@ def _company(session: Session, profile: Any, job: Job) -> Company | None:
         return None
     saved = session.exec(select(Company).where(Company.profile_id == profile.id, Company.name_norm == norm)).first()
     return saved or Company(profile_id=profile.id, name=name, name_norm=norm)
+
+
+company_of = _company  # per il sollecito (`followup`)
 
 
 def _host(shown: Preview) -> str:
