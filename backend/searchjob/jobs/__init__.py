@@ -13,10 +13,12 @@ __all__ = [
     "default_criteria_levels",
     "default_reliability_levels",
     "delete_raw_data",
+    "detect_ats",
     "distance_km",
     "min_score_for_vote",
     "net_monthly",
     "posting_for_ai",
+    "site_key",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -57,6 +59,20 @@ def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
     from searchjob.jobs import geo
 
     return geo.distance_km(comune_a, comune_b)
+
+
+def detect_ats(url: str | None) -> tuple[str, str] | None:
+    """(ats, azienda) dall'indirizzo di un modulo, se è di un ATS noto (Greenhouse, Lever…)."""
+    from searchjob.jobs.sources.ats.detect import detect_ats as detect
+
+    return detect(url)
+
+
+def site_key(url: str) -> str:
+    """Dominio registrabile di un indirizzo (www.ditta.it e api.ditta.it → ditta.it)."""
+    from searchjob.jobs.domains import site_key as key
+
+    return key(url)
 
 
 def net_monthly(ral: float | None, **kwargs: Any) -> Any:

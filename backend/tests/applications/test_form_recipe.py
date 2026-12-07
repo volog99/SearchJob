@@ -103,6 +103,44 @@ def test_two_confirmed_runs_make_it_trusted_and_a_failure_sends_it_back(db: Sess
     assert recipe.record_confirmed(db, owner.id, r.id).status == "da_reimparare"
 
 
+def test_a_step_is_freed_only_after_two_consecutive_quiet_confirmed_runs(db: Session, owner: User) -> None:
+    """§4.3: `commits_on_advance` diventa False solo con tutti i segnali in due corse consecutive `confermata`."""
+    r = recipe.save_version(db, owner.id, "greenhouse", "quieta", [step(), step()])
+
+    def commits() -> list[bool]:
+        return [s.commits_on_advance for s in recipe.steps_of(recipe._get(db, owner.id, r.id))]
+
+    recipe.record_confirmed(db, owner.id, r.id, quiet=[True, False])
+    assert commits() == [True, True]  # una corsa sola non basta
+    recipe.record_confirmed(db, owner.id, r.id, quiet=[False, False])  # un segnale mancato: si riparte da capo
+    recipe.record_confirmed(db, owner.id, r.id, quiet=[True, False])
+    assert commits() == [True, True]
+    recipe.record_confirmed(db, owner.id, r.id, quiet=[True, False])
+    assert commits() == [False, True]  # l'ultimo passo è l'invio: resta prudente
+    recipe.record_confirmed(db, owner.id, r.id)  # corsa senza segnali verificati: torna prudente
+    assert commits() == [True, True]
+
+
+def test_a_freed_step_goes_back_to_prudent_on_relearn_and_new_version(db: Session, owner: User) -> None:
+    r = recipe.save_version(db, owner.id, "greenhouse", "deriva", [step(), step()])
+    for _ in range(2):
+        recipe.record_confirmed(db, owner.id, r.id, quiet=[True, False])
+    failed = recipe.mark_relearn(db, owner.id, r.id)
+    assert [(s.commits_on_advance, s.quiet_runs) for s in recipe.steps_of(failed)] == [(True, 0), (True, 0)]
+    recipe.record_confirmed(db, owner.id, r.id, quiet=[True, False])
+    recipe.record_confirmed(db, owner.id, r.id, quiet=[True, False])
+    assert recipe.steps_of(recipe._get(db, owner.id, r.id))[0].commits_on_advance  # da reimparare: mai libero
+
+
+def test_the_submit_request_pattern_is_saved_without_values(db: Session, owner: User) -> None:
+    r = recipe.save_version(db, owner.id, "greenhouse", "invio", [step(), step()])
+    saved = recipe.record_confirmed(db, owner.id, r.id, submit_request="ats.example/api/lucia.verdi@example.com/x",
+                                    known=["Lucia"])
+    assert recipe.steps_of(saved)[-1].submit_request == "ats.example/api/x"
+    again = recipe.record_confirmed(db, owner.id, r.id, submit_request="ats.example/altro")
+    assert recipe.steps_of(again)[-1].submit_request == "ats.example/api/x"  # il primo modello imparato resta
+
+
 def test_missing_or_foreign_recipe_raises_a_lookup_error(db: Session, owner: User) -> None:
     with pytest.raises(LookupError):
         recipe.record_confirmed(db, owner.id, uuid.uuid4())
