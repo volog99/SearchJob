@@ -29,7 +29,8 @@ from searchjob.applications.forms.drift import (
 from searchjob.applications.forms.models import FormRecipe
 from searchjob.applications.forms.models import now as _now
 
-__all__ = ["FieldRule", "FormRecipe", "Locator", "RecipeStep", "current", "drop_values", "mark_relearn",
+__all__ = ["FieldRule", "FormRecipe", "Locator", "RecipeStep", "confirm_mapping", "current", "drop_values", "mark_relearn",
+           "pending_mapping",
            "recipe_key", "record_confirmed", "save_version", "seq_hash", "step_fingerprint", "step_for", "steps_of"]
 
 Status = Literal["nuova", "fidata", "da_reimparare"]
@@ -197,6 +198,27 @@ def save_version(session: Session, owner_id: uuid.UUID, ats: str, tenant: str, s
         session.refresh(row)
         return row
     raise RuntimeError("Non riesco a salvare la ricetta del modulo: riprova")
+
+
+def pending_mapping(row: FormRecipe) -> list[tuple[str, str]]:
+    """I campi (nome, canonico) collegati dall'AI che il capo non ha ancora confermato: con almeno uno, la ricetta
+    `nuova` non si riesegue da sola (§4.3, scelta 1C)."""
+    if row.status != "nuova":
+        return []
+    return [(f.name, f.canonical) for s in steps_of(row) for f in s.fields if f.mapped_by == "llm"]
+
+
+def confirm_mapping(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:
+    """Il sì del capo, una volta sola: i collegamenti dell'AI valgono da qui come quelli della banca."""
+    row = _get(session, owner_id, recipe_id)
+    steps = steps_of(row)
+    for s in steps:
+        s.fields = [f.model_copy(update={"mapped_by": "banca"}) if f.mapped_by == "llm" else f for f in s.fields]
+    row.steps, row.updated_at = [s.model_dump() for s in steps], _now()
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
 
 
 def _get(session: Session, owner_id: uuid.UUID, recipe_id: uuid.UUID) -> FormRecipe:

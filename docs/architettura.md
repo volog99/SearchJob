@@ -280,6 +280,12 @@ comportarsi come le altre.
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
   è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
   (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
+- **Deriva e mappatore (tappa I5):** `replay(on_step=)` passa la struttura di ogni passo prima di compilarlo
+  (`forms/relearn.capture`). Dopo un passo fallito, solo senza clic finale e senza `percorso_avviato`, a browser chiuso
+  `relearn.adapt` ripara il passo senza AI o, per i soli campi che regole e ricetta di base non conoscono, chiede al
+  ruolo `mappatore_campi` (solo etichette ripulite). La versione nuova si riesegue da capo una volta; con campi
+  collegati dall'AI aspetta il capo (`recipe.pending_mapping`, `confirm_mapping`). Stessa firma dei campi dopo
+  «Avanti»: pagina ferma, non si impara.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

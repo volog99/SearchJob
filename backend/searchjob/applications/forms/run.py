@@ -8,6 +8,7 @@ import tempfile
 import uuid
 from collections.abc import Callable
 from contextlib import nullcontext
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,7 @@ from searchjob import jobs
 from searchjob.ai.runner import AllModelsFailed, automatic
 from searchjob.applications import claims, gate
 from searchjob.applications import preview as preview_mod
-from searchjob.applications.forms import network, outcome
+from searchjob.applications.forms import network, outcome, relearn
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import (
@@ -36,6 +37,7 @@ from searchjob.applications.forms.replay import (
     ReplayResult,
     replay,
 )
+from searchjob.applications.forms.snapshot import Snapshot
 from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
@@ -245,8 +247,10 @@ def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]],
 
 def open_and_replay(page: Any, url: str, row: FormRecipe, values: dict[str, Resolved], files: dict[str, str], *,
                     before_submit: BeforeSubmit, before_advance: BeforeSubmit, answer: AnswerFn,
-                    on_advance: OnAdvance, log: network.RequestLog) -> ReplayResult:
-    """Apre il modulo e lo riesegue dalla ricetta, annotando le scritture di ogni fase nel registro `log`."""
+                    on_advance: OnAdvance, log: network.RequestLog,
+                    seen: dict[int, relearn.Seen] | None = None) -> ReplayResult:
+    """Apre il modulo e lo riesegue dalla ricetta, annotando le scritture di ogni fase nel registro `log` e in `seen`
+    la struttura di ogni passo prima di compilarlo."""
     log.attach(page)  # prima di aprire: si vede ogni richiesta
     follow = _open(page, url)
     final = len(row.steps) - 1
@@ -260,8 +264,12 @@ def open_and_replay(page: Any, url: str, row: FormRecipe, values: dict[str, Reso
             log.mark(final, page.url)  # dopo il sì del cancello, subito prima del clic finale
         return block
 
+    def look(index: int, snap: Snapshot) -> None:
+        if seen is not None:
+            seen[index] = relearn.capture(page, snap, [r.text for r in values.values()])
+
     return replay(page, row, values, files, before_submit=submit_ok, answer=answer, on_advance=advance,
-                  after_click=follow, before_advance=before_advance)
+                  after_click=follow, before_advance=before_advance, on_step=look)
 
 
 def _open(page: Any, url: str) -> Callable[[], None]:
@@ -308,16 +316,13 @@ def _site(url: str) -> str:
 
 
 def _recipe(session: Session, profile: Profile, url: str) -> FormRecipe | None:
-    """La ricetta dell'azienda, se c'è e non è da reimparare (la ricetta di base dell'ATS la usa il mappatore, I5).
+    """La ricetta dell'azienda, se c'è e non è da reimparare (la ricetta di base dell'ATS la usa `relearn`).
     Una ricetta `nuova` con un campo del mappatore chiede prima la conferma del capo (§4.3, scelta 1C)."""
     key = recipes.recipe_key(url, jobs.detect_ats(url))
     row = recipes.current(session, profile.owner_id, *key) if key else None
     if row is None or row.status == "da_reimparare" or not row.steps:
         return None
-    steps = recipes.steps_of(row)
-    if row.status == "nuova" and any(f.mapped_by == "llm" for s in steps for f in s.fields):
-        return None
-    return row
+    return None if recipes.pending_mapping(row) else row
 
 
 def _email_before_send(session: Session, app: Application) -> bool:
@@ -360,9 +365,28 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
         return stop(session, app, result.code, f"{reason}. {HALFWAY}" if started else reason)
     if started:
         return stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
-    if result.code == "altro":  # campo, «Avanti» o segnale mancati, deriva: si reimpara fuori dal flusso (I5)
+    if result.code == "altro":  # campo, «Avanti» o segnale mancati, deriva: la riparazione non è bastata
         recipes.mark_relearn(session, row.owner_id, row.id)
     return stop(session, app, result.code or "altro", reason)
+
+
+CHECK_MAPPING = "Ho reimparato il modulo: prima di usarlo da solo controlla i campi collegati dall'AI ({fields})"
+
+
+def _relearn(session: Session, app: Application, profile: Profile, row: FormRecipe, result: ReplayResult,
+             seen: dict[int, relearn.Seen], known: list[str]) -> tuple[FormRecipe | None, ReplayResult]:
+    """Dopo un passo fallito: la versione nuova da rieseguire da capo, oppure il risultato col motivo per il capo.
+    Solo prima del clic finale e mai se un passo può già aver registrato la candidatura (§5)."""
+    if result.submitted or result.code != "altro" or _submit_started(session, app):
+        return None, result
+    adapted = relearn.adapt(session, profile, row, result.step - 1, seen, known)
+    if adapted.row is None:
+        return None, replace(result, reason=adapted.note) if adapted.note else result
+    if pending := recipes.pending_mapping(adapted.row):
+        names = ", ".join(f"«{name}» come {canonical}" for name, canonical in pending[:3])
+        more = f" e altri {len(pending) - 3}" if len(pending) > 3 else ""
+        return None, replace(result, reason=f"{result.reason}. {CHECK_MAPPING.format(fields=names + more)}")
+    return adapted.row, result
 
 
 def _release_if_unsent(session: Session, app: Application) -> None:
@@ -445,40 +469,53 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
             session.commit()
 
     values = profile_answers(profile)
-    log = network.RequestLog(url)
+    known = [r.text for r in values.values()]
     result: FormResult | None = None
     replayed: ReplayResult | None = None
+    shots: list[bytes] = []
     try:
         from playwright.sync_api import (
             sync_playwright,  # dentro il try: senza Playwright i file si cancellano lo stesso
         )
 
-        with sync_playwright() as p, in_use_scope():
-            browser = launch_chromium(p)
-            try:
-                page = new_page(browser)
-                page.set_default_timeout(PAGE_TIMEOUT_MS)
-                if row is not None:  # solo «Da solo» con l'interruttore acceso (§6.3)
-                    replayed = open_and_replay(
-                        page, url, row, values, files, before_submit=before_submit, before_advance=before_advance,
-                        on_advance=on_advance, log=log,
-                        answer=lambda q, kind: resolve(session, profile, q, kind, auto=True))
-                else:
-                    result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                           before_submit=before_submit, before_advance=before_advance)
-            finally:
-                browser.close()  # sempre chiuso, anche dopo un errore
+        for first in (True, False):  # al massimo una riesecuzione da capo, dopo la riparazione
+            log = network.RequestLog(url)
+            seen: dict[int, relearn.Seen] = {}
+            with sync_playwright() as p, in_use_scope():
+                browser = launch_chromium(p)
+                try:
+                    page = new_page(browser)
+                    page.set_default_timeout(PAGE_TIMEOUT_MS)
+                    if row is not None:  # solo «Da solo» con l'interruttore acceso (§6.3)
+                        replayed = open_and_replay(
+                            page, url, row, values, files, before_submit=before_submit,
+                            before_advance=before_advance, on_advance=on_advance, log=log, seen=seen,
+                            answer=lambda q, kind: resolve(session, profile, q, kind, auto=True))
+                        shots += replayed.screenshots
+                    else:
+                        result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
+                                               before_submit=before_submit, before_advance=before_advance)
+                        shots += result.screenshots
+                finally:
+                    browser.close()  # sempre chiuso, anche dopo un errore
+            if not first or row is None or replayed is None:
+                break
+            # a browser chiuso: il mappatore può usare il modello del PC
+            newer, replayed = _relearn(session, app, profile, row, replayed, seen, known)
+            if newer is None:
+                break
+            row = newer
         if result is not None and result.status == "pronta":
             _keep_approved(session, app, files)
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     attempt = uuid.uuid4().hex[:8]  # un tentativo nuovo non sovrascrive le immagini dei precedenti
-    for i, shot in enumerate(replayed.screenshots if replayed is not None else result.screenshots if result else []):
+    for i, shot in enumerate(shots):
         path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)
     if replayed is not None and row is not None:
-        return _after_replay(session, app, row, replayed, log, [r.text for r in values.values()])
+        return _after_replay(session, app, row, replayed, log, known)
     assert result is not None
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))

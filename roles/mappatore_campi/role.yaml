@@ -1,0 +1,23 @@
+name: mappatore_campi
+label: Lettore dei moduli
+group: Candidature
+order: 98
+description: Quando il modulo di un'azienda cambia, dice che cosa chiede ogni campo (vede solo le etichette, mai i dati)
+requirements: {category: estrazione, level: economico}
+output_schema:
+  type: object
+  required: [fields]
+  additionalProperties: false
+  properties:
+    fields:
+      type: array
+      items:
+        type: object
+        required: [index, canonical]
+        additionalProperties: false
+        properties:
+          index: {type: integer, minimum: 0}
+          canonical:
+            type: [string, "null"]
+            enum: [identita, sensibile, sconosciuta, cv, lettera, privacy_consenso, linkedin, email, telefono,
+                   nome_completo, cognome, nome, citta, disponibilita, ral_attuale, ral, patente, null]

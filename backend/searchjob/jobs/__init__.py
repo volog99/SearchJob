@@ -21,6 +21,7 @@ __all__ = [
     "net_monthly",
     "posting_for_ai",
     "site_key",
+    "text_for_ai",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -102,3 +103,10 @@ def deadline_text(days: int) -> str:
     from searchjob.jobs import deadlines
 
     return deadlines.when(days)
+
+
+def text_for_ai(text: str) -> str:
+    """Testo libero esterno ripulito per un ruolo AI, senza contatti né referenti (`jobs.clean.clean_text`)."""
+    from searchjob.jobs import clean
+
+    return clean.clean_text(text)[0]

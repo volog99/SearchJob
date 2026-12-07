@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 
 from searchjob.applications import claims, gate
 from searchjob.applications.claims import SendClaim
-from searchjob.applications.forms import network, outcome, recipe
+from searchjob.applications.forms import network, outcome, recipe, relearn
 from searchjob.applications.forms import run as form_run
 from searchjob.applications.forms.agent import FormResult
 from searchjob.applications.forms.drift import Element
@@ -514,3 +514,58 @@ def test_profile_answers_of_an_empty_profile_are_empty() -> None:
     assert profile_answers(Profile(owner_id=uuid.uuid4(), name="", sheet={})) == {}
     full = profile_answers(Profile(owner_id=uuid.uuid4(), name="Lucia Verdi", sheet={"basics": {"name": "Lucia Verdi"}}))
     assert full["nome"].text == "Lucia" and full["nome"].ref == "profilo.nome" and full["nome"].source == "profilo"
+
+
+def _adapts(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch, *, mapped_by: str = "regole") -> list[int]:
+    """`relearn.adapt` finto: salva una versione nuova con il campo collegato da `mapped_by`."""
+    asked: list[int] = []
+
+    def adapt(session: Session, profile: Profile, row: Any, index: int, seen: Any, known: Any) -> relearn.Adapted:
+        asked.append(index)
+        step = _step("Nome *")
+        step.fields[0].mapped_by = mapped_by  # type: ignore[assignment]
+        return relearn.Adapted(recipe.save_version(session, row.owner_id, row.ats, row.tenant, [step]))
+
+    monkeypatch.setattr(relearn, "adapt", adapt)
+    return asked
+
+
+def test_a_repaired_recipe_runs_again_once_from_the_start(env: dict[str, Any],
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    db, fake = env["db"], env["fake"]
+    asked = _adapts(env, monkeypatch)
+    runs = iter([_fails_first, _sends])
+    fake.replay_does = lambda **hooks: next(runs)(**hooks)
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "inviata" and asked == [0] and (fake.replays, fake.launched, fake.prepared) == (2, 2, 1)
+    fake.replay_does = _fails_first  # fallisce anche la versione riparata: mai una terza corsa
+    app = form_run.run_form(db, _app(env, "Altra Ditta"), True, auto=True)
+    assert app.status == "serve_intervento" and fake.replays == 4
+    assert recipe.current(db, env["recipe"].owner_id, "sito", SITE).status == "da_reimparare"  # type: ignore[union-attr]
+
+
+def test_fields_linked_by_the_ai_ask_the_capo_before_running_again(env: dict[str, Any],
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    db, fake = env["db"], env["fake"]
+    _adapts(env, monkeypatch, mapped_by="llm")
+    fake.replay_does = _fails_first
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "serve_intervento" and fake.replays == 1
+    assert "«Nome *» come nome" in (app.reason or "") and fake.fills == 0
+
+
+@pytest.mark.parametrize("does", [_fails_after_commit, _sends])
+def test_never_relearns_after_a_started_path_or_a_send(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                       does: Callable[..., ReplayResult]) -> None:
+    db, fake = env["db"], env["fake"]
+    asked = _adapts(env, monkeypatch)
+    fake.replay_does = does
+    form_run.run_form(db, _app(env), True, auto=True)
+    assert asked == [] and fake.replays == 1
+
+
+def test_a_captcha_does_not_relearn(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = _adapts(env, monkeypatch)
+    env["fake"].replay_does = lambda **_h: ReplayResult(False, 1, "CAPTCHA", "captcha", None)
+    form_run.run_form(env["db"], _app(env), True, auto=True)
+    assert asked == []
