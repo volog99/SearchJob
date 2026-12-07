@@ -283,7 +283,7 @@ def read_attachments(docs: list[Document]) -> list[Attachment]:
 
 
 def deliver_email(session: Session, profile: Any, app: Application, account: Any, password: str, to: str,
-                  subject: str, body: str, attachments: list[Attachment], *, user_email: str,
+                  subject: str, body: str, attachments: list[Attachment], *, user_email: str,  # noqa: ARG001  (non si salva più: audit sempre «Amministratore»)
                   on_fail: Callable[[Session, Application, str], Application]) -> Application:
     """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica."""
     marker = ApplicationEvent(application_id=app.id, kind="invio_in_corso")  # salvato prima dell'invio
@@ -303,7 +303,7 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 
     record_sent(session, profile.id, to, subject, app.id)
-    audit.record(session, user_email, "candidatura_email", to, app.attachments,
+    audit.record(session, "Amministratore", "candidatura_email", to, app.attachments,
                  {"job_id": str(app.job_id), "profile_id": str(profile.id)})
     job = session.get(Job, app.job_id)
     what = " · ".join(x for x in ((job.data or {}).get("title"), (job.data or {}).get("company")) if x) if job else ""
