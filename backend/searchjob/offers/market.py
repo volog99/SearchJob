@@ -11,8 +11,9 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from searchjob.applications.models import Application
-from searchjob.jobs import distance_km, net_monthly
+from searchjob.jobs import distance_km, isco_of_title, net_monthly
 from searchjob.jobs.models import Job, JobPosting, is_listing
+from searchjob.offers.reference_pay import ReferencePay, reference
 
 DAYS = 60
 RADIUS_KM = 30
@@ -30,6 +31,7 @@ class Market(BaseModel):
     offer_net: float | None = None  # lo stipendio dell'offerta, se si conosce
     position: str | None = None  # sotto | in linea | sopra
     enough: bool = False
+    reference: ReferencePay | None = None  # media ufficiale Eurostat, anche senza annunci
     note: str = "Stima su annunci raccolti da SearchJob, non è una statistica ufficiale."
 
 
@@ -91,4 +93,6 @@ def for_offer(session: Session, app: Application) -> Market:
     job = session.get(Job, app.job_id)
     p = JobPosting.model_validate((job.data if job else None) or {})
     net = net_monthly(offer.ral, comune=p.comune or p.location, months=offer.mensilita or 13) if offer.ral else None
-    return market(session, app, round(net.value, 2) if net else None)
+    out = market(session, app, round(net.value, 2) if net else None)
+    out.reference = reference(isco_of_title(p.title), comune=p.comune or p.location)
+    return out

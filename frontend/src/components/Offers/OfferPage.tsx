@@ -19,6 +19,7 @@ import {
   marketPosition,
   marketSentence,
   REPLIES,
+  referenceSentence,
   type ReplyKind,
   replyText,
 } from "./offerReply"
@@ -355,6 +356,19 @@ export default function OfferPage({
               <p className="text-sm text-foreground-secondary">
                 {marketSentence(market.data, app.company)}
               </p>
+              {market.data.reference && (
+                <p className="border-t border-row-divider pt-2 text-[13px] text-muted-foreground">
+                  {referenceSentence(market.data.reference)}{" "}
+                  <a
+                    href={market.data.reference.source_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    Fonte: tabella Eurostat
+                  </a>
+                </p>
+              )}
             </>
           )}
         </div>
