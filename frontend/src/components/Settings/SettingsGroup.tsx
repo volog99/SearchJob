@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react"
 
 import type { AppSettings } from "@/client"
+import DisabledHint from "@/components/Common/DisabledHint"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -16,6 +17,13 @@ import {
 
 type Values = Record<string, unknown>
 type Save = (body: Record<string, unknown>) => void
+
+/** «Da solo» non si accende senza voto minimo e tetto al giorno: dice cosa manca. */
+export function autoApplyLock(values: Values): string | null {
+  return values.auto_apply_min_vote && values.auto_apply_daily_cap
+    ? null
+    : "Per accenderlo indica prima il voto minimo e il massimo di candidature al giorno."
+}
 
 function Recommended({ field, value }: { field: FieldDef; value: unknown }) {
   if (field.recommended === undefined) return null
@@ -46,11 +54,14 @@ export function FieldRow({
   value,
   save,
   disabled,
+  lock = null,
 }: {
   field: FieldDef
   value: unknown
   save: Save
   disabled: boolean
+  /** Perché l'interruttore non si può accendere (es. mancano voto minimo o tetto). */
+  lock?: string | null
 }) {
   const id = fieldAnchor(field.key)
   const [text, setText] = useState(formatNumberInput(value))
@@ -77,7 +88,8 @@ export function FieldRow({
       <Switch
         id={id}
         checked={Boolean(value)}
-        disabled={disabled}
+        disabled={disabled || (Boolean(lock) && !value)}
+        aria-describedby={lock ? `${id}-blocco` : undefined}
         onCheckedChange={(on) => save({ [field.key]: on })}
       />
     ) : field.kind === "number" && field.presets && !custom ? (
@@ -111,6 +123,8 @@ export function FieldRow({
         onBlur={() => {
           const parsed = parseNumberInput(text)
           if ("error" in parsed) return setError(parsed.error) // niente salvataggio
+          if (field.required && parsed.value === null)
+            return setError("Obbligatorio: indica un valore") // mai vuoto
           const outside = rangeError(parsed.value, field.min, field.max)
           if (outside) return setError(outside) // il server lo rifiuterebbe: lo diciamo qui
           setError(null)
@@ -145,6 +159,7 @@ export function FieldRow({
       {control && (
         <div className="flex flex-col items-start md:items-end">{control}</div>
       )}
+      <DisabledHint id={`${id}-blocco`} reason={lock} />
       {error && (
         <span
           id={`${id}-errore`}
@@ -187,6 +202,7 @@ export function SettingsGroup({
       value={values[f.key]}
       save={save ?? (() => {})}
       disabled={!admin || !data}
+      lock={f.key === "auto_apply" ? autoApplyLock(values) : null}
     />
   )
   return (

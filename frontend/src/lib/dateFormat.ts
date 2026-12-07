@@ -26,3 +26,8 @@ export function saveDateFormat(format: DateFormat) {
     // archivio del browser non disponibile: resta il formato di serie
   }
 }
+
+/** Il formato salvato per l'utente sul server diventa quello di questo browser (le pagine lo leggono da qui). */
+export function adoptDateFormat(value: string | null | undefined) {
+  saveDateFormat(DATE_FORMATS.find((f) => f.id === value)?.id ?? "numerico")
+}

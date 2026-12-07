@@ -1,13 +1,14 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { BackupService } from "@/client"
+import { BackupService, UsersService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
 import { profileLabel } from "@/components/Common/profileManage"
 import { radioKeyHandler } from "@/components/Common/radioKeys"
+import SaveIndicator from "@/components/Common/SaveIndicator"
 import SaveFromSite from "@/components/Settings/SaveFromSite"
 import { Button } from "@/components/ui/button"
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/lib/dateFormat"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
+import { K } from "@/lib/queryKeys"
 import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
 import {
   readTextSize,
@@ -221,9 +223,52 @@ function ActiveProfile() {
   )
 }
 
-/** Come si scrivono le date in tutta l'app; vale da subito nelle pagine che apri, in questo browser. */
+/** Il valore a cui torna «Annulla»: «Riprova» ripete lo stesso salvataggio e non lo sovrascrive. */
+export function previousAfterChange(
+  previous: DateFormat | null,
+  current: DateFormat,
+  retry: boolean,
+): DateFormat | null {
+  return retry ? previous : current
+}
+
+/** Come si scrivono le date in tutta l'app, per ogni utente: si salva sul server e vale in ogni browser. */
 function DateFormatPicker() {
   const [format, setFormat] = useState<DateFormat>(readDateFormat)
+  const [previous, setPrevious] = useState<DateFormat | null>(null)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (next: DateFormat) =>
+      UsersService.updateUserMe({ body: { date_format: next } }),
+    onSuccess: () => {
+      setSavedAt(new Date())
+      queryClient.invalidateQueries({ queryKey: [K.currentUser] })
+    },
+    onError: (_e, _next, rollback) => {
+      // il server non l'ha salvato: l'elenco torna com'era, senza far credere il contrario
+      const back = rollback as DateFormat | undefined
+      if (back) {
+        saveDateFormat(back)
+        setFormat(back)
+      }
+      toast.error("Il formato non si è salvato: riprova.")
+    },
+    onMutate: () => format,
+  })
+  const change = (next: DateFormat, retry = false) => {
+    setPrevious((p) => previousAfterChange(p, format, retry))
+    saveDateFormat(next)
+    setFormat(next)
+    save.mutate(next)
+  }
+  const status = save.isPending
+    ? "saving"
+    : save.isError
+      ? "error"
+      : save.isSuccess
+        ? "saved"
+        : "idle"
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="formato-date">Formato delle date</Label>
@@ -231,11 +276,7 @@ function DateFormatPicker() {
         id="formato-date"
         className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
         value={format}
-        onChange={(e) => {
-          const next = e.target.value as DateFormat
-          saveDateFormat(next)
-          setFormat(next)
-        }}
+        onChange={(e) => change(e.target.value as DateFormat)}
       >
         {DATE_FORMATS.map((f) => (
           <option key={f.id} value={f.id}>
@@ -244,8 +285,18 @@ function DateFormatPicker() {
         ))}
       </select>
       <span className="text-xs text-muted-foreground">
-        Vale da subito nelle pagine che apri, in questo browser.
+        Vale da subito nelle pagine che apri, ed è il tuo in ogni browser.
       </span>
+      <SaveIndicator
+        status={status}
+        savedAt={savedAt}
+        onRetry={() => change(save.variables ?? format, true)}
+        onUndo={
+          previous && previous !== format ? () => change(previous) : undefined
+        }
+      >
+        Si salva da solo
+      </SaveIndicator>
     </div>
   )
 }
