@@ -23,6 +23,12 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
+    Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
+          "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
+    Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
+          "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
     # audit dell'invio: sempre «Amministratore», mai l'email dell'utente
     Guard("R10a", "searchjob/applications/quick_apply.py", 'audit.record(session, "Amministratore", "candidatura_email"',
           'audit.record(session, user_email, "candidatura_email"',
