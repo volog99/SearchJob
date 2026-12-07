@@ -138,6 +138,12 @@ def test_a_prefilled_field_stays_in_the_snapshot_without_its_value() -> None:
         ("textbox", "Nome *", "e3"), ("textbox", "Email", "e4"), ("group", "Sesso", "e5"), ("paragraph", "", "e6")]
 
 
+def test_refs_with_the_frame_prefix_are_read() -> None:
+    # dopo una navigazione nella stessa pagina Playwright numera i riferimenti come `f1e3`: prima sparivano tutti
+    nodes = _parse('- textbox "Nome *" [ref=f1e3]\n- button "Avanti" [ref=f12e40]')
+    assert [n["ref"] for n in nodes] == ["f1e3", "f12e40"]
+
+
 def test_elements_follow_document_order_of_fields_and_buttons() -> None:
     snap = Snapshot(fields=[FormField(ref="e2", role="textbox", label="Email", required=True, kind="email"),
                             FormField(ref="e4", role="textbox", label="Note")],

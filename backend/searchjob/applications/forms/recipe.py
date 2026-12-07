@@ -33,7 +33,7 @@ __all__ = ["FieldRule", "FormRecipe", "Locator", "RecipeStep", "current", "drop_
 Status = Literal["nuova", "fidata", "da_reimparare"]
 NO_ATS = "sito"  # siti senza ATS: il tenant è l'host
 TRUSTED_AFTER = 2  # esiti «confermata» che rendono fidata una ricetta nuova
-_REF = re.compile(r"\[ref=e\d+\]|\baria-ref\s*=", re.I)
+_REF = re.compile(r"\[ref=(?:f\d+)?e\d+\]|\baria-ref\s*=", re.I)
 
 
 class Locator(BaseModel):

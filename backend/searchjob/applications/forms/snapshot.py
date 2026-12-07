@@ -48,7 +48,8 @@ def _parse(text: str) -> list[dict[str, Any]]:
         m = _LINE.match(line.replace("- '", "- ", 1).rstrip("'"))
         if not m:
             continue
-        ref = re.search(r"\[ref=(e\d+)\]", m.group("attrs") or "")
+        # `f<n>e<m>`: dopo una navigazione nella stessa pagina (e negli iframe) Playwright mette il numero del frame
+        ref = re.search(r"\[ref=((?:f\d+)?e\d+)\]", m.group("attrs") or "")
         name = (m.group("name") or "").replace('\\"', '"')
         nodes.append({"indent": len(m.group("indent")), "role": m.group("role"), "name": name,
                       "ref": ref.group(1) if ref else None})

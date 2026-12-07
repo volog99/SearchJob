@@ -50,7 +50,7 @@ def test_key_comes_from_detect_ats_or_the_host(url: str | None, key: tuple[str, 
     assert recipe.recipe_key(url, detect_ats(url)) == key
 
 
-@pytest.mark.parametrize("value", ["[ref=e12]", "aria-ref=e3", "#x [ref=e4]"])
+@pytest.mark.parametrize("value", ["[ref=e12]", "aria-ref=e3", "#x [ref=e4]", "[ref=f2e7]"])
 def test_snapshot_refs_are_never_saved(value: str) -> None:
     with pytest.raises(ValidationError):
         Locator(by="css", value=value)
