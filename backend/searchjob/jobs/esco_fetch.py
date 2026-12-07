@@ -84,9 +84,9 @@ def _get_json(http: httpx.Client, params: dict[str, Any]) -> Any:
     return json.loads(body)
 
 
-def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True, limit: int = PAGE) -> dict[str, Any]:
+def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True) -> dict[str, Any]:
     """Una pagina della ricerca ESCO (`kind`: occupation o skill), con riprova e attesa crescente."""
-    params = {"type": kind, "language": "it", "limit": limit, "offset": page, "full": str(full).lower()}
+    params = {"type": kind, "language": "it", "limit": PAGE, "offset": page, "full": str(full).lower()}
     deadline = _clock() + PAGE_DEADLINE
     for attempt in range(1, MAX_TRIES + 1):
         wait = min(MAX_WAIT, 2.0**attempt)

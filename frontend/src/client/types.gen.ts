@@ -4109,6 +4109,28 @@ export type EnrichResult = {
 };
 
 /**
+ * EscoStatus
+ */
+export type EscoStatus = {
+    /**
+     * State
+     */
+    state: 'missing' | 'downloading' | 'ready' | 'error';
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Message
+     */
+    message?: string;
+    /**
+     * Updating
+     */
+    updating?: boolean;
+};
+
+/**
  * Estimate
  */
 export type Estimate = {
@@ -19606,6 +19628,38 @@ export type affinityAffinityDownloadResponses = {
 };
 
 export type affinityAffinityDownloadResponse = affinityAffinityDownloadResponses[keyof affinityAffinityDownloadResponses];
+
+export type affinityEscoStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/esco/status';
+};
+
+export type affinityEscoStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: EscoStatus;
+};
+
+export type affinityEscoStatusResponse = affinityEscoStatusResponses[keyof affinityEscoStatusResponses];
+
+export type affinityEscoDownloadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/esco/download';
+};
+
+export type affinityEscoDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: EscoStatus;
+};
+
+export type affinityEscoDownloadResponse = affinityEscoDownloadResponses[keyof affinityEscoDownloadResponses];
 
 export type affinitySimilarJobsData = {
     body?: never;

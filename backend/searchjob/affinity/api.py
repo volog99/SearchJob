@@ -9,6 +9,7 @@ from searchjob.affinity import model, skills
 from searchjob.affinity.service import similar
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
+from searchjob.jobs import esco_install
 from searchjob.jobs.models import Job
 from searchjob.profiles.models import get_owned_profile
 
@@ -39,6 +40,18 @@ def affinity_status(_user: CurrentUser) -> AffinityStatus:
 def affinity_download(_user: CurrentUser) -> tasks.Task:
     """Scarica il modello (circa 500 MB) una sola volta: arriva solo il modello, nessun dato esce dal PC."""
     return tasks.submit("affinita.scarica", {})
+
+
+@router.get("/esco/status", response_model=esco_install.EscoStatus)
+def esco_status(_user: CurrentUser) -> esco_install.EscoStatus:
+    """Dati ESCO sul PC: mancanti, in scaricamento (con la percentuale), pronti o fermi per un errore."""
+    return esco_install.status()
+
+
+@router.post("/esco/download", response_model=esco_install.EscoStatus)
+def esco_download(_user: CurrentUser) -> esco_install.EscoStatus:
+    """Scarica i dati ESCO (pubblici) dalla Commissione europea, una volta sola: nessun dato dell'utente esce."""
+    return esco_install.start()
 
 
 @router.get("/profiles/{profile_id}/jobs/{job_id}/similar", response_model=list[SimilarJob])
