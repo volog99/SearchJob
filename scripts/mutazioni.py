@@ -320,6 +320,10 @@ GUARDS = [
     Guard("funzioni-t6", "searchjob/applications/calendar_feed.py",
           "if job is None or job.profile_id != profile.id:", "if job is None:",
           "tests/applications/test_calendar_feed.py::test_one_deadline_without_date_or_of_another_profile"),
+    # T6 feed ICS: i solleciti sono solo quelli delle candidature del profilo del calendario
+    Guard("funzioni-t6", "searchjob/applications/calendar_feed.py",
+          'Application.profile_id == profile_id, Application.status == "inviata"', 'Application.status == "inviata"',
+          "tests/applications/test_calendar_feed.py::test_two_profiles_two_tokens_each_sees_its_own"),
     # T8: i cataloghi di corsi `solo_link` non si leggono mai
     Guard("T8", "searchjob/jobs/limits.py", "return delicate + links +", "return delicate +",
           "tests/courses/test_su_misura.py::test_coursera_edx_never_read_even_with_lists_off"),

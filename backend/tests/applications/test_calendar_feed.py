@@ -180,13 +180,22 @@ def test_two_profiles_two_tokens_each_sees_its_own(client: TestClient, db: Sessi
         assert profile is not None
         db.add(Application(profile_id=profile.id, job_id=_job(db, profile, title=title).id, status="colloquio",
                            interview_at=datetime.now(UTC) + timedelta(days=1)))
+        db.add(Application(profile_id=profile.id, job_id=_job(db, profile, title=f"{title} inviato").id,
+                           status="inviata", sent_at=datetime.now(UTC)))
+        saved = _job(db, profile, title=f"{title} salvato",
+                     expires_at=(datetime.now(UTC).date() + timedelta(days=5)).isoformat())
+        db.add(JobMatch(job_id=saved.id, profile_id=profile.id, status="salvato"))
         db.commit()
         paths[title] = client.post(f"{API}/profiles/{pid}/calendar-feed", headers=h).json()["path"]
     first, second = client.get(paths["Primo lavoro"]).text, client.get(paths["Secondo lavoro"]).text
     assert "Primo lavoro" in first and "Secondo lavoro" not in first
     assert "Secondo lavoro" in second and "Primo lavoro" not in second
+    for text in (first, second):  # colloquio, sollecito e scadenza: tre eventi, solo i propri
+        assert sorted(str(e["SUMMARY"]).split(":")[0] for e in _events(text).values()) == [
+            "Colloquio", "Scadenza", "Sollecito"]
     links = {str(e["URL"]) for e in _events(first).values()}  # base vera della richiesta, non FRONTEND_HOST
-    assert links and all(link.startswith("http://testserver/candidature?app=") for link in links)
+    assert links and all(link.startswith(("http://testserver/candidature?app=", "http://testserver/annunci?annuncio="))
+                         for link in links)
     download = client.get(f"{API}/profiles/{pid}/calendar.ics", headers=h).text
     assert "URL:http://testserver/candidature?app=" in download
 
