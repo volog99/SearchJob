@@ -29,7 +29,7 @@ _CFEMAIL = re.compile(r'data-cfemail="([0-9a-fA-F]+)"')
 _NOT_PHONE = re.compile(r"(?:p\.?\s*iva|partita\s+iva|c\.?\s*f\.?|codice\s+fiscale|\brea\b|\bcap\b|iscr)\W{0,6}[\w-]*$",
                         re.I)
 # Nome sulla stessa riga, senza le etichette che lo seguono («Giulia Rossi Email: …» → «Giulia Rossi»)
-_NAME = (r"[A-ZÀ-Ý][a-zà-ÿ']+(?:[ \t]+(?!(?:Email|Mail|Posta|Tel|Telefono|Cell|Cellulare)\b)"
+_NAME = (r"[A-ZÀ-Ý][a-zà-ÿ']+(?:[^\S\r\n]+(?!(?:Email|Mail|Posta|Tel|Telefono|Telef|Cell|Cellulare|Fax|WhatsApp|Mobile|Pec|Recapito)\b)"
          r"[A-ZÀ-Ý][a-zà-ÿ']+){1,2}")
 _PERSON = re.compile(rf"\b(?i:referente|riferimento|rif\.|recruiter|responsabile\s+(?:selezione|hr|risorse\s+umane|del\s+personale))\s*[:\-–]\s*({_NAME})")
 # Legame esplicito referente↔email (spec dell'invio automatico §4.2): l'email subito dopo il nome, sulla stessa riga,

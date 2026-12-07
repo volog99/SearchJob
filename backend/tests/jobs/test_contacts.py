@@ -16,6 +16,7 @@ from searchjob.jobs.contacts import (
     linkedin_search_link,
     save_contacts,
     strip_contacts,
+    strip_people,
 )
 from searchjob.jobs.learning import record_discard
 from searchjob.jobs.models import Job, JobContact, JobMatch
@@ -421,3 +422,14 @@ def test_saved_referent_keeps_the_link(db: Session, profile: Profile) -> None:
     person = next(r for r in rows if r.kind == "person")
     assert person.value == "Giulia Rossi" and person.person_email == "giulia.rossi@dittafinta.it"
     assert all(r.person_email is None for r in rows if r.kind != "person")
+
+
+def test_person_name_with_non_breaking_space() -> None:
+    text = "Referente: Giulia\xa0Rossi"
+    assert _values(extract_contacts(text, ""), "person") == ["Giulia\xa0Rossi"]
+    assert strip_people(text) == "Referente: [referente]"
+
+
+@pytest.mark.parametrize("label", ["Fax", "WhatsApp", "Mobile", "Pec", "Recapito", "Telef"])
+def test_referent_name_stops_before_other_labels(label: str) -> None:
+    assert _values(extract_contacts(f"Referente: Giulia Rossi {label}: 02 1234567", ""), "person") == ["Giulia Rossi"]
