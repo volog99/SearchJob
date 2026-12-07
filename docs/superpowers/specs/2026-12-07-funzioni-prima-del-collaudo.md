@@ -45,8 +45,8 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
   connessione ha l'email e il telefono non c'è mai. La regola nuova: **un contatto con `origin=linkedin` è valido
   con l'URL del profilo, oppure con nome più azienda, anche senza email né telefono**; per ogni altra origine resta
   «email o telefono». La modifica sta in `contacts/service.py` (il controllo diventa una funzione `is_valid(values,
-  origin)`); migrazione solo se un indice o un vincolo del database lo impone (da verificare nella tappa; i campi
-  `email` e `phone` sono già facoltativi nel modello). I chiamanti che presuppongono un recapito (invio,
+  origin)`); **migrazione esplicita**: `Contact` non ha il campo `origin` (esiste solo in `ContactLink`, `contacts/models.py:47`), quindi T1 aggiunge `Contact.origin` (str, default `manuale`) con una migrazione, nella fila delle migrazioni (§5 Attese). I campi
+  `email` e `phone` sono già facoltativi nel modello. I chiamanti che presuppongono un recapito (invio,
   `blocked_reason`, `draft_email`) devono dire «nessun recapito» invece di fallire: si controllano uno a uno nella
   tappa.
 - **Doppioni (regola nuova per `origin=linkedin`):** `find()` oggi usa solo email e telefono
@@ -63,6 +63,7 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
   Copywriter solo quando il capo sceglie quel contatto** (`actions.draft_email`, `crm.referral_draft`) e solo dopo
   `pseudonymize` in `run_role`; l'email del contatto non entra mai nel payload. Quello è l'uso previsto
   della «segnalazione», quindi non si dice «mai verso l'AI cloud». Tabella completa in §5bis.
+- **Strumento MCP `contatti`:** `api/mcp_server/read_tools.py:155-165` restituisce a un client MCP esterno (un'AI) nome, ruolo, azienda, email e telefono dei contatti (`list_contacts`, `api/routes/contacts.py:139-147`): contro la regola di `contacts/models.py:1` («mai al provider AI») e la scelta 2(b). **Regola di T1:** di serie `contatti` e `list_contacts` **escludono** i contatti `origin=linkedin` nascosti; si includono solo con un parametro esplicito (`rete_linkedin=true`) e anche allora nome e cognome escono **pseudonimizzati**. Riga in §5bis.
 - **Scelta 2(b):** il segno «Rete LinkedIn» è un valore `origin="linkedin"` del contatto (e di `ContactLink`) e
   nasconde la riga dalla vista normale: T1 tocca la vista dei contatti (vedi Attese).
 - **Il cambio del 20/12/2026:** **non confermato**. Lo riportano siti secondari (Salesdorado, Windows Central,
@@ -73,7 +74,7 @@ Numeri delle funzioni = posto nella classifica della ricerca. La 6 (benessere) n
   20/12 mancano `Company`/`Position`, l'import tiene nome e URL e lo dice nell'anteprima.
 - **Test:** CSV finti con e senza righe di note, colonne mancanti, email vuote, doppioni, file vuoto, 5 MB+;
   connessione senza email né telefono importata; **profilo vuoto** (senza URL e senza azienda) scartato e contato in
-  `skipped`; contatto non LinkedIn senza recapiti ancora rifiutato; provider finto: il payload della segnalazione non
+  `skipped`; contatto non LinkedIn senza recapiti ancora rifiutato; migrazione di `Contact.origin` (default `manuale` sui contatti esistenti); **MCP:** contatto LinkedIn importato, `contatti()` di serie non lo restituisce; con il parametro esplicito lo restituisce con nome e cognome pseudonimizzati; provider finto: il payload della segnalazione non
   contiene nome, cognome né email del contatto, e un `motivo` che cita il nome esce mascherato.
 
 ### 2.2 (#2) Stipendio di riferimento Eurostat
@@ -250,7 +251,7 @@ lacuna e regione, cache 30 giorni, riassunto AI al clic con `lettore_corsi`, rip
   aggiornato il 13/11/2026), utile solo a chi è lì: non si integra ora. **Fondi interprofessionali:** finanziano la
   formazione dei dipendenti tramite l'azienda, non di chi cerca lavoro → fuori.
 - **Coursera ed edX: il divieto va nel codice, non solo nella spec.** `coursera.org` ed `edx.org` oggi **non** sono
-  in `jobs/data/blocked_portals.yaml` (0 occorrenze); T8 li aggiunge alla `lista` (e `federica.eu` se i termini lo
+  in `jobs/data/blocked_portals.yaml` (0 occorrenze); T8 li aggiunge a `blocked_portals.yaml` come voci `solo_link: true` (chiave nuova letta da `blocked_domains`; non voci di `lista`, che sono portali di annunci mostrati in Limiti e che l'utente può spegnere riaprendo la lettura) (e `federica.eu` se i termini lo
   vietano, da verificare). Così `never_read` li ferma: `courses/search.py:81` li scarta dai risultati e
   `courses/summary.py:41` rifiuta il «Riassunto» **prima** di `safe_get` (riga 46). Questi portali si mostrano
   come **link precompilati a parte** («Cerca su Coursera/edX»), costruiti dalla competenza, mai come `CourseResult`.
@@ -266,11 +267,7 @@ confronto con la scheda (`jobs/requirements_check.py`: oggi patente, titolo, lin
   `basics.citizenship` e `albi: list[Albo(nome, provincia, numero)]`. **Il controllo dei requisiti è solo
   locale**, e questi due campi **non vanno al cloud**: `basics` intero oggi parte verso il Copywriter
   (`contacts/actions.py:36`, `contacts/crm.py:75`: `sheet.basics.model_dump(exclude_none=True)`) e
-  `privacy/recognizers.py` non riconosce cittadinanza né albo. Quindi un'unica funzione `cloud_basics(sheet)` toglie
-  `citizenship` e `albi` da ogni payload AI (anche quelli dei ruoli che ricevono la scheda) e in più, come seconda
-  difesa, i loro valori entrano in `known_values` (`ai/runner.py:358-383`). **Dipendenza da I0:** la tappa di
-  `known_values` è la I0 «Privacy: pseudonimizzazione completa» della specifica dell'invio; T9 **aspetta I0 ed
-  estende** la sua funzione con le due chiavi, **senza duplicarla**. Esito mostrato: `ok` = «puoi partecipare»,
+  `privacy/recognizers.py` non riconosce cittadinanza né albo. Quindi il filtro sta in **un solo punto obbligato**: `ai/runner.run_role`, prima di `_mask`, toglie da ogni payload, a qualunque profondità, i campi sensibili di `basics` (cittadinanza, albi, data di nascita, indirizzo e simili) con un elenco unico tipizzato `CLOUD_EXCLUDED_BASICS`. Una funzione `cloud_basics` chiamata a mano in due punti non basta: la scheda intera parte da altri 12 percorsi (§5bis). Come seconda difesa, in `known_values` (`ai/runner.py:358-383`) entrano solo il numero d'albo e il nome dell'albo con la provincia; **non** la cittadinanza (mascherare «italiana» rovinerebbe «lingua italiana» e i testi dei bandi), protetta solo dall'esclusione. **Dipendenza da I0:** il filtro unico e `known_values` stanno nella tappa I0 «Privacy: pseudonimizzazione completa» della specifica dell'invio (`docs/superpowers/specs/2026-12-07-invio-automatico-avanzato.md`, PR #214, non ancora in `main`): **I0 include il filtro unico**, e T9 e le altre tappe che mandano testi o scheda al cloud (T1, T4) **dipendono da I0**, senza duplicarlo. **Ripiego:** se I0 non è unita all'inizio di T9, T9 fa da sola l'esclusione in `run_role` (non dipende da `known_values`) e aspetta I0 solo per l'albo in `known_values`. Esito mostrato: `ok` = «puoi partecipare»,
   `missing` = «manca X», `unknown` = «non verificabile» (anche quando il dato del profilo manca, come il titolo
   di studio di inPA che sta in un PDF chiuso da robots.txt). `jobs/concorsi.py` → `list_concorsi(session, profile,
   filters) -> list[ConcorsoRow(job_id, ente, titolo, scadenza, requisiti, esito)]`. Se le regole non trovano requisiti,
@@ -285,7 +282,7 @@ confronto con la scheda (`jobs/requirements_check.py`: oggi patente, titolo, lin
   Carlo aggiunge la scheda al mockup collegato allo spec principale.
 - **Test:** bandi finti con età massima, cittadinanza UE, albo; profilo vuoto = tutto «non verificabile»; PDF del
   bando caricato; **nessun payload AI contiene cittadinanza o numero d'albo** (provider finto cloud, anche per
-  `draft_email` e `referral_draft`).
+  `draft_email` e `referral_draft`); **nessun payload della vista Concorsi contiene la data di nascita**; il test sul filtro unico (di I0) passa da tutti i ruoli e ha come casi i 12 percorsi di §5bis.
 
 ## 3. Rischi
 
@@ -297,7 +294,7 @@ confronto con la scheda (`jobs/requirements_check.py`: oggi patente, titolo, lin
 | Il contratto letto male dall'AI | Confronto a regole, citazione verificata in locale (`quote`), rimando a CAF o sindacato |
 | Titolo di un annuncio con codice nei comandi di sistema | Testo mai nello script: variabili d'ambiente o argomenti, test con titolo malevolo (T5) |
 | VIES: azienda reale non iscritta (facoltativo in Italia) | `isValid=false` = segnale neutro, mai sospetto (T7) |
-| Cittadinanza e albi nel payload verso il cloud | `cloud_basics`, `known_values` (I0), test sui payload (T9) |
+| Cittadinanza e albi nel payload verso il cloud | Filtro unico `CLOUD_EXCLUDED_BASICS` in `run_role` (I0), test sui 12 percorsi, `known_values` per l'albo, test della vista Concorsi (T9) |
 | Cifre di legge sbagliate o cambiate | Ogni regola con fonte e data; ricontrollo nella tappa; `legal_it.yaml` come modello |
 | Notifiche di Windows diverse tra versioni | `show` torna `False` senza errore; resta l'avviso in app |
 | VIES occupato o lento | Al clic, cache 30 giorni, esito «occupato» separato |
@@ -328,7 +325,7 @@ stimato + 30 minuti per giro del critico previsto. File generati del client (`fr
 
 | Tappa | Cosa | File toccati (principali) | Ore (lavoro + critico) |
 |---|---|---|---|
-| T1 | #1 Connections.csv | `profiles/imports/linkedin.py`, `profiles/imports/linkedin_connections.py` (nuovo), `contacts/linkedin_import.py` (nuovo), `contacts/service.py` (validità e `find_linkedin`), `contacts/models.py`, `contacts/actions.py`, `contacts/crm.py` (nome del contatto nei valori noti), migrazione se serve, `api/routes/profile_import.py`, `Profile/ImportDialog.tsx`, `Contacts/ContactsTable.tsx`, `contactRows.ts`, `contatti.tsx`, `Jobs/KnownContacts.tsx` (segno «Rete LinkedIn») | 6 + 0,5 = 6,5 |
+| T1 | #1 Connections.csv | `profiles/imports/linkedin.py`, `profiles/imports/linkedin_connections.py` (nuovo), `contacts/linkedin_import.py` (nuovo), `contacts/service.py` (validità e `find_linkedin`), `contacts/models.py`, `contacts/actions.py`, `contacts/crm.py` (nome del contatto nei valori noti), migrazione (`Contact.origin`), `api/routes/contacts.py` (`list_contacts`), `api/mcp_server/read_tools.py` (`contatti`), `api/routes/profile_import.py`, `Profile/ImportDialog.tsx`, `Contacts/ContactsTable.tsx`, `contactRows.ts`, `contatti.tsx`, `Jobs/KnownContacts.tsx` (segno «Rete LinkedIn») | 7 + 0,5 = 7,5 |
 | T2 | #2 Eurostat + cache esterna | `core/extcache.py` (nuovo), `offers/reference_pay.py` (nuovo), `offers/market.py`, `Offers/OfferPage.tsx` | 4 + 0,5 = 4,5 |
 | T3 | #3 Competenze ESCO | `affinity/skills.py` (nuovo), `affinity/api.py`, `jobs/esco.py`, `Profile/SkillDemand.tsx` (nuovo), `Profile/Gaps.tsx` | 6 + 1 = 7 |
 | T4 | #4 Contratto | `roles/lettore_contratto/` (nuovo), `offers/contract.py` (nuovo), `offers/data/contratto_regole.yaml` (nuovo), `offers/models.py`, migrazione, `api/routes/offers.py`, `documents/data/tipi.yaml`, `documents/ingest.py`, `Offers/ContractReview.tsx` (nuovo) | 8 + 1 = 9 |
@@ -336,21 +333,22 @@ stimato + 30 minuti per giro del critico previsto. File generati del client (`fr
 | T6 | #7 Feed ICS | `applications/calendar_feed.py` (nuovo), `applications/ics.py`, `api/routes/calendar_feed.py` (nuovo), `api/main.py`, `settings/models.py`, migrazione, `Settings/fields/generale.ts`, token per profilo (`profiles/models.py`) | 4,5 + 0,5 = 5 |
 | T7 | #8 VIES e Albo | `jobs/vat.py` (nuovo), `jobs/data/agencies.yaml`, `api/routes/jobs.py`, `Jobs/JobDetail.tsx`, `jobs/scam.py`, `privacy/recognizers.py` (`_piva_valid` pubblica) | 4 + 0,5 = 4,5 |
 | T8 | N Corsi su misura | `courses/search.py`, `courses/models.py`, `courses/score.py`, `courses/suggest.py` (nuovi), `courses/data/pesi.yaml` (nuovo), migrazione, `jobs/data/blocked_portals.yaml` (Coursera, edX), `courses/summary.py`, `profiles/preferences.py`, `api/routes/courses.py`, componenti dei corsi in `Profile/` | 8 + 1 = 9 |
-| T9 | N Concorsi | `jobs/concorsi.py` (nuovo), `jobs/requirements_check.py`, `jobs/data/requirements_rules.yaml`, `profiles/sheet.py`, `api/routes/concorsi.py` (nuovo), `api/main.py`, `jobs/age_limit.py` (riuso), `ai/runner.py` (`known_values`, estende I0), `cloud_basics`, editor della scheda per cittadinanza e albi (`Profile/`), caricamento del PDF del bando, scheda «Concorsi» nel mockup, `routes/_layout/annunci.tsx`, `Jobs/Concorsi.tsx` (nuovo) | 9 + 1 = 10 |
-| | Giro del critico sulla specifica (1) | questo documento | 0,5 |
-| | **Totale** | | **63,5 ore** |
+| T9 | N Concorsi | `jobs/concorsi.py` (nuovo), `jobs/requirements_check.py`, `jobs/data/requirements_rules.yaml`, `profiles/sheet.py`, `api/routes/concorsi.py` (nuovo), `api/main.py`, `jobs/age_limit.py` (riuso), `ai/runner.py` (`known_values` per l'albo, estende I0; il filtro unico è di I0), editor della scheda per cittadinanza e albi (`Profile/`), caricamento del PDF del bando, scheda «Concorsi» nel mockup, `routes/_layout/annunci.tsx`, `Jobs/Concorsi.tsx` (nuovo) | 9 + 1 = 10 |
+| | Giri del critico sulla specifica (1 e 2) | questo documento | 1 |
+| | **Totale** | | **65 ore** (più I0, che sta nella spec dell'invio) |
 
-**Ore:** 53 nella bozza; dopo il giro 1 del critico 63,5 (più lavoro per T1, T4, T5, T6, T7, T8, T9, più 0,5 per il giro sulla specifica).
+**Ore:** 53 nella bozza; dopo il giro 1 del critico 63,5 (più lavoro per T1, T4, T5, T6, T7, T8, T9, più 0,5 per il giro sulla specifica); dopo il giro 2 sono 65 (T1 +1 per la migrazione di `Contact.origin`, il filtro MCP e i test; +0,5 per il giro 2; il filtro unico in `run_role` è lavoro di I0, non di queste tappe).
 
 **Attese (controllate con `gh pr list` il 07/12/2026, PR aperte #206, #207, #209–#212, #214, #215):**
-- **T1** aspetta **#207** (cambia `contacts/service.py` e `ingest.py`), **#209** (cambia `Contacts/ContactsTable.tsx`, `contactRows.ts`, `contatti.tsx`, proprio la vista dei contatti toccata dalla scelta 2(b)) e **#206** (`Jobs/KnownContacts.tsx`, «Chi conosco qui»).
-- **T4, T6, T8** hanno una migrazione: aspettano **#212** e **#209** (tutte e due creano `0114_…`), poi vanno una
+- **T1** ha ora una migrazione (`Contact.origin`) e aspetta **I0** (dipendono da I0 anche T4 e T9); aspetta **#207** (cambia `contacts/service.py` e `ingest.py`), **#209** (cambia `Contacts/ContactsTable.tsx`, `contactRows.ts`, `contatti.tsx`, proprio la vista dei contatti toccata dalla scelta 2(b)) e **#206** (`Jobs/KnownContacts.tsx`, «Chi conosco qui»).
+- **T1, T4, T6, T8** hanno una migrazione: aspettano **#212** e **#209** (tutte e due creano `0114_…`), poi vanno una
   alla volta, ciascuna con il numero libero dopo l'unione della precedente.
 - **T6** aspetta anche **#212** (`settings/models.py`) e **#211** (`api/main.py`); **T9** aspetta **#211**
-  (`api/main.py`); T6 e T9 toccano entrambe `api/main.py`: una dopo l'altra. **T9 aspetta anche I0** («Privacy: pseudonimizzazione completa» della specifica dell'invio, `known_values` in `ai/runner.py:358-383`) e la estende, senza duplicarla. **T6** usa la durata del colloquio di #209.
+  (`api/main.py`); T6 e T9 toccano entrambe `api/main.py`: una dopo l'altra. **T9 aspetta anche I0** («Privacy: pseudonimizzazione completa» della specifica dell'invio, `known_values` in `ai/runner.py:358-383` e il filtro unico `CLOUD_EXCLUDED_BASICS` in `run_role`) e la estende, senza duplicarla; ripiego in §2.8. **T6** usa la durata del colloquio di #209.
+- **T1 e T4 non vanno nella stessa ondata** (due `0115_…` in conflitto): prima T1, poi T4, poi T8 e T6, una alla volta.
 - **T7** aspetta **T2** (`core/extcache.py`); **T8** aspetta **T3** (`skill_demand`) e la migrazione di T4.
-- Si possono fare subito e in parallelo, su file disgiunti: **T2, T3, T5**; poi T1 (dopo #207) e T7 (dopo T2).
-- Ordine proposto: ondata 1 T2, T3, T5 · ondata 2 T1, T7, T9, T4 · ondata 3 T8, T6.
+- Si possono fare subito e in parallelo, su file disgiunti: **T2, T3, T5**; poi T1 (dopo #207, #209, #206 e I0) e T7 (dopo T2).
+- Ordine proposto: I0 (spec dell'invio) prima · ondata 1 T2, T3, T5 · ondata 2 T1, T7, T9 · ondata 3 T4 · ondata 4 T8, T6 (migrazioni in fila: T1, T4, T8, T6).
 
 ## 5bis. Privacy: dato -> percorsi nel codice -> controllo
 
@@ -363,8 +361,11 @@ la colonna dice in quale tappa diventa vero.
 | Azienda e ruolo del contatto | `actions.py:34` (`azienda`, `ruolo`), `crm.py:72-73` (`ruolo_contatto`) → `faithful_draft` → `run_role` | Voluto, solo se il capo sceglie il contatto, dopo `pseudonymize` (`ai/runner.py:398`, `known_values` da :480). Oggi vero; test in **T1** |
 | Contatto senza email né telefono | `contacts/service.py:84-85` solleva errore | **T1** cambia il controllo; oggi **non** vero |
 | Testo del contratto o dell'offerta (codice fiscale, nascita dell'UNILAV) | Documenti: `documents/ingest.py:28`, `documents/consent.py`; nuovo `lettore_contratto` | `run_role` pseudonimizza prima del cloud (`ai/runner.py:533`); identità e sanitari rifiutati. Vero per i documenti oggi; per il ruolo nuovo in **T4** |
-| `basics.birthDate` | `profiles/sheet.py:39`; nei payload via `sheet.basics.model_dump` (`actions.py:36`, `crm.py:75`); usata in `jobs/score.py:86` e `api/routes/obligations.py:61` in locale | La data di nascita **non** è in `known_values` (`ai/runner.py:358-383` ha nome, email, telefono, indirizzo): oggi non è vero che sia mascherata per valore. Si chiude con **I0**; da verificare nella tappa |
-| `basics.citizenship`, `albi` | Campi nuovi di **T9**; `basics` intero parte nei payload (`actions.py:36`, `crm.py:75`) | Oggi non esistono. **T9** (dopo I0): `cloud_basics` li toglie dai payload, e in più `known_values`; test sui payload |
+| `basics.birthDate` | `profiles/sheet.py:39`; nei payload via `sheet.basics.model_dump` (`actions.py:36`, `crm.py:75`); usata in `jobs/score.py:86` e `api/routes/obligations.py:61` in locale | La data di nascita **non** è in `known_values` (`ai/runner.py:358-383` ha nome, email, telefono, indirizzo): oggi non è vero che sia mascherata per valore. Chiusa da **I0** (spec dell'invio, `birthDate` in 4 formati, più il filtro `CLOUD_EXCLUDED_BASICS`); **T9** aggiunge un test: nessun payload della vista Concorsi contiene la data di nascita |
+| `basics.citizenship`, `albi` | Campi nuovi di **T9**; `basics` intero parte nei payload (`actions.py:36`, `crm.py:75`) | Oggi non esistono. **T9** (dopo I0): li toglie il filtro unico `CLOUD_EXCLUDED_BASICS` in `run_role`; in `known_values` solo albo e provincia, non la cittadinanza; test sui payload |
+| Scheda intera verso l'AI (`basics`, `albi`) | I 12 percorsi del critico, oltre a `actions.py:36` e `crm.py:75`: `applications/letter.py:22`, `applications/profile_letter.py:101`, `applications/interview.py:46`, `applications/stories.py:50`, `applications/followup.py:66`, `assistant/interview_sim.py:45`, `assistant/tools.py:54-58` (toglie solo email, telefono, url, indirizzo), `checks/rules.py:118`, `companies/letter.py:95`, `cv/refresh.py:33`, `jobs/manual.py:243`, `jobs/score.py:104`; in più `api/mcp_server/send_tools.py:76` | Oggi non filtrati. Filtro unico in `run_role` (**I0**); ogni percorso è un caso del test parametrizzato che passa da tutti i ruoli (`copywriter`, `coach_colloquio`, `revisore`, `estrattore`, assistente): il provider finto non riceve cittadinanza, albi, nascita, indirizzo |
+| Contatti verso il client MCP | `api/mcp_server/read_tools.py:155-165` (`contatti`), `api/routes/contacts.py:139-147` (`list_contacts`) | Oggi restituisce nome, email e telefono di tutti. **T1:** esclude `origin=linkedin` di serie; con il parametro esplicito, nome e cognome pseudonimizzati; test |
+| `Contact.origin` | `contacts/models.py:14-36` (non c'è; esiste in `ContactLink`, r.47) | Oggi **non** vero. **T1:** colonna nuova con migrazione, default `manuale` |
 | Partita IVA di un'azienda | `jobs/vat.py` (nuovo) → VIES | È un dato dell'azienda, al clic; cifra verificata in locale prima (**T7**) |
 | Competenze e regione verso la ricerca web | `courses/search.py:52` (`query_for`) e :79 (`search`) con solo lacuna e regione; nuove proposte settimanali (`suggest`) | Oggi al clic. **T8:** le proposte settimanali sono spente di serie, stesso contenuto |
 | Pagine dei corsi | `courses/summary.py:41` (`never_read`) e :46 (`safe_get`), `courses/search.py:81` | Oggi `never_read` ferma solo i portali in `blocked_portals.yaml`; Coursera ed edX non ci sono: **T8** |
