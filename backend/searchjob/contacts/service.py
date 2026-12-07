@@ -79,7 +79,9 @@ def keep(session: Session, contact: Contact) -> None:
         session.commit()
 
 
-def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, link: LinkIn | None) -> Contact:
+def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, link: LinkIn | None, *,
+                   commit: bool = True) -> Contact:
+    """Con `commit=False` solo flush: il commit lo fa chi chiama (lotto della ricerca, SAVEPOINT per annuncio)."""
     values = _clean(data)
     if not values["email"] and not values["phone"]:
         raise ValueError("Serve almeno un'email o un telefono")
@@ -95,8 +97,9 @@ def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, lin
     session.flush()
     if link is not None:
         session.add(ContactLink(contact_id=contact.id, **link.model_dump()))
-    session.commit()
-    session.refresh(contact)
+    if commit:
+        session.commit()
+        session.refresh(contact)
     return contact
 
 

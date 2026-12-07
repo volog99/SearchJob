@@ -101,6 +101,8 @@ def update_user_me(
                 status_code=409, detail="Esiste già un utente con questa email"
             )
     user_data = user_in.model_dump(exclude_unset=True)
+    if user_data.get("date_format", "") is None:
+        user_data.pop("date_format")  # la colonna non ammette vuoto: null = nessun cambiamento
     current_user.sqlmodel_update(user_data)
     session.add(current_user)
     session.commit()
