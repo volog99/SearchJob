@@ -1,11 +1,22 @@
 // Affidabilità dell'azienda (spec Funzioni prima del collaudo §2.7): partita IVA scritta e rimando all'Albo.
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Copy, ExternalLink } from "lucide-react"
 import { toast } from "sonner"
 
-import { JobsService } from "@/client"
+import { JobsService, type VatCheck } from "@/client"
 import { Button } from "@/components/ui/button"
+import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
+
+function viesText(check: VatCheck) {
+  if (check.status === "occupato")
+    return "Il servizio europeo VIES è occupato o non raggiungibile: riprova più tardi."
+  const when = new Date(check.checked_at).toLocaleDateString("it-IT")
+  if (check.status === "non_iscritta_vies")
+    return `Non iscritta al VIES (in Italia è facoltativo): non dice se l'azienda è attiva. Controllo del ${when}.`
+  const who = [check.name, check.city].filter(Boolean).join(", ")
+  return `Iscritta al VIES${who ? `: ${who}` : ""}. Controllo del ${when}.`
+}
 
 export default function CompanyCheck({
   profileId,
@@ -14,14 +25,17 @@ export default function CompanyCheck({
   profileId: string
   jobId: string
 }) {
+  const queryClient = useQueryClient()
+  const key = [K.jobCompany, profileId, jobId]
+  const path = { profile_id: profileId, job_id: jobId }
   const { data } = useQuery({
-    queryKey: [K.jobCompany, profileId, jobId],
-    queryFn: async () =>
-      (
-        await JobsService.jobCompany({
-          path: { profile_id: profileId, job_id: jobId },
-        })
-      ).data,
+    queryKey: key,
+    queryFn: async () => (await JobsService.jobCompany({ path })).data,
+  })
+  const vies = useMutation({
+    mutationFn: async () => (await JobsService.checkCompany({ path })).data,
+    meta: { errorToast: false }, // l'errore resta nel riquadro
+    onSuccess: (out) => queryClient.setQueryData(key, out),
   })
   // niente da controllare (anche annuncio vuoto): nessun blocco
   if (!data || (!data.vat && typeof data.agency !== "string")) return null
@@ -38,6 +52,27 @@ export default function CompanyCheck({
         <p className="text-sm text-foreground-secondary">
           Partita IVA nell'annuncio:{" "}
           <span className="font-mono tabular-nums">{data.vat}</span>
+        </p>
+      )}
+      {data.vat && (!data.check || data.check.status === "occupato") && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={vies.isPending}
+          onClick={() => vies.mutate()}
+        >
+          {vies.isPending ? "Controllo…" : "Controlla la partita IVA"}
+        </Button>
+      )}
+      <p className="text-sm empty:hidden" role="status">
+        {data.check && viesText(data.check)}
+        {data.name_differs &&
+          " Il nome registrato è diverso da quello dell'annuncio."}
+      </p>
+      {vies.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorText(vies.error)}
         </p>
       )}
       {typeof agency === "string" && (

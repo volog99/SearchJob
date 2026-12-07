@@ -31,4 +31,8 @@ def test_company_route(client: TestClient, superuser_token_headers: dict[str, st
     blank = client.get(f"{API}/profiles/{pid}/jobs/{empty.id}/company", headers=h).json()
     assert blank["vat"] is None and blank["agency"] is None
     assert client.get(url, headers=normal_user_token_headers).status_code == 404
+    assert client.post(url, headers=normal_user_token_headers).status_code == 404
+    assert client.post(f"{API}/profiles/{pid}/jobs/{empty.id}/company", headers=h).status_code == 422
+    # rete spenta nei test: «occupato», mai un esito inventato
+    assert client.post(url, headers=h).json()["check"]["status"] == "occupato"
     assert client.get(f"{API}/profiles/{pid}/jobs/{uuid.uuid4()}/company", headers=h).status_code == 404

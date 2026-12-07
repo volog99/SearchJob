@@ -1,6 +1,6 @@
 // Pagina dell'offerta (R8b): le voci per «Se vuoi chiedere di più», le risposte pronte e l'email da aprire nel
 // programma di posta. Tutto si calcola dai dati già salvati: ogni voce dice da dove viene, niente è inventato.
-import type { Market, OfferColumn } from "@/client"
+import type { Market, OfferColumn, ReferencePay } from "@/client"
 
 const euro = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 })
 
@@ -75,6 +75,15 @@ export function replyText(
 /** Link `mailto:` con oggetto e testo già scritti: l'email la apre il programma di posta, la invia l'utente. */
 export function mailtoLink(to: string, subject: string, body: string): string {
   return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
+/** La riga della media Eurostat: anno e gruppo sempre scritti, il netto è dichiarato come nostra stima. */
+export function referenceSentence(r: ReferencePay): string {
+  const net =
+    r.net_month != null
+      ? ` Netto stimato da SearchJob: ${euro.format(r.net_month)} € al mese (stima: lordo del mese × 12; Eurostat non ne risponde).`
+      : ""
+  return `Media ufficiale ${r.year} in Italia, ${r.label}: ${euro.format(r.gross_month)} € lordi al mese (Eurostat).${net} Dato del ${r.year}, non rivalutato: imprese con almeno 10 addetti, esclusa la pubblica amministrazione.`
 }
 
 /** Dove cade l'offerta tra il minimo e il massimo del mercato, da 0 a 100; null se non si può dire. */

@@ -2,16 +2,33 @@
 
 import re
 import unicodedata
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
+import httpx
 import yaml
+from pydantic import BaseModel
 
+from searchjob.core import extcache
 from searchjob.jobs.models import JobPosting
 from searchjob.privacy import piva_valid
 
 AGENCIES = Path(__file__).parent / "data" / "agencies.yaml"
 ALBO_URL = "https://politicheattive.lavoro.gov.it/albi-informatici/"
+VIES_URL = "https://ec.europa.eu/taxation_customs/vies/rest-api/ms/IT/vat/"
+CACHE_AGE = timedelta(days=30)
+_NOT_A_NAME = {"srl", "srls", "spa", "snc", "sas", "societa", "soc", "coop", "cooperativa", "gruppo", "group",
+               "italia", "italy", "unipersonale", "di", "e", "c", "s", "r", "l", "p", "a"}
+
+
+class VatCheck(BaseModel):
+    # «non iscritta» è neutro: in Italia l'iscrizione al VIES è facoltativa e non dice se l'azienda è attiva
+    status: Literal["iscritta_vies", "non_iscritta_vies", "occupato"]
+    name: str | None = None
+    city: str | None = None
+    checked_at: datetime
 
 # solo il numero scritto subito dopo l'etichetta: gli altri numeri di un annuncio non sono partite IVA
 _LABELLED = re.compile(
@@ -62,3 +79,67 @@ def agency_name(posting: JobPosting) -> str | None:
     if _AGENCY_TEXT.search(_fold(f"{posting.company or ''} {posting.title or ''} {posting.description or ''}")):
         return (posting.company or "").strip()
     return None
+
+
+def _stored(entry: extcache.Entry) -> VatCheck:
+    return VatCheck(**entry.value, checked_at=entry.fetched_at)
+
+
+def cached_check(vat: str) -> VatCheck | None:
+    """Esito ancora valido già salvato: nessuna rete."""
+    entry = extcache.read("vies", vat, max_age=CACHE_AGE)
+    return _stored(entry) if entry and entry.fresh else None
+
+
+def _city(address: str) -> str | None:
+    lines = [line.strip() for line in address.splitlines() if line.strip()]
+    match = re.search(r"\d{5}\s+(.+?)(?:\s+[A-Z]{2})?$", lines[-1]) if lines else None
+    return match.group(1) if match else None
+
+
+def _ask(vat: str, client: httpx.Client) -> dict | None:
+    """Risposta di VIES; None se non è un esito (occupato, guasto, rete giù)."""
+    try:
+        response = client.get(f"{VIES_URL}{vat}", timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        if data.get("userError") == "VALID" and data.get("isValid") is True:
+            name = str(data.get("name") or "").strip()
+            return {"status": "iscritta_vies", "name": None if name in ("", "---") else name,
+                    "city": _city(str(data.get("address") or ""))}
+        if data.get("userError") == "INVALID" and data.get("isValid") is False:
+            return {"status": "non_iscritta_vies", "name": None, "city": None}
+    except (httpx.HTTPError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def check_vat(vat: str, *, client: httpx.Client | None = None) -> VatCheck:
+    """Chiede a VIES (esce solo la partita IVA di un'azienda); l'esito vale 30 giorni."""
+    if not _valid(vat):
+        raise ValueError("La partita IVA non è valida: non si controlla")
+    if cached := cached_check(vat):
+        return cached
+    if client is None:
+        from searchjob.jobs.search import (
+            sources_client,  # ritardato: search importa lo scudo, che importa noi
+        )
+
+        with sources_client() as own:
+            answer = _ask(vat, own)
+    else:
+        answer = _ask(vat, client)
+    if answer is None:
+        stale = extcache.read("vies", vat, max_age=CACHE_AGE)  # meglio l'ultimo esito, con la sua data
+        return _stored(stale) if stale else VatCheck(status="occupato", checked_at=datetime.now(UTC))
+    extcache.write("vies", vat, answer)
+    return VatCheck(**answer, checked_at=datetime.now(UTC))
+
+
+def name_differs(company: str | None, registered: str | None) -> bool:
+    """Solo informativo: nessuna parola in comune tra il nome dell'annuncio e quello registrato."""
+    def words(text: str | None) -> set[str]:
+        return set(re.findall(r"[a-z0-9]+", _fold(text or "").replace(".", ""))) - _NOT_A_NAME
+
+    ours, theirs = words(company), words(registered)
+    return bool(ours and theirs) and not ours & theirs
