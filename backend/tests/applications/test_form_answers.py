@@ -2,19 +2,25 @@
 dalla lettera (`open_answer`) in compilazione, riesecuzione e piano, con i riferimenti che legge il cancello finale.
 Solo dati e provider finti: nessun token."""
 
+import contextlib
 import json
+import tempfile
+from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlmodel import select
 
 from searchjob.ai import runner
 from searchjob.applications import gate
 from searchjob.applications.forms import replay as replay_mod
 from searchjob.applications.forms import run as form_run
+from searchjob.applications.forms.agent import FormResult
+from searchjob.applications.forms.fields import FormField
 from searchjob.applications.forms.recipe import FieldRule, Locator
 from searchjob.applications.gate import Filled
 from searchjob.profiles import Missing, Resolved
-from searchjob.profiles.answers import upsert_answer
+from searchjob.profiles.answers import Answer, upsert_answer
 from tests.applications import test_gate_final as _gate
 from tests.fakes.fake_provider import FakeProvider
 
@@ -33,18 +39,71 @@ def _ai(env: Any, monkeypatch: pytest.MonkeyPatch, *answers: dict) -> FakeProvid
     return fake
 
 
-@pytest.mark.parametrize("auto", [False, True])
 def test_an_open_question_is_answered_from_the_saved_letter_and_passes_the_gate(
-        env: Any, monkeypatch: pytest.MonkeyPatch, all_pieces: None, auto: bool) -> None:
-    """La risposta aperta scritta dalla lettera dell'anteprima arriva al cancello con il suo `ref` e lo supera."""
+        env: Any, monkeypatch: pytest.MonkeyPatch, all_pieces: None) -> None:
+    """In «Da solo» la risposta aperta scritta dalla lettera dell'anteprima arriva al cancello con il suo `ref` e lo
+    supera."""
     _saved_letter(env)
     fake = _ai(env, monkeypatch, {"paragraphs": FROM_LETTER}, OK)
-    answer = form_run._answerer(env["db"], env["profile"], env["app"], auto=auto)
+    answer = form_run._answerer(env["db"], env["profile"], env["app"], auto=True)
     found = answer(QUESTION, "aperta")
     assert isinstance(found, Resolved) and found.source == "lettera" and found.ref.startswith("lettera:")
     assert answer(QUESTION, "aperta") == found and len(fake.calls) == 1  # una volta per corsa, non a ogni passo
     item = Filled("aperta", found.text, found.source, found.ref, label=QUESTION)
-    assert gate.final(env["db"], env["app"], [item], auto=auto) is None
+    assert gate.final(env["db"], env["app"], [item], auto=True) is None
+
+
+def test_with_the_boss_confirming_an_open_question_stays_to_the_boss(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Invio confermato dal capo: parte solo ciò che il capo ha visto (CV e lettera dell'anteprima). Una risposta
+    scritta dal Copywriter dopo la conferma non l'ha vista nessuno: la domanda resta al capo, nessuna chiamata AI."""
+    _saved_letter(env)
+    fake = _ai(env, monkeypatch, {"paragraphs": FROM_LETTER})
+    found = form_run._answerer(env["db"], env["profile"], env["app"], auto=False)(QUESTION, "aperta")
+    assert isinstance(found, Missing) and fake.calls == []
+
+
+@pytest.fixture()
+def no_browser(env: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """`_run_form` senza Chromium: file finti, browser e pagina finti."""
+
+    def fake_files(*_a: Any) -> dict[str, str]:
+        folder = Path(tempfile.mkdtemp(dir=tmp_path))
+        (folder / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
+        return {"cv": str(folder / "CV.pdf")}
+
+    class _Browser:
+        def close(self) -> None: ...
+
+    class _Page:
+        def set_default_timeout(self, ms: int) -> None: ...
+
+    monkeypatch.setattr(form_run, "prepare_files", fake_files)
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", lambda: contextlib.nullcontext(object()))
+    monkeypatch.setattr(form_run, "launch_chromium", lambda p: _Browser())
+    monkeypatch.setattr(form_run, "new_page", lambda browser: _Page())
+
+
+def test_auto_run_writes_the_open_answer_in_the_automatic_budget_and_queues_a_missing_one(
+        env: Any, monkeypatch: pytest.MonkeyPatch, no_browser: None) -> None:
+    """`_run_form` in «Da solo»: il Copywriter si chiama dentro `automatic()` (tetto automatico) e una risposta che non
+    supera la fedeltà lascia la domanda in coda nella banca risposte, mai inventata."""
+    _saved_letter(env)
+    in_budget: list[bool] = []
+
+    def spy(session: Any, profile: Any, question: str, letter: list[str]) -> Missing:
+        in_budget.append(runner._automatic.get())
+        return Missing(question=question)
+
+    def fill(page: Any, url: str, builder: Any, **_k: Any) -> FormResult:
+        plan = builder([FormField(ref="q1", role="textbox", label=QUESTION, required=True, kind="textarea")])
+        return FormResult("serve_intervento", f"Domanda senza risposta: {plan.open[0].label}")
+
+    monkeypatch.setattr(form_run, "open_answer", spy)
+    monkeypatch.setattr(form_run, "open_and_fill", fill)
+    app = form_run._run_form(env["db"], env["app"], True, "https://ats.example/1", auto=True)
+    assert in_budget == [True] and app.status == "serve_intervento"
+    queued = env["db"].exec(select(Answer).where(Answer.profile_id == env["profile"].id, Answer.pending)).all()
+    assert [a.question for a in queued] == [QUESTION]
 
 
 def test_an_open_answer_with_facts_beyond_the_letter_is_missing(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:

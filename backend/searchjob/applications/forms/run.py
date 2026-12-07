@@ -252,15 +252,19 @@ def _shown_letter(session: Session, app: Application) -> Letter | None:
 def _answerer(session: Session, profile: Any, app: Application, *, auto: bool) -> AnswerFn:
     """Le risposte del modulo (§4.5): `resolve` (profilo, banca esatta, alias; la somiglianza solo nel clic del capo),
     poi per una domanda aperta di motivazione 2–3 frasi dalla lettera dell'anteprima che superano la fedeltà
-    (`open_answer`). Una domanda si risolve una volta per corsa: il Copywriter non si richiama a ogni passo."""
+    (`open_answer`). Una domanda si risolve una volta per corsa: il Copywriter non si richiama a ogni passo.
+
+    La risposta dalla lettera solo in «Da solo» (`auto`): un invio confermato dal capo manda solo ciò che il capo ha
+    visto nell'anteprima (CV e lettera), e una risposta scritta dopo la conferma non l'ha vista; la domanda resta a
+    lui, in coda nella banca risposte."""
     seen: dict[tuple[str, str], Resolved | Missing] = {}
 
     def answer(question: str, kind: str) -> Resolved | Missing:
         if (question, kind) not in seen:
             found = resolve(session, profile, question, kind, auto=auto)
-            if isinstance(found, Missing) and kind == "aperta" and (letter := _shown_letter(session, app)):
+            if auto and isinstance(found, Missing) and kind == "aperta" and (letter := _shown_letter(session, app)):
                 try:
-                    with automatic() if auto else nullcontext():  # in «Da solo» conta nel tetto automatico
+                    with automatic():  # in «Da solo» conta nel tetto automatico
                         found = open_answer(session, profile, question, letter)
                 except AllModelsFailed:
                     found = Missing(question=question)  # AI giù: la domanda passa al capo
