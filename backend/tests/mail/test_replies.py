@@ -341,6 +341,28 @@ QUOTED = {
 }
 
 
+@pytest.mark.parametrize("sign_off", ["Grazie,", "Grazie!", "Buona giornata", "Buona giornata, Francesca",
+                                      "Best,", "Thanks,", "Thanks, Francesca"])
+def test_short_thanks_sign_off_cuts_the_signature(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+                                                  sign_off: str) -> None:
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = BODY + f"{sign_off}\nFrancesca Lombardini\nTalent Acquisition Specialist\nTel. 02 1234 5678"
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert "entro venerdì" in sent and "Lombardini" not in sent and "Talent Acquisition" not in sent
+
+
+def test_thanks_at_the_start_of_a_sentence_does_not_cut(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: «Grazie per…» e «Best practice…» aprono una frase, non la firma."""
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = ("Gentile candidato,\nGrazie per la candidatura.\nBest practice: rispondiamo a tutti.\n"
+            "Grazie, la contatteremo presto.\nLa invitiamo a completare il questionario online.")
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    assert "completare il questionario" in json.dumps(fake.calls, ensure_ascii=False)
+
+
 @pytest.mark.parametrize("quote", QUOTED, ids=list(QUOTED))
 def test_quoted_message_without_greeting_never_reaches_the_sorter(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
                                                                   quote: str) -> None:

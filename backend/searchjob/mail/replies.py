@@ -88,7 +88,13 @@ def parse_interview_at(text: str, sent: datetime) -> datetime | None:
 # firma e messaggi citati. Dentro una frase lunga («Le porgiamo i nostri saluti e…») non conta
 _SIGN_OFF = re.compile(r"^[ \t]*(--[ \t]*$|(?:(?:cordiali|distinti|cari|molti|i migliori)[ \t]+saluti|saluti(?:[ \t]+cordiali)?"
                        r"|un[ \t]+(?:cordiale[ \t]+)?saluto|(?:best|kind|warm)[ \t]+regards|regards|cordialmente"
-                       r"|a[ \t]+presto)\b)(?=[^\n]{0,40}$)", re.I | re.M)
+                       r"|a[ \t]+presto)\b)(?=[^\n]{0,40}$)"
+                       # «Grazie», «Thanks», «Best», «Buona giornata» aprono anche le frasi («Grazie per la
+                       # candidatura»): valgono solo da soli o con un nome dopo la virgola
+                       r"|^[ \t]*((?:grazie(?:[ \t]+mille)?|thanks|thank[ \t]+you|best|buona[ \t]+(?:giornata|serata)"
+                       r"|buon[ \t]+(?:lavoro|proseguimento))[ \t]*[,!.]?)"
+                       r"(?=[ \t]*(?:(?-i:[A-ZÀ-Ý][\w'’.-]*)(?:[ \t]+(?-i:[A-ZÀ-Ý][\w'’.-]*)){0,2}[ \t]*)?$)",
+                       re.I | re.M)
 
 
 # Inizio di un messaggio citato anche senza saluti: «Il … ha scritto:» / «On … wrote:» a fine riga (anche su due
@@ -105,7 +111,7 @@ def ai_body(text: str) -> str:
     (dopo i saluti, dopo un'intestazione di citazione, righe «>»), senza referenti, email e telefoni (dati di terzi).
     Il testo è già passato da `sanitize_external`."""
     if (m := _SIGN_OFF.search(text)) and m.start() > 0:
-        text = text[:m.end(1)]
+        text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
     if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:
         text = text[:m.start()]
     return strip_contacts(strip_people(_QUOTED_LINE.sub("", text)))[:AI_TEXT]
