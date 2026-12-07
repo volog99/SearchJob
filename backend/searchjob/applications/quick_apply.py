@@ -19,6 +19,7 @@ from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
+from searchjob.applications import stops
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
@@ -297,12 +298,17 @@ def read_attachments(docs: list[Document]) -> list[Attachment]:
 def deliver_email(session: Session, profile: Any, app: Application, account: Any, password: str, to: str,
                   subject: str, body: str, attachments: list[Attachment], *, user_email: str,  # noqa: ARG001  (non si salva più: audit sempre «Amministratore»)
                   on_fail: Callable[[Session, Application, str], Application]) -> Application:
-    """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica."""
+    """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica. Esito
+    incerto (connessione persa dopo il DATA, spec dell'invio §4.6): il segno resta e decide il capo, mai `on_fail`,
+    che rimetterebbe l'anteprima pronta per un secondo invio."""
     marker = ApplicationEvent(application_id=app.id, kind="invio_in_corso")  # salvato prima dell'invio
     session.add(marker)
     session.commit()
     try:
         mailer_mod.mailer.send(account, password, to, subject, body, attachments)
+    except mailer_mod.DeliveryUncertain:
+        log.warning("Candidatura %s: il server di posta non ha confermato l'invio", app.id)
+        return stops.stop(session, app, "esito_incerto", MAYBE_SENT)
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)
         return on_fail(session, app, described("Invio email non riuscito", exc))
