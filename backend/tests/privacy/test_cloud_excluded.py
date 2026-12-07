@@ -111,8 +111,9 @@ def test_known_values_empty_profile_does_not_break(db: Session) -> None:
 def test_short_province_code_masks_only_the_code(db: Session) -> None:
     """Falso positivo: la sigla «MI» del profilo non toglie il «mi» delle frasi."""
     known = _known(db, {"basics": {"location": {"region": "MI", "city": "Ne"}}})
-    out = pseudonymize("Mi chiamo così e mi piace Milano (MI); ne parlo a Ne.", PiiMap(), known)
+    out = pseudonymize("Mi chiamo così e mi piace Milano (MI); ne parlo a Ne. RESIDENZA: NE", PiiMap(), known)
     assert out.startswith("Mi chiamo così e mi piace Milano (") and "ne parlo a <LUOGO_" in out and "(MI)" not in out
+    assert "RESIDENZA: <LUOGO_" in out
 
 
 # --- nel runner ---------------------------------------------------------------------------------------------------
