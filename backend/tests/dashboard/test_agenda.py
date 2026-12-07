@@ -97,3 +97,27 @@ def test_another_profile_gets_404(client: TestClient, normal_user_token_headers:
     p = _profile(db, "Del capo")  # appartiene al primo utente, non a quello normale
     r = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/agenda", headers=normal_user_token_headers)
     assert r.status_code == 404
+
+
+def test_items_expose_application_job_and_duration(db: Session) -> None:
+    p = _profile(db)
+    job = _job(db, p, "Con durata")
+    when = NOW + timedelta(days=1)
+    db.add(Application(profile_id=p.id, job_id=job.id, status="colloquio", interview_at=when, interview_minutes=45))
+    scad = _job(db, p, "Scade", expires="2026-12-05", saved=True)
+    db.commit()
+    out = agenda(db, p, NOW)
+    assert out.next is not None
+    items = {i.kind: i for i in [out.next, *out.later]}
+    colloquio = items["colloquio"]
+    assert colloquio.job_id == job.id and colloquio.application_id is not None
+    assert colloquio.interview_minutes == 45 and colloquio.end == when + timedelta(minutes=45)
+    assert items["scadenza"].job_id == scad.id and items["scadenza"].application_id is None
+    assert items["scadenza"].end is None
+
+
+def test_interview_without_duration_has_no_end(db: Session) -> None:
+    p = _profile(db)
+    _interview(db, p, _job(db, p, "Senza durata"), NOW + timedelta(days=1))
+    out = agenda(db, p, NOW)
+    assert out.next is not None and out.next.interview_minutes is None and out.next.end is None
