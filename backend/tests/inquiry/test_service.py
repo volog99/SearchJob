@@ -390,9 +390,108 @@ def test_paste_needs_a_subject_of_the_inquiry(db: Session, world: dict[str, Any]
     job = _job(db, world["profile"])
     service.start(db, job.id)
     _drop_tasks(db)
+    _run(db, job)
     with pytest.raises(LookupError):
         service.paste(db, job.id, site="x", url=None, text="testo", kind="persona")
     assert service.paste(db, _job(db, world["profile"]).id, site="x", url=None, text="t") is None
+
+
+def test_paste_only_when_ready_and_the_subject_was_collected(db: Session, world: dict[str, Any]) -> None:
+    update_settings(db, {"confirm_ai_cost": True}, log=False)
+    waiting = _job(db, world["profile"], company="Gamma")
+    service.start(db, waiting.id)  # in attesa di conferma
+    with pytest.raises(service.PasteNotAllowed):
+        service.paste(db, waiting.id, site="x", url=None, text="testo")
+    update_settings(db, {"confirm_ai_cost": False}, log=False)
+    running = _job(db, world["profile"], company="Delta")
+    service.start(db, running.id)  # in corso
+    with pytest.raises(service.PasteNotAllowed):
+        service.paste(db, running.id, site="x", url=None, text="testo")
+    _drop_tasks(db)  # lavoro finito senza esito: «errore», ma Delta non è mai stata raccolta
+    assert (out := service.latest(db, running.id)) is not None and out.status == "errore"
+    with pytest.raises(service.PasteNotAllowed):
+        service.paste(db, running.id, site="x", url=None, text="testo")
+    db.expire_all()
+    assert db.exec(select(InquirySubject).where(InquirySubject.profile_id == world["profile"].id)).all() == []
+
+
+def test_paste_waits_while_a_refresh_is_running(db: Session, world: dict[str, Any]) -> None:
+    job = _job(db, world["profile"])
+    service.start(db, job.id)
+    _drop_tasks(db)
+    _run(db, job)
+    assert service.start(db, job.id, refresh=True).status == "in_corso"
+    task = _tasks(db)[0]
+    task.status = "running"
+    db.add(task)
+    db.commit()
+    try:
+        with pytest.raises(service.PasteNotAllowed):  # soggetto già raccolto, ma il lavoro gira
+            service.paste(db, job.id, site="x", url=None, text="testo")
+    finally:
+        task.status = "done"
+        db.add(task)
+        db.commit()
+
+
+def test_a_snapshot_with_the_person_is_never_copied(db: Session, world: dict[str, Any]) -> None:
+    """Seconda difesa oltre `_stale`: anche con la riga della persona fresca, la fotografia non passa d'annuncio."""
+    first, second = _job(db, world["profile"], recruiter=PERSON_NAME), _job(db, world["profile"], recruiter=PERSON_NAME)
+    service.start(db, first.id, include_person=True)
+    _drop_tasks(db)
+    _run(db, first)
+    chosen = subjects.subjects_for(db, second)
+    rows = service._rows(db, world["profile"].id, [s.key() for s in chosen])
+    assert service._reusable(db, second, None, chosen, rows) is None
+
+
+def test_paste_then_redo_never_copies_another_job_report(db: Session, world: dict[str, Any]) -> None:
+    first, second = _job(db, world["profile"]), _job(db, world["profile"])
+    service.start(db, first.id)
+    _drop_tasks(db)
+    _run(db, first)
+    assert service.start(db, second.id).status == "pronta"  # copia della sintesi del primo annuncio
+    service.paste(db, second.id, site="Glassdoor", url=None, text="Stipendi in ritardo anche qui.")
+    assert service.start(db, second.id).status == "in_corso"  # il testo incollato non si perde
+    _drop_tasks(db)
+
+
+def test_excluded_person_name_never_reaches_the_provider(db: Session, world: dict[str, Any]) -> None:
+    world["collector"].excerpts["azienda"] = [f"Selezione di {PERSON_NAME} per Acme, stipendi in ritardo."]
+    job = _job(db, world["profile"], recruiter=PERSON_NAME)
+    service.start(db, job.id)  # persona spenta
+    _drop_tasks(db)
+    _run(db, job)
+    sent = world["fake"].sent_text().lower()
+    assert world["fake"].calls and "giulia" not in sent and "verdi" not in sent
+
+
+def test_person_evidence_belongs_to_one_inquiry(db: Session, world: dict[str, Any]) -> None:
+    """Le prove della persona non si riusano né si copiano da un'altra indagine: «Elimina» le toglie davvero."""
+    first, second = _job(db, world["profile"], recruiter=PERSON_NAME), _job(db, world["profile"], recruiter=PERSON_NAME)
+    service.start(db, first.id, include_person=True)
+    _drop_tasks(db)
+    _run(db, first)
+    assert service.start(db, second.id, include_person=True).status == "in_corso"
+    _drop_tasks(db)
+    _run(db, second)
+    assert world["collector"].calls == ["azienda", "persona", "persona"]
+
+
+def test_cleanup_follows_the_collection_date(db: Session, world: dict[str, Any]) -> None:
+    """Una sintesi rifatta o copiata non allunga la vita delle prove: conta la data della raccolta."""
+    job = _job(db, world["profile"], recruiter=PERSON_NAME)
+    service.start(db, job.id, include_person=True)
+    _drop_tasks(db)
+    _run(db, job)
+    inquiry = service._find(db, job.id)
+    assert inquiry is not None and inquiry.report is not None
+    inquiry.report = {**inquiry.report, "collected_at": (datetime.now(UTC) - timedelta(days=31)).isoformat()}
+    db.add(inquiry)
+    db.commit()
+    service.cleanup(db)
+    db.expire_all()
+    assert service.latest(db, job.id) is None
 
 
 def test_remove_takes_the_person_away_and_keeps_the_company_cache(db: Session, world: dict[str, Any]) -> None:

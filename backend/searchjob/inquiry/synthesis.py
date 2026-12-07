@@ -63,10 +63,12 @@ class PersonMask:
 
     def __init__(self, people: list[Subject]) -> None:
         self._people: list[tuple[str, str, re.Pattern[str], list[str], str]] = []
-        for i, person in enumerate(people, 1):
+        self.placeholders: dict[str, str] = {}  # nome → segnaposto
+        names = list(dict.fromkeys(p.name for p in people if p.name.split()))
+        for i, name in enumerate(names, 1):
+            person = Subject(kind="persona", name=name)
             words = person.name.split()
-            if not words:
-                continue
+            self.placeholders[name] = f"<PERSONA_{i}>"
             variants = {person.name, " ".join(reversed(words)), *(w for w in words if len(w) >= 3)}
             if len(words) > 1:
                 variants |= {f"{words[0][0]}. {' '.join(words[1:])}", f"{words[0][0]} {' '.join(words[1:])}"}
@@ -103,6 +105,13 @@ def _clean(text: str) -> str:
     return DISCARDED if any("istruzione" in f for f in flags) else cleaned
 
 
+def _name(text: str, mask: PersonMask) -> str | None:
+    """Nome di un'azienda o agenzia verso l'AI: ripulito come un estratto; con istruzioni o col nome della persona
+    non parte."""
+    cleaned = _clean(text)
+    return None if cleaned == DISCARDED else mask.safe(cleaned)
+
+
 def _outgoing(items: list[Evidence], mask: PersonMask) -> list[Evidence]:
     """Le prove come partono: ripulite e col segnaposto; quelle in cui il nome resta (anche nel sito) si tolgono."""
     out = []
@@ -116,14 +125,13 @@ def _outgoing(items: list[Evidence], mask: PersonMask) -> list[Evidence]:
 
 def _payload(subjects: list[Subject], evidence: list[Evidence], signals: list[Evidence],
              mask: PersonMask) -> dict[str, Any]:
-    people = iter(range(1, len(subjects) + 1))
     soggetti = []
     for subject in subjects:
         if subject.kind == "persona":
-            entry = {"tipo": "persona", "nome": f"<PERSONA_{next(people)}>"}
+            entry = {"tipo": "persona", "nome": mask.placeholders.get(subject.name, "<PERSONA>")}
         else:
-            entry = {"tipo": subject.kind, "nome": mask.safe(subject.name) or subject.kind}
-        if subject.employer and (employer := mask.safe(subject.employer)):
+            entry = {"tipo": subject.kind, "nome": _name(subject.name, mask) or subject.kind}
+        if subject.employer and (employer := _name(subject.employer, mask)):
             entry["per_conto_di"] = employer
         soggetti.append(entry)
     prove = []
@@ -173,12 +181,13 @@ def _unmask(report: Report, mask: PersonMask) -> Report:
 
 
 def synthesize(session: Session, subjects: list[Subject], evidence: list[Evidence], signals: list[Evidence], *,
-               profile_id: uuid.UUID) -> Report:
+               profile_id: uuid.UUID, hidden: list[Subject] | None = None) -> Report:
     """Prove numerate (max 60) + segnali locali → `run_role(data=Data.PUBLIC_TEXT)`; poi la verifica locale.
+    `hidden`: persone dell'annuncio escluse dall'indagine (casella spenta), il cui nome va mascherato lo stesso.
     Senza prove né segnali nessuna chiamata: resoconto vuoto («Online si trova poco»). `AllModelsFailed` passa al
     chiamante (il servizio la mostra come errore dell'indagine)."""
     people = [s for s in subjects if s.kind == "persona"]
-    mask = PersonMask(people)
+    mask = PersonMask(people + [s for s in hidden or [] if s.kind == "persona"])
     sent, sent_signals = _outgoing(select(evidence), mask), _outgoing(signals, mask)
     if not sent and not sent_signals:
         return Report()

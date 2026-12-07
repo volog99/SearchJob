@@ -31,6 +31,8 @@ TERMS = Path(__file__).parent / "data" / "alarm_terms.yaml"
 _PLACEHOLDER = re.compile(r"<[A-Z]+_\d+>")
 _NUMBER = re.compile(r"(€\s*)?(\d+(?:[.,]\d+)*)(\s*(?:%|€|euro\b|eur\b))?", re.I)
 _WORD = re.compile(r"[a-z0-9]+")
+_THOUSANDS = re.compile(r"^\d{1,3}(?:\.\d{3})+$")
+_DATE = re.compile(r"(?<![\d.,/-])(?:(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})|(\d{1,2})[/-](\d{4}))(?![\d/-])")
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,8 @@ def _hits(words: list[str], root: tuple[str, ...], terms: _Terms) -> tuple[bool,
     plain = negated = False
     for i in range(len(words) - len(root) + 1):
         if all(words[i + j].startswith(part) for j, part in enumerate(root)):
-            if terms.negations & set(words[max(0, i - terms.window):i]):
+            # una radice che comincia con una negazione («non pagat», «mai pagat») è già l'accusa: mai negata
+            if root[0] not in terms.negations and terms.negations & set(words[max(0, i - terms.window):i]):
                 negated = True
             else:
                 plain = True
@@ -88,22 +91,56 @@ def _numbers(text: str) -> list[tuple[str, bool]]:
     return out
 
 
+def _variants(key: str) -> set[str]:
+    """«1.200» vale anche «1200» (punto delle migliaia, a gruppi di 3); «4.2» resta «4.2», mai «42»."""
+    return {key, key.replace(".", "")} if _THOUSANDS.match(key) else {key}
+
+
+def _dates(text: str) -> list[tuple[re.Match[str], tuple[int, ...]]]:
+    """Date scritte nel testo: (giorno, mese, anno) oppure (mese, anno)."""
+    out = []
+    for m in _DATE.finditer(text):
+        if m.group(1):
+            year = int(m.group(3)) + (2000 if len(m.group(3)) == 2 else 0)
+            out.append((m, (int(m.group(1)), int(m.group(2)), year)))
+        else:
+            out.append((m, (int(m.group(4)), int(m.group(5)))))
+    return out
+
+
+def _known_dates(evidence: list[Evidence]) -> set[tuple[int, ...]]:
+    known: set[tuple[int, ...]] = set()
+    for item in evidence:
+        for _m, found in _dates(item.excerpt):
+            known |= {found, found[-2:]}
+        if item.published_at:
+            day = item.published_at
+            known |= {(day.day, day.month, day.year), (day.month, day.year)}
+    return known
+
+
 def _known_numbers(evidence: list[Evidence]) -> set[str]:
     known: set[str] = set()
     for item in evidence:
         for key, _measure in _numbers(item.excerpt):
-            known |= {key, key.replace(".", "")}
+            known |= _variants(key)
         if item.rating is not None:
             known.add(_number_key(f"{item.rating:g}"))
-        if item.published_at:
-            known |= {str(item.published_at.year), str(item.published_at.month), str(item.published_at.day)}
+        if item.published_at:  # giorno e mese della prova contano solo dentro una data (sopra)
+            known.add(str(item.published_at.year))
     return known
 
 
 def _numbers_ok(text: str, cited: list[Evidence]) -> bool:
+    text = _PLACEHOLDER.sub(" ", text)
+    dates = _dates(text)
+    if dates and not all(found in _known_dates(cited) for _m, found in dates):
+        return False
+    for m, _found in reversed(dates):  # date confermate: i loro numeri non si contano di nuovo
+        text = text[:m.start()] + " " + text[m.end():]
     known = _known_numbers(cited)
     for key, measure in _numbers(text):
-        if key in known or key.replace(".", "") in known:
+        if _variants(key) & known:
             continue
         if not measure and key.isdigit() and int(key) <= len(cited):  # «2 dipendenti dicono…» con 2 prove citate
             continue

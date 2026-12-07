@@ -75,6 +75,12 @@ NO_SUBJECT = "L'annuncio non dice chi assume: scrivi il nome dell'azienda nell'a
 STOPPED = "L'indagine si è fermata per un errore imprevisto: riprova con «Aggiorna»"
 INTERRUPTED = "L'indagine si è interrotta (forse SearchJob è stato chiuso): riprova con «Aggiorna»"
 NOT_IN_INQUIRY = "Questo soggetto non fa parte dell'indagine"
+PASTE_WAIT = "Aspetta la fine dell'indagine prima di incollare il testo"
+PASTE_NOT_COLLECTED = "Prima avvia l'indagine su questo soggetto, poi incolla il testo"
+
+
+class PasteNotAllowed(ValueError):
+    """«Incolla il testo» solo a indagine finita (pronta o in errore) e su un soggetto già raccolto."""
 _CATEGORIES = ["dipendenti", "clienti", "notizie", "community", "ufficiali", "annuncio"]
 _RANK = {"certa": 0, "probabile": 1, "incerta": 2}
 
@@ -169,9 +175,24 @@ def _chosen(session: Session, job: Job, include_person: bool) -> list[Subject]:
     return [s for s in subjects.subjects_for(session, job) if include_person or s.kind != "persona"]
 
 
-def _reusable(session: Session, job: Job, current: Inquiry | None, keys: list[str],
+def _stale(chosen: list[Subject], rows: dict[str, InquirySubject], refresh: bool,
+           inquiry_id: uuid.UUID | None) -> list[Subject]:
+    """Soggetti da raccogliere: nuovi, oltre 30 giorni o con «Aggiorna». La persona si riusa solo dalla stessa
+    indagine: le sue prove appartengono a una sola indagine e «Elimina» le toglie davvero."""
+    now = _now()
+    return [s for s in chosen if refresh or s.key() not in rows or not _fresh(rows[s.key()], now)
+            or (s.kind == "persona" and (inquiry_id is None or rows[s.key()].inquiry_id != inquiry_id))]
+
+
+def _reusable(session: Session, job: Job, current: Inquiry | None, chosen: list[Subject],
               rows: dict[str, InquirySubject]) -> InquiryOut | None:
-    """Una sintesi già fatta sugli stessi soggetti, dopo l'ultima raccolta: si riusa senza rete né AI."""
+    """Una sintesi già fatta sugli stessi soggetti, dopo l'ultima raccolta: si riusa senza rete né AI. Mai con
+    testo incollato in attesa di un nuovo giudizio, e la fotografia di un altro annuncio si copia solo senza
+    persona."""
+    if current is not None and _snap(current).get("stale"):
+        return None
+    keys = [s.key() for s in chosen]
+    with_person = any(s.kind == "persona" for s in chosen)
     newest = max(_aware(r.updated_at) for r in rows.values())
     candidates = session.exec(select(Inquiry).where(Inquiry.profile_id == job.profile_id,
                                                     Inquiry.status == "pronta")).all()
@@ -182,6 +203,8 @@ def _reusable(session: Session, job: Job, current: Inquiry | None, keys: list[st
             continue
         if other.job_id == job.id:
             return _out(session, job, other)
+        if with_person:
+            continue
         inquiry = current or Inquiry(profile_id=job.profile_id, job_id=job.id)
         inquiry.subject_ids, inquiry.status, inquiry.report = list(keys), "pronta", copy.deepcopy(snap)
         inquiry.estimate, inquiry.error, inquiry.updated_at = None, None, _now()
@@ -208,8 +231,8 @@ def start(session: Session, job_id: uuid.UUID, *, include_person: bool = False, 
     keys = [s.key() for s in chosen]
     rows = _rows(session, job.profile_id, keys)
     now = _now()
-    stale = [s for s in chosen if refresh or s.key() not in rows or not _fresh(rows[s.key()], now)]
-    if not stale and (ready := _reusable(session, job, current, keys, rows)) is not None:
+    stale = _stale(chosen, rows, refresh, current.id if current else None)
+    if not stale and (ready := _reusable(session, job, current, chosen, rows)) is not None:
         return ready
     inquiry = current or Inquiry(profile_id=job.profile_id, job_id=job.id)
     inquiry.subject_ids, inquiry.error, inquiry.updated_at = keys, None, now
@@ -473,25 +496,30 @@ def _run(session: Session, inquiry_id: uuid.UUID, refresh: bool, make_context: C
     if job is None:
         return {"saltata": True}
     profile_id, keys = inquiry.profile_id, list(inquiry.subject_ids or [])
-    chosen = [s for s in subjects.subjects_for(session, job) if s.key() in keys]
-    rows, now = _rows(session, profile_id, keys), _now()
-    stale = [s for s in chosen if refresh or s.key() not in rows or not _fresh(rows[s.key()], now)]
+    every = subjects.subjects_for(session, job)
+    chosen = [s for s in every if s.key() in keys]
+    hidden = [s for s in every if s.kind == "persona" and s.key() not in keys]  # spenta: il nome si maschera lo stesso
+    stale = _stale(chosen, _rows(session, profile_id, keys), refresh, inquiry_id)
     signals = _local_signals(session, job)
     session.commit()  # nessuna scrittura aperta durante la raccolta (le fonti si salvano con sessioni proprie)
     report: Report | None = None
     error: str | None = None
     evidence: list[Evidence] = []
     sources: list[SourceStatus] = []
+    collected_at = _now()
     try:
         collected = _collect(stale, make_context, _Live(inquiry_id)) if stale else {}
         if not _save(session, inquiry_id, profile_id, stale, collected):
             return {"saltata": True}
         found, sources = _gather(session, profile_id, chosen)
+        collected_at = min((_aware(r.updated_at) for r in _rows(session, profile_id, keys).values()),
+                           default=collected_at)
         found += signals
         evidence = [e.model_copy(update={"n": n}) for n, e in enumerate(found, 1)]
         tasks.report(85, "Scrivo il giudizio")
         report = synthesis.synthesize(session, chosen, [e for e in evidence if e.category != "annuncio"],
-                                      [e for e in evidence if e.category == "annuncio"], profile_id=profile_id)
+                                      [e for e in evidence if e.category == "annuncio"], profile_id=profile_id,
+                                      hidden=hidden)
     except AllModelsFailed as exc:
         session.rollback()
         error = f"Il giudizio non è stato scritto: {exc}"[:300]
@@ -505,7 +533,8 @@ def _run(session: Session, inquiry_id: uuid.UUID, refresh: bool, make_context: C
         return {"saltata": True}
     inquiry.report = {"report": report.model_dump(mode="json") if report is not None else None,
                       "evidence": [e.model_dump(mode="json") for e in evidence],
-                      "sources": [s.model_dump(mode="json") for s in sources]}
+                      "sources": [s.model_dump(mode="json") for s in sources],
+                      "collected_at": collected_at.isoformat()}  # la pulizia a 30 giorni guarda questa data
     inquiry.status, inquiry.error, inquiry.updated_at = ("pronta" if error is None else "errore"), error, _now()
     session.add(inquiry)
     session.commit()
@@ -551,6 +580,11 @@ def paste(session: Session, job_id: uuid.UUID, *, site: str, url: str | None, te
                     if s.kind == kind and s.key() in (inquiry.subject_ids or [])), None)
     if subject is None:
         raise LookupError(NOT_IN_INQUIRY)
+    if _out(session, job, inquiry).status not in ("pronta", "errore"):
+        raise PasteNotAllowed(PASTE_WAIT)
+    row = _rows(session, inquiry.profile_id, [subject.key()]).get(subject.key())
+    if row is None or (subject.kind == "persona" and row.inquiry_id != inquiry.id):
+        raise PasteNotAllowed(PASTE_NOT_COLLECTED)  # si aggiunge solo a prove già raccolte da questa indagine
     if url and not url.lower().startswith(("http://", "https://")):
         url = None  # solo link web: mai `javascript:` o file nella finestra
     cleaned, flags = sanitize_external(text[:PASTE_MAX])
@@ -561,10 +595,7 @@ def paste(session: Session, job_id: uuid.UUID, *, site: str, url: str | None, te
     found = [Evidence(category=rule.category if rule else "community", site=host, url=url,  # type: ignore[arg-type]
                       excerpt=chunk, published_at=today_rome()) for chunk in _chunks(cleaned)]
     kept = relevance.apply(subject, found)
-    row = _row_for(session, inquiry.profile_id, subject)
-    if subject.kind == "persona":
-        row.inquiry_id = inquiry.id
-    row.sources = [*(s for s in row.sources or [] if s.get("site") != host),
+    row.sources =[*(s for s in row.sources or [] if s.get("site") != host),
                    SourceStatus(site=host, status="letta", url=url, detail="testo incollato").model_dump(mode="json")]
     session.add(row)
     session.add_all(InquiryEvidence(subject_id=row.id, category=e.category, site=e.site, url=e.url, excerpt=e.excerpt,
@@ -596,9 +627,11 @@ def cleanup(session: Session, now: datetime | None = None) -> int:
     """Indagini e soggetti oltre 30 giorni (prove della persona comprese) e soggetti che nessuna indagine usa più."""
     limit = (now or _now()) - timedelta(days=CACHE_DAYS)
     removed = 0
-    for inquiry in session.exec(select(Inquiry).where(col(Inquiry.updated_at) < limit)).all():
-        session.delete(inquiry)
-        removed += 1
+    for inquiry in session.exec(select(Inquiry)).all():
+        collected = _snap(inquiry).get("collected_at")  # una sintesi rifatta o copiata non allunga la vita delle prove
+        if _aware(inquiry.updated_at) < limit or (collected and datetime.fromisoformat(collected) < limit):
+            session.delete(inquiry)
+            removed += 1
     session.flush()
     used: set[tuple[uuid.UUID, str]] = {(i.profile_id, key) for i in session.exec(select(Inquiry)).all()
                                         for key in i.subject_ids or []}

@@ -64,6 +64,8 @@ def test_owner_flow_confirm_paste_and_delete(client: TestClient, normal_user_tok
     waiting = client.post(url, headers=h)  # senza corpo: tutto spento, conferma del costo di serie
     assert waiting.status_code == 200 and waiting.json()["status"] == "in_attesa_conferma"
     assert waiting.json()["estimate"]["tokens"] == 8000
+    early = client.post(f"{url}/paste", json={"site": "x", "text": "t"}, headers=h)
+    assert early.status_code == 400 and early.json()["detail"] == service.PASTE_WAIT
     started = client.post(url, json={"confirmed": True}, headers=h).json()
     assert started["status"] == "in_corso"
     assert client.post(url, json={"confirmed": True}, headers=h).json()["status"] == "in_corso"  # niente 409
@@ -92,6 +94,10 @@ def test_other_users_get_404(client: TestClient, normal_user_token_headers: dict
                              superuser_token_headers: dict[str, str], db: Session) -> None:
     url = _job(client, superuser_token_headers, db, company="Acme Finta Srl")  # l'amministratore vede tutto
     other = normal_user_token_headers
+    started = client.post(url, json={"confirmed": True}, headers=superuser_token_headers).json()
+    assert started["status"] == "in_corso"
+    _finish(db, url)  # indagine pronta: per il proprietario «Incolla» funzionerebbe, per gli altri è 404
+    assert client.get(url, headers=superuser_token_headers).json()["status"] == "pronta"
     assert client.post(url, headers=other).status_code == 404
     assert client.get(url, headers=other).status_code == 404
     assert client.post(f"{url}/paste", json={"site": "x", "text": "t"}, headers=other).status_code == 404

@@ -71,6 +71,8 @@ def paste_into_inquiry(job_id: uuid.UUID, body: InquiryPasteIn, session: Session
         out = service.paste(session, job_id, site=body.site, url=body.url, text=body.text, kind=body.subject)
     except LookupError:
         raise HTTPException(404, service.NOT_IN_INQUIRY) from None
+    except service.PasteNotAllowed as exc:
+        raise HTTPException(400, str(exc)) from None
     if out is None:
         raise HTTPException(404, NO_INQUIRY)
     return out

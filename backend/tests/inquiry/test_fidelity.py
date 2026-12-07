@@ -126,3 +126,29 @@ def test_empty_report_and_empty_evidence() -> None:
 def test_previous_removals_add_up() -> None:
     report, _ = check(Report(giudizio=[Sentence(frase="Clima teso.", fonti=[9])], tolte=2), EVIDENCE)
     assert report.tolte == 3
+
+
+def test_dot_is_dropped_only_for_thousands() -> None:
+    """«1.200» = «1200», ma «4,2» non è «42»."""
+    evidence = [_ev(1, "Voto 4,2 su 5, pagati 1.200 euro.")]
+    report, _ = check(Report(giudizio=[Sentence(frase="Voto 42.", fonti=[1]),
+                                       Sentence(frase="Pagati 1200 euro.", fonti=[1])]), evidence)
+    assert [s.frase for s in report.giudizio] == ["Pagati 1200 euro."]
+
+
+def test_day_and_month_of_the_evidence_count_only_inside_a_date() -> None:
+    evidence = [_ev(1, "Recensione positiva.", published_at=date(2026, 3, 2))]
+    report, _ = check(Report(giudizio=[Sentence(frase="Recensione del 02/03/2026.", fonti=[1]),
+                                       Sentence(frase="Recensione del 03/2026.", fonti=[1]),
+                                       Sentence(frase="Recensione del 05/03/2026.", fonti=[1]),
+                                       Sentence(frase="3 dipendenti contenti.", fonti=[1]),
+                                       Sentence(frase="Voto 2 su 10.", fonti=[1])]), evidence)
+    assert [s.frase for s in report.giudizio] == ["Recensione del 02/03/2026.", "Recensione del 03/2026."]
+
+
+def test_root_that_starts_with_a_negation_is_never_negated() -> None:
+    """«stipendi non pagati» dopo un altro «non» resta un'accusa (e la conferma)."""
+    evidence = [_ev(1, "Da tre mesi non arriva nulla: stipendi non pagati."), _ev(2, "Ambiente sereno.")]
+    report, _ = check(Report(allarmi=[Alarm(tipo="stipendi_in_ritardo", frase="Stipendi non pagati.", fonti=[1])],
+                             giudizio=[Sentence(frase="Stipendi mai pagati, nessun ritardo.", fonti=[2])]), evidence)
+    assert len(report.allarmi) == 1 and report.giudizio == []
