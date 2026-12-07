@@ -35,16 +35,15 @@ def profile(db: Session) -> Profile:
 def test_payload_only_aggregates(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     db.commit()
-    fake = FakeProvider([json.dumps({"risposta": "- Le candidature via email non ricevono risposte.\n"
-                                                 "- Prova a candidarti entro 7 giorni dalla pubblicazione."})])
+    fake = FakeProvider([json.dumps({"risposta": "- Canale: dati pochi (0 su 15).\n- Fonte: dati pochi (0 su 15).\n"
+                                                 "- Voto: dati pochi (0 su 15)."})])
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     lines = weekly_comment(db, profile)
-    assert lines == ["Le candidature via email non ricevono risposte.",
-                     "Prova a candidarti entro 7 giorni dalla pubblicazione."]
+    assert lines == ["Canale: dati pochi (0 su 15).", "Fonte: dati pochi (0 su 15).", "Voto: dati pochi (0 su 15)."]
     sent = json.dumps(fake.calls)
     assert "Ditta Segreta" not in sent and "Magazziniere" not in sent and "Mario" not in sent
     payload = json.loads(fake.calls[0]["messages"][-1]["content"])
-    assert payload["compito"] == "risultati" and payload["gruppi"]["fonte"][0]["n"] == 3
+    assert payload["compito"] == "andamento" and payload["groups"]["fonte"][0]["n"] == 3
 
 
 def test_no_provider_no_comment(db: Session, profile: Profile) -> None:
