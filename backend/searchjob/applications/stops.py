@@ -41,6 +41,8 @@ def stop(session: Session, app: Application, code: StopCode, reason: str) -> App
     status, title = (("pronta", "Candidatura pronta: serve la tua conferma") if code == "azienda_preferita"
                      else ("serve_intervento", "Una candidatura ha bisogno di te"))
     app.status, app.reason, app.updated_at = status, reason, datetime.now(UTC)
+    if code == "esito_incerto":  # forse partita: nessun nuovo invio automatico finché non decide il capo (§4.6)
+        app.outcome = "incerto"
     session.add(ApplicationEvent(application_id=app.id, kind=status, detail=reason))
     notify(session, app.profile_id, status, title, reason, link=f"/candidature?app={app.id}")
     session.add(app)

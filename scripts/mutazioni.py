@@ -47,9 +47,10 @@ GUARDS = [
     Guard("I1a", "searchjob/applications/auto_apply.py", "            if not gate.may_send(verdict):\n",
           "            if False:\n", "tests/applications/test_auto_apply.py::test_preferred_company_waits_in_confirm"),
     Guard("I1a", "searchjob/applications/auto_apply.py",
-          "if job is None or gate.before_prepare(session, profile, job) is not None:", "if job is None:",
+          "        if job is None or verdict is not None:\n", "        if job is None:\n",
           "tests/applications/test_auto_apply.py::test_skipped_before_preparing_without_mark_or_tokens"),
-    Guard("I1a", "searchjob/applications/auto_apply.py", "            if verdict.code in HAND_OVER:", "            if False:",
+    Guard("I1a", "searchjob/applications/auto_apply.py", "verdict is not None and verdict.code in HAND_OVER:",
+          "verdict is not None and False:",
           "tests/applications/test_auto_apply.py::test_sospetto_di_truffa_non_invia_e_resta_in_conferma"),
     Guard("I1a", "searchjob/applications/auto_apply.py", "if sent.status not in IN_PROGRESS and not _maybe_sent(",
           "if not _maybe_sent(", "tests/applications/test_auto_apply.py::test_a_form_still_being_filled_keeps_the_company"),
@@ -61,6 +62,26 @@ GUARDS = [
           "tests/applications/test_gate_pre.py::test_same_company_twice_in_one_round_sends_once"),
     Guard("I1a", "searchjob/applications/quick_apply.py", '== "approvazione" and not auto)', '== "approvazione")',
           "tests/applications/test_auto_apply.py::test_by_itself_a_form_always_takes_the_preview"),
+    # aziende preferite: mai un invio senza conferma (spec dell'invio §6.6; tappa I1c)
+    Guard("I1c", "searchjob/applications/gate.py", "    if companies.preferred(session, profile, company):  #",
+          "    if False:  #", "tests/applications/test_preferred_never_alone.py::test_pre_itself_asks_for_the_boss"),
+    Guard("I1c", "searchjob/applications/gate.py", "    if auto and (company := _company(session, profile, job)) is not None",
+          "    if False and (company := _company(session, profile, job)) is not None",
+          "tests/applications/test_preferred_never_alone.py::test_form_is_never_compiled"),
+    Guard("I1c", "searchjob/companies/outreach.py", "        if not item.confirmed and preferred(session, profile, company):",
+          "        if False:",
+          "tests/applications/test_preferred_never_alone.py::test_spontaneous_by_itself_waits_for_the_boss"),
+    # canale ed email incerta (spec dell'invio §4.2, §4.6; tappa I3)
+    Guard("I3", "searchjob/applications/channel.py", "    if auto and not gate.auto_send_enabled(session):\n        return \"a_mano\"",
+          "    if False:\n        return \"a_mano\"", "tests/applications/test_channel.py::test_auto_send_off_never_sends_by_itself"),
+    Guard("I3", "searchjob/applications/channel.py", " and jobs.apply_by_hand(posting.apply_url) is None", "",
+          "tests/applications/test_channel.py::test_form_on_a_site_by_hand"),
+    Guard("I3", "searchjob/applications/mailer.py", "if isinstance(server, _Smtp) and server.data_started:", "if False:",
+          "tests/applications/test_mail_uncertain.py::test_lost_after_data_is_uncertain"),
+    Guard("I3", "searchjob/applications/quick_apply.py", "    except mailer_mod.DeliveryUncertain:", "    except ZeroDivisionError:",
+          "tests/applications/test_mail_uncertain.py::test_uncertain_send_keeps_the_marker_and_never_sends_twice"),
+    Guard("I3", "searchjob/applications/quick_apply.py", '        if route == "a_mano":', "        if False:",
+          "tests/applications/test_channel_send.py::test_site_by_hand_stops_before_preparing"),
     Guard("R10i", "searchjob/applications/auto_apply.py", "    with _lock:\n        return _send_due", "    if True:\n        return _send_due",
           "tests/applications/test_auto_apply.py::test_il_tetto_vale_anche_con_passate_concorrenti"),
     Guard("R10i", "searchjob/applications/auto_apply.py", "if not _allowed(cfg) or _handled_today(session, profile.id) >=",
@@ -236,7 +257,7 @@ GUARDS = [
           "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
     Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py", "if not send_now:  #", "if False:  #",
           "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
-    Guard("errori-collaudo 2", "searchjob/applications/send.py", "submit=True, url=shown.recipient)", "submit=True)",
+    Guard("errori-collaudo 2", "searchjob/applications/send.py", "submit=True, url=shown.recipient,", "submit=True,",
           "tests/applications/test_send_confirmation.py::test_b_send_opens_the_form_page_shown_in_the_preview"),
     Guard("errori-collaudo 2", "searchjob/applications/forms/run.py", "url = url or JobPosting", "url = JobPosting",
           "tests/applications/test_send_confirmation.py::test_b_form_task_opens_the_url_it_was_given"),
@@ -287,6 +308,65 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
+    Guard("I4a", "searchjob/applications/forms/recipe.py",
+          'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',
+          "return list(locators)",
+          "tests/applications/test_form_recipe.py::test_values_and_refs_of_the_profile_never_enter_the_recipe_json"),
+    Guard("I4a", "searchjob/applications/forms/recipe.py", "if _REF.search(v):", "if False:",
+          "tests/applications/test_form_recipe.py::test_snapshot_refs_are_never_saved"),
+    # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
+    Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
+          "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
+    # I7: in automatico niente somiglianza; campi riservati mai; alias solo su risposte del proprio profilo
+    Guard("I7", "searchjob/profiles/answers.py", "    if auto:\n", "    if False:\n",
+          "tests/profiles/test_answers_resolve.py::test_find_answer_is_never_called_in_auto_mode"),
+    Guard("I7", "searchjob/profiles/answers.py", "if kind in _NEVER or _RESERVED_TEXT.search(question):", "if False:",
+          "tests/profiles/test_answers_resolve.py::test_forbidden_kinds_are_never_answered"),
+    Guard("I7", "searchjob/profiles/answers.py", "not _usable(session.get(Answer, answer_id), profile_id)", "False",
+          "tests/profiles/test_answers_resolve.py::test_alias_cannot_point_to_another_profile_or_to_a_pending_question"),
+    # I7: la risposta aperta dice solo i fatti della lettera
+    Guard("I7", "searchjob/applications/letter.py", " or facts_beyond(sheet, answer, text):", ":",
+          "tests/applications/test_open_answer.py::test_an_unfaithful_or_long_answer_is_missing"),
+    # I7 + I2: la lettera citata si verifica sulle sue voci, e il cancello riconosce il `ref` della banca di `resolve`
+    Guard("I7", "searchjob/applications/letter.py", "items = align(text, cited) if cited else",
+          "items = [] if cited else",
+          "tests/applications/test_open_answer.py::test_letter_of_the_copywriter_is_checked_on_its_cited_entries"),
+    Guard("I7", "searchjob/profiles/__init__.py", 'uuid.UUID(answer_id.removeprefix("answer:"))',
+          "uuid.UUID(answer_id)",
+          "tests/applications/test_gate_final.py::test_the_ref_given_by_resolve_keeps_who_wrote_the_answer"),
+    # «Impara un sito» PR3, correzione a mano: login su un altro dominio solo https e solo con l'indirizzo visto
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not same_site(body.login_url, source.config.get("url") or ""):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_url_other_domain_asks_with_the_full_address"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          "if not (body.confirm_login and body.confirm_login_url == body.login_url):",
+          "if not body.confirm_login:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_confirmation_is_for_the_address_the_user_saw"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'if not body.login_url.lower().startswith("https://"):', "if False:",
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_login_on_another_site_must_be_https"),
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py",
+          'model_config = ConfigDict(extra="forbid")\n    list_item: str | None',
+          'model_config = ConfigDict(extra="ignore")\n    list_item: str | None',
+          "tests/api/routes/test_sources_learn_ctl.py::test_correct_refuses_the_start_url_even_next_to_valid_fields"),
+    # «Rivedi da capo» usa l'AI: il «sì» al costo del primo giro non si riusa
+    Guard("R9d-pr3", "searchjob/api/routes/sources_learn_ctl.py", "confirmed=bool(body and body.confirmed))",
+          "confirmed=True)", "tests/api/routes/test_sources_learn_ctl.py::test_review_never_reuses_the_old_cost_yes"),
+    # R10a Aziende e CV: referente dalla propria rubrica; agenzia, CV inviato e blocco azienda solo del proprio profilo
+    Guard("R10a", "searchjob/api/routes/agencies.py", "if contact is None or contact.profile_id != profile_id:",
+          "if contact is None:", "tests/companies/test_agencies.py::test_referent_of_another_profile_is_refused"),
+    Guard("R10a", "searchjob/api/routes/agencies.py", "    get_owned_profile(session, user, row.profile_id)\n    return row\n",
+          "    return row\n", "tests/companies/test_agencies.py::test_other_users_get_404"),
+    Guard("R10a", "searchjob/api/routes/applications.py",
+          "    get_owned_profile(session, user, app.profile_id)\n    return app\n", "    return app\n",
+          "tests/applications/test_r10_snapshot.py::test_cv_of_another_user_is_404"),
+    Guard("R10a", "searchjob/api/routes/companies.py",
+          "    return get_owned_profile(session, user, company.profile_id), company\n", "    return None, company\n",
+          "tests/companies/test_overview.py::test_other_users_get_404_and_empty_note_clears"),
+    # «Rivedi» rilegge il sito per l'AI: il referente della pagina non arriva mai al cloud
+    Guard("R10a", "searchjob/jobs/recipe_learn.py", '"html": strip_people(reduced)', '"html": reduced',
+          "tests/jobs/test_site_learn.py::test_review_never_sends_third_party_people_to_the_cloud"),
     # C0: l'invio da solo resta spento finché manca un pezzo, anche con «Da solo» acceso (spec dell'invio §6.3)
     Guard("C0", "searchjob/applications/gate.py", "return not missing_pieces() and get_settings(session).auto_apply",
           "return get_settings(session).auto_apply",
@@ -295,15 +375,39 @@ GUARDS = [
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
           "return bool(found.ref)",
           "tests/profiles/test_answers_resolve.py::test_resolved_without_ref_is_not_usable_in_auto_mode"),
-    # I2: una frase con un appiglio è un fatto anche se comincia con una cortesia (spec dell'invio §6.5)
-    Guard("I2", "searchjob/cv/fidelity.py", "if not (hooks or wrong or years):", "if not (wrong or years):",
-          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
-    # I2: gli appigli di lavoro e di studio stanno tutti nella stessa voce della scheda
-    Guard("I2", "searchjob/cv/fidelity.py", "common = set.intersection(*mains)", "common = set.union(*mains)",
-          "tests/cv/test_provenance_facts.py::test_invented_facts_block"),
-    # I2: ruoli e numeri non si citano dalle sole competenze
-    Guard("I2", "searchjob/cv/fidelity.py", "return None  # un ruolo, un datore", "pass  # un ruolo, un datore",
-          "tests/cv/test_provenance_facts.py::test_a_role_or_number_is_not_cited_from_skills_alone"),
+    # I2 (decisione tecnica di Carlo del 07/12/2026): ogni fatto sta nella voce citata dal Copywriter (spec §6.5)
+    Guard("I2", "searchjob/cv/fidelity.py", "if parts is None or not _backed(key, parts))", "if parts is None)",
+          "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2: una frase cita al massimo una voce di lavoro o di studio
+    Guard("I2", "searchjob/cv/fidelity.py", "sum(p.startswith(_MAIN) for p in parts) > 1",
+          "sum(p.startswith(_MAIN) for p in parts) > 9",
+          "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2: un requisito dell'annuncio in una frase che cita una voce deve stare in quella voce
+    Guard("I2", "searchjob/cv/fidelity.py", "elif (_keyword(low) and _near(stem, ad.asks)",
+          "elif (False and _near(stem, ad.asks)",
+          "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2 (revisione #241): cortesie e chiusure dell'annuncio non sono parole chiave
+    Guard("I2", "searchjob/cv/fidelity.py", "and not _near(_stem(low), _GENERIC_STEMS)", "",
+          "tests/cv/test_provenance.py::test_a_true_letter_passes_against_a_realistic_ad"),
+    # I2 (revisione #241): senza riferimento le parole chiave dell'annuncio sono fatti, il titolo no
+    Guard("I2", "searchjob/cv/fidelity.py", "and (cited or not _near(stem, ad.title))):", "and cited):",
+          "tests/cv/test_provenance.py::test_a_fact_without_reference_is_a_fact_without_origin"),
+    # I2: un segno `[[…]]` scritto male non parte mai e la frase resta senza voce
+    Guard("I2", "searchjob/applications/letter.py", "if clean != chunk:  # mai", "if False:  # mai",
+          "tests/applications/test_letter.py::test_a_malformed_reference_never_reaches_the_text_and_counts_as_none"),
+    # I2: tutta la scheda vale solo per le risposte nate dalla scheda (`seed_from_sheet`)
+    Guard("I2", "searchjob/applications/final_check.py", "return WHOLE_SHEET if from_sheet else None",
+          "return WHOLE_SHEET",
+          "tests/applications/test_gate_final.py::test_only_answers_born_from_the_sheet_are_checked_on_the_whole_sheet"),
+    # I2: ruoli e competenze del profilo sono fatti anche in minuscolo
+    Guard("I2", "searchjob/cv/fidelity.py", "and (cited or not set(p.split()) <= ad.title)", "and False",
+          "tests/cv/test_provenance.py"),
+    # I2: la lettera si verifica in `gate.pre`, e i fatti senza voce la fanno rifare una volta
+    Guard("I2", "searchjob/applications/gate.py",
+          "if invented := cv.unsupported(cv.provenance(sheet, cv.align(letter, shown.cited), final_check.ad_words(job))):",
+          "if invented := []:", "tests/applications/test_gate_pre_material.py"),
+    Guard("I2", "searchjob/applications/auto_apply.py", "if verdict.code in gate.REWRITE:",
+          'if verdict.code == "selezionatore":', "tests/applications/test_auto_apply.py"),
     # I1b: in `gate.final` all'AI vanno solo i segnaposti dei campi del profilo e il testo filtrato per tipo (§6.1)
     Guard("I1b", "searchjob/applications/final_check.py", "tokens.append(token)", "tokens.append(f.text)",
           "tests/applications/test_gate_final.py"),
@@ -329,16 +433,6 @@ GUARDS = [
           "return None if True else", "tests/applications/test_gate_pre_material.py"),
     Guard("I1b", "searchjob/applications/selector.py", 'return _GREETING.sub("", letter, count=1)', "return letter",
           "tests/applications/test_gate_pre_material.py"),
-    # I4a: nella ricetta del modulo non entra un valore del profilo né un riferimento dello snapshot
-    Guard("I4a", "searchjob/applications/forms/recipe.py",
-          'return [loc for loc in locators if not any(rx.search(f"{loc.value} {loc.name}") for rx in patterns)]',
-          "return list(locators)",
-          "tests/applications/test_form_recipe.py::test_values_and_refs_of_the_profile_never_enter_the_recipe_json"),
-    Guard("I4a", "searchjob/applications/forms/recipe.py", "if _REF.search(v):", "if False:",
-          "tests/applications/test_form_recipe.py::test_snapshot_refs_are_never_saved"),
-    # I4a: i valori noti si tolgono solo come parole intere («Ada» non mangia «Adatto»)
-    Guard("I4a", "searchjob/applications/forms/drift.py", 'rf"(?<!\\w){re.escape(v)}(?!\\w)"', "re.escape(v)",
-          "tests/applications/test_form_drift.py::test_known_value_inside_a_word_is_not_removed"),
     # I4b: mai due invii (un «Avanti» prudente superato blocca ogni nuova corsa), ritmo prima del browser,
     # riesecuzione solo con l'interruttore acceso, un solo tentativo del task, claim tenuto se qualcosa può essere partito
     Guard("I4b", "searchjob/applications/forms/run.py", 'STARTED = ("invio_in_corso", "percorso_avviato")',
@@ -421,6 +515,48 @@ GUARDS = [
           "return title if True else", "tests/notifications/test_reminders.py::test_outside_title_only_for_safe_kinds"),
     Guard("T5", "searchjob/notifications/reminders.py", "to_system=sent < DEADLINE_TOASTS", "to_system=True",
           "tests/notifications/test_reminders.py::test_many_deadlines_make_two_toasts_and_a_summary"),
+    # I8: un invio non è mai «confermato» da un solo segnale (spec dell'invio §4.6)
+    Guard("I8", "searchjob/applications/forms/outcome.py", "if e.email or (e.page and e.request):",
+          "if e.email or e.page or e.request:",
+          "tests/applications/test_form_outcome.py::test_verdict_needs_two_signals_or_the_email"),
+    # I8: GraphQL risponde 200 anche quando rifiuta l'invio: `errors` nel JSON non è una prova
+    Guard("I8", "searchjob/applications/forms/outcome.py", "(status >= 300 or not _has_errors(response))", "True",
+          "tests/applications/test_form_outcome.py::test_a_failed_first_request_is_no_signal"),
+    # I8 (seconda parte): un esito incerto blocca ogni nuovo invio automatico, prima del browser e prima del clic
+    Guard("I8", "searchjob/applications/sent_outcome.py", "return app.outcome == UNCERTAIN", "return False",
+          "tests/applications/test_form_outcome_run.py::test_no_signal_after_the_click_is_uncertain_and_never_retried"),
+    Guard("I8", "searchjob/applications/forms/run.py", "if auto and submit and sent_outcome.blocks_auto(app):",
+          "if False:",
+          "tests/applications/test_form_outcome_run.py::test_no_signal_after_the_click_is_uncertain_and_never_retried"),
+    Guard("I8", "searchjob/applications/gate.py", "if auto and sent_outcome.blocks_auto(app):", "if False:",
+          "tests/applications/test_sent_outcome.py::test_uncertain_blocks_every_new_automatic_send"),
+    Guard("I8", "searchjob/applications/stops.py", 'if code == "esito_incerto":', "if False:",
+          "tests/applications/test_sent_outcome.py::test_a_stop_for_an_uncertain_outcome_marks_the_application"),
+    # I8: «inviata» = clic fatto; l'esito si salva anche dal modulo compilato, mai dal solo testo
+    Guard("I8", "searchjob/applications/forms/run.py",
+          "        sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)\n        return app",
+          "        return app", "tests/applications/test_form_outcome_run.py"),
+    Guard("I8", "searchjob/applications/gate.py", "    if sent_outcome.blocks_auto(app):  # un invio",
+          "    if False:  # un invio", "tests/applications/test_sent_outcome.py::test_uncertain_blocks_every_new_automatic_send"),
+    # I8 (revisione #243): sfida o crash dopo il clic → incerto e `sent_at` per il tetto
+    Guard("I8", "searchjob/applications/forms/run.py", '    app.outcome = "incerto"\n    sent_outcome.mark_clicked',
+          "    sent_outcome.mark_clicked",
+          "tests/applications/test_form_outcome_run.py::test_a_challenge_opened_by_the_click_is_uncertain"),
+    Guard("I8", "searchjob/applications/sent_outcome.py", "    if app.sent_at is None and (marks",
+          "    if False and (marks", "tests/applications/test_form_outcome_run.py"),
+    # I8: conta l'ora di arrivo della mail, non quella della lettura
+    Guard("I8", "searchjob/mail/replies.py", "_reply_like(msg, session.get(Job, app.job_id)), received=msg.date)",
+          "_reply_like(msg, session.get(Job, app.job_id)))",
+          "tests/mail/test_replies.py::test_the_reply_event_keeps_the_arrival_time_of_the_email"),
+    # I8: l'email di conferma vale solo se arrivata dopo il clic
+    Guard("I8", "searchjob/applications/sent_outcome.py", "return any(_aware(r) >= since for r in replies)",
+          "return bool(replies)", "tests/applications/test_sent_outcome.py"),
+    # I8 (chiusura della pila): un «Avanti» di `fill_form` lascia `percorso_avviato`, l'anteprima non lo clicca
+    Guard("I8", "searchjob/applications/forms/agent.py", "            if not submit:  # anteprima",
+          "            if False:  # anteprima", "tests/applications/test_before_submit.py::test_a_preview_never_clicks_next"),
+    Guard("I8", "searchjob/applications/forms/run.py",
+          '            _event(session, app, "percorso_avviato", "Passo senza ricetta")\n', "",
+          "tests/applications/test_form_run_replay.py::test_a_next_passed_by_the_agent_is_never_run_again"),
 ]
 
 

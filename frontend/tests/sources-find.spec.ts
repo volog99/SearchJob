@@ -33,7 +33,7 @@ async function emptyJobsPage(page: import("@playwright/test").Page) {
   )
 }
 
-test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", async ({
+test("scheda Fonti: cerca, impara con la finestra di apprendimento e aggiungi a mano", async ({
   page,
 }) => {
   await emptyJobsPage(page)
@@ -60,33 +60,49 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
       },
     }),
   )
-  await page.route("**/api/v1/profiles/*/sources/activate", (r) => {
-    const body = r.request().postDataJSON()
-    calls.push({ url: r.request().url(), body })
+  // «Impara» apre la finestra di apprendimento (F56): il backend finto risponde con l'anteprima
+  const learned = {
+    source_id: "s-layout",
+    status: "anteprima",
+    step: "ricetta",
+    question: null,
+    needs_attention: true,
+    window_open: false,
+    can_resume: false,
+    captchas: 0,
+    session_saved: false,
+    session_expires: null,
+    captchas_30d: 0,
+    events: [{ n: 1, at: "2026-12-07T10:00:00Z", text: "Ricetta pronta" }],
+    last_n: 1,
+    preview: [
+      { title: "Magazziniere notturno", location: "Brescia" },
+      { title: "Carrellista", location: "Brescia" },
+    ],
+    reason: "",
+    recipe: null,
+  }
+  await page.route("**/api/v1/sources/s-layout/learn*", (r) => {
+    calls.push({
+      url: r.request().url(),
+      body: r.request().postData() ? r.request().postDataJSON() : null,
+    })
+    return r.request().method() === "GET"
+      ? r.fulfill({
+          status: 404,
+          json: { detail: "Nessun apprendimento in corso per questo sito" },
+        })
+      : r.fulfill({ json: learned })
+  })
+  await page.route("**/api/v1/sources/s-layout/learn/confirm", (r) => {
+    calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
     return r.fulfill({
-      json: [
-        body.confirmed
-          ? {
-              domain: "alto-voto.it",
-              status: "proposta",
-              source_id: "s-layout",
-              preview: [
-                { title: "Magazziniere notturno" },
-                { title: "Carrellista" },
-              ],
-            }
-          : {
-              domain: "alto-voto.it",
-              status: "conferma_costo",
-              estimate: 4200,
-            },
-      ],
+      json: { ...learned, status: "finita", needs_attention: false },
     })
   })
-  await page.route("**/api/v1/sources/s-layout", (r) => {
-    calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
-    return r.fulfill({ json: { ...PROPOSAL, status: "attiva" } })
-  })
+  await page.route("**/api/v1/profiles/*/learning", (r) =>
+    r.fulfill({ json: [] }),
+  )
   await page.route("**/api/v1/profiles/*/sources/manual", (r) => {
     calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
     return r.fulfill({
@@ -112,30 +128,24 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
   )
   expect(calls[0].body).toEqual({ roles: ["Carrellista"], zone: "Brescia" })
   await tab.getByRole("button", { name: "Impara Magazzini Bianchi" }).click()
-  await expect(page.getByTestId("conferma")).toContainText("4200 token")
-  await page
-    .getByTestId("conferma")
-    .getByRole("button", { name: "Impara" })
-    .click()
+  const finestra = page.getByRole("dialog", { name: /Apprendimento sito/ })
+  await expect(finestra).toContainText("https://alto-voto.it/lavora")
+  await finestra.getByRole("button", { name: "Impara questo sito" }).click()
   // anteprima prima di usare il sito (revisione Fasi 9–10, errore 5)
-  await expect(page.getByTestId("conferma")).toContainText(
-    "Ho letto 2 annunci di prova",
-  )
-  await expect(page.getByTestId("conferma")).toContainText(
+  await expect(finestra.getByTestId("anteprima-apprendimento")).toContainText(
     "Magazziniere notturno",
   )
-  expect(calls.some((c) => c.url.endsWith("/sources/s-layout"))).toBe(false)
-  await page
-    .getByTestId("conferma")
-    .getByRole("button", { name: "Usa questo sito" })
-    .click()
+  expect(calls.some((c) => c.url.endsWith("/learn/confirm"))).toBe(false)
+  await finestra.getByRole("button", { name: "Usa questo sito" }).click()
   await expect
-    .poll(() => calls.some((c) => c.url.endsWith("/sources/s-layout")))
+    .poll(() => calls.some((c) => c.url.endsWith("/learn/confirm")))
     .toBe(true)
-  const activations = calls.filter((c) => c.url.endsWith("/activate"))
-  expect(
-    activations.map((c) => (c.body as { confirmed: boolean }).confirmed),
-  ).toEqual([false, true])
+  expect(calls.find((c) => c.url.endsWith("/learn") && c.body)?.body).toEqual({
+    login_url: null,
+    confirmed: true,
+  })
+  await page.keyboard.press("Escape") // la finestra resta aperta a fine lavoro: si chiude prima di proseguire
+  await expect(finestra).toHaveCount(0)
   await tab
     .getByLabel(/Aggiungi a mano/)
     .fill("https://www.azienda.it/lavora-con-noi")

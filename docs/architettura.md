@@ -242,6 +242,10 @@ comportarsi come le altre.
   `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
   «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
   contratto in `tests/applications/test_invio_contratti.py`.
+- **Banca delle risposte (I7):** `resolve` (profilo, formulazione esatta, alias confermato; somiglianza solo senza
+  `auto`), alias in `answer_alias` (`confirm_alias`, `suggest_alias`), risposte aperte di motivazione dalla lettera
+  verificata in `applications/letter.py::open_answer`. L'aggancio al modulo e la conferma degli alias nell'interfaccia
+  non ci sono ancora. Il `ref` della banca è `answer:<id>`: `profiles.answer_origin` lo legge per il cancello (I2).
 - **Cancello `pre` e limiti (tappa I1a):** `_send_due` esce subito con `[]` se `gate.auto_send_enabled()` è spento
   (oggi sempre: nessun pezzo registrato) o fuori dalle ore permesse (`gate.in_hours`, feriali 8–19, ora di Roma); il
   periodico `poll_send_due` riaccoda ogni ora. Limiti da un solo punto, `gate.limits_for`. Prima di `quick_apply`
@@ -256,11 +260,24 @@ comportarsi come le altre.
   Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
   stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
   automatico non ancora disponibile» (`GET /settings/app/auto-send`).
+- **Canale ed email incerta (tappa I3):** in «Da solo» `quick_apply` chiede il canale a `channel.choose_channel` prima di
+  spendere token: il canale dell'annuncio vince (modulo, email); il referente solo con il legame esplicito
+  `JobContact.person_email` (migrazione 0127; email subito dopo il nome o indirizzo che è il nome, `jobs/contacts.py`),
+  con il saluto «Gentile <nome>» scritto in locale; «a mano» (`channel.by_hand` → `stops.Block`) per interruttore
+  spento, annuncio senza canale e siti di `jobs.apply_by_hand` (sezione `a_mano` di `blocked_portals.yaml`: SSO e ATS
+  con account, più portali spenti, vietati o chiusi). `mailer.SmtpMailer` distingue il rifiuto del server (errore
+  SMTP: non è partita) dalla connessione persa dopo il DATA (`DeliveryUncertain`): `deliver_email` tiene il segno
+  `invio_in_corso` e ferma con `stop("esito_incerto")`; dopo il 250 un QUIT perso non conta. Al primo contatto
+  (storico della rubrica) l'email di «Da solo» porta la riga dell'informativa (`applications/privacy_note.py`, testo
+  «da confermare»).
 - **Selezionatore e `gate.final` (tappa I1b):** dopo le letture e i pezzi, `gate.pre` guarda la lettera
-  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con l'origine
-  (`cv.provenance`, nome dell'azienda tolto), frasi fatte e frasi dell'AI senza token (`selector.cliches`, da
-  ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`; voto < 7 o `blocca`).
-  Con `code="selezionatore"` `send_due` rifà la lettera una volta (`selector.rewrite` → `write_letter(fixes=…)`,
+  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con la voce citata
+  (I2: il Copywriter scrive `[[work[0]]]` dopo ogni frase con un fatto, `write_letter` toglie i segni e tiene le
+  frasi citate in `Letter.cited` → `Preview.cited`; `cv.provenance(sheet, cv.align(testo, cited), final_check.ad_words(job))`
+  cerca nomi, numeri, date, ruoli e competenze solo nella voce citata), frasi fatte e frasi dell'AI senza token
+  (`selector.cliches`, da ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`;
+  voto < 7 o `blocca`). Con un codice di `gate.REWRITE` (`selezionatore`, `fedelta`) `send_due` rifà la lettera una
+  volta (`selector.rewrite` → `write_letter(fixes=…)`,
   per il modulo anche il PDF con `forms/run.replace_letter`), poi richiama `pre`. Il modulo passa a
   `before_submit(filled)` i campi scritti con la provenienza (`FillPlan.origins` → `gate.Filled`); `run_form` chiama
   `gate.final(auto=…)` (`auto` dal task, `send.is_auto`) e segna `invio_in_corso` solo dopo il sì; un `Block` ferma
@@ -279,13 +296,33 @@ comportarsi come le altre.
   `confermata` consecutive con tutti i segnali (`quiet_steps`, `record_confirmed`; un esito diverso:
   `record_uncertain`). Un fallimento prima di un passo prudente porta la ricetta a `da_reimparare`; dopo, l'esito
   è `esito_incerto`. Il modulo finito senza invio libera il claim; `application.form` ha un solo tentativo
-  (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`.
+  (`tasks.register(max_attempts=1)`); `quick_apply._maybe_sent` conta anche `percorso_avviato`. Senza ricetta ogni «Avanti» di `fill_form` può registrare la candidatura:
+  con l'invio lascia `percorso_avviato` dopo il sì del cancello (`run.agent_advance`), e l'anteprima (`submit=False`)
+  si ferma prima del primo «Avanti» (`agent.MORE_STEPS`), perché la conferma ricompila da capo e lo cliccherebbe di nuovo.
 - **Deriva e mappatore (tappa I5):** `replay(on_step=)` passa la struttura di ogni passo prima di compilarlo
   (`forms/relearn.capture`). Dopo un passo fallito, solo senza clic finale e senza `percorso_avviato`, a browser chiuso
   `relearn.adapt` ripara il passo senza AI o, per i soli campi che regole e ricetta di base non conoscono, chiede al
   ruolo `mappatore_campi` (solo etichette ripulite). La versione nuova si riesegue da capo una volta; con campi
   collegati dall'AI aspetta il capo (`recipe.pending_mapping`, `confirm_mapping`). Stessa firma dei campi dopo
   «Avanti»: pagina ferma, non si impara.
+- **Esito dell'invio (tappa I8):** `forms/outcome.py` con `verdict` a tre segnali, `page_signal` e `RequestWatch` (la
+  prima POST/PUT d'invio allo stesso sito o all'ATS, analytics esclusi) e `wait_signals` (dopo il clic, fino a 15 s;
+  visto un segnale, l'altro ancora per 1 s); `forms/captcha.py::detect`, usato da `forms/agent._blocker` prima e
+  dopo il clic, ferma solo una sfida a vista (mai risolve). `fill_form` e `replay` cliccano «Invia» una volta dentro
+  `RequestWatch`: `FormResult.clicked`/`ReplayResult.submitted` dicono «clic fatto» e `evidence` porta i segnali (mai
+  «inviata» dal solo testo). `run_form` salva il verdetto con `applications/sent_outcome.record` nel campo
+  `Application.outcome` (migrazione 0130: `confermata`, `in_attesa`, `incerto`; vuoto = non tracciato); il periodico
+  `poll_outcomes` (ogni 5 minuti) decide le `in_attesa`: risposta dell'azienda dopo il clic → `confermata`, 30 minuti
+  senza → `incerto`. `incerto` avvisa («Invio da verificare») e `blocks_auto` ferma ogni nuovo invio automatico di
+  quella candidatura (`gate.pre`, `gate.final`, `run_form` prima del browser). Una sfida aperta dal clic, un crash
+  dopo `invio_in_corso` e ogni `stops.stop(…, "esito_incerto", …)` (anche il canale email di I3) segnano `incerto`.
+  Il pezzo `outcome` non è registrato (lo fa I11).
+- **Aziende preferite (tappa I1c):** tabella `company_preferred` (migrazione 0128), `companies/preferred.py`
+  (`preferred`, `add`, `listed`, `remove`; nome riconosciuto come in `excluded`, che viene prima), API
+  `/profiles/{id}/companies/preferred`. In «Da solo» `gate.pre` chiede la conferma: l'anteprima resta, notifica
+  «pronta», fuori dal tetto del giorno; `gate.final(auto=True)` ricontrolla prima del clic sul modulo. Le spontanee
+  accodate da sole (modalità C) tornano bozze al momento dell'invio; `Outreach.confirmed` segna quelle approvate dal
+  capo. I solleciti partono solo dal suo clic. Il pezzo «preferite» lo registra I11.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

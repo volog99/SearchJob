@@ -17,7 +17,7 @@ from searchjob.applications import claims, gate
 from searchjob.applications.claims import SendClaim
 from searchjob.applications.forms import network, outcome, recipe, relearn
 from searchjob.applications.forms import run as form_run
-from searchjob.applications.forms.agent import FormResult
+from searchjob.applications.forms.agent import MORE_STEPS, FormResult
 from searchjob.applications.forms.drift import Element
 from searchjob.applications.forms.fields import profile_answers
 from searchjob.applications.forms.recipe import FieldRule, Locator, RecipeStep
@@ -185,6 +185,24 @@ def test_replay_sends_once_and_marks_the_started_path(env: dict[str, Any]) -> No
     kinds = _kinds(db, app)
     assert kinds.index("percorso_avviato") < kinds.index("invio_in_corso") < kinds.index("inviata")
     assert "esito" in kinds and _claim_active(db, app)  # inviata: l'azienda resta occupata
+
+
+def test_replay_sent_keeps_the_ad_and_the_cv_as_they_left(env: dict[str, Any]) -> None:
+    """R10a anche per la riesecuzione: annuncio e CV com'erano all'invio, come per il modulo compilato."""
+    from searchjob.applications.snapshot import read_cv
+    from searchjob.core.vault import vault
+
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+    vault.reset()
+    vault.setup("password-test")
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "inviata" and app.job_snapshot is not None
+    assert read_cv(app) == b"%PDF-1.4 finto"
+    vault.lock()  # la cassaforte si richiude durante il modulo: la candidatura partita resta «inviata»
+    again = form_run.run_form(db, _app(env, "Altra Ditta"), True, auto=True)
+    assert again.status == "inviata" and again.job_snapshot is not None and again.cv_snapshot is None
+    assert "invio_in_corso" in _kinds(db, again)
 
 
 def test_a_free_step_does_not_mark_the_started_path(env: dict[str, Any]) -> None:
@@ -410,6 +428,36 @@ def test_the_agent_asks_the_gate_before_next_too(env: dict[str, Any], monkeypatc
     monkeypatch.setattr(form_run, "open_and_fill", fill)
     app = form_run.run_form(db, _app(env), True, auto=False)
     assert seen == [None] and "invio_in_corso" not in _kinds(db, app)
+
+
+def test_a_next_passed_by_the_agent_is_never_run_again(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza ricetta ogni «Avanti» può registrare la candidatura: dopo il sì del cancello resta `percorso_avviato`,
+    il passo dopo che fallisce dà «esito incerto» e il task rilanciato non ricompila (mai due invii, §4.4)."""
+    db, fake = env["db"], env["fake"]
+
+    def fill(*_a: Any, before_advance: Any, **_k: Any) -> FormResult:
+        fake.fills += 1
+        assert before_advance([]) is None  # il cancello dice sì: l'«Avanti» parte
+        return FormResult("serve_intervento", "Campi da compilare a mano: Patente")
+
+    monkeypatch.setattr(form_run, "open_and_fill", fill)
+    app = form_run.run_form(db, _app(env), True, auto=False)
+    assert "percorso_avviato" in _kinds(db, app) and "invio_in_corso" not in _kinds(db, app)
+    assert app.status == "serve_intervento" and "verifica sul sito" in (app.reason or "") and _claim_active(db, app)
+    app.status = "in_compilazione"  # il task riparte o il capo conferma di nuovo: nessuna corsa nuova
+    db.add(app)
+    db.commit()
+    again = form_run.run_form(db, app, True, auto=False)
+    assert again.status == "serve_intervento" and fake.fills == 1 and fake.launched == 1
+
+
+def test_a_preview_that_stops_before_next_says_so(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    monkeypatch.setattr(form_run, "open_and_fill", lambda *a, **k: FormResult("pronta", MORE_STEPS))
+    monkeypatch.setattr(form_run, "_keep_approved", lambda *a: None)  # CV e lettera cifrati: qui senza cassaforte
+    app = form_run.run_form(db, _app(env), False, auto=False)
+    assert app.status == "pronta" and app.reason == MORE_STEPS
+    assert "percorso_avviato" not in _kinds(db, app)
 
 
 def test_the_final_phase_starts_only_after_the_gate_says_yes(monkeypatch: pytest.MonkeyPatch) -> None:

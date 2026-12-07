@@ -44,9 +44,18 @@ class _Body:
 
 
 class _Page:
+    url = "https://lavora.ditta-finta.example/candidati"
+
     def __init__(self) -> None:
         self.written: dict[str, str] = {}
         self.clicks: list[str] = []
+
+    def evaluate(self, _script: str) -> dict[str, Any]:  # `captcha.detect`: nessuna sfida
+        return {"type": None, "frames": []}
+
+    def on(self, _event: str, _handler: Any) -> None: ...  # `outcome.RequestWatch`
+
+    def remove_listener(self, _event: str, _handler: Any) -> None: ...
 
     def get_by_ref(self, ref: str) -> _El:
         return _El(self, ref)
@@ -139,6 +148,17 @@ def test_a_yes_before_next_clicks_next(tmp_path: Any, monkeypatch: pytest.Monkey
     agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=True, max_actions=1,
                     before_submit=lambda filled: None, before_advance=lambda filled: None)
     assert page.clicks == ["n1"]
+
+
+def test_a_preview_never_clicks_next(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza ricetta un «Avanti» può già registrare la candidatura e la conferma ricompila da capo: l'anteprima si
+    ferma prima, o la conferma lo cliccherebbe una seconda volta (§1, mai due invii)."""
+    monkeypatch.setattr(agent, "read_fields", lambda page: Snapshot(fields=FIELDS, buttons={"Avanti": "n1"}))
+    page, asked = _Page(), []
+    result = agent.fill_form(page, _plan, files={"cv": str(tmp_path / "CV.pdf")}, submit=False,
+                             before_advance=lambda filled: asked.append(True))  # type: ignore[func-returns-value]
+    assert result.status == "pronta" and page.clicks == [] and asked == []
+    assert "Avanti" in (result.reason or "")
 
 
 def test_without_submit_before_submit_is_never_called(tmp_path: Any) -> None:

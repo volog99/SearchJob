@@ -34,7 +34,10 @@ def _f(label: str, kind: str = "text", required: bool = False, options: list[str
     ("Gender", "select", "sensibile"), ("Data di nascita", "text", "sensibile"),
     ("Codice fiscale", "text", "sensibile"),
     ("Carta d'identità (fronte)", "file", "identita"), ("Passport number", "text", "identita"),
-    ("Codice di verifica ricevuto via SMS", "text", "sconosciuta"),
+    ("Codice di verifica ricevuto via SMS", "text", "codice"),
+    ("Comune di nascita", "text", "sensibile"),
+    ("City of birth", "text", "sensibile"),
+    ("Città di residenza", "text", "citta"),
 ])
 def test_classify_italian_and_english_labels(label: str, kind: str, expected: str) -> None:
     assert classify(_f(label, kind)) == expected

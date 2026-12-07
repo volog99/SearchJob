@@ -16,6 +16,7 @@ from searchjob.jobs.contacts import (
     linkedin_search_link,
     save_contacts,
     strip_contacts,
+    strip_people,
 )
 from searchjob.jobs.learning import record_discard
 from searchjob.jobs.models import Job, JobContact, JobMatch
@@ -372,3 +373,63 @@ def test_batch_with_empty_profile_and_job_does_not_break(db: Session) -> None:
     assert contacts.save_contacts_batch(db, []) == contacts.BatchResult(failed=0, book_failed=0)
     assert contacts.save_contacts_batch(db, [job]) == contacts.BatchResult(failed=0, book_failed=0)
     assert db.exec(select(JobContact).where(JobContact.job_id == job.id)).all() == []
+
+
+# --- legame esplicito email↔referente (spec dell'invio automatico §4.2) ---
+
+@pytest.mark.parametrize(("text", "email"), [
+    ("Referente: Giulia Rossi (giulia.rossi@dittafinta.it)", "giulia.rossi@dittafinta.it"),
+    ("Referente: Mario Bianchi - email: m.bianchi@dittafinta.it", "m.bianchi@dittafinta.it"),
+    ("Responsabile selezione: Mario Bianchi <selezione.mb@dittafinta.it>", "selezione.mb@dittafinta.it"),
+    ("Referente: Giulia Rossi. CV a giulia.rossi@dittafinta.it", "giulia.rossi@dittafinta.it"),  # l'indirizzo è il nome
+    ("Referente: Giulia Rossi. Scrivere a rossi_giulia@dittafinta.it", "rossi_giulia@dittafinta.it"),
+])
+def test_referent_linked_to_email(text: str, email: str) -> None:
+    people = [c for c in extract_contacts(text, "") if c.kind == "person"]
+    assert [p.person_email for p in people] == [email]
+
+
+@pytest.mark.parametrize("text", [
+    "Referente: Giulia Rossi. Inviare il CV a selezione@dittafinta.it",  # casella generica in un'altra frase
+    "Referente: Giulia Rossi\nPer informazioni: giulia@dittafinta.it",  # altra riga, solo il nome
+    "Referente: Giulia Rossi. CV a rossi.mario@dittafinta.it",  # stesso cognome, persona diversa
+    "Referente: Giulia Rossi, inviare il CV a hr@dittafinta.it",  # vicina ma non sua: c'è un verbo in mezzo
+    "Referente: Giulia Rossi",  # nessuna email
+])
+def test_referent_without_explicit_link(text: str) -> None:
+    people = [c for c in extract_contacts(text, "") if c.kind == "person"]
+    assert people and all(p.person_email is None for p in people)
+
+
+@pytest.mark.parametrize(("text", "email"), [
+    ("Referente: Giulia Rossi Email: giulia.rossi@dittafinta.it", "giulia.rossi@dittafinta.it"),
+    ("Referente: Giulia Rossi Tel 347 1234567", None),
+    ("Referente: Giulia Rossi Cell: 347 1234567", None),
+    ("Referente: Giulia Rossi\nPer informazioni: info@dittafinta.it", None),  # il nome non va a capo
+])
+def test_referent_name_stops_at_labels_and_line_end(text: str, email: str | None) -> None:
+    people = [c for c in extract_contacts(text, "") if c.kind == "person"]
+    assert [(p.value, p.person_email) for p in people] == [("Giulia Rossi", email)]
+
+
+def test_saved_referent_keeps_the_link(db: Session, profile: Profile) -> None:
+    job = Job(profile_id=profile.id, source="recipe_page", url="https://dittafinta.it/j/9",
+              data={"title": "Magazziniere", "company": "Ditta Finta",
+                    "description": "Referente: Giulia Rossi (giulia.rossi@dittafinta.it). Altre info: info@dittafinta.it"})
+    db.add(job)
+    db.commit()
+    rows = save_contacts(db, job)
+    person = next(r for r in rows if r.kind == "person")
+    assert person.value == "Giulia Rossi" and person.person_email == "giulia.rossi@dittafinta.it"
+    assert all(r.person_email is None for r in rows if r.kind != "person")
+
+
+def test_person_name_with_non_breaking_space() -> None:
+    text = "Referente: Giulia\xa0Rossi"
+    assert _values(extract_contacts(text, ""), "person") == ["Giulia\xa0Rossi"]
+    assert strip_people(text) == "Referente: [referente]"
+
+
+@pytest.mark.parametrize("label", ["Fax", "WhatsApp", "Mobile", "Pec", "Recapito", "Telef"])
+def test_referent_name_stops_before_other_labels(label: str) -> None:
+    assert _values(extract_contacts(f"Referente: Giulia Rossi {label}: 02 1234567", ""), "person") == ["Giulia Rossi"]

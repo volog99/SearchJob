@@ -353,6 +353,10 @@ qui.
 ### 6.2 CAPTCHA, accesso, verifiche
 - **Rilevamento** in `_blocker`, con lo script di rilevamento di ApplyPilot (ordine hCaptcha → Turnstile → reCAPTCHA v3
   → v2). Il badge passivo di reCAPTCHA si ignora (`is_passive_recaptcha_badge` di Skyvern). **Solo rilevare.**
+- **Ferma solo una sfida a vista** (scelta del 07/12/2026, revisione di I8): casella da spuntare o riquadro della sfida
+  oltre 256 px². reCAPTCHA v3 e le versioni invisibili non fermano: si invia normalmente, senza nulla per alzare il
+  punteggio; se il sito rifiuta o la conferma non arriva l'esito è `incerto`, si chiede al capo e non c'è mai un
+  secondo tentativo automatico. `_blocker` si richiama subito dopo il clic su «Invia» (sfida aperta dal clic).
 - **Azione:** la candidatura passa al capo con una notifica, e la finestra visibile **si riapre dall'inizio** con i campi
   già noti. Oggi `forms/run.py:258` chiude sempre il browser; conservare la sessione costerebbe una tappa in più.
 - **Nessuno strumento di evasione:** niente CapSolver (la parte di ApplyPilot non si porta), stealth o impronte finte.
@@ -414,12 +418,39 @@ Chiudono F21.
 
 ### 6.5 Fedeltà con la provenienza (`cv/fidelity.py`, esteso)
 `check_fidelity(master, candidate)` (`cv/fidelity.py:132`) restituisce violazioni, ma non collega le frasi ai fatti. Si
-aggiunge `provenance(master, text) -> list[Provenance(sentence, ref | None, kind)]`.
+aggiunge `provenance(master, cited, ad) -> list[Provenance(sentence, ref | None, kind, missing)]`.
 - Devono avere un'origine solo le **affermazioni fattuali**: ruoli, datori, date, titoli di studio, competenze, numeri.
 - Le frasi di cortesia e di motivazione sono libere.
 - Un'affermazione fattuale senza `ref` blocca.
 - L'insieme dei fatti del profilo (competenze, aziende, scuole) si costruisce come `_build_skills_set` di ApplyPilot
   (§10).
+
+**Riferimenti scritti dal ruolo (decisione tecnica di Carlo del 07/12/2026).** Perché: indovinare i fatti dal testo
+italiano con regole (`cv/claims.py`, prima versione di I2) è stato bocciato due volte in revisione, con tre difetti
+gravi: bloccava lettere normali, lasciava passare competenze inventate e datori inventati. Chi scrive sa da dove viene
+ogni frase; verificare un riferimento è facile e sicuro, indovinarlo no. Quindi:
+- il ruolo che scrive la lettera (Copywriter, payload `riferimenti`; le risposte aperte dalla tappa I7) riceve la
+  scheda con un `id` per voce (`cv.with_ids`: `work[0]`, `skills[2]`, `basics.location`…) e scrive dopo ogni frase
+  con un fatto l'`id` tra doppie quadre (`[[work[0]]]`; una voce di lavoro o studio più competenze, lingue, patenti
+  con `+`). `write_letter` toglie i segni: il testo che parte è pulito, le frasi citate (`Cited(text, ref)`) restano
+  nell'anteprima (`Preview.cited`). Al cloud vanno solo gli identificativi; i testi passano da `run_role` con
+  `data=PERSONAL_TEXT` (pseudonimizzati);
+- in locale `provenance` cerca nomi propri e sigle, numeri (anche in lettere) e date, ruoli e competenze del profilo
+  e le parole chiave dell'annuncio (`AdWords.asks`, il requisito copiato) **solo nella voce citata**; senza
+  riferimento sono fatti anche loro («mi occupavo di saldatura a filo» blocca). Azienda e fonte dell'annuncio e il
+  nome dopo un titolo («Dott. Rossi») non sono fatti sul capo; titolo e città dell'annuncio sono liberi solo nelle
+  frasi senza riferimento («mi candido come magazziniere»). Un segno `[[…]]` scritto male si toglie dal testo e la
+  frase resta senza riferimento;
+- le risposte della banca nate dalla scheda (`seed_from_sheet`: patenti, lingue, titolo, disponibilità) uniscono più
+  voci: si verificano su tutta la scheda (`cv.WHOLE_SHEET`, mai scritto da un ruolo AI);
+- una frase senza riferimento che contiene un fatto, o con un fatto che la voce citata non ha, ferma `gate.pre`
+  (`fedelta`): `send_due` fa riscrivere la lettera una volta con le frasi da correggere, poi blocca in «Conferma».
+  Un testo modificato a mano tiene i riferimenti solo nelle frasi non toccate (`cv.align`);
+- profilo vuoto o voce mancante: il Copywriter scrive una lettera breve e generica senza fatti, che passa; un fatto
+  con un riferimento a una voce che non c'è blocca con un messaggio chiaro, mai un errore;
+- limiti noti, in locale non si riconoscono: una competenza scritta in minuscolo che non compare né nel profilo né
+  nell'annuncio; in una frase senza riferimento, il titolo dell'annuncio dichiarato come esperienza («ho lavorato
+  come saldatore»); un nome inventato in apertura di frase. Li vede il Selezionatore, che riceve profilo e lettera.
 
 ### 6.6 Aziende preferite (decisione del capo del 07/12/2026)
 L'opposto delle aziende escluse. Per le aziende dell'elenco SearchJob prepara tutto (CV, lettera, risposte, controlli),
