@@ -6,14 +6,12 @@ Senza chiave, o con la quota finita: `saltata` con il link alla ricerca su Googl
 Nota di costo: il campo `reviews` fa scattare lo SKU «Enterprise + Atmosphere» (soglia gratuita più bassa della
 ricerca semplice); il numero esatto si controlla nella console di Google prima della prova reale (N4)."""
 
-import threading
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any, Protocol
 from urllib.parse import quote_plus
 
 import httpx
-from sqlmodel import Session
 
 from searchjob.core import keys
 from searchjob.inquiry.collectors.common import (
@@ -26,7 +24,6 @@ from searchjob.inquiry.collectors.common import (
 )
 from searchjob.inquiry.policy import blocked
 from searchjob.inquiry.types import CollectContext, Evidence, SourceStatus, Subject
-from searchjob.settings.service import get_settings, update_settings
 
 SITE = "maps.google.com"
 API = "https://places.googleapis.com/v1/places:searchText"
@@ -40,25 +37,12 @@ class Quota(Protocol):
 
 
 class SettingsQuota:
-    """Quota mensile di Places nelle impostazioni: una richiesta si conta prima di partire, come le altre letture
-    di Places; quota finita = nessuna richiesta. Il lucchetto rende lettura e scrittura un passo solo: azienda e
-    agenzia in parallelo non leggono lo stesso conteggio."""
-
-    _lock = threading.Lock()
+    """Quota mensile di Places, condivisa con le aziende spontanee (`settings.places_quota`)."""
 
     def take(self, key_id: str | None) -> bool:
-        from searchjob.core import db
+        from searchjob.settings import places_quota
 
-        month = datetime.now(UTC).strftime("%Y-%m")
-        with self._lock, Session(db.engine) as session:
-            cfg = get_settings(session)
-            usage = cfg.places_usage or {}
-            used = int(usage.get("richieste", 0)) if usage.get("mese") == month else 0
-            if used >= cfg.places_monthly_cap:
-                return False
-            update_settings(session, {"places_usage": {"mese": month, "richieste": used + 1}}, log=False)
-        keys.record_use(key_id, 1)
-        return True
+        return places_quota.take(key_id)
 
 
 def saved_key() -> dict[str, str] | None:

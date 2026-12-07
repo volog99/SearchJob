@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1] / "searchjob"
 BASE_FILE = Path(__file__).parents[1] / "confini-base.txt"
 PUBLIC_FILES = {"models", "service", "api", "schemas"}
-PUBLIC_MODULES = {("ai", "runner")}
+PUBLIC_MODULES = {("ai", "runner"), ("settings", "places_quota")}  # interfacce piccole e dichiarate
 
 
 @cache

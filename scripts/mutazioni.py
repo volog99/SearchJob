@@ -406,7 +406,7 @@ GUARDS = [
           "tests/inquiry/test_collectors_official.py::test_agency_gets_the_albo_link_and_the_person_nothing"),
     Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", 'if not self._quota.take(key.get("_id")):',
           "if False:", "tests/inquiry/test_collectors_official.py::test_places_quota_over_or_key_refused"),
-    Guard("indagine-n2", "searchjob/inquiry/collectors/places.py", "with self._lock, Session(db.engine) as session:",
+    Guard("indagine-n2", "searchjob/settings/places_quota.py", "with _lock, Session(db.engine) as session:",
           "with Session(db.engine) as session:",
           "tests/inquiry/test_collectors_official.py::test_places_quota_is_one_step_for_parallel_subjects"),
     Guard("indagine-n2", "searchjob/inquiry/collectors/official.py", "if not wants_company(subject):", "if False:",
