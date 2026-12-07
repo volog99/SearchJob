@@ -17,7 +17,8 @@ def watch_writes(engine: Engine, seconds: float) -> None:
     @event.listens_for(engine, "after_cursor_execute")
     def _started(conn, _cursor, statement, _parameters, _context, _executemany) -> None:  # type: ignore[no-untyped-def]
         words = statement.split(None, 3)
-        if words and words[0].upper() in _WRITES:
+        head = [w.upper().rstrip(";") for w in words[:2]]
+        if head and (head[0] in _WRITES or head in (["BEGIN", "IMMEDIATE"], ["BEGIN", "EXCLUSIVE"])):
             # dopo l'esecuzione: il blocco è preso, l'attesa per ottenerlo non si conta
             conn.info.setdefault(_KEY, (time.monotonic(), " ".join(words[:3])))
 

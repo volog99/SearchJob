@@ -38,14 +38,20 @@ export function shouldRetry(failureCount: number, error: Error): boolean {
   return failureCount < 1 // un solo nuovo tentativo: l'errore compare in ~1 s, non dopo 8 (G7)
 }
 
-// una pagina conta una volta sola, anche con dieci richieste rifiutate insieme
+// una pagina conta il rifiuto una volta sola, anche con dieci richieste rifiutate insieme
+let counted = false
 let leaving = false
 
 function logout() {
   localStorage.removeItem("access_token")
   if (leaving || window.location.pathname === "/login") return
   leaving = true
-  noteRejected()
+  // l'utente può annullare l'uscita (confirmClose): dopo un po' un 401 deve poter riprovare
+  setTimeout(() => {
+    leaving = false
+  }, 3_000)
+  if (!counted) noteRejected()
+  counted = true
   window.location.href = "/login"
 }
 

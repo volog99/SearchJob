@@ -25,6 +25,14 @@ def test_slow_write_is_logged_without_values(tmp_path, caplog, end):
     assert "dato-riservato" not in caplog.text
 
 
+@pytest.mark.parametrize("begin", ["BEGIN IMMEDIATE", "BEGIN EXCLUSIVE"])
+def test_explicit_lock_starts_the_clock(tmp_path, caplog, begin):
+    with caplog.at_level(logging.WARNING), _engine(tmp_path, 0).connect() as conn:
+        conn.exec_driver_sql(begin)
+        conn.rollback()
+    assert begin in caplog.text
+
+
 def test_reads_and_quick_writes_are_silent(tmp_path, caplog):
     with caplog.at_level(logging.WARNING):
         with _engine(tmp_path, 0).connect() as conn:
