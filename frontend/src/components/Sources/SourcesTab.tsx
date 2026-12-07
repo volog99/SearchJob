@@ -1,6 +1,6 @@
 // Linguetta «Fonti» di Annunci: Cerca, Dal tuo elenco, tabella Fonti e, solo se ce ne sono, i siti da imparare.
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { SourcesService } from "@/client"
 import Box from "@/components/Box/Box"
 import EmptyState from "@/components/Common/EmptyState"
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import FindSources from "./FindSources"
+import LearnedForms from "./LearnedForms"
 import ProposalRow from "./ProposalRow"
 import SourcesTable, { SourcesSkeleton } from "./SourcesTable"
 import { tableSummary } from "./sourceRows"
@@ -105,6 +106,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
           queryClient.invalidateQueries({ queryKey: [K.sources, profileId] })
         }
       />
+      <LearnedForms />
     </div>
   )
 }

@@ -30,6 +30,7 @@ class AppSettingsIn(BaseModel):
     auto_apply: bool | None = None  # «Da solo»
     auto_apply_daily_cap: Annotated[int, Field(ge=1, le=5)] | None = None
     auto_apply_min_vote: Annotated[int, Field(ge=1, le=10)] | None = None
+    privacy_note: Annotated[str, Field(max_length=600)] | None = None  # informativa nelle email di «Da solo»
     criteria_levels: dict[str, int] | None = None  # criterio → livello 0-3 (si unisce la voce inviata)
     reliability_levels: dict[str, int] | None = None
     portals: dict[str, bool] | None = None

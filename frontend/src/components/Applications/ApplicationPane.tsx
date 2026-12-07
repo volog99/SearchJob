@@ -20,7 +20,9 @@ import { eventText, mailConfirmation } from "./eventLog"
 import FollowupCard from "./FollowupCard"
 import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
+import { outcomeWord, waitsForPreferred } from "./outcome"
 import PostingCopy from "./PostingCopy"
+import UncertainBanner from "./UncertainBanner"
 import useAppEvents from "./useAppEvents"
 
 /** Motivo per cui un sollecito si è fermato prima di partire (l'ultimo evento di sollecito è un'interruzione). */
@@ -125,7 +127,9 @@ export default function ApplicationPane({
           {app.status === "anteprima" && (
             <Button size="lg" onClick={() => onPreview(app)}>
               <Send aria-hidden="true" />
-              Controlla e invia
+              {waitsForPreferred(app)
+                ? "Conferma e invia"
+                : "Controlla e invia"}
             </Button>
           )}
           {followup && (
@@ -141,7 +145,7 @@ export default function ApplicationPane({
               onClick={() => confirm.mutate()}
             >
               <Check aria-hidden="true" />
-              Conferma invio
+              {waitsForPreferred(app) ? "Conferma e invia" : "Conferma invio"}
             </Button>
           )}
           {app.status === "colloquio" && (
@@ -175,7 +179,21 @@ export default function ApplicationPane({
           )}
         </div>
       </div>
-      {app.status === "serve_intervento" && (
+      {app.outcome === "incerto" && (
+        <div className="p-4 pb-0">
+          <UncertainBanner
+            app={app}
+            profileId={profileId}
+            onPreview={onPreview}
+          />
+        </div>
+      )}
+      {waitsForPreferred(app) && (
+        <p className="mx-4 mt-4 rounded-[10px] border border-warning p-3">
+          Azienda preferita: aspetta la tua conferma
+        </p>
+      )}
+      {app.status === "serve_intervento" && app.outcome !== "incerto" && (
         <div className="p-4 pb-0">
           <InterventionBanner
             app={app}
@@ -224,6 +242,9 @@ export default function ApplicationPane({
             </span>
           )}
         </Row>
+        {outcomeWord(app.outcome) && (
+          <Row label="Esito">{outcomeWord(app.outcome)}</Row>
+        )}
         <Row label="Azienda">
           {!app.company ? (
             <span className="text-muted-foreground">non indicata</span>

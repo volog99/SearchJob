@@ -17,7 +17,14 @@ from searchjob import (  # interfacce pubbliche: aziende; provenienza dei fatti
     cv,
 )
 from searchjob.ai.runner import AllModelsFailed
-from searchjob.applications import claims, final_check, redact, selector, sent_outcome
+from searchjob.applications import (
+    claims,
+    final_check,
+    privacy_note,
+    redact,
+    selector,
+    sent_outcome,
+)
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
@@ -193,7 +200,8 @@ def _material(session: Session, profile: Any, job: Job, shown: Preview) -> GateV
     Copywriter (§6.5), poi il filtro delle frasi fatte e per ultimo il Selezionatore, che costa token (§4.7). Il CV
     ha già passato `check_fidelity` quando è stato fatto."""
     # senza firma e senza saluto: né i contatti del capo né il nome del referente vanno all'AI (I3)
-    letter = selector.without_greeting(selector.split_signature(shown.body, redact.Known.of(profile))[0])
+    letter = selector.without_greeting(selector.split_signature(
+        shown.body, redact.Known.of(profile), privacy_note.line(session))[0])
     if not letter.strip():
         return None
     sheet = Sheet.model_validate(profile.sheet or {})

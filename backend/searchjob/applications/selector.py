@@ -93,11 +93,11 @@ def _signature_line(line: str, known: Known) -> bool:
                             (len(digits) >= 6 and any(digits.endswith(p) for p in known.phones)))
 
 
-def split_signature(body: str, known: Known) -> tuple[str, str]:
+def split_signature(body: str, known: Known, note_line: str = privacy_note.LINE) -> tuple[str, str]:
     """La lettera e la firma in coda (nome, telefono, email del profilo): la firma non va né alla verifica dei
     fatti né all'AI. Profilo vuoto: nessuna firma riconosciuta. La riga dell'informativa del primo contatto (I3)
     sta dopo la firma e resta nella coda."""
-    body, note = privacy_note.split_note(body)
+    body, note = privacy_note.split_note(body, note_line)
     lines = body.rstrip().split("\n")
     cut = len(lines)
     while cut > 0 and (_signature_line(lines[cut - 1], known) or (not lines[cut - 1].strip() and cut < len(lines))):

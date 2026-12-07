@@ -703,6 +703,38 @@ export type AiSkipEvent = {
 };
 
 /**
+ * AliasIn
+ */
+export type AliasIn = {
+    /**
+     * Answer Id
+     */
+    answer_id: string;
+};
+
+/**
+ * AliasSuggestionOut
+ */
+export type AliasSuggestionOut = {
+    /**
+     * Pending Id
+     */
+    pending_id: string;
+    /**
+     * Answer Id
+     */
+    answer_id: string;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Answer
+     */
+    answer: string;
+};
+
+/**
  * Answer
  */
 export type Answer_Input = {
@@ -842,6 +874,10 @@ export type AppSettings = {
      * Auto Apply Min Vote
      */
     auto_apply_min_vote?: number;
+    /**
+     * Privacy Note
+     */
+    privacy_note?: string | null;
     /**
      * Criteria Levels
      */
@@ -1155,6 +1191,10 @@ export type AppSettingsIn = {
      */
     auto_apply_min_vote?: number | null;
     /**
+     * Privacy Note
+     */
+    privacy_note?: string | null;
+    /**
      * Criteria Levels
      */
     criteria_levels?: {
@@ -1453,6 +1493,10 @@ export type ApplicationOut = {
      */
     kind?: string;
     preview?: ApplicationPreviewOut | null;
+    /**
+     * Outcome
+     */
+    outcome?: string | null;
     /**
      * Has Cv
      */
@@ -4695,6 +4739,40 @@ export type FollowupIn = {
 };
 
 /**
+ * FormRecipeOut
+ */
+export type FormRecipeOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Ats
+     */
+    ats: string;
+    /**
+     * Tenant
+     */
+    tenant: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Last Ok At
+     */
+    last_ok_at: string | null;
+    /**
+     * Pending
+     */
+    pending: Array<PendingFieldOut>;
+};
+
+/**
  * FoundField
  */
 export type FoundField = {
@@ -7501,6 +7579,16 @@ export type OfferIn = {
 };
 
 /**
+ * OutcomeIn
+ */
+export type OutcomeIn = {
+    /**
+     * Sent
+     */
+    sent: boolean;
+};
+
+/**
  * Outreach
  *
  * Candidatura spontanea verso un'azienda. Stati come django-post-office: queued, sent, failed, requeued
@@ -7749,6 +7837,20 @@ export type PdfCheck = {
      * Checks
      */
     checks: Array<CheckItem>;
+};
+
+/**
+ * PendingFieldOut
+ */
+export type PendingFieldOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Canonical
+     */
+    canonical: string;
 };
 
 /**
@@ -14337,6 +14439,72 @@ export type profileDataSaveAnswerResponses = {
 };
 
 export type profileDataSaveAnswerResponse = profileDataSaveAnswerResponses[keyof profileDataSaveAnswerResponses];
+
+export type profileDataListAliasSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/answers/suggestions';
+};
+
+export type profileDataListAliasSuggestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataListAliasSuggestionsError = profileDataListAliasSuggestionsErrors[keyof profileDataListAliasSuggestionsErrors];
+
+export type profileDataListAliasSuggestionsResponses = {
+    /**
+     * Response Profile-Data-List Alias Suggestions
+     *
+     * Successful Response
+     */
+    200: Array<AliasSuggestionOut>;
+};
+
+export type profileDataListAliasSuggestionsResponse = profileDataListAliasSuggestionsResponses[keyof profileDataListAliasSuggestionsResponses];
+
+export type profileDataSaveAliasData = {
+    body: AliasIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Pending Id
+         */
+        pending_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/answers/{pending_id}/alias';
+};
+
+export type profileDataSaveAliasErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataSaveAliasError = profileDataSaveAliasErrors[keyof profileDataSaveAliasErrors];
+
+export type profileDataSaveAliasResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type profileDataSaveAliasResponse = profileDataSaveAliasResponses[keyof profileDataSaveAliasResponses];
 
 export type profileDataGetProtectedData = {
     body?: never;
@@ -21451,6 +21619,114 @@ export type jobmapJobMapResponses = {
 };
 
 export type jobmapJobMapResponse = jobmapJobMapResponses[keyof jobmapJobMapResponses];
+
+export type autoSendDecideOutcomeData = {
+    body: OutcomeIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/outcome';
+};
+
+export type autoSendDecideOutcomeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type autoSendDecideOutcomeError = autoSendDecideOutcomeErrors[keyof autoSendDecideOutcomeErrors];
+
+export type autoSendDecideOutcomeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type autoSendDecideOutcomeResponse = autoSendDecideOutcomeResponses[keyof autoSendDecideOutcomeResponses];
+
+export type autoSendListFormRecipesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/form-recipes';
+};
+
+export type autoSendListFormRecipesResponses = {
+    /**
+     * Response Auto-Send-List Form Recipes
+     *
+     * Successful Response
+     */
+    200: Array<FormRecipeOut>;
+};
+
+export type autoSendListFormRecipesResponse = autoSendListFormRecipesResponses[keyof autoSendListFormRecipesResponses];
+
+export type autoSendConfirmFormMappingData = {
+    body?: never;
+    path: {
+        /**
+         * Recipe Id
+         */
+        recipe_id: string;
+    };
+    query?: never;
+    url: '/api/v1/form-recipes/{recipe_id}/confirm';
+};
+
+export type autoSendConfirmFormMappingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type autoSendConfirmFormMappingError = autoSendConfirmFormMappingErrors[keyof autoSendConfirmFormMappingErrors];
+
+export type autoSendConfirmFormMappingResponses = {
+    /**
+     * Successful Response
+     */
+    200: FormRecipeOut;
+};
+
+export type autoSendConfirmFormMappingResponse = autoSendConfirmFormMappingResponses[keyof autoSendConfirmFormMappingResponses];
+
+export type autoSendForgetFormRecipeData = {
+    body?: never;
+    path: {
+        /**
+         * Recipe Id
+         */
+        recipe_id: string;
+    };
+    query?: never;
+    url: '/api/v1/form-recipes/{recipe_id}';
+};
+
+export type autoSendForgetFormRecipeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type autoSendForgetFormRecipeError = autoSendForgetFormRecipeErrors[keyof autoSendForgetFormRecipeErrors];
+
+export type autoSendForgetFormRecipeResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type autoSendForgetFormRecipeResponse = autoSendForgetFormRecipeResponses[keyof autoSendForgetFormRecipeResponses];
 
 export type maintenanceMaintenanceStatusData = {
     body?: never;

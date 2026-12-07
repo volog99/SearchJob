@@ -46,6 +46,14 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     8,
     { min: 1, max: 10, required: true },
   ),
+  c(
+    "privacy_note",
+    "candidature",
+    "Da solo",
+    "Informativa privacy nelle email",
+    "La riga in fondo al primo contatto di «Da solo». Vuoto = testo di serie.",
+    ["gdpr", "privacy", "informativa", "trattamento dei dati"],
+  ),
   n(
     "min_apply_score",
     "candidature",

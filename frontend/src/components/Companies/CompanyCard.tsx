@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
-
 import { CompaniesService, type CompanyRow } from "@/client"
 import { STATUS } from "@/components/Applications/eventLog"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +12,7 @@ import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import AgencyBox from "./AgencyBox"
 import { atsName } from "./overview"
+import { PreferredToggle } from "./PreferredCompanies"
 
 function Section({
   title,
@@ -324,6 +324,13 @@ export default function CompanyCard({
           >
             {row.excluded ? "Riporta nelle ricerche" : "Escludi dalle ricerche"}
           </Button>
+          {!row.excluded && (
+            <PreferredToggle
+              profileId={profileId}
+              companyId={row.company_id}
+              name={row.name}
+            />
+          )}
           {row.excluded && (
             <span className="text-muted-foreground text-xs">
               Non la propongo tra le candidature spontanee.

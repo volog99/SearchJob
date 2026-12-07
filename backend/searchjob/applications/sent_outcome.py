@@ -11,8 +11,9 @@ import logging
 import time
 from datetime import UTC, datetime, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, select, update
 
+from searchjob.applications import claims
 from searchjob.applications.forms import outcome
 from searchjob.applications.forms.outcome import Evidence, Verdict
 from searchjob.applications.models import Application, ApplicationEvent
@@ -105,6 +106,37 @@ def settle(session: Session, *, now: datetime | None = None) -> int:
             session.rollback()
             logging.getLogger("searchjob").exception("Esito dell'invio non deciso")
     return decided
+
+
+def decide(session: Session, app: Application, *, sent: bool) -> bool:
+    """La decisione del capo su un esito incerto (§4.6, §8). Falso se non c'è nulla da decidere (doppio clic, invio
+    in corso). «È partita»: confermata e inviata. Altrimenti la candidatura torna a lui, con l'azienda libera: i
+    segni del vecchio invio restano, quindi per ripartire serve sempre una richiesta esplicita (`resend`)."""
+    claimed = session.execute(update(Application).where(
+        col(Application.id) == app.id, col(Application.outcome) == UNCERTAIN,
+        col(Application.status).not_in(("preparazione", "in_compilazione"))).values(outcome=None))
+    if claimed.rowcount != 1:  # type: ignore[attr-defined]
+        session.rollback()
+        return False
+    session.refresh(app)
+    if sent:
+        mark_clicked(session, app)
+        app.outcome, app.reason = "confermata", None
+        app.sent_at = app.sent_at or datetime.now(UTC)
+        if app.status in ("serve_intervento", "pronta", "anteprima"):
+            app.status = "inviata"
+    else:
+        app.status, app.sent_at = "serve_intervento", None
+        app.reason = "Hai detto che non è arrivata: controlla l'anteprima e inviala di nuovo"
+    app.updated_at = datetime.now(UTC)
+    session.add(app)
+    session.add(ApplicationEvent(application_id=app.id, kind="esito_capo",
+                                 detail="È partita" if sent else "Non è arrivata: invia di nuovo"))
+    session.commit()
+    if not sent:
+        claims.release(session, app.id)
+    session.refresh(app)
+    return True
 
 
 _last_poll = float("-inf")

@@ -27,6 +27,7 @@ class AppSettings(SQLModel, table=True):
     auto_apply: bool = False
     auto_apply_daily_cap: int = 3  # = applications.gate.DEFAULT_LIMITS.daily_cap
     auto_apply_min_vote: int = 8
+    privacy_note: str | None = Field(default=None, max_length=600)  # informativa; vuota = testo di serie
     # criteri e affidabilità a 4 livelli (0 Non conta, 1 Poco, 2 Conta, 3 Molto), spec ridisegno §3.3
     criteria_levels: dict[str, Any] = Field(default_factory=default_criteria_levels, sa_column=Column(JSON))
     reliability_levels: dict[str, Any] = Field(default_factory=default_reliability_levels, sa_column=Column(JSON))

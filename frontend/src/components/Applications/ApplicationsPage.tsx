@@ -4,12 +4,18 @@
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
-import type { ApplicationOut } from "@/client"
+import { type ApplicationOut, ApplicationsService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Sheet,
   SheetContent,
@@ -19,11 +25,23 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatWhen } from "@/lib/dates"
+import { runDownload, saveBlob } from "@/lib/download"
 import ApplicationPane from "./ApplicationPane"
 import ApplicationsTable from "./ApplicationsTable"
 import Board from "./Board"
 import SendPreviewDialog from "./SendPreviewDialog"
 import { countBy, FILTERS, type Filter, inFilter, summaryLine } from "./views"
+
+function exportApplications(profileId: string, fmt: "xlsx" | "csv") {
+  return runDownload(`candidature:${fmt}`, async () => {
+    const res = await ApplicationsService.exportApplicationsFile({
+      path: { profile_id: profileId },
+      query: { fmt },
+      responseType: "blob",
+    })
+    saveBlob(res.data, `candidature.${fmt}`)
+  })
+}
 
 export type ApplicationsView = "elenco" | "bacheca"
 
@@ -180,6 +198,25 @@ export default function ApplicationsPage({
               <Link to="/annunci">Candidati da un annuncio</Link>
             </Button>
             <AddJobDialog profileId={profileId} initialTab="fuori" />
+            {list.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost">Esporta</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() => exportApplications(profileId, "xlsx")}
+                  >
+                    Excel
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => exportApplications(profileId, "csv")}
+                  >
+                    CSV
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </>
         }
         tabs={
