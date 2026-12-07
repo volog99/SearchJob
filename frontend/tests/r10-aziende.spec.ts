@@ -109,7 +109,7 @@ test("aziende: il filtro vale su tutte le linguette e il numero dice «N di M»"
       ],
     }),
   )
-  await page.goto("/aziende")
+  await page.goto("/aziende?tab=trova")
   const trova = page.getByRole("tab", { name: /Trova/ })
   await trova.waitFor()
   await expect(trova).toContainText("3")

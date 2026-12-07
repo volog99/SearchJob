@@ -45,7 +45,7 @@ class OverviewForm(BaseModel):
 
 class CompanyRow(BaseModel):
     key: str  # nome normalizzato
-    aliases: list[str] = []
+    aliases: list[str]
     name: str
     company_id: uuid.UUID | None
     sector: str | None = None

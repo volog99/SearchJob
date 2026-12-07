@@ -2771,6 +2771,10 @@ export type CompanyRow = {
      */
     key: string;
     /**
+     * Aliases
+     */
+    aliases: Array<string>;
+    /**
      * Name
      */
     name: string;

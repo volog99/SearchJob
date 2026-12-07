@@ -317,6 +317,14 @@ describe("scheda contatto a due colonne", () => {
     expect(kv?.textContent).toContain("Magazziniere")
     expect(m.container.textContent).not.toContain("Copia elisa@")
     expect(seen).not.toContain(true) // appena caricata non ha «modifiche»
+    // i 7 campi non sono sempre aperti: si aprono con «Modifica» (R10a)
+    expect(m.container.querySelector("#contatto-role")).toBeNull()
+    const edit = [...m.container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Modifica",
+    ) as HTMLButtonElement
+    await act(async () => {
+      edit.click()
+    })
     const input = m.container.querySelector(
       "#contatto-role",
     ) as HTMLInputElement
