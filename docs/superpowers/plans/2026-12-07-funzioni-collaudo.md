@@ -14,6 +14,15 @@ Stato: **approvato da Carlo il 07/12**: si sviluppa in anticipo e si unisce in o
 | T8 | T3 unita (13:30) | T4 | 18:00 |
 | Chiusura del blocco | T6 unita | — | **19:30 del 07/12** |
 
+### Registro dei tempi
+| Quando (07/12) | I0 unita | Fine del blocco | Perché |
+|---|---|---|---|
+| 10:50 | 13:30 | 19:30 | piano approvato |
+| ~11:00 | 13:30 | 18:45 | bozze, revisore, critico e CI insieme |
+| ~11:00 (Carlo) | ~14:30 | **~19:45** | alle 13:30 I0 è solo pronta: il commit su `mail/replies.py` aspetta #217 (~13:15) |
+
+La tabella qui sopra conta I0 alle 13:30: T1, T4, T9, T7 e la chiusura slittano di un'ora.
+
 - La migrazione si scrive per ultima e prende il numero libero all'unione; ordine di unione T1, T4, T8, T6.
 - T7: il conflitto con I0 su `privacy/recognizers.py` si risolve con update-branch.
 - T6 e T9 in parallelo su `api/main.py`, unite in ordine.
