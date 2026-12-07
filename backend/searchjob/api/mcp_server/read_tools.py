@@ -152,16 +152,30 @@ def aziende(s: Session, testo: str | None = None, limite: int = 20, profilo: str
     return profile.id, out
 
 
-def contatti(s: Session, testo: str | None = None, limite: int = 20, profilo: str | None = None) -> Out:
+ASK_CONTACTS = ("Email e telefono dei contatti sono dati di terzi: chiedi all'utente se vuole condividerli e, solo "
+                "dopo il suo sì, richiama con confirm: true")
+
+
+def contatti(s: Session, testo: str | None = None, limite: int = 20, con_recapiti: bool = False,
+             confirm: bool = False, profilo: str | None = None) -> Out:
+    """Di serie senza email né telefono (solo `ha_email`/`ha_telefono`): i recapiti sono dati di terzi e vanno
+    all'AI solo con `con_recapiti` e il sì esplicito dell'utente (`confirm`), come per gli appunti."""
     profile = profile_for(s, profilo)
+    if con_recapiti and not confirm:
+        return profile.id, {"letti": False, "messaggio": ASK_CONTACTS}
     rows = list_contacts(profile.id, s, owner_of(s, profile), q=testo or None)
     out = []
     for c in rows[:_rows(limite)]:
         flags: list[str] = []
-        out.append({"id": str(c.id), "nome": clean(c.title, flags), "ruolo": clean(c.role, flags),
-                    "azienda": clean(c.company_name, flags), "email": clean(c.email, flags),
-                    "telefono": clean(c.phone, flags), "da_non_contattare": c.status == "do_not_contact",
-                    "ultimo_contatto": c.last_contact.isoformat() if c.last_contact else None, "avvisi": flags})
+        row = {"id": str(c.id), "nome": clean(c.title, flags), "ruolo": clean(c.role, flags),
+               "azienda": clean(c.company_name, flags), "ha_email": bool(c.email), "ha_telefono": bool(c.phone),
+               "da_non_contattare": c.status == "do_not_contact",
+               "ultimo_contatto": c.last_contact.isoformat() if c.last_contact else None, "avvisi": flags}
+        if con_recapiti:
+            row |= {"email": clean(c.email, flags), "telefono": clean(c.phone, flags)}
+        out.append(row)
+    if con_recapiti:
+        record(s, profile.id, "mcp_leggi_recapiti")  # condivisi con un'AI cloud: resta traccia
     return profile.id, out
 
 

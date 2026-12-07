@@ -25,6 +25,7 @@ from searchjob.api.routes.mcp_config import entry
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.contacts.models import Contact
 from searchjob.core import files
 from searchjob.core.audit import Audit
 from searchjob.core.db import engine
@@ -403,6 +404,37 @@ def test_notes_need_confirm_and_are_masked(env, db: Session) -> None:  # type: i
     assert closed["letti"] is False and "testo" not in closed
     opened = call("appunti", profilo=env["p"], confirm=True)
     assert opened["letti"] is True and "Richiamare" in opened["testo"]
+
+
+def _contact(db: Session, env, **values: Any) -> Contact:  # type: ignore[no-untyped-def]
+    contact = Contact(profile_id=env["profile"].id, **values)
+    db.add(contact)
+    db.commit()
+    return contact
+
+
+def test_contacts_never_give_email_or_phone_by_default(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    _contact(db, env, name="Giulia Verdi", company_name="Ditta Finta", email="giulia@ditta.it", phone="+393471112233")
+    _contact(db, env, name="Paolo Neri", company_name="Altra Finta")
+    rows = call("contatti", profilo=env["p"])
+    assert [(c["ha_email"], c["ha_telefono"]) for c in rows] == [(True, True), (False, False)]
+    assert all("email" not in c and "telefono" not in c for c in rows)
+
+
+def test_contact_details_only_after_the_user_says_yes(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    _contact(db, env, name="Giulia Verdi", email="giulia@ditta.it", phone="+393471112233")
+    asked = call("contatti", profilo=env["p"], con_recapiti=True)  # l'AI non decide da sola
+    assert asked["letti"] is False and "confirm: true" in asked["messaggio"] and "contatti" not in asked
+    assert "giulia@ditta.it" not in json.dumps(asked)
+    with Session(engine) as s:
+        assert not s.exec(select(Audit).where(Audit.what == "mcp_leggi_recapiti")).first()
+    [row] = call("contatti", profilo=env["p"], con_recapiti=True, confirm=True)
+    assert row["email"].startswith("<EMAIL_") and row["telefono"].startswith("<TEL_")  # sempre mascherati
+    assert row["ha_email"] is True
+    with Session(engine) as s:  # condivisi con un'AI cloud: resta traccia
+        assert s.exec(select(Audit).where(Audit.who == WHO, Audit.what == "mcp_leggi_recapiti")).first()
+    [plain] = call("contatti", profilo=env["p"], confirm=True)  # il sì senza richiesta non aggiunge nulla
+    assert "email" not in plain
 
 
 def test_job_reads_are_masked_and_searchable(env) -> None:  # type: ignore[no-untyped-def]
