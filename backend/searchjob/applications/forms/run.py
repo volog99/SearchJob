@@ -389,8 +389,8 @@ def _learn_first(session: Session, profile: Profile, url: str, seen: list[relear
     if key is None or not seen:
         return
     try:
-        extra = [*relearn.profile_values(profile), *first_recipe.written_values(seen, filled)]
-        first_recipe.save_first(session, profile.owner_id, *key, seen, known, extra)
+        extra = [*first_recipe.refusal_values(profile), *first_recipe.written_values(seen, filled)]
+        first_recipe.save_first(session, profile.owner_id, *key, seen, known, extra, filled=filled)
     except Exception:  # noqa: BLE001
         session.rollback()
         logger.exception("Prima ricetta del modulo non salvata")
@@ -522,7 +522,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                     else:
                         result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
                                                before_submit=before_submit, before_advance=before_advance,
-                                               seen=first_seen, known=[*known, *relearn.profile_values(profile)])
+                                               seen=first_seen, known=[*known, *first_recipe.refusal_values(profile)])
                         shots += result.screenshots
                 finally:
                     browser.close()  # sempre chiuso, anche dopo un errore

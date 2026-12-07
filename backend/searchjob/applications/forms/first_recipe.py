@@ -9,6 +9,7 @@ reimparare: una ricetta in uso o in attesa della conferma del capo non si tocca.
 
 import uuid
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from sqlmodel import Session
 
@@ -16,17 +17,35 @@ from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.drift import Element, entry, fingerprint, scrub_seq
 from searchjob.applications.forms.fields import classify
 from searchjob.applications.forms.models import FormRecipe
-from searchjob.applications.forms.relearn import Seen, field_rule
+from searchjob.applications.forms.relearn import Seen, field_rule, profile_values
 from searchjob.applications.forms.snapshot import NEXT
 
 SHORT = 4  # testi scritti più corti («Sì», «No», «B») non identificano nessuno: toglierli guasterebbe le opzioni
 CHOICES = frozenset({"file", "checkbox", "radio", "select"})  # scelte tra ciò che offre il sito, non testi scritti
 
 
-def _step(now: Seen, known: Sequence[str], *, last: bool) -> recipes.RecipeStep | None:
+# particelle dei nomi («Anna Di Marco»): non sono un dato e toglierle rovinerebbe etichette come «Data di inizio»
+PARTICLES = frozenset({"di", "de", "da", "del", "della", "dei", "degli", "delle", "dal", "dalla", "lo", "la", "le",
+                       "van", "von", "der", "den", "du", "dos", "das", "el", "al", "ben", "bin", "mac", "mc", "st"})
+NAME_WORD = 4  # parole del nome più corte («Li», «Wu») restano solo dentro il valore intero
+
+
+def refusal_values(profile: Any) -> list[str]:
+    """I dati del profilo da togliere dalla ricetta e che, trovati nella struttura, la fanno rifiutare: i valori interi
+    (nome completo, contatti, indirizzo…) e le parole del nome di almeno 4 lettere che non siano particelle."""
+    name = ((profile.sheet or {}).get("basics") or {}).get("name") or profile.name or ""
+    words = set(name.split())
+    whole = [v for v in profile_values(profile) if v not in words or v == name.strip()]
+    long = [w for w in dict.fromkeys(name.split()) if len(w) >= NAME_WORD and w.casefold() not in PARTICLES]
+    return list(dict.fromkeys([*whole, *long]))
+
+
+def _step(now: Seen, known: Sequence[str], filled: Mapping[str, str], *, last: bool) -> recipes.RecipeStep | None:
     rules = []
     for f, found in now.fields:
         kind = classify(f)
+        if not f.required and f.label not in filled:
+            continue  # facoltativo non scritto in questa corsa: non si sa se e come si compila
         if kind == "sconosciuta" or not found:  # `fill_form` non l'ha compilato: resta fuori, se è facoltativo
             if f.required:
                 return None
@@ -42,12 +61,14 @@ def _step(now: Seen, known: Sequence[str], *, last: bool) -> recipes.RecipeStep 
                               end_signal="", fp_strict=fp_strict, fp_seq=fp_seq)
 
 
-def first_steps(seen: Sequence[Seen | None], known: Sequence[str]) -> list[recipes.RecipeStep] | None:
+def first_steps(seen: Sequence[Seen | None], known: Sequence[str], *,
+                filled: Mapping[str, str]) -> list[recipes.RecipeStep] | None:
     """Un passo per clic di `fill_form`; None se la corsa non basta a rieseguire il modulo: un passo non letto, la
-    pagina ferma (stessa impronta dopo «Avanti»), un obbligatorio che non si ritrova, un «Avanti» o un invio incerti."""
+    pagina ferma (stessa impronta dopo «Avanti»), un obbligatorio che non si ritrova, un «Avanti» o un invio incerti.
+    `filled`: etichetta → valore scritto nella corsa (`FormResult.filled`); i facoltativi non scritti restano fuori."""
     steps: list[recipes.RecipeStep] = []
     for i, now in enumerate(seen):
-        step = _step(now, known, last=i == len(seen) - 1) if now is not None else None
+        step = _step(now, known, filled, last=i == len(seen) - 1) if now is not None else None
         if step is None or (steps and steps[-1].fp_strict == step.fp_strict):
             return None
         steps.append(step)
@@ -67,12 +88,13 @@ def written_values(seen: Sequence[Seen | None], filled: Mapping[str, str]) -> li
 
 
 def save_first(session: Session, owner_id: uuid.UUID, ats: str, tenant: str, seen: Sequence[Seen | None],
-               known: Sequence[str], extra: Sequence[str]) -> FormRecipe | None:
-    """La ricetta `nuova` dalla corsa riuscita; None se non serve o non si può salvare senza un valore."""
+               known: Sequence[str], extra: Sequence[str], *, filled: Mapping[str, str]) -> FormRecipe | None:
+    """La ricetta `nuova` dalla corsa riuscita; None se non serve o non si può salvare senza un valore. `extra`: di
+    solito `refusal_values(profilo)` più `written_values(seen, filled)`."""
     row = recipes.current(session, owner_id, ats, tenant)
     if row is not None and row.status != "da_reimparare":
         return None
-    steps = first_steps(seen, known)
+    steps = first_steps(seen, known, filled=filled)
     every = [*known, *extra]
     if steps is None or any(scrub_seq(s.fp_seq, every) != s.fp_seq for s in steps):
         return None  # un valore nella struttura: l'impronta cambierebbe da una corsa all'altra

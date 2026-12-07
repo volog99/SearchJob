@@ -54,14 +54,15 @@ def _profile(db: Session, sheet: dict[str, Any]) -> Profile:
 def _learn(page: Any, server: str, db: Session, profile: Profile, cv: dict[str, str]) -> Any:
     known = [r.text for r in profile_answers(profile).values()]  # gli stessi valori di `replay`
     seen: list[relearn.Seen | None] = []
+    refusal = first_recipe.refusal_values(profile)
     page.goto(f"{server}/prima_ricetta.html?chi={quote(SHEET['basics']['name'])}")
     result = fill_form(page, lambda fields: plan_fill(db, profile, fields), files=cv, submit=True, deadline_s=60,
                        before_submit=lambda _filled: None,
-                       on_step=lambda snap: seen.append(relearn.capture(page, snap, [*known,
-                                                                                    *relearn.profile_values(profile)])))
+                       on_step=lambda snap: seen.append(relearn.capture(page, snap, [*known, *refusal])))
     assert result.status == "inviata", result.reason
-    extra = [*relearn.profile_values(profile), *first_recipe.written_values(seen, result.filled)]
-    return first_recipe.save_first(db, profile.owner_id, "sito", "127.0.0.1", seen, known, extra)
+    extra = [*refusal, *first_recipe.written_values(seen, result.filled)]
+    return first_recipe.save_first(db, profile.owner_id, "sito", "127.0.0.1", seen, known, extra,
+                                   filled=result.filled)
 
 
 def test_the_first_recipe_holds_no_value_and_replays_the_form(page: Any, server: str, db: Session,
@@ -92,4 +93,4 @@ def test_an_empty_profile_breaks_nothing(page: Any, server: str, db: Session, cv
                        before_submit=lambda _filled: None,
                        on_step=lambda snap: seen.append(relearn.capture(page, snap, [])))
     assert result.status == "serve_intervento" and len(seen) == 1
-    assert first_recipe.first_steps(seen, []) is None  # corsa ferma al primo passo: niente da imparare
+    assert first_recipe.first_steps(seen, [], filled=result.filled) is None  # corsa ferma al primo passo: niente da imparare
