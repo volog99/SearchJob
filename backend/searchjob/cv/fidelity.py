@@ -7,6 +7,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import date
+from typing import Literal
 
 from rapidfuzz import fuzz, utils
 
@@ -19,6 +20,26 @@ from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 class Violation:
     kind: str
     detail: str
+
+
+@dataclass(frozen=True)
+class Provenance:
+    """Origine di una frase (spec 2026-12-07 §6.5). `fatto`: ruoli, datori, date, titoli, competenze, numeri;
+    `libera`: cortesia e motivazione. `ref` è il punto della scheda che la sostiene (es. `work[0]`)."""
+    sentence: str
+    ref: str | None
+    kind: Literal["fatto", "libera"]
+
+
+def provenance(master: Sheet, text: str) -> list[Provenance]:  # noqa: ARG001 - firma del contratto C0
+    """Contratto (C0): la logica arriva in I2. Fino ad allora un testo non vuoto è un fatto senza origine, e blocca."""
+    text = text.strip()
+    return [Provenance(sentence=text, ref=None, kind="fatto")] if text else []
+
+
+def unsupported(items: list[Provenance]) -> list[Provenance]:
+    """Le affermazioni fattuali senza origine: bloccano l'invio."""
+    return [p for p in items if p.kind == "fatto" and not p.ref]
 
 
 class FidelityError(Exception):
