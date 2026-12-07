@@ -35,6 +35,8 @@ export default function CompanyCheck({
   const { data } = useQuery({
     queryKey: key,
     queryFn: async () => (await JobsService.jobCompany({ path })).data,
+    // aiuto in più: se non si carica il riquadro non compare, senza avvisi sopra la scheda
+    meta: { errorToast: false },
   })
   const vies = useMutation({
     mutationFn: async () => (await JobsService.checkCompany({ path })).data,
