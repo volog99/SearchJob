@@ -118,11 +118,28 @@ def field_rule(f: FormField, key: str, found: list[recipes.Locator], kind: str |
         "options": f.options, "locators": found, "mapped_by": mapped_by})
 
 
+def _kind_of(rule: recipes.FieldRule) -> str:
+    if rule.canonical in FROM_PROFILE | FILES | NEVER:
+        return rule.canonical
+    return classify(FormField(ref="", role=rule.role, label=rule.name, required=rule.required, kind=rule.kind,
+                              options=rule.options))
+
+
 def _similar(f: FormField, gone: Sequence[recipes.FieldRule]) -> recipes.FieldRule | None:
+    """Il campo di prima con un nome simile, solo se l'etichetta nuova dice la stessa cosa: un campo vietato o un
+    altro canonico («Disponibilità» → «Disabilità», «Cognome» → «Nome») è un campo nuovo. Una domanda prende il
+    testo nuovo: la risposta di quella vecchia («trasferte in Italia?») non vale per la nuova («all'estero?»)."""
     name = normalize_name(f.label)
     close = [r for r in gone if (r.role, r.kind) == (f.role, f.kind)
              and SequenceMatcher(None, name, normalize_name(r.name)).ratio() >= SIMILAR]
-    return close[0] if len(close) == 1 else None  # più candidati: non si indovina
+    if len(close) != 1:  # più candidati: non si indovina
+        return None
+    [prior], kind = close, classify(f)
+    if kind not in ("sconosciuta", _kind_of(prior)):  # un vietato ha sempre un canonico suo
+        return None
+    if prior.canonical in FROM_PROFILE | FILES | NEVER:
+        return prior
+    return prior.model_copy(update={"canonical": f.label})
 
 
 def _advance(old: recipes.RecipeStep, now: Seen, *, last: bool) -> recipes.Locator | None:

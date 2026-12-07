@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8">
+<style>.hidden{position:absolute;opacity:0;width:0;height:0}</style>
+<input type="checkbox" id="plain"><label for="plain">Accetto</label>
+<input type="checkbox" id="styled" class="hidden"><label for="styled">Disponibile a trasferte</label>
+<fieldset><legend>Hai la patente B?</legend>
+  <label><input type="radio" name="patente" value="si"> Sì</label>
+  <label><input type="radio" name="patente" value="no"> No</label></fieldset>
+<div><div class="question-label">Turni che puoi fare</div>
+  <label><input type="checkbox" name="turni" value="g"> Giorno</label>
+  <label><input type="checkbox" name="turni" value="n"> Notte</label></div>
+<div><div class="question-label">Domanda di un altro gruppo</div><input type="radio" name="altro" value="x" aria-label="X"></div>
+<div><label><input type="radio" name="senza" value="a"> A</label><label><input type="radio" name="senza" value="b"> B</label></div>
+<div role="radiogroup" aria-label="Preferisci il lavoro da remoto?">
+  <div role="radio" aria-checked="false" aria-label="Da remoto" onclick="this.setAttribute('aria-checked','true')">Da remoto</div>
+  <div role="radio" aria-checked="false" aria-label="In sede" onclick="this.setAttribute('aria-checked','true')">In sede</div></div>

@@ -1,7 +1,8 @@
 <html><head><meta charset="utf-8"><title>Candidatura - Ditta Finta</title></head><body><h1>Magazziniere - Ditta Finta</h1>
 <!-- Pagina finta per la riesecuzione (spec invio automatico §4.4, §13 «Mai due invii»). Il primo «Avanti» salva già
      la candidatura (POST salva). ?rotto=1: al passo 2 la domanda è cambiata (deriva dopo un passo che registra).
-     ?errore=1: dopo «Invia» un errore di validazione, nessuna conferma. window.__invii conta i clic su «Invia». -->
+     ?errore=1: dopo «Invia» un errore di validazione, nessuna conferma. ?sfida=1: il clic su «Invia» apre una
+     sfida reCAPTCHA. window.__invii conta i clic su «Invia». -->
 <form id=f>
 <div id=s1>
 <label for=nome>Nome *</label><input id=nome required>
@@ -29,6 +30,12 @@ document.getElementById("f").addEventListener("submit", (e) => {
   e.preventDefault();
   window.__invii += 1;
   if (q.get("errore")) { document.getElementById("err").textContent = "Errore: campo obbligatorio mancante"; return; }
+  if (q.get("sfida")) {  // sfida reCAPTCHA aperta solo dal clic su «Invia»
+    const f = document.createElement("iframe");
+    f.title = "recaptcha challenge"; f.src = "/recaptcha/api2/bframe?k=finta"; f.width = 400; f.height = 580;
+    document.body.appendChild(f);
+    return;
+  }
   fetch("api/jobs/7/applications", {method: "POST", body: "invio=1"}).catch(() => {});
   document.getElementById("f").hidden = true;
   const h = document.createElement("h2");

@@ -18,9 +18,9 @@ from sqlmodel import Session, col, select
 
 from searchjob import jobs
 from searchjob.ai.runner import AllModelsFailed, automatic
-from searchjob.applications import claims, gate
+from searchjob.applications import claims, gate, sent_outcome
 from searchjob.applications import preview as preview_mod
-from searchjob.applications.forms import first_recipe, network, outcome, relearn
+from searchjob.applications.forms import first_recipe, network, relearn
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import (
@@ -32,6 +32,7 @@ from searchjob.applications.forms.fields import (
 from searchjob.applications.forms.models import FormRecipe
 from searchjob.applications.forms.outcome import Evidence
 from searchjob.applications.forms.replay import (
+    CLICK_UNSURE,
     AnswerFn,
     OnAdvance,
     ReplayResult,
@@ -39,9 +40,10 @@ from searchjob.applications.forms.replay import (
 )
 from searchjob.applications.forms.snapshot import Snapshot
 from searchjob.applications.gate import BeforeSubmit
-from searchjob.applications.letter import write_letter
+from searchjob.applications.letter import cited_of, write_letter
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.applications.stops import Block, stop
+from searchjob.applications.snapshot import freeze
+from searchjob.applications.stops import Block, StopCode, stop
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
 from searchjob.core.browser import in_use_scope, launch_chromium, new_page
@@ -148,7 +150,7 @@ def form_preview(session: Session, profile: Any, app: Application, job: Job) -> 
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     preview_mod.save(session, app, channel="form", recipient=url, subject=None, body="\n\n".join(letter),
-                     attachments=[Path(f).name for f in files.values()], kinds=list(files))
+                     attachments=[Path(f).name for f in files.values()], kinds=list(files), cited=cited_of(letter))
     return _set(session, app, preview_mod.KIND, None)
 
 
@@ -313,6 +315,8 @@ STARTED = ("invio_in_corso", "percorso_avviato")
 INTERRUPTED = ("SearchJob si è interrotto durante l'invio: verifica sul sito se la candidatura è arrivata prima di "
                "riprovare")
 HALFWAY = "Un passo già superato può aver registrato la candidatura: verifica sul sito prima di riprovare"
+CLICKED = "Il clic su «Invia» è partito: verifica sul sito o nella posta se la candidatura è arrivata"
+NO_EVIDENCE = Evidence(page=False, request=False, email=None)  # nessun segnale raccolto: incerto
 
 
 def _submit_started(session: Session, app: Application) -> bool:
@@ -358,12 +362,13 @@ def _learn(session: Session, app: Application, row: FormRecipe, log: network.Req
 def _after_replay(session: Session, app: Application, row: FormRecipe, result: ReplayResult,
                   log: network.RequestLog, known: list[str]) -> Application:
     """Esito della riesecuzione: mai un'altra corsa dopo un passo che può aver registrato la candidatura."""
+    if result.submitted and result.code is not None:  # sfida aperta dal clic: forse partita, decide il capo
+        recipes.record_uncertain(session, row.owner_id, row.id)
+        return _clicked_stop(session, app, result.code, result.reason)
     if result.submitted:
         app.attachments = sorted(f.canonical for f in result.filled if f.file)
         app = _set(session, app, "inviata", None)  # al clic: vale per tetto e ritmo (§4.6)
-        verdict = outcome.verdict(result.evidence or Evidence(page=False, request=False, email=None))
-        _event(session, app, "esito", verdict)
-        session.commit()
+        verdict = sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)
         try:  # la candidatura è inviata: un errore sulla ricetta non la cambia mai
             _learn(session, app, row, log, known, confirmed=verdict == "confermata")
         except Exception:  # noqa: BLE001
@@ -396,7 +401,7 @@ def _learn_first(session: Session, profile: Profile, url: str, seen: list[relear
         logger.exception("Prima ricetta del modulo non salvata")
 
 
-CHECK_MAPPING ="Ho reimparato il modulo: prima di usarlo da solo controlla i campi collegati dall'AI ({fields})"
+CHECK_MAPPING = "Ho reimparato il modulo: prima di usarlo da solo controlla i campi collegati dall'AI ({fields})"
 
 
 def _relearn(session: Session, app: Application, profile: Profile, row: FormRecipe, result: ReplayResult,
@@ -413,6 +418,13 @@ def _relearn(session: Session, app: Application, profile: Profile, row: FormReci
         more = f" e altri {len(pending) - 3}" if len(pending) > 3 else ""
         return None, replace(result, reason=f"{result.reason}. {CHECK_MAPPING.format(fields=names + more)}")
     return adapted.row, result
+
+
+def _clicked_stop(session: Session, app: Application, code: StopCode, reason: str | None) -> Application:
+    """Clic su «Invia» fatto, poi una sfida o un errore: esito incerto, mai un secondo tentativo automatico."""
+    app.outcome = "incerto"
+    sent_outcome.mark_clicked(session, app)  # il clic è partito: conta nel tetto e nel ritmo
+    return stop(session, app, code, f"{reason or CLICK_UNSURE}. {CLICKED}")
 
 
 def _release_if_unsent(session: Session, app: Application) -> None:
@@ -436,6 +448,8 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         return _set(session, app, "serve_intervento", "Annuncio o profilo non più disponibili")
     if _submit_started(session, app):
         return stop(session, app, "esito_incerto", INTERRUPTED)
+    if auto and submit and sent_outcome.blocks_auto(app):  # prima del browser: mai un secondo tentativo da solo
+        return stop(session, app, "esito_incerto", sent_outcome.BLOCKED)
     shown_url = url
     url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
     if auto and submit and (wait := claims.pace_wait(session, app.profile_id, _site(url),
@@ -474,6 +488,8 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
             approved.update(free)
         return block
 
+    sent_cv: bytes | None = None
+
     def before_submit(filled: list[gate.Filled]) -> Block | None:
         """Subito prima del clic: il cancello sui campi compilati (§6.1); se dice sì si traccia l'invio, così dopo
         un crash non si ricompila (niente doppio invio)."""
@@ -487,6 +503,15 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         """Prima di un «Avanti» che può registrare la candidatura: il cancello sui campi scritti fin lì, senza il
         segno `invio_in_corso` (nessun clic su «Invia»)."""
         return gated(filled)
+
+    def agent_advance(filled: list[gate.Filled]) -> Block | None:
+        """Prima di un «Avanti» di `fill_form`, che senza ricetta può sempre registrare la candidatura: il cancello e,
+        se dice sì, il segno `percorso_avviato` prima del clic. Da lì mai un'altra corsa, neanche dopo un crash."""
+        block = gated(filled)
+        if block is None:
+            _event(session, app, "percorso_avviato", "Passo senza ricetta")
+            session.commit()
+        return block
 
     def on_advance(index: int, commits: bool) -> None:
         """Prima del clic su un «Avanti» che può registrare la candidatura: da qui mai un'altra corsa (§4.4)."""
@@ -521,7 +546,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
                         shots += replayed.screenshots
                     else:
                         result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
-                                               before_submit=before_submit, before_advance=before_advance,
+                                               before_submit=before_submit, before_advance=agent_advance,
                                                seen=first_seen, known=[*known, *first_recipe.refusal_values(profile)])
                         shots += result.screenshots
                 finally:
@@ -535,6 +560,9 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
             row = newer
         if result is not None and result.status == "pronta":
             _keep_approved(session, app, files)
+        sent = replayed.submitted if replayed is not None else result is not None and result.status == "inviata"
+        if sent and "cv" in files:
+            sent_cv = Path(files["cv"]).read_bytes()  # il CV com'è partito (R10a): salvato cifrato più sotto
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
@@ -543,18 +571,38 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)
     if replayed is not None and row is not None:
+        if replayed.submitted:
+            _freeze(app, job, sent_cv)  # annuncio e CV com'erano all'invio (R10a), prima del commit di «inviata»
         return _after_replay(session, app, row, replayed, log, known)
     assert result is not None
-    if result.status == "inviata":
+    if result.clicked and result.status != "inviata":  # sfida aperta dal clic su «Invia»
+        return _clicked_stop(session, app, result.code or "esito_incerto", result.reason)
+    if result.status == "inviata":  # «inviata» = clic fatto; l'esito lo dà il verdetto, mai il solo testo (§4.6)
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))
+        _freeze(app, job, sent_cv)  # annuncio e CV com'erano all'invio (R10a), prima del commit di «inviata»
         app = _set(session, app, "inviata", None)
-        _learn_first(session, profile, url, first_seen, known, result.filled)
+        sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)
+        if result.evidence is not None and result.evidence.page:  # confermato dalla pagina (§4.6): la prima ricetta
+            _learn_first(session, profile, url, first_seen, known, result.filled)
         return app
     if result.status == "pronta":
-        return _set(session, app, "pronta", "Modulo compilato: controlla e conferma l'invio")
+        return _set(session, app, "pronta", result.reason or "Modulo compilato: controlla e conferma l'invio")
+    reason = result.reason or "Invio fermato prima del clic"
+    if _submit_started(session, app):  # un «Avanti» superato può aver registrato la candidatura: decide il capo
+        return stop(session, app, result.code or "esito_incerto", f"{reason}. {HALFWAY}")
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
-        return stop(session, app, result.code, result.reason or "Invio fermato prima del clic")
+        return stop(session, app, result.code, reason)
     return _set(session, app, "serve_intervento", result.reason)
+
+
+def _freeze(app: Application, job: Job, sent_cv: bytes | None) -> None:
+    """La copia del CV inviato non deve mai cambiare l'esito: il modulo è già partito. Con la cassaforte richiusa
+    durante il modulo resta l'annuncio, senza il CV."""
+    try:
+        freeze(app, job, sent_cv)
+    except (VaultLocked, OSError):
+        logger.warning("CV inviato non salvato: cassaforte chiusa o disco non scrivibile")
+        app.cv_snapshot = None
 
 
 def _my_turn(session: Session, app: Application, turn: str | None) -> bool:
@@ -580,7 +628,12 @@ def run_form_task(payload: dict) -> dict:
                            auto=payload.get("auto") is not False)  # nel dubbio il cancello più severo
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
-            app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")
+            reason = f"Errore durante la compilazione: {friendly(exc)}"
+            if _submit_started(session, app):  # forse partita (§4.6): esito incerto, mai ripetuta da sola
+                sent_outcome.mark_clicked(session, app)  # dopo `invio_in_corso`: conta nel tetto
+                app = stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
+            else:
+                app = _set(session, app, "serve_intervento", reason)
             _release_if_unsent(session, app)
         return {"status": app.status}
 

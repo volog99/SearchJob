@@ -13,7 +13,6 @@ clic su ogni «Avanti» (chi chiama vi scrive `percorso_avviato`: un crash dopo 
 `after_click()` dopo ogni clic (i redirect della pagina, come in `fill_form`). `on_step(indice, snapshot)` riceve la
 struttura di ogni passo **prima** di compilarlo: serve a ripararlo o reimpararlo (`forms/relearn.py`)."""
 
-import re
 import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
@@ -21,10 +20,16 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol, cast, runtime_checkable
 
 from searchjob.applications.forms import recipe as recipes
-from searchjob.applications.forms.agent import CONFIRMED, _blocker
+from searchjob.applications.forms.agent import _blocker
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
 from searchjob.applications.forms.locators import find
-from searchjob.applications.forms.outcome import Evidence
+from searchjob.applications.forms.outcome import (
+    REQUEST_WINDOW_S,
+    Evidence,
+    RequestWatch,
+    body_text,
+    wait_signals,
+)
 from searchjob.applications.forms.snapshot import Snapshot, read_fields
 from searchjob.applications.forms.widgets import WidgetKind, fill_widget
 from searchjob.applications.gate import BeforeSubmit, Filled
@@ -42,7 +47,6 @@ DEADLINE_S = 300.0
 TEXT_KINDS = frozenset({"text", "textarea", "email", "tel", "number", "url"})
 WIDGET_KINDS = frozenset({"select", "combobox", "date", "file", "checkbox"})  # `forms/widgets.py` (tappa I6)
 NEVER = frozenset({"sensibile", "identita", "ral_attuale"})  # sempre al capo, mai compilati da soli (§4.5)
-CONFIRM_URL = re.compile(r"thank|success|grazie|confirm", re.I)
 
 NO_RECIPE = "Compilazione automatica del modulo non ancora disponibile: completalo tu"
 DRIFT = "Il modulo è cambiato al passo {n}: SearchJob deve reimpararlo, completalo tu"
@@ -89,10 +93,6 @@ class ReplayResult:
 
 def _ms(until: float) -> float:
     return max(1.0, min(30_000.0, (until - time.monotonic()) * 1000))
-
-
-def _text(page: Any) -> str:
-    return page.locator("body").inner_text(timeout=5000) or ""
 
 
 def _locate(page: Any, rule: recipes.FieldRule, refs: Mapping[str, str]) -> Any | None:
@@ -233,20 +233,20 @@ def _submit(page: Any, button: Any, before_submit: BeforeSubmit, filled: list[Fi
     """Un solo clic su «Invia», dopo il sì di `before_submit`; poi solo i segnali della pagina, mai un altro clic."""
     if (block := before_submit(list(filled))) is not None:
         return end(number, block.reason, block.code)
-    before_url = page.url
-    try:
-        before = set(_text(page).splitlines())
-    except Exception:  # noqa: BLE001 - senza il testo di prima vale solo l'indirizzo
-        before = set()
-    try:
-        button.click(timeout=_ms(until))
-    except Exception:  # noqa: BLE001 - il clic può essere partito: esito incerto, nessun secondo clic
-        return end(number, CLICK_UNSURE, "esito_incerto")
-    seen = False
-    with suppress(Exception):
-        page.wait_for_load_state()
-        settle()
-        page.wait_for_timeout(500)
-        new = "\n".join(line for line in _text(page).splitlines() if line not in before)
-        seen = bool(CONFIRMED.search(new)) or (page.url != before_url and bool(CONFIRM_URL.search(page.url)))
-    return end(number, None, None, submitted=True, evidence=Evidence(page=seen, request=False, email=None))
+    before_url, before_text = page.url, body_text(page)  # senza il testo di prima vale solo l'indirizzo
+    with RequestWatch(page, before_url) as watch:
+        try:
+            button.click(timeout=_ms(until))
+        except Exception:  # noqa: BLE001 - il clic può essere partito: esito incerto, nessun secondo clic
+            return end(number, CLICK_UNSURE, "esito_incerto")
+        evidence = Evidence(page=False, request=False, email=None)
+        with suppress(Exception):
+            page.wait_for_load_state()
+            settle()
+            page.wait_for_timeout(500)
+            if reason := _blocker(page, login=False):  # sfida aperta dal clic (§6.2): il clic resta fatto
+                return end(number, reason, "captcha", submitted=True,
+                           evidence=Evidence(page=False, request=watch.signal, email=None))
+            evidence = wait_signals(page, watch, before_text, before_url,
+                                    window_s=max(0.0, min(REQUEST_WINDOW_S, until - time.monotonic())))
+    return end(number, None, None, submitted=True, evidence=evidence)

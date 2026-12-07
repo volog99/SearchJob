@@ -14,9 +14,28 @@ from searchjob.core.browser import launch_chromium
 FORMS = Path(__file__).parents[1] / "fixtures" / "forms"
 
 
+class _Ats(http.server.SimpleHTTPRequestHandler):
+    """Pagine dei moduli; una POST a `api/jobs/…/applications` riesce (201 con JSON), ogni altra POST no (501)."""
+
+    def log_message(self, *args: Any) -> None:
+        pass
+
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers.get("content-length") or 0))
+        if "/api/jobs/" not in self.path or not self.path.endswith("/applications"):
+            return self.send_error(501)
+        body = b'{"id": 7}'
+        self.send_response(201)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return None
+
+
 @pytest.fixture(scope="session")
 def server() -> Iterator[str]:
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(FORMS))
+    handler = functools.partial(_Ats, directory=str(FORMS))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()

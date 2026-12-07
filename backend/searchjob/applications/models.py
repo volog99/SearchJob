@@ -35,6 +35,8 @@ class Application(SQLModel, table=True):
     status: str = Field(default="preparazione", max_length=20)
     reason: str | None = None
     sent_at: datetime | None = None
+    # esito dell'invio (spec dell'invio §4.6): confermata | in_attesa | incerto; vuoto = non tracciato
+    outcome: str | None = Field(default=None, max_length=12)
     attachments: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     status_manual: bool = False  # stato corretto a mano: le risposte lette non lo cambiano più
     interview_at: datetime | None = None
@@ -46,6 +48,8 @@ class Application(SQLModel, table=True):
     interview_notes: str | None = Field(default=None, max_length=4000)
     note: str | None = Field(default=None, max_length=2000)  # «Nota» di una candidatura fatta fuori (R8b)
     followup_draft: str | None = None
+    cv_snapshot: str | None = Field(default=None, max_length=300)  # CV come inviato (file cifrato), R10a
+    job_snapshot: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))  # copia congelata dell'annuncio
     followup_sent_at: datetime | None = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)

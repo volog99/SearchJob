@@ -5,13 +5,14 @@ loro valore si registra in `core.redact`: da lì non esce né nei log né negli 
 
 import json
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
 
 from searchjob.core import redact
-from searchjob.core.vault import Vault, vault
+from searchjob.core.vault import Vault, VaultLocked, vault
 from searchjob.jobs.domains import same_site
 
 _KEEP = ("name", "value", "domain", "path", "expires", "httpOnly", "secure", "sameSite")
@@ -51,6 +52,18 @@ def load(source_id: uuid.UUID, *, store: Vault | None = None) -> list[dict[str, 
 
 def has(source_id: uuid.UUID, *, store: Vault | None = None) -> bool:
     return (store or vault).has_secret(secret_name(source_id))
+
+
+def expires_at(source_id: uuid.UUID, *, store: Vault | None = None) -> datetime | None:
+    """Quando scade la sessione: il cookie con scadenza che scade per primo. Nessuna data (solo cookie di sessione,
+    cassaforte chiusa, niente salvato) = la sessione dura finché il sito la tiene aperta."""
+    try:
+        cookies = load(source_id, store=store)
+    except VaultLocked:
+        return None
+    stamps = [float(c["expires"]) for c in cookies
+              if isinstance(c, dict) and isinstance(c.get("expires"), int | float) and c["expires"] > 0]
+    return datetime.fromtimestamp(min(stamps), UTC) if stamps else None
 
 
 def forget(source_id: uuid.UUID, *, store: Vault | None = None) -> None:

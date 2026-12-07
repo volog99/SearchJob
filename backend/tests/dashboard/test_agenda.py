@@ -121,3 +121,22 @@ def test_interview_without_duration_has_no_end(db: Session) -> None:
     _interview(db, p, _job(db, p, "Senza durata"), NOW + timedelta(days=1))
     out = agenda(db, p, NOW)
     assert out.next is not None and out.next.interview_minutes is None and out.next.end is None
+
+
+def test_prep_ready_only_when_the_interview_sheet_exists(db: Session) -> None:
+    """R10a: l'agenda segna i colloqui con la scheda «Prepara il colloquio» già fatta; gli altri no."""
+    from searchjob.applications.models import InterviewPrep
+
+    p = _profile(db)
+    first, second = _job(db, p, "Con scheda"), _job(db, p, "Senza scheda")
+    when = NOW + timedelta(days=1)
+    for job, hours in ((first, 0), (second, 3)):
+        db.add(Application(profile_id=p.id, job_id=job.id, status="colloquio",
+                           interview_at=when + timedelta(hours=hours)))
+    db.commit()
+    app = db.exec(select(Application).where(Application.job_id == first.id)).one()
+    db.add(InterviewPrep(application_id=app.id, data={"domande": []}))
+    db.commit()
+    out = agenda(db, p, NOW)
+    assert out.next is not None and out.next.title.startswith("Con scheda") and out.next.prep_ready is True
+    assert [i.prep_ready for i in out.later] == [False]

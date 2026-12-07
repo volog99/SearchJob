@@ -8,11 +8,13 @@ l'utente ha visto, anche se nel frattempo cambiano profilo o annuncio.
 import json
 import mimetypes
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.cv import Cited
 from searchjob.documents.models import Document
 
 KIND = "anteprima"  # stato della candidatura in attesa di «Conferma»
@@ -30,6 +32,8 @@ class Preview:
     cv_document_id: uuid.UUID | None = None
     identity_document_ids: list[uuid.UUID] = field(default_factory=list)
     kinds: list[str] = field(default_factory=list)  # ruolo di ogni allegato (cv, lettera, identita); vuoto prima di C0d
+    # frasi della lettera con la voce della scheda citata dal Copywriter (§6.5); vuoto = testo senza riferimenti
+    cited: tuple[Cited, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -43,12 +47,15 @@ class PreviewFile:
 
 def save(session: Session, app: Application, *, channel: str, recipient: str, subject: str | None, body: str,
          attachments: list[str], cv_document_id: uuid.UUID | None = None,
-         identity_document_ids: list[uuid.UUID] | None = None, kinds: list[str] | None = None) -> None:
+         identity_document_ids: list[uuid.UUID] | None = None, kinds: list[str] | None = None,
+         cited: Sequence[Cited] = ()) -> None:
     """Aggiunge l'anteprima alla sessione (il commit lo fa chi cambia lo stato della candidatura). Per l'email gli
-    allegati sono nell'ordine dei documenti: prima il CV, poi i documenti d'identità."""
+    allegati sono nell'ordine dei documenti: prima il CV, poi i documenti d'identità. `cited`: le frasi della lettera
+    con la voce citata (§6.5), dentro l'evento come il testo."""
     detail = {"kinds": kinds or [], "channel": channel, "recipient": recipient, "subject": subject, "body": body,
               "attachments": attachments, "cv_document_id": str(cv_document_id) if cv_document_id else None,
-              "identity_document_ids": [str(x) for x in identity_document_ids or []]}
+              "identity_document_ids": [str(x) for x in identity_document_ids or []],
+              "cited": [[c.text, c.ref] for c in cited]}
     session.add(ApplicationEvent(application_id=app.id, kind=EVENT, detail=json.dumps(detail, ensure_ascii=False)))
 
 
@@ -62,19 +69,22 @@ def latest(session: Session, app: Application) -> Preview | None:
     cv = data.get("cv_document_id")
     return Preview(event.id, data["channel"], data["recipient"], data.get("subject"), data.get("body") or "",
                    list(data.get("attachments") or []), uuid.UUID(cv) if cv else None,
-                   [uuid.UUID(x) for x in data.get("identity_document_ids") or []], list(data.get("kinds") or []))
+                   [uuid.UUID(x) for x in data.get("identity_document_ids") or []], list(data.get("kinds") or []),
+                   tuple(Cited(text, ref) for text, ref in data.get("cited") or []))
 
 
-def edit(session: Session, app: Application, subject: str | None, body: str) -> Preview:
+def edit(session: Session, app: Application, subject: str | None, body: str, cited: Sequence[Cited] = ()) -> Preview:
     """L'utente ha riscritto titolo e lettera: nasce un'anteprima nuova (id nuovo) con gli stessi destinatario e
-    allegati. «Conferma» deve citare questa, così parte proprio il testo che ha riletto (errore 734)."""
+    allegati. «Conferma» deve citare questa, così parte proprio il testo che ha riletto (errore 734). `cited`: la
+    lettera rifatta dal Copywriter; senza, restano i riferimenti di prima e valgono solo per le frasi non toccate
+    (`cv.align`)."""
     shown = latest(session, app)
     if shown is None:
         raise LookupError("Nessuna anteprima da modificare")
     save(session, app, channel=shown.channel, recipient=shown.recipient,
          subject=subject if shown.subject is not None else None, body=body,
          attachments=shown.attachments, cv_document_id=shown.cv_document_id,
-         identity_document_ids=shown.identity_document_ids, kinds=shown.kinds)
+         identity_document_ids=shown.identity_document_ids, kinds=shown.kinds, cited=cited or shown.cited)
     session.commit()
     edited = latest(session, app)
     assert edited is not None

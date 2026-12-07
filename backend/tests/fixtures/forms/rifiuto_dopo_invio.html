@@ -1,0 +1,16 @@
+<html><head><meta charset="utf-8"><title>Candidatura - Ditta Finta</title></head><body><h1>Magazziniere - Ditta Finta</h1>
+<!-- Pagina finta (spec invio automatico §6.2): nessuna sfida a vista; dopo «Invia» il sito rifiuta (il server dei test
+     risponde 501 a ogni POST) e mostra un errore. window.__invii conta i clic su «Invia». -->
+<form><label for=fn>Nome *</label><input id=fn name=nome required>
+<label for=em>Email *</label><input id=em type=email name=email required>
+<button type=submit>Invia candidatura</button></form>
+<p id=esito></p>
+<script>
+window.__invii = 0;
+document.querySelector("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  window.__invii += 1;
+  const r = await fetch("api/candidature", {method: "POST", body: "nome=Lucia"}).catch(() => null);
+  document.getElementById("esito").textContent = r && r.ok ? "Grazie! Candidatura inviata." : "Invio non riuscito: riprova più tardi.";
+});
+</script></body></html>
