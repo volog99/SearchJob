@@ -185,7 +185,11 @@ _GENERIC = frozenset("""esperienza esperienze lavoro lavorare lavorato lavorator
     ottimo ottimi interessati interessato interessata inviare curriculum squadra motivazione motivato motivata serieta
     precisione affidabilita puntualita crescita professionale professionali ambiente dinamico dinamica giovane nostro
     nostra nostri nostre risorsa figura posizione annuncio orario tempo indeterminato determinato immediata possesso
-    almeno minimo""".split())
+    almeno minimo attenzione colloquio conoscitivo ringrazio ringraziamo ringraziando ringraziamento interesse
+    disposizione trasferirmi trasferimento contribuire opportunita possibilita contattare contattati contatto cordiali
+    saluti distinti presente proporre proposta proporre valutare valutazione considerazione occasione conoscere
+    approfondire incontro trasformazione ampliamento organico selezionati selezione profili profilo pubblicata
+    pubblicato leader offre offriamo sede proprio propria entusiasmo felice lieto grato mettere""".split())
 _UNITS = {"due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9}
 _TEENS = {"dieci": 10, "undici": 11, "dodici": 12, "tredici": 13, "quattordici": 14, "quindici": 15, "sedici": 16,
           "diciassette": 17, "diciotto": 18, "diciannove": 19, "cento": 100, "mille": 1000}
@@ -221,6 +225,15 @@ class _Entry:
 
 def _stem(word: str) -> str:
     return word[:-1] if len(word) > 3 and word[-1] in "aeio" else word
+
+
+_GENERIC_STEMS = frozenset(_stem(w) for w in _GENERIC)
+
+
+def _keyword(low: str) -> bool:
+    """Parola chiave dell'annuncio (competenza, termine tecnico): lunga, e né cortesia né formula di ogni annuncio,
+    anche in un'altra forma («candido» come «candidatura»)."""
+    return len(low) >= 6 and not low[0].isdigit() and not _near(_stem(low), _GENERIC_STEMS)
 
 
 def _int(token: str) -> int:
@@ -320,7 +333,7 @@ class _Ad:
     @classmethod
     def of(cls, ad: AdWords) -> _Ad:
         tokens = _TOKEN_RE.findall(_plain(f"{ad.title} {ad.asks}"))
-        asks = frozenset(_stem(t) for t in tokens if len(t) >= 6 and not t[0].isdigit() and t not in _GENERIC)
+        asks = frozenset(_stem(t) for t in tokens if _keyword(t))
         return cls(frozenset(_stems(" ".join(ad.names))), frozenset(_stems(ad.title)), asks)
 
 
@@ -342,9 +355,9 @@ def _marks(sentence: str, phrases: frozenset[str], ad: _Ad, cited: bool) -> dict
         elif tok[0].isupper() and after_title:
             continue  # il nome del destinatario
         elif (tok[0].isupper() and (i > 0 or (tok.isupper() and len(tok) > 1)) and low not in _COURTESY
-              and stem not in ad.names):
+              and stem not in ad.names and (cited or stem not in ad.title)):  # titolo e città: liberi senza voce
             out[f"w:{stem}"] = tok
-        elif (len(low) >= 6 and low not in _GENERIC and _near(stem, ad.asks)
+        elif (_keyword(low) and _near(stem, ad.asks)
               and (cited or not _near(stem, ad.title))):  # senza riferimento il titolo resta libero
             out[f"w:{stem}"] = tok
         after_title = False

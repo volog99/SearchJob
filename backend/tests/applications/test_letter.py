@@ -78,6 +78,7 @@ def test_a_malformed_reference_never_reaches_the_text_and_counts_as_none(db: Ses
     text = "\n".join(letter)
     assert "[[" not in text and "]]" not in text and "work" not in text and "Work" not in text, text
     assert "Lavoro presso Logistica Nord." in text and "Ho la patente B." in text
+    assert "Resto a disposizione" in text and "Uso il muletto." in text  # il segno va via, la parola resta
     assert [c.ref for c in letter.cited] == [None] * len(letter.cited)
 
 

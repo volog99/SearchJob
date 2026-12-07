@@ -19,7 +19,8 @@ _ATOM = r"[a-z_]+(?:\[\d+\]|\.[a-z]+)?"
 _TAG = re.compile(rf"\s*\[\[\s*({_ATOM}(?:\s*\+\s*{_ATOM})*)?\s*\]\]")  # [[work[0]]], [[work[0]+patenti[0]]], [[]]
 _LEAD = re.compile(r"^[.,;:!?…]+")
 # segni scritti male (`[[Work 0]]`, `[[work[0]` senza chiusura, `work[0]]]`): via dal testo, e la frase non ha voce
-_STRAY = re.compile(r"\s*\[\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]\]|\s*\[\[[^\s.,;:!?]*|(?<![\w\]])[a-z_\d\[\].+]*\]\]")
+_STRAY = re.compile(rf"\s*\[\[[^\[\].!?\n]{{0,40}}(?:\[\d*\][^\[\].!?\n]{{0,40}})*\]\]|\s*\[\[[^\s.,;:!?]*"
+                    rf"|(?<![\w\]])[a-z_]+(?:\[\d+\]|\.[a-z]+)(?:\+{_ATOM})*\]\]")  # «disposizione]]» perde solo «]]»
 
 
 class Letter(list[str]):

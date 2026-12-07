@@ -297,8 +297,12 @@ GUARDS = [
           "sum(p.startswith(_MAIN) for p in parts) > 9",
           "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
     # I2: un requisito dell'annuncio in una frase che cita una voce deve stare in quella voce
-    Guard("I2", "searchjob/cv/fidelity.py", "elif cited and len(low) >= 6", "elif False and len(low) >= 6",
+    Guard("I2", "searchjob/cv/fidelity.py", "elif (_keyword(low) and _near(stem, ad.asks)",
+          "elif (False and _near(stem, ad.asks)",
           "tests/cv/test_provenance.py::test_a_fact_missing_from_the_cited_entry_blocks"),
+    # I2 (revisione #241): cortesie e chiusure dell'annuncio non sono parole chiave
+    Guard("I2", "searchjob/cv/fidelity.py", "and not _near(_stem(low), _GENERIC_STEMS)", "",
+          "tests/cv/test_provenance.py::test_a_true_letter_passes_against_a_realistic_ad"),
     # I2 (revisione #241): senza riferimento le parole chiave dell'annuncio sono fatti, il titolo no
     Guard("I2", "searchjob/cv/fidelity.py", "and (cited or not _near(stem, ad.title))):", "and cited):",
           "tests/cv/test_provenance.py::test_a_fact_without_reference_is_a_fact_without_origin"),

@@ -82,6 +82,38 @@ def test_a_fact_without_reference_is_a_fact_without_origin(text: str) -> None:
     assert (p.kind, p.ref) == ("fatto", None)
 
 
+REAL_AD = AdWords(names=("Officine Esempio Spa", "InfoJobs"), title="Saldatore Lecco",  # titolo e città (`ad_words`)
+                  asks="Officine Esempio Spa, azienda leader nella carpenteria metallica, ricerca per ampliamento del "
+                       "proprio organico un saldatore a filo e TIG. Il candidato si occuperà di saldatura di strutture "
+                       "in acciaio inox e lettura del disegno tecnico. Si richiede: esperienza pregressa nella "
+                       "mansione, conoscenza della saldatura a filo, patente B, attenzione al dettaglio, "
+                       "disponibilità immediata e a lavorare su turni. Si offre contratto a tempo determinato con "
+                       "possibilità di trasformazione. Sede di lavoro: Lecco. Gli interessati possono inviare la "
+                       "propria candidatura: i profili selezionati saranno contattati per un colloquio conoscitivo. "
+                       "Ringraziamo per l'attenzione.")
+
+
+def test_a_true_letter_passes_against_a_realistic_ad() -> None:
+    """Revisione #241: senza riferimento contano solo i termini tecnici dell'annuncio, mai cortesie e chiusure."""
+    letter = [
+        Cited("Gentile Responsabile delle Risorse Umane,"),
+        Cited("mi candido con interesse per la posizione di saldatore pubblicata su InfoJobs."),
+        Cited("Ho letto con attenzione il vostro annuncio e vorrei proporre la mia candidatura."),
+        Cited("Dal 2018 al 2024 ho lavorato come magazziniere presso Ditta Finta Srl.", "work[0]"),
+        Cited("Ho la patente B.", "patenti[0]"),
+        Cited("Sono una persona affidabile, puntuale e abituata a lavorare in gruppo."),
+        Cited("Sarei felice di contribuire alla crescita della vostra azienda."),
+        Cited("Sono disponibile da subito, anche su turni, e a trasferirmi a Lecco."),
+        Cited("Resto a disposizione per un colloquio conoscitivo e vi ringrazio per l'attenzione."),
+        Cited("Cordiali saluti."),
+    ]
+    found = fidelity.provenance(MASTER, letter, REAL_AD)
+    assert fidelity.unsupported(found) == [], [(p.sentence, p.missing) for p in fidelity.unsupported(found)]
+    for text in ("Mi occupavo di saldatura a filo.", "Conosco l'acciaio inox.", "So leggere il disegno tecnico."):
+        [p] = fidelity.provenance(MASTER, [Cited(text)], REAL_AD)
+        assert p.kind == "fatto", text
+
+
 def test_the_ad_title_stays_free_even_if_the_ad_names_its_root() -> None:
     """Falso positivo: «magazzino» nell'annuncio non fa di «mi candido come magazziniere» un fatto."""
     ad = AdWords(title="Magazziniere", asks="Gestione del magazzino e saldatura")
