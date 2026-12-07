@@ -4,7 +4,15 @@
 /** Canali di un evento in `notify_events`: assente = acceso. Con «in app» spento tacciono anche gli altri. */
 export type Channels = { app?: boolean; sistema?: boolean; browser?: boolean }
 
-type News = { id: string; kind: string; title: string; read: boolean }
+type News = {
+  id: string
+  kind: string
+  title: string
+  read: boolean
+  link?: string | null
+  system?: boolean // già mostrata dal sistema operativo: mai due avvisi per la stessa notizia
+  outside_title?: string // titolo vero solo per i tipi sicuri, generico per gli altri (lo decide il server)
+}
 
 export type Permission = NotificationPermission | "unsupported"
 
@@ -19,7 +27,8 @@ export function browserOn(
 }
 
 /**
- * Notizie da mostrare: non lette, mai viste in questa pagina, con il canale «browser» acceso. Al primo giro
+ * Notizie da mostrare: non lette, mai viste in questa pagina, non già mostrate dal sistema operativo, con il canale
+ * «browser» acceso. Si chiama solo a impostazioni caricate (altrimenti i canali spenti non si vedono). Al primo giro
  * (`seen` vuoto e `primed` falso) si segnano come viste senza mostrarle: niente raffica di arretrati all'apertura.
  */
 export function freshNotices(
@@ -31,7 +40,7 @@ export function freshNotices(
   const fresh = items.filter((n) => !seen.has(n.id))
   for (const n of fresh) seen.add(n.id)
   if (!primed) return []
-  return fresh.filter((n) => !n.read && browserOn(events, n.kind))
+  return fresh.filter((n) => !n.read && !n.system && browserOn(events, n.kind))
 }
 
 export function browserPermission(): Permission {
@@ -40,15 +49,23 @@ export function browserPermission(): Permission {
   return window.Notification.permission
 }
 
-export function showBrowserNotice(n: News): void {
+/** Mostra la notizia; il clic riporta alla pagina e apre il suo link con `open` (il router dell'app). */
+export function showBrowserNotice(
+  n: News,
+  open: (link: string | null | undefined) => void,
+): void {
   if (browserPermission() !== "granted") return
   try {
     // il titolo è testo: Notification non interpreta HTML
-    const note = new window.Notification(n.title.slice(0, 80), {
-      body: BROWSER_BODY,
-      tag: n.id,
-    })
-    note.onclick = () => window.focus()
+    const note = new window.Notification(
+      (n.outside_title || "Un avviso nuovo in SearchJob").slice(0, 80),
+      { body: BROWSER_BODY, tag: n.id },
+    )
+    note.onclick = () => {
+      window.focus()
+      open(n.link)
+      note.close()
+    }
   } catch {
     // alcuni browser (Chrome su Android) vogliono un service worker: resta la campanella
   }

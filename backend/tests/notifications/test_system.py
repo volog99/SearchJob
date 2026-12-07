@@ -68,7 +68,7 @@ def test_environment_is_an_allow_list(launched: list[Any], monkeypatch: pytest.M
     system.show("Titolo", "Testo", platform="win32")
     _, env = launched[0]
     assert "SECRET_KEY" not in env and "ANTHROPIC_API_KEY" not in env
-    assert set(env) <= {*system.ENV_ALLOWED, system.TITLE_VAR, system.BODY_VAR}
+    assert set(env) <= {*system.ENV_ALLOWED, system.TITLE_VAR, system.BODY_VAR, system.LINK_VAR}
 
 
 def test_missing_command_returns_false(launched: list[Any], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -96,6 +96,49 @@ def test_burst_is_capped(launched: list[Any]) -> None:
     """Una ricerca con 20 annunci sopra soglia non apre 20 avvisi: dopo il tetto restano solo quelli in app."""
     shown = [system.show(f"Annuncio {i}", "", platform="linux") for i in range(10)]
     assert shown.count(True) == system.BURST and len(launched) == system.BURST
+
+
+def test_priority_passes_the_cap(launched: list[Any]) -> None:
+    """Colloqui e scadenze non si perdono dietro una raffica di annunci sopra soglia."""
+    for i in range(system.BURST + 2):
+        system.show(f"Annuncio {i}", "", platform="linux")
+    assert system.show("Colloquio domani alle 10:00", "", platform="linux", priority=True)
+
+
+BAD_LINKS = ["//evil.example/x", "javascript:alert(1)", "https://evil.example/", "/x\r\ny", "/a b", "/x'\"<>",
+             "\\\\evil\\share", "/x`calc`", "/x$(calc)", "", None, "/" + "a" * 400, "/%0d%0a"]
+
+
+@pytest.mark.parametrize("bad", BAD_LINKS)
+def test_link_only_a_local_path(monkeypatch: pytest.MonkeyPatch, bad: str | None) -> None:
+    monkeypatch.setattr(settings, "FRONTEND_HOST", "http://localhost:5173")
+    assert system.local_url(bad) is None
+
+
+def test_link_of_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "FRONTEND_HOST", "http://localhost:5173/")
+    assert system.local_url("/candidature?app=1a-2b#colloquio-20261208T0800") == \
+        "http://localhost:5173/candidature?app=1a-2b#colloquio-20261208T0800"
+    monkeypatch.setattr(settings, "FRONTEND_HOST", "http://evil.example")
+    assert system.local_url("/candidature") is None  # il clic apre solo l'app su questo PC
+
+
+@pytest.mark.parametrize("bad", BAD_LINKS[:4])
+def test_link_travels_in_the_environment(launched: list[Any], monkeypatch: pytest.MonkeyPatch, bad: str) -> None:
+    monkeypatch.setattr(settings, "FRONTEND_HOST", "http://localhost:5173")
+    system.show("Titolo", "Testo", platform="win32")
+    system.show("Titolo", "Testo", platform="win32", link="/annunci?annuncio=1")
+    system.show("Titolo", "Testo", platform="win32", link=bad)
+    (plain, plain_env), (linked, linked_env), (evil, evil_env) = launched
+    assert plain == linked == evil  # lo script non cambia: il link sta solo nell'ambiente
+    assert linked_env[system.LINK_VAR] == "http://localhost:5173/annunci?annuncio=1"
+    assert system.LINK_VAR not in plain_env and system.LINK_VAR not in evil_env
+
+
+def test_toast_is_signed_and_opens_the_link() -> None:
+    script = system.POWERSHELL_SCRIPT
+    assert "'attribution'" in script and "CreateTextNode('SearchJob')" in script
+    assert f"SetAttribute('launch', $env:{system.LINK_VAR})" in script and "'protocol'" in script
 
 
 def test_runner_uses_no_shell_and_a_timeout(monkeypatch: pytest.MonkeyPatch) -> None:

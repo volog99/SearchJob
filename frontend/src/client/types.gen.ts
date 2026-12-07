@@ -6892,6 +6892,14 @@ export type Notizia = {
      * Created At
      */
     created_at: string;
+    /**
+     * System
+     */
+    system?: boolean;
+    /**
+     * Outside Title
+     */
+    outside_title?: string;
 };
 
 /**

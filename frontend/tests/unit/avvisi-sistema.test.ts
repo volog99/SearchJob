@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs"
 import {
   browserOn,
   freshNotices,
+  showBrowserNotice,
 } from "../../src/components/Notices/browserNotices"
 
 const news = (id: string, kind = "colloquio", read = false) => ({
@@ -48,6 +49,57 @@ describe("notifiche del browser", () => {
   })
 })
 
+describe("mai due avvisi e clic che apre la notizia", () => {
+  test("quella già mostrata dal sistema non si ripete nel browser", () => {
+    const seen = new Set<string>()
+    freshNotices([], seen, false, {})
+    const out = freshNotices(
+      [{ ...news("s"), system: true }, news("b")],
+      seen,
+      true,
+      {},
+    )
+    expect(out.map((n) => n.id)).toEqual(["b"])
+  })
+
+  test("titolo deciso dal server e clic verso il link della notizia", () => {
+    const made: { title: string; onclick?: () => void; closed?: boolean }[] = []
+    class FakeNotification {
+      static permission = "granted"
+      title: string
+      onclick?: () => void
+      closed = false
+      constructor(title: string) {
+        this.title = title
+        made.push(this)
+      }
+      close() {
+        this.closed = true
+      }
+    }
+    const w = globalThis as unknown as Record<string, unknown>
+    const before = { window: w.window }
+    w.window = { Notification: FakeNotification, focus: () => {} }
+    try {
+      const opened: (string | null | undefined)[] = []
+      showBrowserNotice(
+        {
+          ...news("d", "documento"),
+          title: "Documento analizzato: cv_mario.pdf",
+          outside_title: "Un documento analizzato",
+          link: "/profilo?scheda=documenti",
+        },
+        (link) => opened.push(link),
+      )
+      expect(made[0].title).toBe("Un documento analizzato")
+      made[0].onclick?.()
+      expect(opened).toEqual(["/profilo?scheda=documenti"])
+    } finally {
+      w.window = before.window
+    }
+  })
+})
+
 describe("Impostazioni › Notifiche", () => {
   const src = readFileSync(
     "src/components/Settings/NotificationsSection.tsx",
@@ -65,10 +117,21 @@ describe("Impostazioni › Notifiche", () => {
       "utf8",
     )
     expect(btn.includes("onClick={ask}")).toBe(true)
+    expect(
+      btn.includes("Per le notifiche del browser serve il tuo permesso"),
+    ).toBe(true)
+    expect(btn.includes("l'icona a sinistra dell'indirizzo")).toBe(true)
+    // colonna Browser senza permesso e canali che seguono «In app»: spenti con il motivo collegato
+    expect(src.includes("<DisabledHint")).toBe(true)
+    expect(/aria-describedby=\{hint\}/.test(src)).toBe(true)
     const button = readFileSync(
       "src/components/Notices/NoticesButton.tsx",
       "utf8",
     )
     expect(/requestPermission/.test(button)).toBe(false)
+    // nulla si segna come visto prima di permesso e impostazioni: i canali spenti si leggono prima
+    expect(
+      /!items \|\| !granted \|\| !settings\.data\) return/.test(button),
+    ).toBe(true)
   })
 })

@@ -96,11 +96,13 @@ def poll_reminders() -> None:
 
     with Session(engine) as session:
         for profile in session.exec(select(Profile)).all():
-            try:
-                send_reminders(session, profile)
-            except Exception:  # noqa: BLE001 - il giro arriva agli altri profili
-                session.rollback()
-                log.warning("Promemoria non inviati per un profilo", exc_info=True)
+            now = datetime.now(UTC)
+            for step in (interview_reminders, deadline_reminders):  # colloqui rotti non fermano le scadenze
+                try:
+                    step(session, profile, now)
+                except Exception:  # noqa: BLE001 - il giro arriva agli altri passi e profili
+                    session.rollback()
+                    log.warning("Promemoria non inviati per un profilo", exc_info=True)
 
 
 def _register() -> None:

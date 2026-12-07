@@ -12,21 +12,21 @@ from sqlmodel import Session, select
 
 from searchjob.applications.models import Application
 from searchjob.core.config import settings
+from searchjob.dashboard.avvisi import avvisi
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
 from searchjob.notifications import reminders, system
 from searchjob.notifications.models import Notification
-from searchjob.notifications.service import SYSTEM_BODY, notify
+from searchjob.notifications.service import SYSTEM_BODY, notify, outside_title
 from searchjob.profiles.models import Profile
-from searchjob.settings.service import update_settings
+from searchjob.settings.service import get_settings, update_settings
 
 NOW = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)  # 10:00 a Roma
 
 
 @pytest.fixture()
 def profile(db: Session) -> Profile:
-    owner = db.exec(select(User)).first()
-    assert owner is not None
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()  # il proprietario del PC
     p = Profile(owner_id=owner.id, name=f"Promemoria {uuid.uuid4().hex[:8]}")
     db.add(p)
     db.commit()
@@ -130,7 +130,7 @@ def test_empty_profile_has_no_reminders(db: Session, profile: Profile, events: N
 def test_poll_runs_once_an_hour(db: Session, profile: Profile, events: None, monkeypatch: pytest.MonkeyPatch
                                 ) -> None:
     seen: list[Any] = []
-    monkeypatch.setattr(reminders, "send_reminders", lambda session, p, now=None: seen.append(p.id) or 0)
+    monkeypatch.setattr(reminders, "deadline_reminders", lambda session, p, now: seen.append(p.id) or 0)
     monkeypatch.setattr(reminders, "_last_poll", 0.0)
     reminders.poll_reminders()
     reminders.poll_reminders()
@@ -139,12 +139,24 @@ def test_poll_runs_once_an_hour(db: Session, profile: Profile, events: None, mon
 
 def test_poll_survives_a_broken_profile(db: Session, profile: Profile, events: None,
                                         monkeypatch: pytest.MonkeyPatch) -> None:
-    def broken(session: Session, p: Profile, now: datetime | None = None) -> int:
-        raise ValueError("dati strani")
+    """Colloqui rotti per un profilo: le sue scadenze e gli altri profili arrivano comunque."""
+    other = Profile(owner_id=profile.owner_id, name=f"Altro {uuid.uuid4().hex[:8]}")
+    db.add(other)
+    db.commit()
+    interviews: list[Any] = []
+    deadlines: list[Any] = []
 
-    monkeypatch.setattr(reminders, "send_reminders", broken)
+    def broken(session: Session, p: Profile, now: datetime) -> int:
+        if p.id == profile.id:
+            raise ValueError("dati strani")
+        interviews.append(p.id)
+        return 0
+
+    monkeypatch.setattr(reminders, "interview_reminders", broken)
+    monkeypatch.setattr(reminders, "deadline_reminders", lambda session, p, now: deadlines.append(p.id) or 0)
     monkeypatch.setattr(reminders, "_last_poll", 0.0)
     reminders.poll_reminders()  # nessuna eccezione fuori dal giro
+    assert other.id in interviews and {profile.id, other.id} <= set(deadlines)
 
 
 def test_new_notice_reaches_the_system_with_title_only(db: Session, profile: Profile, events: None,
@@ -155,6 +167,67 @@ def test_new_notice_reaches_the_system_with_title_only(db: Session, profile: Pro
     assert len(shown) == 1
     assert shown[0][system.TITLE_VAR] == "Risposta da Ditta Finta: colloquio"
     assert shown[0][system.BODY_VAR] == SYSTEM_BODY  # mai il testo della notifica (estratti, riepilogo)
+
+
+def test_outside_title_only_for_safe_kinds(db: Session, profile: Profile, events: None,
+                                           shown: list[dict[str, str]]) -> None:
+    """Nomi di file, oggetti di email e sostegni restano nell'app: fuori va un titolo generico."""
+    doc = notify(db, profile.id, "documento", "Documento analizzato: cv_mario_rossi.pdf", link="/profilo")
+    mail = notify(db, profile.id, "risposta", "Risposta da abbinare: Esito visita medica", link="/aziende")
+    job = notify(db, profile.id, "sopra_soglia", "Annuncio sopra soglia: Magazziniere – Ditta Finta", link="/annunci")
+    titles = [e[system.TITLE_VAR] for e in shown]
+    assert titles[2] == "Annuncio sopra soglia: Magazziniere – Ditta Finta"
+    assert not any(x in " ".join(titles[:2]) for x in ("mario", "visita"))
+    assert titles[0] == outside_title("documento", doc.title)  # type: ignore[union-attr]
+    assert outside_title("risposta", mail.title) != mail.title and outside_title("x", "y")  # type: ignore[union-attr]
+    assert system.was_shown(job.id)  # type: ignore[union-attr]
+
+
+def test_other_users_never_reach_the_pc(db: Session, profile: Profile, events: None,
+                                        shown: list[dict[str, str]]) -> None:
+    """Con «Più utenti» acceso il toast sul PC è solo per i profili del proprietario (FIRST_SUPERUSER)."""
+    guest = User(email=f"ospite-{uuid.uuid4().hex[:8]}@example.com", hashed_password="finto")
+    db.add(guest)
+    db.commit()
+    theirs = Profile(owner_id=guest.id, name="Ospite")
+    db.add(theirs)
+    db.commit()
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    mine = Profile(owner_id=owner.id, name=f"Mio {uuid.uuid4().hex[:6]}")
+    db.add(mine)
+    db.commit()
+    multi = get_settings(db).multi_user
+    try:
+        update_settings(db, {"multi_user": True}, log=False)
+        assert notify(db, theirs.id, "colloquio", "Colloquio oggi alle 10:00: Altrui", link="/x") is not None
+        assert shown == []
+        notify(db, mine.id, "colloquio", "Colloquio oggi alle 11:00: Mio", link="/x")
+        assert len(shown) == 1
+        update_settings(db, {"multi_user": False}, log=False)
+        notify(db, theirs.id, "colloquio", "Colloquio oggi alle 12:00: Altrui", link="/x")
+        assert len(shown) == 2  # utente unico: chi usa il PC è il proprietario
+    finally:
+        update_settings(db, {"multi_user": multi}, log=False)
+
+
+def test_reminders_pass_the_cap(db: Session, profile: Profile, events: None, shown: list[dict[str, str]]) -> None:
+    for i in range(system.BURST):
+        notify(db, profile.id, "sopra_soglia", f"Annuncio sopra soglia: Prova {i}", link=f"/annunci?{i}")
+    _interview(db, profile, NOW + timedelta(hours=2))
+    reminders.send_reminders(db, profile, NOW)
+    assert len(shown) == system.BURST + 1
+
+
+def test_news_tell_the_browser_what_the_system_showed(db: Session, profile: Profile, events: None,
+                                                      shown: list[dict[str, str]]) -> None:
+    """Mai due avvisi per la stessa notizia: il browser mostra solo ciò che il sistema non ha mostrato."""
+    update_settings(db, {"notify_events": {"scadenza": {"sistema": False}}}, log=False)
+    notify(db, profile.id, "colloquio", "Colloquio oggi alle 10:00: Prova", link="/x")
+    notify(db, profile.id, "scadenza", "Scade oggi: Prova", link="/y")
+    notify(db, profile.id, "documento", "Documento analizzato: cv_mario.pdf", link="/z")
+    news = {n.kind: n for n in avvisi(db, profile, admin=True).notizie}
+    assert news["colloquio"].system is True and news["scadenza"].system is False
+    assert news["documento"].outside_title == outside_title("documento", "x") != news["documento"].title
 
 
 def test_system_channel_off_per_event(db: Session, profile: Profile, events: None, shown: list[dict[str, str]]

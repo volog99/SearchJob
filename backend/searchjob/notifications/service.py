@@ -1,14 +1,54 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlmodel import Session, select
 
+from searchjob.core.config import settings
 from searchjob.notifications import system
 from searchjob.notifications.models import Notification
 from searchjob.settings.service import get_settings
 
 DEDUP = timedelta(hours=24)
 SYSTEM_BODY = "Dettagli in SearchJob, negli «Avvisi» in alto."
+# Fuori dall'app (sistema e browser) il titolo vero solo per questi tipi: annuncio, azienda e ora. Gli altri possono
+# avere nomi di file, oggetti di email o il sostegno al reddito: fuori va il titolo generico (T5).
+SAFE_TITLE = {"colloquio", "scadenza", "sopra_soglia", "candidatura_inviata"}
+PRIORITY = {"colloquio", "scadenza"}  # passano il tetto di avvisi al minuto
+OUTSIDE_LABELS = {
+    "sopra_soglia": "Un annuncio sopra la soglia", "documento": "Un documento analizzato",
+    "risposta": "Una risposta da un'azienda", "colloquio": "Un colloquio in arrivo",
+    "scadenza": "Un annuncio in scadenza", "obbligo": "Una scadenza da ricordare",
+    "sollecito": "Un sollecito da fare", "serve_intervento": "Una candidatura ha bisogno di te",
+    "pronta": "Un modulo pronto da confermare", "candidatura_inviata": "Candidatura inviata",
+    "azione_fallita": "Un'azione non è riuscita", "riepilogo": "Il riepilogo della settimana",
+    "sfl": "Un promemoria da confermare", "scelta_ai": "Scegli con quale AI leggere foto e siti",
+    "chiave": "Una chiave API non è valida", "modello_muto": "Il modello AI sul PC non risponde",
+    "ricerca_errori": "Ricerca finita con errori", "fonte_non_risponde": "Una fonte non risponde",
+    "tetto_spesa": "Budget AI del mese quasi finito", "manutenzione": "Manutenzione del database",
+}
+
+
+def outside_title(kind: str, title: str) -> str:
+    """Titolo per il sistema e il browser: quello vero solo per i tipi sicuri, altrimenti generico."""
+    return title if kind in SAFE_TITLE else OUTSIDE_LABELS.get(kind, "Un avviso nuovo in SearchJob")
+
+
+def shown_by_system(note_id: Any) -> bool:
+    """Il sistema ha già mostrato questa notifica: il browser non la ripete."""
+    return system.was_shown(note_id)
+
+
+def _on_this_pc(session: Session, multi_user: bool, profile_id: uuid.UUID) -> bool:
+    """Con «Più utenti» il PC è del proprietario (FIRST_SUPERUSER): gli avvisi degli altri restano nell'app."""
+    if not multi_user:
+        return True
+    from searchjob.models import User
+    from searchjob.profiles.models import Profile
+
+    profile = session.get(Profile, profile_id)
+    owner = session.get(User, profile.owner_id) if profile else None
+    return owner is not None and owner.email.lower() == settings.FIRST_SUPERUSER.lower()
 
 
 def notify(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None,
@@ -19,7 +59,8 @@ def notify(session: Session, profile_id: uuid.UUID, kind: str, title: str, body:
     anche un avviso del sistema operativo, se per quell'evento `sistema` non è spento (T5): con «in app» spento
     tacciono tutti i canali, perché sistema e browser ripetono la notifica salvata.
     """
-    event = (get_settings(session).notify_events or {}).get(kind)
+    cfg = get_settings(session)
+    event, multi_user = (cfg.notify_events or {}).get(kind), cfg.multi_user  # letti prima del commit
     if isinstance(event, dict) and event.get("app") is False:
         return None
     since = datetime.now(UTC) - DEDUP
@@ -32,7 +73,9 @@ def notify(session: Session, profile_id: uuid.UUID, kind: str, title: str, body:
     session.add(note)
     session.commit()
     session.refresh(note)
-    if not (isinstance(event, dict) and event.get("sistema") is False):
-        # solo il titolo: il testo può essere un estratto di email o il riepilogo, che resta nell'app
-        system.show(note.title, SYSTEM_BODY)
+    system_on = not (isinstance(event, dict) and event.get("sistema") is False)
+    # mai il testo: può essere un estratto di email o il riepilogo, che resta nell'app
+    if system_on and _on_this_pc(session, multi_user, profile_id) and system.show(
+            outside_title(kind, note.title), SYSTEM_BODY, link=note.link, priority=kind in PRIORITY):
+        system.mark_shown(note.id)
     return note

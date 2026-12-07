@@ -1,5 +1,11 @@
+import { useState } from "react"
+import DisabledHint from "@/components/Common/DisabledHint"
 import { Switch } from "@/components/ui/switch"
-import type { Channels } from "../Notices/browserNotices"
+import {
+  browserPermission,
+  type Channels,
+  type Permission,
+} from "../Notices/browserNotices"
 import { BrowserNoticesSwitch } from "./BrowserNoticesSwitch"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
@@ -15,6 +21,12 @@ export const EVENTS: [string, string][] = [
   ["obbligo", "Scadenze del sostegno al reddito"],
   ["sollecito", "Sollecito da fare"],
   ["serve_intervento", "Una candidatura ha bisogno di te"],
+  ["pronta", "Modulo pronto da confermare"],
+  ["candidatura_inviata", "Candidatura inviata"],
+  ["azione_fallita", "Un'azione automatica non è riuscita"],
+  ["riepilogo", "Riepilogo della settimana"],
+  ["sfl", "Conferma periodica sul portale del lavoro"],
+  ["scelta_ai", "Scelta dell'AI per foto e siti"],
   ["chiave", "Chiave API non valida"],
   ["modello_muto", "Il modello AI sul PC non risponde"],
   ["ricerca_errori", "Ricerca finita con errori"],
@@ -29,6 +41,7 @@ const CHANNELS: [keyof Channels, string][] = [
   ["browser", "Browser"],
 ]
 const FOLLOWS_ID = "notifiche-canali-nota"
+const BROWSER_ID = "notifiche-browser-permesso"
 
 function EventTable({
   value,
@@ -39,6 +52,14 @@ function EventTable({
   save: (body: Record<string, unknown>) => void
   disabled: boolean
 }) {
+  const [permission, setPermission] = useState<Permission>(browserPermission)
+  const anyAppOff = EVENTS.some(([id]) => value[id]?.app === false)
+  const hintFor = (channel: keyof Channels, follows: boolean) =>
+    follows
+      ? FOLLOWS_ID
+      : channel === "browser" && permission !== "granted"
+        ? BROWSER_ID
+        : undefined
   return (
     <div className="flex flex-col gap-2">
       <table className="w-full text-sm">
@@ -60,13 +81,14 @@ function EventTable({
                 <td className="py-2">{label}</td>
                 {CHANNELS.map(([channel, head]) => {
                   const follows = channel !== "app" && !appOn // ripete la notifica in app: senza, tace
+                  const hint = hintFor(channel, follows)
                   return (
                     <td key={channel}>
                       <Switch
                         aria-label={`${label}: ${head.toLowerCase()}`}
-                        aria-describedby={follows ? FOLLOWS_ID : undefined}
-                        checked={!follows && (value[id]?.[channel] ?? true)}
-                        disabled={disabled || follows}
+                        aria-describedby={hint}
+                        checked={!hint && (value[id]?.[channel] ?? true)}
+                        disabled={disabled || Boolean(hint)}
                         // solo la voce toccata: il server la unisce alle altre
                         onCheckedChange={(on) =>
                           save({ notify_events: { [id]: { [channel]: on } } })
@@ -80,15 +102,23 @@ function EventTable({
           })}
         </tbody>
       </table>
-      <span id={FOLLOWS_ID} className="text-xs text-muted-foreground">
-        «In app» è la campanella in alto. «Sistema» mostra l'avviso di Windows,
-        macOS o Linux anche a browser chiuso, se SearchJob è avviato; «Browser»
-        lo mostra con la pagina aperta. Sistema e browser ripetono la notifica
-        in app: con «In app» spento tacciono anche loro. Fuori dall'app va solo
-        il titolo, mai i dettagli. Per email arriva solo il riepilogo
-        settimanale, se lo attivi qui sotto.
+      <span className="text-xs text-muted-foreground">
+        «In app» è la campanella in alto; «Sistema» avvisa anche a browser
+        chiuso, «Browser» a pagina aperta. Fuori dall'app va solo il titolo.
       </span>
-      <BrowserNoticesSwitch />
+      <DisabledHint
+        id={FOLLOWS_ID}
+        reason={
+          anyAppOff
+            ? "Con «In app» spento tacciono anche sistema e browser."
+            : null
+        }
+      />
+      <BrowserNoticesSwitch
+        id={BROWSER_ID}
+        state={permission}
+        onChange={setPermission}
+      />
     </div>
   )
 }
