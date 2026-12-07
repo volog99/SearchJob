@@ -4,16 +4,6 @@
    nessun file in più). */
 .collaudo {
   /* i colori e i caratteri sono i token del ridisegno (styles/tokens.css, R1): qui non si ridefiniscono */
-  /* le righe del Monitor (componente riusato) leggono i colori dell'app: qui prendono quelli della finestra */
-  --foreground: var(--tx);
-  --muted-foreground: var(--tx3);
-  --background: var(--s2);
-  --card: var(--s2);
-  --border: var(--line);
-  --success: var(--ok);
-  --warning: var(--wa);
-  --destructive: var(--er);
-
   color-scheme: dark;
   box-sizing: border-box;
   height: 100svh;
@@ -97,7 +87,7 @@
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--line2);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--s3);
   box-shadow: var(--rim);
   font-size: 12px;
@@ -194,7 +184,7 @@
   height: 32px;
   padding: 0 12px;
   border: 1px solid var(--line2);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--s3);
   box-shadow: var(--rim);
   font-weight: 500;
@@ -238,7 +228,7 @@
   max-width: calc(100% - 32px);
   background: var(--s3);
   border: 1px solid var(--zx);
-  border-radius: 14px;
+  border-radius: 10px;
   box-shadow: var(--shadow-win);
   padding: 12px;
   display: grid;
@@ -394,7 +384,7 @@
   border-radius: 999px;
   background: var(--er);
   color: var(--s1);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .collaudo .gh .flag {
@@ -574,7 +564,7 @@
   height: 22px;
   padding: 0 8px 0 7px;
   border: 1px solid var(--line2);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--tx2);
   font-size: 12px;
   line-height: 16px;
@@ -620,15 +610,14 @@
   padding: 0 6px 0 5px;
   gap: 4px;
   margin-left: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--tx2);
 }
 .collaudo .out {
-  height: 18px;
   padding: 0 6px 0 5px;
   gap: 4px;
   margin-left: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .collaudo .empty,
 .collaudo .more {
@@ -655,7 +644,7 @@
   height: 32px;
   display: inline-grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 0;
   background: none;
   color: var(--tx2);
@@ -744,7 +733,7 @@
   line-height: 18px;
   background: var(--s3);
   border: 1px solid var(--line2);
-  border-radius: 7px;
+  border-radius: 6px;
   padding: 6px 8px;
   overflow-wrap: anywhere;
 }

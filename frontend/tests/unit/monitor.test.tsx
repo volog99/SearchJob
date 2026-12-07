@@ -266,6 +266,38 @@ describe("elenco", () => {
     entry({ ...ai, input_tokens: 5, output_tokens: 2 }, "r2", "fine"),
   )
 
+  test("riga a tre colonne: ora in mono, testo, esito; figlie rientrate", () => {
+    const m = mount(
+      <List groups={state.groups} filter="tutto" now={now} roles={{}} />,
+    )
+    const line = m.container.querySelector(
+      "[data-testid=monitor-riga] > :first-child",
+    ) as HTMLElement
+    expect(line.className).toContain("grid-cols-[44px_minmax(0,1fr)_auto]")
+    expect(line.className).toContain("min-h-8")
+    const time = line.firstElementChild as HTMLElement
+    expect(time.textContent).toMatch(/^\d\d:\d\d$/)
+    expect(time.className).toContain("font-mono")
+    expect(line.parentElement?.parentElement?.className).toContain("pl-4")
+    m.unmount()
+  })
+
+  test("testata, filtri uniti e avvisi come il resto del progetto", () => {
+    const src = readFileSync(
+      join(import.meta.dir, "../../src/components/Monitor/MonitorWindow.tsx"),
+      "utf-8",
+    )
+    for (const part of ["h-10", "bg-[var(--s2)]", "shadow-seg", "<Alert"])
+      expect(src.includes(part)).toBe(true)
+    expect(src.includes("bg-warning-soft")).toBe(false)
+  })
+
+  test("senza eventi lo dice", () => {
+    const m = mount(<List groups={[]} filter="tutto" now={now} roles={{}} />)
+    expect(m.container.textContent).toContain("Ancora nessun evento")
+    m.unmount()
+  })
+
   test("secondi che scorrono e dettaglio al clic", () => {
     const m = mount(
       <List groups={state.groups} filter="tutto" now={now} roles={{}} />,

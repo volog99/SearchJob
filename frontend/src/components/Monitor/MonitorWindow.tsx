@@ -4,8 +4,10 @@ import { Pause, Play } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { AiService } from "@/client"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { K } from "@/lib/queryKeys"
+import { cn } from "@/lib/utils"
 import EventList from "./EventList"
 import { type Filter, isRunning } from "./model"
 import StatusHeader from "./StatusHeader"
@@ -48,13 +50,14 @@ export default function MonitorWindow() {
 
   return (
     <main className="flex h-svh flex-col bg-background text-foreground">
-      <header className="flex flex-col gap-2 border-b bg-card p-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-base font-semibold">Monitor SearchJob</h1>
+      <header className="border-b border-[var(--line)]">
+        <div className="flex h-10 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--s2)] px-3">
+          <h1 className="text-sm font-semibold">Monitor SearchJob</h1>
           {!denied && (
             <Button
               size="sm"
               variant="ghost"
+              className="h-8"
               aria-pressed={paused}
               onClick={() => setPaused(!paused)}
             >
@@ -64,41 +67,55 @@ export default function MonitorWindow() {
           )}
         </div>
         {!denied && (
-          <>
+          <div className="flex flex-col gap-2 px-3 py-2">
             <StatusHeader connected={connected} onDenied={deny} />
-            <fieldset className="flex gap-1">
+            <fieldset className="grid grid-cols-4 gap-0.5 rounded-[9px] bg-background p-[3px] shadow-seg">
               <legend className="sr-only">Filtro degli eventi</legend>
               {FILTERS.map(([value, label]) => (
-                <Button
+                <button
                   key={value}
-                  size="sm"
-                  variant={filter === value ? "secondary" : "ghost"}
+                  type="button"
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
+                  className={cn(
+                    "h-7 cursor-pointer rounded-md px-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    filter === value
+                      ? "bg-surface-3 text-foreground shadow-seg-on"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
                 >
                   {label}
-                </Button>
+                </button>
               ))}
             </fieldset>
-          </>
+          </div>
         )}
       </header>
       {denied ? (
-        <div className="flex flex-col gap-3 p-3 text-sm" role="alert">
-          <p>
-            L'accesso non è più valido: il monitor si è fermato e ha svuotato la
-            vista. Serve un account amministratore.
-          </p>
-          <a className="underline" href="/login" target="_blank" rel="noopener">
-            Accedi
-          </a>
+        <div className="p-3">
+          <Alert variant="warning">
+            <AlertDescription>
+              <p>
+                L'accesso non è più valido: il monitor si è fermato e ha
+                svuotato la vista. Serve un account amministratore.
+              </p>
+              <a
+                className="underline"
+                href="/login"
+                target="_blank"
+                rel="noopener"
+              >
+                Accedi
+              </a>
+            </AlertDescription>
+          </Alert>
         </div>
       ) : (
         <>
           {connected === false && (
-            <p role="status" className="bg-warning-soft px-3 py-1 text-xs">
-              Mi ricollego…
-            </p>
+            <Alert variant="warning" role="status" className="mx-3 mt-2 w-auto">
+              <AlertDescription>Mi ricollego…</AlertDescription>
+            </Alert>
           )}
           <EventList
             groups={groups}

@@ -80,3 +80,22 @@ export function recallText(a: AgencyOut) {
     ? `${every} · era il ${day}, in ritardo`
     : `${every} · il ${day}`
 }
+
+/** L'azienda a cui si può preparare una candidatura spontanea dalla scheda: conosciuta, non esclusa né già
+ *  contattata, con un'email trovata. Altrimenti `null` (il pulsante non c'è). */
+export function spontaneousTarget(
+  row: Pick<CompanyRow, "company_id" | "excluded">,
+  found:
+    | {
+        company: { id?: string }
+        excluded: string | null
+        contacts: { kind: string }[]
+      }[]
+    | undefined,
+): string | null {
+  if (!row.company_id || row.excluded) return null
+  const c = found?.find((f) => f.company.id === row.company_id)
+  return c && !c.excluded && c.contacts.some((x) => x.kind === "email")
+    ? row.company_id
+    : null
+}

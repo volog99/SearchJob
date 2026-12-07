@@ -86,17 +86,19 @@ describe("pagine M7: intestazione e stati condivisi", () => {
     obblighi: source("routes/_layout/obblighi.tsx"),
     collegamenti: source("routes/_layout/collegamenti.tsx"),
     admin: source("routes/_layout/admin.tsx"),
-    errori: source("routes/_layout/errori.tsx"),
     // R9b: «Impostazioni» sta nelle briciole; l'h1 è il titolo della sezione, nella testata comune
     settings: source("components/Settings/SettingsUi.tsx"),
   }
+  // R10b: Utenti ed Errori sono linguette di /admin (`errori.tsx` rimanda soltanto)
+  const errori = source("components/AgentErrors/ErrorsPanel.tsx")
+  const utenti = source("components/Admin/UsersPanel.tsx")
   test("ogni pagina usa PageHeader (h1 + riga attenuata)", () => {
     for (const [name, page] of Object.entries(pages))
       expect(page, name).toContain("<PageHeader")
   })
   test("le pagine con dati usano QueryState con il «cosa» in italiano", () => {
-    expect(pages.errori).toContain('what="gli errori registrati"')
-    expect(pages.admin).toContain('what="gli utenti"')
+    expect(errori).toContain('what="gli errori registrati"')
+    expect(utenti).toContain('what="gli utenti"')
     expect(pages.contatti).toContain('what="i contatti"')
     expect(pages.obblighi).toContain('what="gli obblighi"')
   })
@@ -107,10 +109,10 @@ describe("pagine M7: intestazione e stati condivisi", () => {
     )
   })
   test("Errori: filtro di stato a segmenti", () => {
-    expect(pages.errori).toContain('aria-label="Filtra per stato"')
+    expect(errori).toContain('aria-label="Filtra per stato"')
   })
-  test("Utenti: righe della tabella da 44 px", () => {
-    expect(source("components/Admin/columns.tsx")).toContain("h-11")
+  test("Utenti: la tabella condivisa", () => {
+    expect(utenti).toContain("<DataTable")
   })
   test("Impostazioni: voce attiva con aria-current e barra a sinistra", () => {
     const menu = source("components/Settings/SectionMenu.tsx")
