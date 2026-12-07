@@ -1,8 +1,8 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { BackupService } from "@/client"
+import { BackupService, UsersService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
@@ -32,6 +32,7 @@ import {
 } from "@/lib/dateFormat"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
+import { K } from "@/lib/queryKeys"
 import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
 import {
   readTextSize,
@@ -221,9 +222,17 @@ function ActiveProfile() {
   )
 }
 
-/** Come si scrivono le date in tutta l'app; vale da subito nelle pagine che apri, in questo browser. */
+/** Come si scrivono le date in tutta l'app, per ogni utente: si salva sul server e vale in ogni browser. */
 function DateFormatPicker() {
   const [format, setFormat] = useState<DateFormat>(readDateFormat)
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (next: DateFormat) =>
+      UsersService.updateUserMe({ body: { date_format: next } }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [K.currentUser] }),
+    onError: () => toast.error("Il formato non si è salvato: riprova."),
+  })
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="formato-date">Formato delle date</Label>
@@ -235,6 +244,7 @@ function DateFormatPicker() {
           const next = e.target.value as DateFormat
           saveDateFormat(next)
           setFormat(next)
+          save.mutate(next)
         }}
       >
         {DATE_FORMATS.map((f) => (
@@ -244,7 +254,7 @@ function DateFormatPicker() {
         ))}
       </select>
       <span className="text-xs text-muted-foreground">
-        Vale da subito nelle pagine che apri, in questo browser.
+        Vale da subito nelle pagine che apri, ed è il tuo in ogni browser.
       </span>
     </div>
   )

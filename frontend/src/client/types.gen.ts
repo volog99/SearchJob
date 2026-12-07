@@ -9894,6 +9894,10 @@ export type UserPublic = {
      * Created At
      */
     created_at?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: string;
 };
 
 /**
@@ -10004,6 +10008,10 @@ export type UserUpdateMe = {
      * Email
      */
     email?: string | null;
+    /**
+     * Date Format
+     */
+    date_format?: 'numerico' | 'esteso' | 'iso' | null;
 };
 
 /**
