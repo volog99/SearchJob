@@ -31,3 +31,4 @@ Traccia di un rosso: `gh run download <id> -n e2e-<os>-giro-<n>`; in `test-resul
 | tests/login.spec.ts › Redirects to /login when token is wrong | 07/12/2026 | E2E ubuntu-latest (parte 2/3, 3 giri) |  |
 | tests/monitor.spec.ts › ripresa dopo la chiusura del flusso senza doppioni, poi azzera | 07/12/2026 | E2E ubuntu-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 3/3, 3 giri) |  |
 | tests/candidature-r8.spec.ts › Elimina bozza chiede conferma e cancella solo la bozza | 07/12/2026 | E2E windows-latest (parte 3/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
+| tests/companies.spec.ts › aziende: trova, prepara, invia, contatto a mano e spontanea | 07/12/2026 | E2E windows-latest (parte 1/3, 3 giri) |  |
