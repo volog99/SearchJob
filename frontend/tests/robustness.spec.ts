@@ -60,12 +60,12 @@ test("un 401 (sessione non valida) riporta al login", async ({ page }) => {
       json: { detail: "Sessione non valida: accedi di nuovo" },
     }),
   )
-  // Il 401 fa uscire con una navigazione vera (`logout`): se arriva prima della fine del `goto`, questo
-  // fallisce con ERR_ABORTED. Basta la risposta (`commit`), poi si aspetta l'URL.
+  // Il 401 fa uscire con una navigazione vera: basta la risposta (`commit`), il `goto` intero fallirebbe.
   await page.goto("/", { waitUntil: "commit" })
-  // Anche `waitForURL` aspetta il caricamento della pagina di arrivo e fallisce con ERR_ABORTED se la
-  // navigazione di `logout` interrompe quella in corso: `toHaveURL` legge l'indirizzo a ogni tentativo.
-  await expect(page).toHaveURL(/\/login/) // e2e-schemi: ok, aspetta l'URL (non un elemento): waitForURL fallirebbe con ERR_ABORTED
+  // L'accesso automatico rientra una volta e il 401 si ripete: l'app deve fermarsi sulla pagina di accesso, non
+  // girare tra «/» e «/login». Il titolo compare solo quando ci resta (prima il router rimanda a «/»).
+  await page.getByRole("heading", { name: "Accesso a SearchJob" }).waitFor()
+  await expect(page).toHaveURL(/\/login/) // e2e-schemi: ok, dopo il waitFor del titolo qui sopra
 })
 
 // Grafica M3: niente pagina bianca neanche sul guscio; la rete assente è una striscia, non un muro.
