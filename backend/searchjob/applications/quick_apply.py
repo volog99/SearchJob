@@ -26,6 +26,7 @@ from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.outside import PREFIX as outside_prefix
 from searchjob.applications.snapshot import freeze
+from searchjob.applications.stops import SentBy
 from searchjob.core import audit, clock
 from searchjob.core.errors import described
 from searchjob.core.files import read_file
@@ -68,15 +69,9 @@ def _event(session: Session, app: Application, kind: str, detail: str | None = N
     session.add(ApplicationEvent(application_id=app.id, kind=kind, detail=detail))
 
 
-def _stop(session: Session, app: Application, reason: str) -> Application:
-    app.status, app.reason, app.updated_at = "serve_intervento", reason, datetime.now(UTC)
-    _event(session, app, "serve_intervento", reason)
-    notify(session, app.profile_id, "serve_intervento", "Una candidatura ha bisogno di te", reason,
-           link=f"/candidature?app={app.id}")
-    session.add(app)
-    session.commit()
-    session.refresh(app)
-    return app
+def mail_failed(session: Session, app: Application, reason: str) -> Application:
+    """L'email non è partita (errore SMTP): la candidatura passa al capo con il motivo."""
+    return stops.stop(session, app, "errore", reason)
 
 
 log = logging.getLogger(__name__)
@@ -153,7 +148,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
             return existing  # inviata davvero (es. l'azienda poi chiede documenti): mai un secondo invio
         if not resend and _maybe_sent(session, existing):  # l'invio era partito: serve la conferma esplicita
             if existing.reason != MAYBE_SENT:
-                return _stop(session, existing, MAYBE_SENT)
+                return stops.stop(session, existing, "esito_incerto", MAYBE_SENT)
             return existing
         previous = existing.status
         if not _claim(session, existing):
@@ -180,7 +175,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
             log.exception("Candidatura inviata, errore nel registro")
             return app
         log.exception("Candidatura fermata da un errore imprevisto")
-        return _stop(session, app, described("Errore imprevisto", exc))
+        return stops.stop(session, app, "errore", described("Errore imprevisto", exc))
 
 
 def _limit_reason(session: Session, profile: Any, app: Application, match: JobMatch | None) -> str | None:
@@ -214,9 +209,9 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     posting = JobPosting.model_validate(job.data)
     match = session.get(JobMatch, job_id)
     if match and match.scam_flags and not accept_risk:
-        return _stop(session, app, "Possibile truffa: conferma per procedere")
+        return stops.stop(session, app, "truffa", "Possibile truffa: conferma per procedere")
     if reason := _limit_reason(session, profile, app, match):
-        return _stop(session, app, reason)
+        return stops.stop(session, app, "limite", reason)
     to, referent_name = posting.apply_email, None
     if auto:  # «Da solo»: il canale lo sceglie `choose_channel` (§4.2), con l'interruttore, prima di spendere token
         from searchjob.applications import (
@@ -239,15 +234,18 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
             return form_run.start_form_application(session, app, job, submit=confirmed)
         return form_run.form_preview(session, profile, app, job)  # «manuale» (e ogni altro clic): anteprima
     if not to or (referent_name is None and posting.apply_channel != "email"):
-        return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
+        return stops.stop(session, app, "senza_canale",
+                          "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
     contacts = effective_contacts(profile)
     account = pick_account(session, profile)
     if account is None:
-        return _stop(session, app, "Configura l'account email in Impostazioni")
+        return stops.stop(session, app, "senza_canale", "Configura l'account email in Impostazioni")
     if ID_REQUEST.search(job.raw_text or "") and not identity_document_ids:
-        return _stop(session, app, "L'annuncio chiede un documento d'identità: conferma l'invio")
+        return stops.stop(session, app, "documento_identita",
+                          "L'annuncio chiede un documento d'identità: conferma l'invio")
     if job.url and not link_checker(job.url):
-        return _stop(session, app, "L'annuncio non è più raggiungibile: verifica che sia ancora attivo")
+        return stops.stop(session, app, "annuncio_sparito",
+                          "L'annuncio non è più raggiungibile: verifica che sia ancora attivo")
     send_now = prepared is not None  # lettera e CV già mostrati e confermati col codice (server MCP)
     try:
         password = vault.get_secret(f"smtp:{account.address}")
@@ -259,16 +257,18 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         letter, sheet = prepared.letter, prepared.sheet
         docs = attachment_documents(session, profile, prepared.cv_document_id, identity_document_ids)
         if docs is None:
-            return _stop(session, app, CV_GONE)
+            return stops.stop(session, app, "errore", CV_GONE)
         attachments = read_attachments(docs) if send_now else []
     except VaultLocked:
-        return _stop(session, app, "Sblocca la cassaforte per inviare la candidatura")
+        return stops.stop(session, app, "cassaforte", "Sblocca la cassaforte per inviare la candidatura")
     except FidelityError:
-        return _stop(session, app, "Il CV adattato o la lettera non hanno superato la verifica di fedeltà")
+        return stops.stop(session, app, "fedelta",
+                          "Il CV adattato o la lettera non hanno superato la verifica di fedeltà")
     except AllModelsFailed as exc:
-        return _stop(session, app, f"AI non disponibile: {exc}")
+        return stops.stop(session, app, "ai_non_disponibile", f"AI non disponibile: {exc}")
     if not password:
-        return _stop(session, app, "Manca la password dell'account email: inseriscila in Impostazioni")
+        return stops.stop(session, app, "senza_canale",
+                          "Manca la password dell'account email: inseriscila in Impostazioni")
     name = (sheet.basics.name or "").strip()
     signature = "\n".join(x for x in (name, contacts.phone, contacts.email) if x)
     if referent_name:
@@ -293,7 +293,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         session.refresh(app)
         return app
     return deliver_email(session, profile, app, account, password, to, subject, body, attachments,
-                         user_email=user_email, on_fail=_stop)
+                         user_email=user_email, on_fail=mail_failed, sent_by=stops.sender(auto))
 
 
 CV_GONE = "Il CV o un documento preparato non c'è più: premi «Riprova» per preparare tutto di nuovo"
@@ -331,10 +331,10 @@ def read_attachments(docs: list[Document]) -> list[Attachment]:
 
 def deliver_email(session: Session, profile: Any, app: Application, account: Any, password: str, to: str,
                   subject: str, body: str, attachments: list[Attachment], *, user_email: str,  # noqa: ARG001  (non si salva più: audit sempre «Amministratore»)
-                  on_fail: Callable[[Session, Application, str], Application]) -> Application:
+                  on_fail: Callable[[Session, Application, str], Application], sent_by: SentBy) -> Application:
     """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica. Esito
     incerto (connessione persa dopo il DATA, spec dell'invio §4.6): il segno resta e decide il capo, mai `on_fail`,
-    che rimetterebbe l'anteprima pronta per un secondo invio."""
+    che rimetterebbe l'anteprima pronta per un secondo invio. `sent_by`: chi la invia, salvato con `sent_at`."""
     marker = ApplicationEvent(application_id=app.id, kind="invio_in_corso")  # salvato prima dell'invio
     session.add(marker)
     session.commit()
@@ -346,7 +346,7 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)
         return on_fail(session, app, described("Invio email non riuscito", exc))
-    app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
+    app.status, app.reason, app.sent_at, app.sent_by = "inviata", None, datetime.now(UTC), sent_by
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
     session.add(app)

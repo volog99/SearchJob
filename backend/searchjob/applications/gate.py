@@ -155,7 +155,7 @@ def _reads(session: Session, profile: Any, job: Job, company: Company | None) ->
         return _block("altro", NO_COMPANY)
     # l'attesa tra due candidature alla stessa azienda è del claim (punto 4), con la sua finestra
     if reason := companies.excluded(session, profile, company, job_applications=False):
-        return _block("altro", f"{company.name}: {reason}")
+        return _block("azienda_esclusa", f"{company.name}: {reason}")
     return None
 
 

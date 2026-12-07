@@ -43,7 +43,7 @@ from searchjob.applications.gate import BeforeSubmit
 from searchjob.applications.letter import cited_of, write_letter
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.snapshot import freeze
-from searchjob.applications.stops import Block, StopCode, stop
+from searchjob.applications.stops import Block, StopCode, sender, stop
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
 from searchjob.core.browser import in_use_scope, launch_chromium, new_page
@@ -88,14 +88,15 @@ def _event(session: Session, app: Application, kind: str, detail: str | None = N
 
 
 def _set(session: Session, app: Application, status: str, reason: str | None) -> Application:
+    """Gli stati che non sono fermate (`in_compilazione`, `inviata`, `pronta`, anteprima); le fermate passano da
+    `stops.stop`, con il codice per «Andamento»."""
     app.status, app.reason, app.updated_at = status, reason, datetime.now(UTC)
     if status == "inviata":
         app.sent_at = app.updated_at
     _event(session, app, status, reason)
-    if status in ("serve_intervento", "pronta"):
-        notify(session, app.profile_id, status,
-               "Una candidatura ha bisogno di te" if status == "serve_intervento" else "Modulo pronto da confermare",
-               reason, link=f"/candidature?app={app.id}")
+    if status == "pronta":
+        notify(session, app.profile_id, status, "Modulo pronto da confermare", reason,
+               link=f"/candidature?app={app.id}")
     session.add(app)
     session.commit()
     session.refresh(app)
@@ -123,7 +124,7 @@ def start_form_application(session: Session, app: Application, job: Job, *, subm
     url = url or posting.apply_url or job.url or ""
     app.channel = "form"
     if reason := _blocked(url):
-        return _set(session, app, "serve_intervento", reason)
+        return stop(session, app, "portale_bloccato", reason)
     app = _set(session, app, "in_compilazione", None)
     tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": url, "auto": auto})
     return app
@@ -137,15 +138,15 @@ def form_preview(session: Session, profile: Any, app: Application, job: Job) -> 
     url = posting.apply_url or job.url or ""
     app.channel = "form"
     if reason := _blocked(url):  # prima dell'AI: niente token per un modulo che non si potrà inviare
-        return _set(session, app, "serve_intervento", reason)
+        return stop(session, app, "portale_bloccato", reason)
     try:
         files, letter = prepare_form_material(session, profile, job)
     except VaultLocked:
-        return _set(session, app, "serve_intervento", "Sblocca la cassaforte per preparare CV e lettera")
+        return stop(session, app, "cassaforte", "Sblocca la cassaforte per preparare CV e lettera")
     except FidelityError:
-        return _set(session, app, "serve_intervento", "CV o lettera non hanno superato la verifica di fedeltà")
+        return stop(session, app, "fedelta", "CV o lettera non hanno superato la verifica di fedeltà")
     except AllModelsFailed as exc:
-        return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
+        return stop(session, app, "ai_non_disponibile", f"AI non disponibile: {str(exc)[:200]}")
     try:
         _keep_approved(session, app, files)
     finally:
@@ -456,7 +457,7 @@ def run_form(session: Session, app: Application, submit: bool, url: str | None =
 def _run_form(session: Session, app: Application, submit: bool, url: str | None, *, auto: bool) -> Application:
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
-        return _set(session, app, "serve_intervento", "Annuncio o profilo non più disponibili")
+        return stop(session, app, "annuncio_sparito", "Annuncio o profilo non più disponibili")
     if _submit_started(session, app):
         return stop(session, app, "esito_incerto", INTERRUPTED)
     if auto and submit and sent_outcome.blocks_auto(app):  # prima del browser: mai un secondo tentativo da solo
@@ -480,11 +481,11 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
     try:
         files = _approved_files(session, app) or prepare_files(session, profile, job)
     except VaultLocked:
-        return _set(session, app, "serve_intervento", "Sblocca la cassaforte per preparare CV e lettera")
+        return stop(session, app, "cassaforte", "Sblocca la cassaforte per preparare CV e lettera")
     except FidelityError:
-        return _set(session, app, "serve_intervento", "CV o lettera non hanno superato la verifica di fedeltà")
+        return stop(session, app, "fedelta", "CV o lettera non hanno superato la verifica di fedeltà")
     except AllModelsFailed as exc:
-        return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
+        return stop(session, app, "ai_non_disponibile", f"AI non disponibile: {str(exc)[:200]}")
 
     approved: set[gate.Filled] = set()  # risposte libere già passate dal cancello in questa corsa
 
@@ -578,6 +579,9 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     _keep_screenshots(session, app, shots)
+    if (replayed is not None and replayed.submitted) or (result is not None and (result.clicked or
+                                                                                 result.status == "inviata")):
+        app.sent_by = sender(auto)  # chi ha fatto cliccare «Invia»: si salva con `sent_at` («Andamento»)
     if replayed is not None and row is not None:
         if replayed.submitted:
             _freeze(app, job, sent_cv)  # annuncio e CV com'erano all'invio (R10a), prima del commit di «inviata»
@@ -600,7 +604,7 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         return stop(session, app, result.code or "esito_incerto", f"{reason}. {HALFWAY}")
     if result.code is not None:  # fermata dal cancello prima del clic, con il suo codice
         return stop(session, app, result.code, reason)
-    return _set(session, app, "serve_intervento", result.reason)
+    return stop(session, app, "errore", reason)
 
 
 def _keep_screenshots(session: Session, app: Application, shots: list[bytes]) -> None:
@@ -652,9 +656,11 @@ def run_form_task(payload: dict) -> dict:
             reason = f"Errore durante la compilazione: {friendly(exc)}"
             if _submit_started(session, app):  # forse partita (§4.6): esito incerto, mai ripetuta da sola
                 sent_outcome.mark_clicked(session, app)  # dopo `invio_in_corso`: conta nel tetto
+                if app.sent_at is not None and app.sent_by is None:  # clic partito: chi l'ha fatto partire
+                    app.sent_by = sender(payload.get("auto") is not False)
                 app = stop(session, app, "esito_incerto", f"{reason}. {HALFWAY}")
             else:
-                app = _set(session, app, "serve_intervento", reason)
+                app = stop(session, app, "errore", reason)
             _release_if_unsent(session, app)
         return {"status": app.status}
 

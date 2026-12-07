@@ -64,13 +64,14 @@ def _account(db: Session, owner_id) -> None:  # type: ignore[no-untyped-def]
 
 def test_no_smtp_account_serve_intervento(env) -> None:  # type: ignore[no-untyped-def]
     app = apply_and_send(env["db"], env["profile"], env["job"].id)
-    assert app.status == "serve_intervento" and "account email" in app.reason
+    assert app.status == "serve_intervento" and "account email" in app.reason and app.stop_code == "senza_canale"
 
 
 def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ignore[no-untyped-def]
     _account(env["db"], env["profile"].owner_id)
     app = apply_and_send(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
     assert app.status == "inviata", app.reason
+    assert app.sent_by == "capo"  # «Conferma» del capo, non «Da solo» («Andamento»)
     sent = env["mail"].sent[0]
     assert sent["to"] == "hr@azienda.it" and sent["attachments"][0].endswith(".pdf") and "Gentili" in sent["body"]
     assert env["db"].exec(select(Audit).where(Audit.to == "hr@azienda.it")).first() is not None
@@ -113,6 +114,7 @@ def test_fidelity_error_blocks_send(env, monkeypatch) -> None:  # type: ignore[n
     monkeypatch.setattr(runner, "provider_factory", lambda conn: bad)
     app = apply_and_send(env["db"], env["profile"], env["job"].id)
     assert app.status == "serve_intervento" and "fedeltà" in app.reason and env["mail"].sent == []
+    assert (app.stop_code, app.sent_by) == ("fedelta", None)
 
 
 def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untyped-def]
@@ -122,7 +124,7 @@ def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untype
     env["db"].add(match)
     env["db"].commit()
     first = apply_and_send(env["db"], env["profile"], env["job"].id)
-    assert first.status == "serve_intervento" and "truffa" in first.reason
+    assert first.status == "serve_intervento" and "truffa" in first.reason and first.stop_code == "truffa"
     confirmed = apply_and_send(env["db"], env["profile"], env["job"].id, accept_risk=True)
     assert confirmed.status == "inviata" and confirmed.id == first.id
 
@@ -304,6 +306,7 @@ def test_daily_cap_checked_again_when_sending(env) -> None:  # type: ignore[no-u
     finally:
         update_settings(db, {"daily_apply_cap": None})
     assert held.status == "anteprima" and "Limite giornaliero" in (held.reason or "") and env["mail"].sent == []
+    assert held.stop_code == "limite"  # resta in anteprima, ma il motivo conta in «Andamento»
 
 
 def test_identity_documents_shown_in_the_preview_then_attached(env) -> None:  # type: ignore[no-untyped-def]

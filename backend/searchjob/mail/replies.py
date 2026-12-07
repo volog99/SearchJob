@@ -54,7 +54,7 @@ _RULES: list[tuple[Category, re.Pattern[str]]] = [(c, re.compile(rx, re.I)) for 
 ]]
 _STATUS: dict[str, str] = {"colloquio": "colloquio", "rifiuto": "rifiutata", "altro": "risposta"}
 _RANK = {"inviata": 0, "risposta": 1, "colloquio": 2, "offerta": 3}
-_last_poll = 0.0
+_last_poll = float("-inf")  # `time.monotonic()` su Windows parte dall'accensione: il primo giro non aspetta un'ora
 _last_read: dict[uuid.UUID, date] = {}  # ultimo giorno letto per profilo (in memoria: al riavvio si rilegge, MailSeen evita doppioni)
 
 

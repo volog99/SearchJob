@@ -57,7 +57,7 @@ def test_one_signal_is_sent_and_waits_for_the_email(env: dict[str, Any]) -> None
     fake.replay_does = _replays(PAGE)
     app = form_run.run_form(db, _app(env), True, auto=True)
     assert app.status == "inviata" and app.sent_at is not None and app.outcome == "in_attesa"
-    assert not _noted(db, app)
+    assert app.sent_by == "da_solo" and not _noted(db, app)
 
 
 def test_no_signal_after_the_click_is_uncertain_and_never_retried(env: dict[str, Any]) -> None:
@@ -77,7 +77,7 @@ def test_the_filled_form_saves_the_outcome_too(env: dict[str, Any], monkeypatch:
     db, fake = env["db"], env["fake"]
     _fills(env, monkeypatch, FormResult("inviata", clicked=True, evidence=NONE))
     app = form_run.run_form(db, _app(env), True, auto=False)
-    assert app.status == "inviata" and app.outcome == "incerto" and _noted(db, app)
+    assert app.status == "inviata" and app.outcome == "incerto" and _noted(db, app) and app.sent_by == "capo"
     form_run.run_form(db, _again(db, app), True, auto=True)
     assert fake.fills == 1 and fake.launched == 1
 
@@ -101,6 +101,7 @@ def test_a_challenge_opened_by_the_click_is_uncertain(env: dict[str, Any], monke
     app = form_run.run_form(db, _app(env), True, auto=True)
     assert app.status == "serve_intervento" and app.outcome == "incerto" and (app.reason or "").startswith(reason)
     assert app.sent_at is not None  # il clic è partito: conta nel tetto del giorno e nel ritmo
+    assert (app.sent_by, app.stop_code) == ("da_solo", "captcha")  # chi ha cliccato e perché si è fermata
     assert "verifica sul sito" in (app.reason or "") and _claim_active(db, app)
     form_run.run_form(db, _again(db, app), True, auto=True)
     assert fake.launched == 1  # mai un secondo tentativo
@@ -121,6 +122,7 @@ def test_a_crash_after_the_click_is_uncertain(env: dict[str, Any], monkeypatch: 
     stored = db.get(Application, app.id)
     assert stored is not None and stored.outcome == "incerto" and "RuntimeError" not in (stored.reason or "")
     assert stored.sent_at is not None  # dopo `invio_in_corso`: conta nel tetto
+    assert (stored.sent_by, stored.stop_code) == ("capo", "esito_incerto")
 
 
 def test_a_crash_after_a_committing_advance_without_click_keeps_sent_at_empty(env: dict[str, Any]) -> None:
@@ -132,7 +134,7 @@ def test_a_crash_after_a_committing_advance_without_click_keeps_sent_at_empty(en
     form_run.run_form_task({"application_id": str(app.id), "submit": True, "url": None, "auto": True})
     db.expire_all()
     stored = db.get(Application, app.id)
-    assert stored is not None and stored.outcome == "incerto" and stored.sent_at is None
+    assert stored is not None and stored.outcome == "incerto" and stored.sent_at is None and stored.sent_by is None
 
 
 def test_a_stop_before_the_click_leaves_no_outcome(env: dict[str, Any]) -> None:
@@ -140,3 +142,4 @@ def test_a_stop_before_the_click_leaves_no_outcome(env: dict[str, Any]) -> None:
     db = env["db"]
     app = form_run.run_form(db, _app(env), True, auto=False)  # il modulo finto si ferma: campi a mano
     assert app.status == "serve_intervento" and app.outcome is None and "esito" not in _kinds(db, app)
+    assert app.sent_by is None and app.stop_code is not None  # fermata prima del clic: nessuno l'ha inviata

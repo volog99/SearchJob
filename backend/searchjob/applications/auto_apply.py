@@ -26,7 +26,7 @@ from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import IN_PROGRESS, _maybe_sent, quick_apply
 from searchjob.applications.send import AUTO_USER, send_preview
-from searchjob.applications.stops import stop
+from searchjob.applications.stops import StopCode, stop
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings as app_config
 from searchjob.insights.service import tune_min_vote
@@ -82,11 +82,12 @@ def _mark(session: Session, app: Application) -> None:
         session.commit()
 
 
-def _stay_in_confirm(session: Session, app: Application, reason: str) -> None:
-    """Nulla è partito: la candidatura aspetta in «Conferma» con il motivo, e si avvisa."""
+def _stay_in_confirm(session: Session, app: Application, reason: str, code: StopCode | None = None) -> None:
+    """Nulla è partito: la candidatura aspetta in «Conferma» con il motivo, e si avvisa. `code`: il codice per
+    «Andamento»; `None` lascia quello già scritto (`send._back`)."""
     if app.status != preview_mod.KIND:
         return  # già ferma in «serve intervento» con il suo motivo (e la sua notifica)
-    app.reason, app.updated_at = reason, datetime.now(UTC)
+    app.reason, app.stop_code, app.updated_at = reason, code or app.stop_code, datetime.now(UTC)
     session.add(app)
     session.add(ApplicationEvent(application_id=app.id, kind="invio_non_riuscito", detail=reason))
     session.commit()
@@ -95,12 +96,13 @@ def _stay_in_confirm(session: Session, app: Application, reason: str) -> None:
 
 
 def _wait_for_boss(session: Session, app: Application, reason: str) -> None:
-    """Azienda preferita (§6.6): l'anteprima resta pronta, non è un errore e non conta nel tetto finché non parte."""
+    """Azienda preferita (§6.6): l'anteprima resta pronta, non è un errore e non conta nel tetto finché non parte. Resta
+    in «anteprima» (non `stops.stop`, che la porterebbe a «pronta»), con il codice per «Andamento»."""
     for mark in session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
                                                             ApplicationEvent.kind == EVENT)).all():
         mark.kind = WAITING  # il segno torna a contare quando risulta inviata (`_confirmed_today`)
         session.add(mark)
-    app.reason, app.updated_at = reason, datetime.now(UTC)
+    app.reason, app.stop_code, app.updated_at = reason, "azienda_preferita", datetime.now(UTC)
     session.add(app)
     session.commit()
     notify(session, app.profile_id, "pronta", "Candidatura pronta: serve la tua conferma", reason,
@@ -185,7 +187,7 @@ def _send_due(session: Session, profile: Any) -> list[Application]:
                 room += 1
                 continue
             if not gate.may_send(verdict):
-                _stay_in_confirm(session, app, "; ".join(verdict.reasons))
+                _stay_in_confirm(session, app, "; ".join(verdict.reasons), verdict.code)
                 continue
             sent = send_preview(session, profile, app, shown.id, user_email=AUTO_USER)
             if sent.status != "inviata":
