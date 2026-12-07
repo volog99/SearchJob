@@ -39,6 +39,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for
     ("ral", r"\bral\b|retribuzion|stipendi|salary|compensation"),
     ("patente", r"patente|driving licen|driver.s licen"),
 ]]
+KINDS: tuple[str, ...] = tuple(kind for kind, _ in _PATTERNS)  # nomi canonici dei campi (anche per il mappatore)
 _CONSENT_YES = re.compile(r"^(si|yes)\b|accett|acconsent|consento|i agree|\bagree\b")
 _CONSENT_NO = re.compile(r"\bnon\b|\bno\b|\bnot\b|nego|rifiut|disagree")
 _OPEN = re.compile(r"perch[eé]|why|descriv|describe|raccont|tell us|motivazion|presentati|cosa ti", re.I)
