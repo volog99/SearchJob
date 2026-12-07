@@ -2,6 +2,7 @@
 
 Stato: **approvata**. Approvata dal capo il 07/12/2026 (scelte del §12: 1C, 2A, 3A, 4A). Richiesta del capo e decisioni
 tecniche di Carlo del 07/12/2026; revisione del riuso (copia da Skyvern e ApplyPilot) e del critico dello stesso giorno.
+Seconda revisione del critico (voto 7) applicata il 07/12/2026.
 Riuso e prove: `docs/riuso/2026-12-07-ricerca-invio-automatico.md` («ricerca»). Spec collegate: principale §8
 (8.1–8.5), `2026-12-05-ridisegno-variante-f.md` §5.0 (F20, F21, F22, F56, E11).
 
@@ -27,8 +28,9 @@ da Skyvern e ApplyPilot (§10). Nessuna dipendenza nuova.
 via email passano al capo. Il vantaggio non sta nel volume: i dati dicono che vincono **meno candidature e migliori**
 (Huntr Q1 2026: 9,25% di colloqui con 11–20 candidature, 2,58% oltre 100; ricerca §3).
 
-**Regola che vince su tutte: mai due invii.** Dopo il clic finale (o dopo un passo che salva già la candidatura, §5)
-non si reimpara, non si riprova e non si riesegue nulla. Se l'esito non è chiaro, la candidatura va in **«esito
+**Regola che vince su tutte: mai due invii.** Dopo il clic finale, o dopo il primo «Avanti» superato su un sito non
+verificato (§4.3: `commits_on_advance` vale `True` di serie), non si reimpara, non si riprova, non si riesegue da
+capo e non si rimanda per il ritmo. Se l'esito non è chiaro, la candidatura va in **«esito
 incerto»** e si chiede al capo (§4.6).
 
 ## 2. Cosa esiste e cosa manca
@@ -120,7 +122,7 @@ class RecipeStep(BaseModel):
     fields: list[FieldRule]
     advance: Locator; end_signal: str
     fp_strict: str; fp_seq: list[str]      # §5
-    commits_on_advance: bool = False       # il sito salva già a questo «Avanti»
+    commits_on_advance: bool = True        # prudente: questo «Avanti» può già registrare la candidatura
     submit_request: str | None = None      # modello dell'URL della richiesta d'invio (§4.6)
 class FormRecipe(SQLModel, table=True):
     id: uuid.UUID                    # chiave primaria
@@ -136,6 +138,16 @@ class FormRecipe(SQLModel, table=True):
 - **Stati.** `nuova`: un campo con `mapped_by="llm"` chiede conferma una volta (scelta 1C). `fidata`, dopo 2 esiti
   `confermata`: parte senza conferma. Un fallimento la porta a `da_reimparare`.
 - Nella ricetta **non entra mai un valore**, e i riferimenti `[ref=eN]` non si salvano.
+- **`commits_on_advance`.** Vale `True` di serie, su ogni passo di una ricetta `nuova` o non verificata: ogni «Avanti»
+  superato può aver registrato la candidatura sull'ATS. Diventa `False` per un passo solo se la ricetta lo dimostra, con
+  tutti questi segnali nello stesso passo, in **due corse consecutive** chiuse `confermata`:
+  1. dopo quell'«Avanti» nessuna richiesta POST/PUT/PATCH verso il dominio registrabile del modulo o dell'ATS ha avuto
+     stato 2xx/3xx con corpo non vuoto (analytics esclusi); il registro delle richieste è lo stesso del segnale
+     «richiesta» del §4.6;
+  2. nessuna email di conferma dell'azienda è arrivata prima del clic finale;
+  3. la richiesta d'invio (`submit_request`) è stata vista solo al clic finale.
+  Torna `True` a ogni deriva: impronta cambiata, versione nuova, stato `da_reimparare`, un solo segnale mancato in una
+  corsa.
 
 ### 4.4 Esecutore (`forms/replay.py`, nuovo; widget in `forms/widgets.py`, deriva in `forms/drift.py`)
 ```python
@@ -147,9 +159,14 @@ replay(page, recipe, values, files, *, before_submit) -> ReplayResult(
   lo shadow DOM.
 - Restano il limite di passi e i 300 s di `fill_form` (`forms/agent.py:82-83`).
 - Reimparare **non** avviene dentro questo tempo: il tentativo si ferma, si reimpara fuori dal flusso e si riesegue da
-  capo. Si fa solo se nessun passo `commits_on_advance` è stato superato.
-- `before_submit(filled) -> str | None` sostituisce la funzione senza argomenti di oggi (`forms/run.py:241-243`).
-  Restituisce il motivo per non cliccare (§6.1 `gate.final`); se restituisce `None`, salva il segno `invio_in_corso`.
+  capo. Si fa solo se **nessun** «Avanti» è stato superato, cioè se ci si è fermati sul primo passo. Appena un «Avanti»
+  è superato si scrive il segno `percorso_avviato` (evento della candidatura, come `invio_in_corso`), che
+  `_submit_started` (`forms/run.py:217-221`) legge insieme a `invio_in_corso`: da lì non c'è mai una riesecuzione da
+  capo né un rinvio per il ritmo. Se un passo successivo fallisce, l'esito è `incerto` e si chiede al capo.
+  Il ritmo per host si controlla in `run_form` **prima** di aprire il browser (§6.3), non dopo.
+- `before_submit(filled) -> str | None` sostituisce la funzione senza argomenti di oggi (`forms/run.py:241-243`; il
+  cambio di firma si fa **solo in I1b**, I4b lo usa). Restituisce il motivo per non cliccare (§6.1 `gate.final`); se
+  restituisce `None`, salva il segno `invio_in_corso`.
 
 ### 4.5 Banca delle risposte (`profiles/answers.py`, esteso)
 `resolve(session, profile, question, kind, *, auto: bool) -> Resolved | Missing`, con
@@ -157,9 +174,16 @@ replay(page, recipe, values, files, *, before_submit) -> ReplayResult(
 1. Campo del profilo (`forms/fields.py` `_profile_values`).
 2. Banca con la formulazione **esatta** normalizzata.
 3. Alias: una formulazione simile (affinità locale) che il capo ha confermato una volta. In «Da solo» una somiglianza
-   non confermata vale `Missing`. Per risposte sì/no, numeri e date valgono solo la formulazione esatta o un alias.
+   non confermata vale `Missing`. L'attuale `find_answer` (`profiles/answers.py:34-42`) accetta una risposta per
+   `SequenceMatcher` >= `SIMILARITY`: con `auto=True` **non si chiama più**; `resolve` usa solo `question_norm` uguale o
+   un alias confermato. Per risposte sì/no, numeri e date valgono solo la formulazione esatta o un alias.
 4. Solo per le domande aperte di motivazione: 2–3 frasi del Copywriter con i soli fatti della lettera già verificata,
    che superano la fedeltà (regole adattate da ApplyPilot, §10).
+
+**Provenienza esatta in modalità automatica.** Con `auto=True` vale solo una risposta con `source` in `profilo`,
+`banca` (formulazione esatta), `alias` (confermato) o `lettera` (che ha superato la fedeltà). Una risposta trovata per
+sola somiglianza, o senza `ref`, vale `Missing`: ci si ferma e si chiede al capo. Test: banca con una domanda simile ma
+non uguale → `Missing`, nessun invio.
 
 Quando manca la risposta (`Missing`):
 - l'invio si ferma: `add_pending_question` e una notifica;
@@ -197,8 +221,9 @@ il messaggio `MAYBE_SENT` c'è già (r.96).
 - Uscita: `{voto: 1-10, debolezze: list[str], blocca: bool}`.
 - Blocca sotto 7, oppure con una debolezza grave: lettera generica, requisito obbligatorio mancante non dichiarato,
   tono sbagliato.
-- Al primo blocco il materiale si rifà **una volta** con le debolezze come istruzione; se blocca ancora, «Serve
-  intervento».
+- In `gate.pre`, al primo blocco il materiale si rifà **una volta** con le debolezze come istruzione; se blocca ancora,
+  «Serve intervento». In `gate.final` **non si rifà nulla**: il modulo è già compilato e cambiare le risposte vorrebbe
+  dire ricompilare; un blocco porta direttamente a `serve_intervento`.
 - Prima del ruolo c'è un filtro senza token adattato da ApplyPilot (`validator.py`): frasi fatte e frasi che tradiscono
   l'AI, in italiano.
 - Il ruolo ha il suo insieme di valutazione (`backend/tests/evals/selezionatore/`, come quello del revisore).
@@ -225,8 +250,11 @@ valori (test: due profili finti diversi danno la stessa impronta).
 - `fp_seq` è la sequenza, in ordine di documento, di `(ruolo, nome normalizzato, tipo, obbligatorio)` di campi e
   pulsanti. `fp_strict` è il suo hash (idea e codice di `structural_identity` di Skyvern, §10). Il CSS e i colori non
   entrano.
+- **Metrica.** «1 elemento diverso» = l'insieme degli elementi differisce di al più 1 (uno aggiunto, tolto o
+  rinominato), **oppure** l'insieme è uguale e un solo elemento è fuori posto (nella distanza di modifica sulla sequenza
+  uno spostamento vale 2, quindi non si usa quella).
 - **Impronta uguale:** riesecuzione senza LLM.
-- **Al più 1 elemento diverso** (aggiunto, tolto, spostato o rinominato) **e nessun obbligatorio nuovo:** riparazione
+- **Al più 1 elemento diverso** e **nessun obbligatorio nuovo:** riparazione
   locale senza LLM. Si ritrova ogni campo per ruolo e nome simile (come `jobs/recipe_repair.py`) e si riscrivono i
   localizzatori.
 - **Altrimenti:** si reimpara il passo con il mappatore.
@@ -245,8 +273,10 @@ fallito:
 - «Avanti» assente;
 - segnale di fine passo mancato.
 
-**Dopo** `before_submit`, o dopo un passo `commits_on_advance`, non si reimpara e non si riclicca: c'è solo `verdict`.
-Test: errore di validazione dopo l'invio → nessun secondo clic.
+**Dopo** `before_submit`, o dopo il primo «Avanti» superato (`commits_on_advance=True` di serie, §4.3), non si
+reimpara, non si riclicca, non si riesegue da capo: c'è solo `verdict` (`incerto` se qualcosa fallisce).
+Test: errore di validazione dopo l'invio → nessun secondo clic; pagina finta «salva al primo Avanti», passo 2 che
+fallisce → nessuna seconda esecuzione e `incerto`.
 Si salva la versione nuova (`previous_id`) e la ricetta torna `nuova`. Il blocco «pagina ferma» (stessa firma dei
 campi dopo «Avanti») viene da `fill_multipage_form` di Skyvern.
 
@@ -272,8 +302,10 @@ campi dopo «Avanti») viene da `fill_multipage_form` di Skyvern.
    vero è l'apertura della pagina in `replay`.
 2. Sospetto di truffa: in «Da solo» blocca sempre.
 3. Azienda esclusa (`companies/exclusions.py:65` `excluded`).
-4. **Claim atomico.** Una riga `SendClaim(company_norm, host, application_id, created_at)` si scrive in una transazione,
-   con un vincolo unico per azienda nella finestra.
+4. **Claim atomico.** Una riga `SendClaim(company_norm, host, application_id, created_at, active)` si scrive con
+   `BEGIN IMMEDIATE` (SQLite, `core/db.py:8`): il controllo e l'inserimento stanno nella stessa transazione, quindi due
+   processi non passano insieme. In più un indice unico parziale su `company_norm` dove `active=1`; `active` si azzera
+   alla scadenza della finestra (la finestra nel tempo non si scrive come vincolo SQL).
    - Contano come occupate anche le candidature in `preparazione`, `in_compilazione`, anteprima, `in_attesa` e
      `incerto` degli ultimi `company_wait_days` giorni (di serie 30), su qualunque portale.
    - Il doppione tra portali si riconosce con `dedup.simhash` su azienda e titolo.
@@ -282,9 +314,25 @@ campi dopo «Avanti») viene da `fill_multipage_form` di Skyvern.
 6. Fedeltà con la provenienza (§6.5) su CV, lettera e risposte già note.
 7. Selezionatore severo (§4.7): per ultimo, perché costa token.
 
-`final(session, app, filled: dict[str, str]) -> str | None` è chiamato da `before_submit` subito prima del clic.
+`final(session, app, filled: list[Filled]) -> str | None`, con `Filled(canonical, text, source: Literal["profilo",
+"banca", "alias", "lettera"], file: bool)`, è chiamato da `before_submit` subito prima del clic.
 - Controlla fedeltà e selezionatore sulle **risposte compilate nel modulo**: nascono durante la compilazione, nel thread
-  `interactive` (`forms/run.py:290`). Controlla anche il ritmo per host (§6.3).
+  `interactive` (`forms/run.py:290`). Non controlla il ritmo (già controllato prima di aprire il browser, §6.3) e non
+  rifà nulla (§4.7).
+- **Privacy: al cloud solo valori pseudonimizzati.** `pseudonymize` copre solo i valori noti del profilo (nome,
+  cognome, email, telefono, indirizzo esatto: `ai/runner.py:358-383`) e i modelli con etichetta o formato
+  (`privacy/recognizers.py:171-181`: IBAN, CF, email, telefoni, documenti, «nato il …», «data di nascita:», via e numero,
+  nomi con etichetta). **Non copre** una data di nascita nuda («15/03/1990»), un URL di LinkedIn o del profilo,
+  la città sola, la RAL desiderata, il preavviso, codici (CAP, matricola, codice fiscale non valido).
+  Perciò i campi con `source="profilo"` e i campi che quei modelli non coprono **non vanno mai al selezionatore né alla
+  fedeltà**: si confrontano **in locale e in modo deterministico** con il valore del profilo (normalizzato), e
+  all'LLM arriva solo un segnaposto tipizzato: `<DATA_NASCITA:ok>`, `<URL_PROFILO:ok>`, `<TELEFONO:ok>`,
+  `<INDIRIZZO:ok>`, `<CODICE:ok>`, oppure `...:diverso` (e allora `final` blocca da sé, senza chiamare l'LLM). I file non
+  vanno mai. Al selezionatore arrivano in testo solo le risposte di testo libero con `source` in `banca`, `alias`,
+  `lettera`, già passate da `run_role` (pseudonimizzate: `ai/runner.py:533,540`).
+- Test: profilo finto con data di nascita nuda, URL LinkedIn, telefono, indirizzo e un codice → nessuno di questi
+  valori compare nel prompt del provider finto (cloud e locale), compaiono i segnaposto; valore diverso dal profilo →
+  blocco senza chiamata all'LLM.
 - Se dice di no: `serve_intervento`, nessun clic.
 
 Il rilevamento di CAPTCHA, Turnstile e «Just a moment» resta in `_blocker` di `forms/agent.py`, esteso e non duplicato
@@ -304,26 +352,35 @@ Chiudono F21.
 - **Clic manuale** (scelta 2A): `daily_apply_cap = 3` e `min_apply_score = min_score_for_vote(8)`. È sulla scala 0–100
   (`api/routes/app_settings.py:28`).
 - **Ritmo per sito:** almeno 20 minuti tra due invii allo stesso host. Si registra alla messa in coda, nel claim, e si
-  ricontrolla in `gate.final`. Se non è rispettato, il task si rimanda con `tasks.submit(..., delay=...)`
-  (`core/tasks.py:168`).
+  controlla in `run_form` **prima di aprire il browser**. Se non è rispettato, il task si rimanda con
+  `tasks.submit(..., delay=...)` (`core/tasks.py:168`). A percorso iniziato (`percorso_avviato`, §4.4) non c'è più
+  rinvio: `gate.final` non guarda il ritmo. Test: secondo modulo allo stesso host → rimandato prima di aprire il browser.
 - Attesa per azienda (§6.1) e ore permesse (§4.1).
 - **Portali:** LinkedIn e gli altri che vietano l'automazione restano spenti di serie, con l'etichetta del rischio. SSO
   (Google, Microsoft) e ATS con CAPTCHA fisso vanno «a mano»: l'elenco è adattato da `sites.yaml` di ApplyPilot, in
   `jobs/data/blocked_portals.yaml`.
-- **Interruttore:** ogni percorso nuovo che invia (email al referente, `replay`) resta dietro un interruttore spento
-  finché I8 (esito) non è unita.
+- **Interruttore dell'invio automatico.** Ogni percorso nuovo che invia da solo (email al referente, `replay` dal
+  modulo, «Da solo» sul modulo) resta dietro un flag che **resta spento finché mancano i pezzi**:
+  `applications/gate.py` tiene `REQUIRED_PIECES = {"gate_final", "provenance", "resolve_exact", "selector_on_filled",
+  "outcome"}`; ogni tappa registra il suo pezzo (I1b `gate_final` e `selector_on_filled`, I2 `provenance`, I7
+  `resolve_exact`, I8 `outcome`) e `auto_send_enabled()` vale `True` solo se tutti ci sono **e** il capo ha acceso «Da
+  solo». L'accensione è una tappa a sé (I11) e dipende da I1b, I2, I4b, I5, I6, I7, I8: non da I4 soltanto.
+  Test: con il flag spento `choose_channel` non dà mai `modulo` né `email_referente` per l'invio automatico e `send_due`
+  non chiama mai `replay` né `deliver_email` al referente; con un pezzo mancante il flag resta spento anche se il capo
+  l'ha acceso; in modalità automatica `find_answer` non viene mai chiamata.
 
 ### 6.4 Privacy
 | Dato | Percorso nel codice | Controllo |
 |---|---|---|
-| CV, lettera, risposte → selezionatore, Copywriter | `run_role` (`ai/runner.py:632`) | `pseudonymize` (`ai/runner.py:398`) |
-| Snapshot del passo → mappatore | `run_role`, solo struttura prima di compilare | `strip_contacts` (`jobs/contacts.py:96`) + test: nessun valore del profilo finto nel prompt del provider finto |
-| Contatti dell'annuncio | `JobContact` (`jobs/models.py:122`) | mai all'AI (docstring del modello); il messaggio al referente non li riceve |
-| Documenti d'identità | `quick_apply.py:41,214` (`ID_REQUEST`), `forms/fields.py:18,135` (`identita`), PR #212 `auto_apply.py:35,100` (`ID_STOP`) | mai allegati; test per percorso (§6.1 punto 5) |
+| CV, lettera, testo libero delle risposte → selezionatore, Copywriter | `run_role` (`ai/runner.py:632`); mascherato se `policy.pseudonymize or not provider.is_local` (r.533), cioè **sempre al cloud**, in locale solo se la policy lo chiede | `_mask` → `pseudonymize` (r.398, 540). Copre i valori noti (r.358-383) e i modelli di `privacy/recognizers.py:171-181`; **non** una data di nascita nuda, URL di profilo, città, RAL, codici |
+| Valori compilati nel modulo → `gate.final` | oggi non esiste; nasce in I1b | **mai al cloud in chiaro**: confronto locale con il profilo e segnaposto tipizzato (§6.1); solo il testo libero con `source` banca/alias/lettera passa da `run_role`. Vero da I1b, con il test del §6.1 |
+| Snapshot del passo → mappatore | oggi non esiste; nasce in I5, via `run_role` | struttura prima di compilare, passata da `strip_contacts` (`jobs/contacts.py:96`). Vero da I5, con il test: nessun valore del profilo finto nel prompt del provider finto |
+| Contatti dell'annuncio | `JobContact` (`jobs/models.py:120-121`, docstring «mai al provider AI») | il messaggio al referente (§4.2) non li riceve; test in I3 |
+| Documenti d'identità | `quick_apply.py:41,214` (`ID_REQUEST`), `forms/fields.py:18,135` (`identita`), PR #212 (non unita) `auto_apply.py:35,100` (`ID_STOP`) | mai allegati; test per percorso (§6.1 punto 5) |
 | Schermate del modulo | `forms/run.py:266` `save_file(..., encrypted=True)` | cifrate |
 | CV e lettera su disco | `forms/run.py:262-263` | cartella cancellata dopo l'uso |
 | JSON della ricetta | `FormRecipe.steps` | test: nessun valore del profilo |
-| Email per l'esito | `mail/replies.py` | solo locale |
+| Email dell'azienda (esito) → smistatore | `mail/replies.py:95` `run_role("smistatore", {oggetto, testo})`, quando le regole non bastano | **Oggi**: l'oggetto passa da `sanitize_external` (`privacy/sanitize.py:36`), il corpo (`text[:AI_TEXT]`) no; al cloud `run_role` pseudonimizza (r.533), ma firme e nomi dei selezionatori senza etichetta (dati di terzi) restano in chiaro e `strip_contacts` non è chiamato. **Non è «solo locale».** Diventa vero in I8: `sanitize_external` + `strip_contacts` (`jobs/contacts.py:96`) + `strip_people` (r.91) sul corpo, taglio del blocco firma dopo i saluti; test: email finta con la firma di un selezionatore → la firma non arriva nel prompt del provider finto |
 
 **Informativa.**
 - Nessuna formula di consenso nel CV.
@@ -431,24 +488,28 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 | # | Tappa | Contenuto | Dipende da | Ore |
 |---|---|---|---|---|
 | I1a | Cancello pre e limiti | `gate.pre` 1–5, claim atomico, limiti di serie, ore permesse, ramo anteprima in «Da solo», test identità | #212 | 6 (−1) |
-| I1b | Selezionatore e gate.final | ruolo con eval, filtro delle frasi fatte, `before_submit(filled)`, `gate.final` | I1a | 6 (−1) |
+| I1b | Selezionatore e gate.final | ruolo con eval, filtro delle frasi fatte, `before_submit(filled)` (cambio di firma solo qui), `gate.final` con confronto locale e segnaposto tipizzati, test privacy, pezzi `gate_final` e `selector_on_filled` | I1a | 7 (−1) |
 | I2 | Fedeltà con provenienza | `provenance`, affermazioni fattuali, casi di test | I1b | 9 (−1) |
 | I3 | Canale, coda, email | `channel.py`, referente con legame, SMTP «incerto», riga dell'informativa, A/B nel ramo modulo | I1a | 6 (−1) |
-| I4 | Ricette e riesecuzione | `FormRecipe`, `FormLearning`, `replay.py`, `drift.py` (impronta), `locators.js`, regola «mai due invii», un solo tentativo | — | 8 (−2) |
-| I5 | Deriva e mappatore | riparazione locale, ruolo `mappatore_campi` via `run_role`, pagina ferma, versioni | I4 | 5 (−1) |
-| I6 | Widget | `widgets.py`: select, combobox, date, file, iframe, popup, trappole; pagine finte | I4 | 5 (−3) |
-| I7 | Banca delle risposte | `resolve`, alias confermati, risposte aperte con fedeltà | I2 | 4 |
-| I8 | Esito e CAPTCHA | `outcome.py` a 3 segnali, campo `outcome` (migrazione), periodico dei 30 minuti, `_blocker` esteso; accende l'interruttore | I4 | 5 (−1) |
+| I4a | Ricette e impronta | `FormRecipe`, `FormLearning` (migrazione), `drift.py` (impronta), `locators.js`, pagine finte | — | 6 (−1) |
+| I4b | Riesecuzione e idempotenza | `replay.py`, `percorso_avviato`, `commits_on_advance` di serie `True` e segnali per `False`, ritmo prima del browser, regola «mai due invii», un solo tentativo | I4a, I1b | 7 (−1) |
+| I5 | Deriva e mappatore | riparazione locale, ruolo `mappatore_campi` via `run_role` con insieme di valutazione `backend/tests/evals/mappatore_campi/`, pagina ferma, versioni | I4b | 7 (−1) |
+| I6 | Widget | `widgets.py`: select, combobox, date, file, iframe, popup, trappole; pagine finte | I4b | 5 (−3) |
+| I7 | Banca delle risposte | `resolve` con provenienza esatta (`find_answer` mai in modalità automatica), alias confermati, risposte aperte con fedeltà, pezzo `resolve_exact` | I2 | 5 |
+| I8 | Esito e CAPTCHA | `outcome.py` a 3 segnali, campo `outcome` (migrazione), periodico dei 30 minuti, `_blocker` esteso, privacy di `mail/replies.py:95` (§6.4), pezzo `outcome`; **non** accende l'interruttore | I4b | 6 (−1) |
 | I9 | Apprendimento ed esportazione | conteggi, soglia 7–9, A/B del CV, sollecito unico col cancello, esportazione delle candidature | I3, I8 | 6 |
 | I10 | Interfaccia | Impostazioni, «Esito» e «incerto», «Moduli imparati», testo dell'informativa | I1a–I9 | 5 |
+| I11 | Accensione | `auto_send_enabled()` con `REQUIRED_PIECES` (§6.3), test del flag spento, interruttore in Impostazioni | I1b, I2, I4b, I5, I6, I7, I8 | 1 |
 
-Totale stimato: **65 ore**.
+Totale stimato: **76 ore** (erano 65: I1b +1, I4 diviso e portato a 13, I5 +2, I7 +1, I8 +1, I11 +1).
 - La copia ne risparmia circa 11.
 - Il critico ne ha aggiunte: la provenienza vera, il claim, l'esito incerto e lo sdoppiamento di I1.
 
 In parallelo, su file disgiunti:
-- I1a con I4;
-- dopo I4, I5 (`drift.py`) con I6 (`widgets.py`). `replay.py` lo tocca solo I4.
+- I1a con I4a;
+- I4b parte dopo I1b: il cambio di firma di `before_submit` (`forms/run.py:241-243`, `forms/agent.py:84`) si fa solo in
+  I1b e I4b lo usa, così i file non si pestano;
+- dopo I4b, I5 (`drift.py`) con I6 (`widgets.py`). `replay.py` lo tocca solo I4b.
 
 ## 12. Scelte del capo (decise il 07/12/2026)
 1. **Primo invio su un sito mai visto: C.**
@@ -474,6 +535,8 @@ In parallelo, su file disgiunti:
 - **Mai due invii:**
   - errore di validazione dopo il clic → nessun secondo clic;
   - crash dopo un passo `commits_on_advance` → nessuna nuova esecuzione;
+  - pagina finta «salva al primo Avanti», poi passo 2 che fallisce → nessuna seconda esecuzione, esito `incerto`;
+  - ritmo per host non rispettato → rimando prima di aprire il browser, mai dopo un «Avanti»;
   - stesso payload di `send_due` due volte → un invio;
   - mailer finto in timeout dopo il DATA → «incerto».
 - **Claim:** due annunci della stessa azienda nello stesso giro → un invio; due moduli allo stesso host → il secondo
@@ -482,10 +545,14 @@ In parallelo, su file disgiunti:
 - **Deriva:** i cinque esempi del §5, più il caso limite «1 facoltativo in più → riparazione; 1 obbligatorio →
   reimparare».
 - **Privacy:** nessun valore del profilo finto nel JSON della ricetta né nel prompt del mappatore; impronta uguale con
-  due profili diversi.
+  due profili diversi; `gate.final`: data di nascita nuda, URL LinkedIn, telefono, indirizzo e codici non arrivano mai
+  al provider finto, arrivano i segnaposto (§6.1); email finta con la firma di un selezionatore → la firma non arriva nel
+  prompt dello smistatore (§6.4).
+- **Interruttore:** flag spento → nessun `replay` né email al referente; pezzo mancante → flag spento; modalità
+  automatica → `find_answer` mai chiamata, somiglianza = `Missing` (§4.5, §6.3).
 - **Esito:** una pagina finta per ciascuna variante (2xx, 302, GraphQL 200 con `errors`, analytics in parallelo).
 
-**Rilievi del critico non applicati:** nessuno.
+**Rilievi del critico non applicati:** nessuno (giro 2 incluso: 4 High, 6 Medium, 1 Low applicati).
 - I cinque «Low» costavano poco e sono applicati: A/B nel ramo modulo, `link_alive` debole, date `type=date`,
   `ReplayResult` senza stato finale, `_blocker` non duplicato.
 - Il «Medium» sulla finestra visibile è risolto riaprendo dall'inizio (§6.2), non conservando la sessione, per costo.
