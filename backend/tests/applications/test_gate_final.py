@@ -15,6 +15,7 @@ from searchjob.ai.models import ProviderConnection
 from searchjob.applications import gate
 from searchjob.applications.gate import Filled
 from searchjob.applications.models import Application
+from searchjob.cv import Cited
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
@@ -286,6 +287,84 @@ def test_only_answers_born_from_the_sheet_are_checked_on_the_whole_sheet(env: An
     item = Filled("aperta", "Ho lavorato presso Ditta Finta Srl.", "lettera", "lettera")
     block = gate.final(env["db"], env["app"], [item], auto=False)
     assert block is not None and block.code == "fedelta" and fake.calls == []
+
+
+LETTER = ["Gentili responsabili,", "Lavoro come magazziniere presso Ditta Finta Srl.", "Il vostro magazzino mi interessa."]
+LETTER_CITED = (Cited(LETTER[0]), Cited(LETTER[1], "work[0]"), Cited(LETTER[2]))
+FROM_LETTER = "Lavoro come magazziniere presso Ditta Finta Srl e il vostro magazzino mi interessa."
+
+
+def _saved_letter(env: Any, paragraphs: list[str] = LETTER, cited: tuple[Cited, ...] = LETTER_CITED) -> None:
+    """La lettera del modulo salvata nell'anteprima, come fa `run_form` in approvazione."""
+    from searchjob.applications import preview as preview_mod
+
+    preview_mod.save(env["db"], env["app"], channel="form", recipient="https://ats.example/1", subject=None,
+                     body="\n\n".join(paragraphs), attachments=["CV.pdf", "Lettera.pdf"], cited=cited)
+    env["db"].commit()
+
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_an_answer_from_the_saved_letter_is_checked_on_that_letter(env: Any, monkeypatch: pytest.MonkeyPatch,
+                                                                   all_pieces: None, auto: bool) -> None:
+    """Revisione I7: la risposta aperta tratta dalla lettera salvata, con i soli fatti di quella lettera, non si ferma
+    sempre: passa al Selezionatore, anche in «Da solo»."""
+    from searchjob.applications.letter import letter_ref
+
+    _saved_letter(env)
+    fake = _provider(env, monkeypatch)
+    item = Filled("aperta", FROM_LETTER, "lettera", letter_ref(LETTER))
+    assert gate.final(env["db"], env["app"], [item], auto=auto) is None
+    assert len(fake.calls) == 1
+
+
+@pytest.mark.parametrize("answer", [f"{FROM_LETTER} Parlo tedesco.", f"{FROM_LETTER} Sono stato elettricista.",
+                                    "Lavoro da dieci anni come magazziniere presso Ditta Finta Srl."])
+def test_an_answer_that_adds_facts_to_the_saved_letter_blocks(env: Any, monkeypatch: pytest.MonkeyPatch,
+                                                              all_pieces: None, answer: str) -> None:
+    from searchjob.applications.letter import letter_ref
+
+    _saved_letter(env)
+    fake = _provider(env, monkeypatch)
+    block = gate.final(env["db"], env["app"], [Filled("aperta", answer, "lettera", letter_ref(LETTER))], auto=True)
+    assert block is not None and block.code == "fedelta" and fake.calls == []
+
+
+def test_an_answer_from_another_or_unverified_letter_blocks(env: Any, monkeypatch: pytest.MonkeyPatch,
+                                                           all_pieces: None) -> None:
+    """Prudenza: la lettera salvata è cambiata dopo la risposta (impronta diversa), manca, o ha un fatto senza la voce
+    citata (scritta a mano): la risposta resta senza origine."""
+    from searchjob.applications.letter import letter_ref
+
+    fake = _provider(env, monkeypatch)
+    item = Filled("aperta", FROM_LETTER, "lettera", letter_ref(LETTER))
+    assert gate.final(env["db"], env["app"], [item], auto=True).code == "fedelta"  # type: ignore[union-attr]
+    _saved_letter(env, [*LETTER, "Resto a disposizione."], (*LETTER_CITED, Cited("Resto a disposizione.")))
+    assert gate.final(env["db"], env["app"], [item], auto=True).code == "fedelta"  # type: ignore[union-attr]
+    _saved_letter(env, LETTER, ())  # nessuna voce citata: il fatto della lettera non ha origine
+    assert gate.final(env["db"], env["app"], [item], auto=True).code == "fedelta"  # type: ignore[union-attr]
+    _saved_letter(env, LETTER, (LETTER_CITED[0], Cited(LETTER[1]), LETTER_CITED[2]))  # il fatto senza la sua voce
+    assert gate.final(env["db"], env["app"], [item], auto=True).code == "fedelta"  # type: ignore[union-attr]
+    assert fake.calls == []
+
+
+def test_an_answer_from_the_letter_with_an_empty_profile_blocks_without_errors(db: Session,
+                                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications.letter import letter_ref
+    from searchjob.jobs.models import Job
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.flush()
+    job = Job(profile_id=p.id, status="pronto", data={})
+    db.add(job)
+    db.flush()
+    app = Application(profile_id=p.id, job_id=job.id, channel="form", status="in_compilazione")
+    db.add(app)
+    db.commit()
+    _saved_letter({"db": db, "app": app})
+    block = gate.final(db, app, [Filled("aperta", FROM_LETTER, "lettera", letter_ref(LETTER))], auto=False)
+    assert block is not None and block.code == "fedelta"
 
 
 def test_an_answer_born_from_the_sheet_that_the_sheet_no_longer_backs_blocks(env: Any,
