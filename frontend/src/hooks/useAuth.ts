@@ -9,6 +9,7 @@ import {
   UsersService,
 } from "@/client"
 import { cancelWaits } from "@/lib/cancel"
+import { adoptDateFormat } from "@/lib/dateFormat"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
@@ -35,7 +36,11 @@ const useAuth = () => {
 
   const { data: user } = useQuery<UserPublic | null, Error>({
     queryKey: [K.currentUser],
-    queryFn: async () => (await UsersService.readUserMe()).data,
+    queryFn: async () => {
+      const me = (await UsersService.readUserMe()).data
+      adoptDateFormat(me.date_format) // il formato delle date è dell'utente: vale in ogni browser
+      return me
+    },
     enabled: isLoggedIn(),
   })
 
