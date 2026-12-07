@@ -300,6 +300,47 @@ def test_subject_cleaned_before_ai(env: dict[str, Any], monkeypatch: pytest.Monk
     assert fake.calls and "\\u200b" not in json.dumps(fake.calls)
 
 
+SIGNED = ("Gentile candidato,\nla ringraziamo: le faremo sapere presto.\nCordiali saluti,\n"
+          "Francesca Lombardini\nTalent Acquisition Specialist\nAcme Finta S.p.A.\nTel. 02 1234 5678\n"
+          "francesca.lombardini@acmefinta.it\n\nIl 3 nov 2026 Giulia ha scritto:\n> Buongiorno, allego il CV")
+
+
+def test_signature_and_people_never_reach_the_sorter(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec invio automatico avanzato §6.4 (I0): la firma del selezionatore (dati di terzi) e il messaggio citato
+    restano sul PC; allo Smistatore arriva solo il corpo, senza referenti e contatti."""
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = SIGNED.replace("Gentile candidato,", "Gentile candidato,\nReferente: Paolo Venturini")
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert fake.calls and "le faremo sapere presto" in sent
+    for gone in ("Lombardini", "Talent Acquisition", "1234 5678", "acmefinta.it", "allego il CV", "Venturini"):
+        assert gone not in sent, gone
+
+
+def test_greeting_inside_a_sentence_does_not_cut_the_body(env: dict[str, Any],
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falso positivo: una riga lunga che comincia con un saluto non è la firma; il testo dopo arriva allo
+    Smistatore."""
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = ("Gentile candidato,\nUn saluto e un aggiornamento: la sua candidatura resta in valutazione presso di noi.\n"
+            "Le scriveremo entro venerdì.")
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    assert "Le scriveremo entro venerdì" in json.dumps(fake.calls, ensure_ascii=False)
+
+
+def test_signature_after_the_dash_separator_never_reaches_the_sorter(env: dict[str, Any],
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    text = ("Gentile candidato,\nabbiamo letto il suo profilo.\nLa posizione è ancora aperta.\nle faremo sapere presto."
+            "\n-- \nFrancesca Lombardini\nTalent Acquisition")
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Aggiornamento", text))
+    sent = json.dumps(fake.calls, ensure_ascii=False)
+    assert "le faremo sapere presto" in sent and "Lombardini" not in sent
+
+
 def test_ai_classification_runs_without_open_writes(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     """B15: durante la chiamata AI non restano scritture SQLite aperte (gli altri non aspettano 30 s)."""
     from tests.utils.locks import write_lock_free
