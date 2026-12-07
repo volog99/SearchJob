@@ -1,9 +1,10 @@
 """Servizi sulle aziende salvate: contatti dal sito ufficiale (robots rispettato)."""
 
+import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from sqlmodel import Session, col, delete
+from sqlmodel import Session, col, delete, select
 
 from searchjob.companies.models import Company, CompanyContact
 from searchjob.jobs.contacts import company_site_contacts
@@ -26,3 +27,16 @@ def company_contacts(session: Session, company: Company,
 
     ingest_company(session, company, rows)
     return rows
+
+
+def agency_recalls(session: Session, profile_id: uuid.UUID, now: datetime) -> list[tuple[str, uuid.UUID, int]]:
+    """Agenzie da richiamare oggi (giornata italiana), come (nome, id dell'azienda, ogni quanti giorni)."""
+    from searchjob.companies.agency import next_recall
+    from searchjob.companies.agency import today as agency_today
+    from searchjob.companies.models import AgencyEnrollment
+
+    rows = session.exec(select(AgencyEnrollment, Company.name)
+                        .join(Company, col(Company.id) == col(AgencyEnrollment.company_id))
+                        .where(AgencyEnrollment.profile_id == profile_id)).all()
+    return [(name, row.company_id, row.recall_every_days) for row, name in rows
+            if (due := next_recall(row)) and due <= agency_today(now)]

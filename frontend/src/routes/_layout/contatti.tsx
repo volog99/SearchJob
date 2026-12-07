@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 
 import { ContactsService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
@@ -66,11 +66,22 @@ function Contatti() {
   // a due colonne la scheda è sempre aperta: senza scelta, la prima dell'elenco
   // se `c` indica un contatto che il filtro o la ricerca escludono, si mostra il primo dell'elenco
   const listed = rows.data ?? []
-  const shown = split
+  const fromList = split
     ? c && listed.some((r) => r.id === c)
       ? c
       : listed[0]?.id
     : c
+  // il contatto con modifiche non salvate resta aperto anche se un filtro lo toglie dall'elenco: la scheda non
+  // cambia da sola sotto le mani, e per passare a un altro il clic chiede conferma (R10a)
+  const [editingId, setEditingId] = useState<string>()
+  const shown = split && dirty && editingId ? editingId : fromList
+  // identità stabile (la scheda la usa in un effetto): il contatto «sporco» è quello mostrato in quel momento
+  const shownRef = useRef(shown)
+  shownRef.current = shown
+  const onDirty = useCallback((d: boolean) => {
+    setDirty(d)
+    setEditingId(d ? shownRef.current : undefined)
+  }, [])
   // a due colonne la scheda non passa dal pannello: un'altra riga con campi non salvati chiede prima (G10)
   const openRow = async (open: string) => {
     if (
@@ -84,6 +95,7 @@ function Contatti() {
       }))
     )
       return
+    onDirty(false) // scelto «Esci senza salvare»: si lascia il contatto fissato per la modifica
     navigate({ search: (s) => ({ ...s, c: open }) })
   }
   // dopo l'eliminazione si mostra in modo esplicito il contatto successivo e si dice quale
@@ -144,11 +156,11 @@ function Contatti() {
             selectedId={shown}
             onOpen={openRow}
           />
-          {split && (rows.data ?? []).length > 0 && (
+          {split && ((rows.data ?? []).length > 0 || dirty) && (
             <ContactSheet
               inline
               contactId={shown}
-              onDirtyChange={setDirty}
+              onDirtyChange={onDirty}
               onClose={afterDelete}
             />
           )}

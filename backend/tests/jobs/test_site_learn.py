@@ -36,6 +36,8 @@ LIST = ("<html><body><a href='/logout'>Esci</a>"
         + "".join(f"<div class='job-card'><h2><a href='/j/{i}'>Posto {i}</a></h2></div>" for i in range(1, 5))
         + "</body></html>")
 LOGIN = "<html><body><form><input type='password' name='p'></form></body></html>"
+# Pagina dopo l'accesso con i dati di una persona terza (finti): referente ed email non arrivano mai al cloud
+PEOPLE = LIST.replace("</body>", "<p>Referente: Anna Bianchi, scrivi a anna.bianchi@ditta-finta.it</p></body>")
 
 
 class _Site(http.server.BaseHTTPRequestHandler):
@@ -63,6 +65,8 @@ class _Site(http.server.BaseHTTPRequestHandler):
             return self._send(LIST)
         if self.path.startswith("/login"):
             return self._send(LOGIN)
+        if self.path.startswith("/persone"):
+            return self._send(PEOPLE if f"sid={SID}" in (self.headers.get("Cookie") or "") else LOGIN)
         self._send(LIST if f"sid={SID}" in (self.headers.get("Cookie") or "") else LOGIN)
 
 
@@ -471,3 +475,77 @@ def test_login_given_by_the_user_opens_without_asking(db: Session, source: Sourc
         sl.update(s, row.id, login_ok=True)
     _go_briefly(row, site)
     assert FakeDriver.made
+
+
+def test_pause_closes_the_window_and_resumes_from_the_same_step(db: Session, source: Source, site: str) -> None:
+    row = _learning(db, source, site)
+
+    class Pausing(FakeDriver):
+        def state(self) -> PageState:
+            with Session(engine) as s:
+                sl.update(s, row.id, answer="pausa")  # l'utente preme «Pausa» mentre aspetta l'accesso
+            return super().state()
+
+    site_learn_run.run(row.id, make_driver=lambda: Pausing(site, after=10**6), tick=0.01, login_timeout=5)
+    with Session(engine) as s:
+        done = s.get(sl.SiteLearning, row.id)
+    assert done is not None and done.status == "in_pausa" and done.step == "accesso" and done.question is None
+    assert done.answer is None and FakeDriver.made[0].closed and not site_session.has(source.id)
+
+
+def test_pause_during_reading_keeps_the_work_done(db: Session, source: Source, site: str,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _provider(monkeypatch, site)
+    site_session.save(source.id, [{"name": "sid", "value": SID, "domain": "127.0.0.1", "path": "/"}])
+    row = _learning(db, source, site, step="lettura", status="lettura", answer="pausa")
+    paused = _go(row, site)
+    assert paused.status == "in_pausa" and paused.step == "ricetta" and (paused.draft or {}).get("recipe")
+    calls = len(fake.calls)
+    with Session(engine) as s:
+        sl.update(s, row.id, status="avvio")  # «Riprendi»
+    assert _go(row, site).status == "anteprima" and len(fake.calls) == calls  # nessun token in più
+
+
+def test_one_step_stops_after_the_access(db: Session, source: Source, site: str,
+                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _provider(monkeypatch, site)
+    source.config = {**source.config, "url": f"{site}/pubblico"}
+    db.add(source)
+    db.commit()
+    row = _learning(db, source)
+    site_learn_run.run(row.id, make_driver=lambda: FakeDriver(site), tick=0.01, login_timeout=5, one_step=True)
+    with Session(engine) as s:
+        step1 = s.get(sl.SiteLearning, row.id)
+    assert step1 is not None and step1.status == "in_pausa" and step1.step == "lettura" and fake.calls == []
+    assert _go(row, site).status == "anteprima"  # il passo dopo: la lettura
+
+
+def test_captchas_are_written_in_the_register_for_the_30_days_count(db: Session, source: Source, site: str,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    _provider(monkeypatch, site)
+    assert sl.captchas_last_30_days(db, source.id) == 0
+    _go(_learning(db, source, site), site, after=4, captcha=2)
+    assert sl.captchas_last_30_days(db, source.id) == 1
+
+
+def test_review_never_sends_third_party_people_to_the_cloud(db: Session, source: Source, site: str,
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Rivedi» (R10/R9d) rilegge con l'accesso salvato e manda la pagina all'AI in cloud: il referente esce prima
+    (`strip_people`) e l'email di terzi è pseudonimizzata dal runner (I0). Fallisce se una delle due pulizie manca."""
+    from searchjob.api.routes import sources_learn_ctl
+
+    fake = _provider(monkeypatch, site)
+    source.config = {**source.config, "url": f"{site}/persone"}
+    db.add(source)
+    db.commit()
+    row = _learning(db, source, site, status="anteprima", step="ricetta", login_ok=True,
+                    draft={"preview": [], "recipe": _recipe(site)})
+    site_session.save(source.id, [{"name": "sid", "value": SID, "domain": "127.0.0.1", "path": "/"}])
+    monkeypatch.setattr(site_learn_run, "start", lambda lid, **kw: True)  # il giro lo fa `_go`, qui sotto
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    assert sources_learn_ctl.review_learning(source.id, db, owner).status == "avvio"
+    assert _go(row, site).status == "anteprima"
+    sent = fake.sent_text()
+    assert "Posto 1" in sent  # la pagina dopo l'accesso è arrivata all'AI
+    assert "Bianchi" not in sent and "anna.bianchi@ditta-finta.it" not in sent

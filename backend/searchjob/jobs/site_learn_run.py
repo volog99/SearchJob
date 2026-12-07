@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from parsel import Selector
 from sqlmodel import Session, select
 
-from searchjob.core import errors
+from searchjob.core import audit, errors
 from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked
 from searchjob.jobs import site_learning as sl
@@ -27,8 +27,8 @@ from searchjob.jobs.domains import same_site
 from searchjob.jobs.limits import limits
 from searchjob.jobs.manual import USER_AGENT, fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
-from searchjob.jobs.recipe import Login, Recipe
-from searchjob.jobs.recipe_learn import NeedsCostConfirmation, learn_recipe
+from searchjob.jobs.recipe import Login, Recipe, run_recipe
+from searchjob.jobs.recipe_learn import PREVIEW, NeedsCostConfirmation, learn_recipe
 
 log = logging.getLogger(__name__)
 
@@ -139,9 +139,13 @@ def _wait_login(learning_id: uuid.UUID, make_driver: Callable[[], Driver], login
                 with Session(engine) as s:
                     cancel(s, learning_id, row.source_id, store)
                 return False
+            if row.answer == "pausa":  # la finestra si chiude; si riprende da qui con «Riprendi»
+                _note(learning_id, "In pausa: la finestra si chiude", status="in_pausa", question=None, answer=None)
+                return False
             state = driver.state()
             if state.captcha and not in_captcha:
                 captchas += 1
+                register_captcha(row.source_id)
                 _note(learning_id, "Compare un CAPTCHA: lo risolvi tu nella finestra", captchas=captchas,
                       question="Risolvi il CAPTCHA nella finestra del browser, poi continuo da solo.")
             elif in_captcha and not state.captcha:
@@ -166,6 +170,16 @@ def _wait_login(learning_id: uuid.UUID, make_driver: Callable[[], Driver], login
         return False
     finally:
         driver.close()
+
+
+def register_captcha(source_id: uuid.UUID) -> None:
+    """Un CAPTCHA incontrato va nel registro (il conteggio dei 30 giorni): mai un errore per questo."""
+    try:
+        with Session(engine) as s:
+            audit.record(s, "impara-sito", sl.CAPTCHA_EVENT, to=str(source_id))
+            s.commit()
+    except Exception:  # noqa: BLE001 - il registro è accessorio: l'accesso dell'utente non si ferma
+        log.info("CAPTCHA non registrato")
 
 
 def _source_id(learning_id: uuid.UUID) -> uuid.UUID:
@@ -212,8 +226,24 @@ def _learn(learning_id: uuid.UUID, store: Any) -> None:
         if row.login_url and (row.login_ok or same_site(row.login_url, url)):
             login = Login(url=row.login_url, logged_in=logged_in_marker(fetch(url)))
         recipe: Recipe = learned.recipe.model_copy(update={"login": login})
+    draft = {"preview": learned.preview, "reason": learned.reason, "recipe": recipe.model_dump(exclude_none=True)}
+    if _row(learning_id).answer == "pausa":  # pausa chiesta durante la lettura: il lavoro fatto non si perde
+        _note(learning_id, "In pausa: la ricetta è pronta, riprendi per vedere l'anteprima", status="in_pausa",
+              step="ricetta", question=None, answer=None, draft=draft)
+        return
     _note(learning_id, "Ricetta pronta: controlla l'anteprima", status="anteprima", step="ricetta", question=None,
-          draft={"preview": learned.preview, "reason": learned.reason, "recipe": recipe.model_dump(exclude_none=True)})
+          draft=draft)
+
+
+def rerun_preview(session: Session, row: sl.SiteLearning, recipe: Recipe, store: Any = None) -> list[dict[str, Any]]:
+    """Anteprima con le istruzioni corrette a mano: stessa pagina di partenza, stessi cookie, nessuna AI. Se la
+    pagina non si legge resta l'anteprima di prima (lo dice chi chiama)."""
+    source = session.get(Source, row.source_id)
+    url = (source.config.get("url") if source else "") or recipe.start_url
+    cookies = site_session.load(row.source_id, store=store) if row.login_url else []
+    fetch = _fetch_with_cookies(session, cookies, url)
+    probe = recipe.model_copy(update={"start_url": url, "pagination": None})
+    return run_recipe(probe, fetch, "", "", max_details=PREVIEW)[:PREVIEW]
 
 
 def drop_unused_session(session: Session, source_id: uuid.UUID, store: Any = None) -> None:
@@ -260,23 +290,38 @@ def _login_allowed(learning_id: uuid.UUID, row: sl.SiteLearning) -> bool:
     return False
 
 
+def _access_stage(learning_id: uuid.UUID, row: sl.SiteLearning, make_driver: Callable[[], Driver],
+                  login_timeout: float, tick: float, store: Any) -> bool:
+    """Accesso (se serve). True se si può passare alla lettura; False se il giro finisce qui (domanda, pausa,
+    annullo, o solo «Rifai accesso»)."""
+    if row.login_url and not _login_allowed(learning_id, row):
+        return False
+    if not row.login_url or site_session.has(row.source_id, store=store):
+        _note(learning_id, "Accesso già salvato" if row.login_url else "Sito senza accesso", step="lettura")
+    elif not _wait_login(learning_id, make_driver, row.login_url, login_timeout, tick, store):
+        return False
+    elif row.only_login:
+        _note(learning_id, "Accesso rifatto", status="finita", step="ricetta", only_login=False)
+        return False
+    return True
+
+
 def run(learning_id: uuid.UUID, *, make_driver: Callable[[], Driver] = PlaywrightDriver,
-        login_timeout: float = LOGIN_TIMEOUT, tick: float = TICK, store: Any = None) -> None:
-    """Un giro dal punto in cui si era: accesso (se serve) e lettura. Gli errori restano su questa fonte."""
+        login_timeout: float = LOGIN_TIMEOUT, tick: float = TICK, store: Any = None, one_step: bool = False) -> None:
+    """Un giro dal punto in cui si era: accesso (se serve) e lettura. Con `one_step` («Avanti un passo») si ferma in
+    pausa alla fine dell'accesso. Gli errori restano su questa fonte."""
     try:
         row = _row(learning_id)
         if row.step == "accesso":
-            if row.login_url and not _login_allowed(learning_id, row):
+            if not _access_stage(learning_id, row, make_driver, login_timeout, tick, store):
                 return
-            if not row.login_url or site_session.has(row.source_id, store=store):
-                _note(learning_id, "Accesso già salvato" if row.login_url else "Sito senza accesso", step="lettura")
-            elif not _wait_login(learning_id, make_driver, row.login_url, login_timeout, tick, store):
-                return
-            elif row.only_login:
-                _note(learning_id, "Accesso rifatto", status="finita", step="ricetta", only_login=False)
+            if one_step:
+                _note(learning_id, "Passo fatto: accesso. In pausa", status="in_pausa", question=None)
                 return
         if _row(learning_id).step == "lettura":
             _learn(learning_id, store)
+        elif row.step == "ricetta" and row.draft and row.status == "avvio":  # ripresa dopo una pausa a ricetta pronta
+            _note(learning_id, "Ricetta pronta: controlla l'anteprima", status="anteprima")
     except Exception as exc:  # noqa: BLE001 - l'errore resta su questa fonte, con una frase in italiano
         log.warning("Impara un sito: %s", errors.friendly(exc))
         try:
