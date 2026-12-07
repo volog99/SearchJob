@@ -32,6 +32,7 @@ KIND = "esco.scarica"
 LANE = "downloads"
 KINDS = ("occupation", "skill")
 BASE_VERSION = "v1.2.0"
+MAX_PROBES = 10  # richieste per cercare la versione più recente: oltre, qualcosa non va
 STAGING = ".scaricamento"
 STATE = "scaricamento.json"  # in `data/esco/`: versione e date
 ERROR = "errore.json"  # in `.scaricamento/`: l'ultimo errore temporaneo, per la ripresa automatica
@@ -49,7 +50,9 @@ MISSING = "Dati ESCO non ancora scaricati."
 UNREADABLE = "I file ESCO sul PC non si leggono: scaricali di nuovo."
 CHANGED = ("I dati ESCO sono cambiati mentre li scaricavo: riprova e ricomincio da capo. "
            "I dati di prima restano.")
-SWAP_FAILED = "Non sono riuscito a sostituire i file ESCO: restano quelli di prima. Riprova."
+TOO_MANY_VERSIONS = ("Il sito ESCO dichiara troppe versioni nuove una dopo l'altra: non scarico nulla e i dati di "
+                     "prima restano. Riprova più tardi.")
+SWAP_FAILED ="Non sono riuscito a sostituire i file ESCO: restano quelli di prima. Riprova."
 AUTO_RESUME = "Riprovo da solo più tardi, oppure premi «Riprova»."
 
 _start_lock = threading.Lock()  # due clic insieme: un solo task in coda
@@ -119,7 +122,7 @@ def _submit(payload: dict[str, Any]) -> None:
 
 def start() -> EscoStatus:
     """Clic su «Scarica» o «Riprova»: mette in coda lo scaricamento se non ce n'è già uno."""
-    _restore_backups()
+    _restore_if_idle()
     if not installed():
         _submit({})
     return status()
@@ -134,7 +137,7 @@ def _resume_delay(error: dict[str, Any]) -> timedelta:
 def poll_esco_update() -> None:
     """Ogni minuto, senza rete: ripresa automatica dopo un errore temporaneo; ogni 90 giorni, solo dopo un primo
     scaricamento dall'app, il controllo della versione successiva."""
-    _restore_backups()
+    _restore_if_idle()
     now, last = datetime.now(UTC), _last_task()
     error = _read_json(_dir() / STAGING / ERROR)
     if isinstance(error, dict) and last is not None and last.status == "error":
@@ -166,8 +169,21 @@ def run(payload: dict[str, Any]) -> dict[str, Any]:
     except EscoDownloadError as exc:
         _note_error(exc, bool(payload.get("check")))
         raise
+    except Exception:  # un errore imprevisto non è temporaneo: niente ripresa automatica, serve «Riprova»
+        with contextlib.suppress(OSError):
+            (_dir() / STAGING / ERROR).unlink(missing_ok=True)
+        raise
     finally:
         _run_lock.release()
+
+
+def _restore_if_idle() -> None:
+    """Le copie `.prima` si toccano solo se nessuno scaricamento sta sostituendo i file in questo momento."""
+    if _run_lock.acquire(blocking=False):
+        try:
+            _restore_backups()
+        finally:
+            _run_lock.release()
 
 
 def _run(http: httpx.Client, check: bool) -> dict[str, Any]:
@@ -176,7 +192,8 @@ def _run(http: httpx.Client, check: bool) -> dict[str, Any]:
     meta = _read_json(_dir() / STAGING / "meta.json")
     if check and installed():
         current = str(state.get("version") or BASE_VERSION)
-        newer = _newest(http, current)
+        known = (state.get("totals") or {}).get("occupation")
+        newer = _newest(http, current, known if isinstance(known, int) else None)
         if newer == current:
             _write_json(_dir() / STATE, {**state, "checked_at": datetime.now(UTC).isoformat()})
             _clear(_dir() / STAGING)
@@ -188,15 +205,28 @@ def _run(http: httpx.Client, check: bool) -> dict[str, Any]:
     return _download(http, _newest(http, BASE_VERSION))
 
 
-def _newest(http: httpx.Client, start: str) -> str:
-    """Da `start`, la versione successiva che risponde con il formato atteso, finché ce n'è una."""
-    current = start
+def _probe(http: httpx.Client, version: str) -> int | None:
+    total = esco_fetch.version_total(http, version)
+    esco_fetch._sleep(esco_fetch.PAUSE)
+    return total
+
+
+def _newest(http: httpx.Client, start: str, total: int | None = None) -> str:
+    """Da `start`, la versione successiva che risponde con il formato atteso e un numero di mestieri diverso (una
+    versione che ripete gli stessi dati non è più recente), finché ce n'è una; al massimo `MAX_PROBES` richieste."""
+    current, probes = start, 0
+    if total is None:
+        probes, total = 1, _probe(http, start)
+        if total is None:
+            raise EscoDownloadError(esco_fetch.BAD_FORMAT)
     while True:
         for candidate in esco_fetch.next_versions(current):
-            found = esco_fetch.version_exists(http, candidate)
-            esco_fetch._sleep(esco_fetch.PAUSE)
-            if found:
-                current = candidate
+            if probes >= MAX_PROBES:
+                raise EscoDownloadError(TOO_MANY_VERSIONS)
+            probes += 1
+            found = _probe(http, candidate)
+            if found is not None and found != total:
+                current, total = candidate, found
                 break
         else:
             return current

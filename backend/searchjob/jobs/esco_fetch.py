@@ -147,16 +147,16 @@ def next_versions(version: str) -> list[str]:
     return [f"v{major}.{minor}.{patch + 1}", f"v{major}.{minor + 1}.0", f"v{major + 1}.0.0"]
 
 
-def version_exists(http: httpx.Client, version: str, *, pace: Pace | None = None) -> bool:
-    """Una sola richiesta: la versione esiste se la prima pagina dei mestieri ha il formato atteso. L'API risponde
-    500 «Invalid ESCO version» a una versione che non c'è (verificato il 07/12/2026)."""
+def version_total(http: httpx.Client, version: str, *, pace: Pace | None = None) -> int | None:
+    """Una sola richiesta: quanti mestieri ha la versione, `None` se non c'è o se la prima pagina non ha il formato
+    atteso. L'API risponde 500 «Invalid ESCO version» a una versione che non c'è (verificato il 07/12/2026)."""
     try:
         data = get_page(http, "occupation", 0, full=True, version=version, limit=1, pace=pace, retry_5xx=False)
     except EscoDownloadError as exc:
         if exc.missing_version:
-            return False
+            return None
         raise
-    return bool(data["total"]) and bool(occupations(data))
+    return int(data["total"]) if data["total"] and occupations(data) else None
 
 
 def get_page(http: httpx.Client, kind: str, page: int, *, full: bool = True, version: str | None = None,

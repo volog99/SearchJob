@@ -57,8 +57,8 @@ class FakeEsco:
 
     def __init__(self) -> None:
         self.versions: dict[str, dict[str, list[dict[str, Any]]]] = {}
-        for v in ("v1.2.0", "v1.2.1"):
-            self.versions[v] = {"occupation": list(OCCUPATIONS), "skill": list(SKILLS)}
+        self.versions["v1.2.0"] = {"occupation": OCCUPATIONS[:2], "skill": list(SKILLS)}  # più vecchia, più corta
+        self.versions["v1.2.1"] = {"occupation": list(OCCUPATIONS), "skill": list(SKILLS)}
         self.total: dict[str, int] = {}
         self.calls: list[tuple[str, int, str, str, int]] = []
         self.faults: dict[tuple[str, int], list[Reply]] = {}
@@ -159,7 +159,7 @@ ALL_PAGES = [("occupation", 0), ("occupation", 1), ("skill", 0), ("skill", 1), (
 def test_download_picks_the_newest_version_and_rebuilds_the_files(server: FakeEsco) -> None:
     counts = esco_install.run({})
     assert counts == {"occupations": 3, "skills": 5, "relations": 4, "version": "v1.2.1"}
-    assert server.probes() == ["v1.2.1", "v1.2.2", "v1.3.0", "v2.0.0"]  # v1.2.0, poi le successive
+    assert server.probes() == ["v1.2.0", "v1.2.1", "v1.2.2", "v1.3.0", "v2.0.0"]  # v1.2.0, poi le successive
     assert {v for *_x, v, limit in server.calls if limit != 1} == {"v1.2.1"}
     assert esco.synonyms("magazziniere") == ["addetto al magazzino", "magazziniera"]
     assert esco.skill_group("guidare il muletto") == "utilizzare carrelli elevatori"
@@ -492,7 +492,8 @@ def test_update_check_only_probes_the_next_versions(server: FakeEsco) -> None:
 
 def test_update_check_downloads_the_next_version(server: FakeEsco) -> None:
     esco_install.run({})
-    server.versions["v1.3.0"] = {"occupation": list(OCCUPATIONS), "skill": [*SKILLS, _skill("pane", "fare il pane")]}
+    server.versions["v1.3.0"] = {"occupation": [*OCCUPATIONS, _occ(4, "fornaio", [], ["pane"])],
+                                 "skill": [*SKILLS, _skill("pane", "fare il pane")]}
     server.calls.clear()
     assert esco_install.run({"check": True})["version"] == "v1.3.0"
     assert server.probes() == ["v1.2.2", "v1.3.0", "v1.3.1", "v1.4.0", "v2.0.0"]
@@ -505,6 +506,61 @@ def test_a_next_version_with_another_format_is_ignored(server: FakeEsco) -> None
     esco_install.run({})
     server.versions["v1.2.2"] = {"occupation": [{"uri": 5}], "skill": list(SKILLS)}  # voci senza URI testuale
     assert esco_install.run({"check": True}) == {"changed": False, "version": "v1.2.1"}
+
+
+def test_a_next_version_with_the_same_count_is_not_newer(server: FakeEsco) -> None:
+    """L'API può accettare un nome di versione e ridare gli stessi dati: senza un conto diverso non si riscarica."""
+    esco_install.run({})
+    server.versions["v1.2.2"] = server.versions["v1.2.1"]
+    server.calls.clear()
+    assert esco_install.run({"check": True}) == {"changed": False, "version": "v1.2.1"}
+    assert server.pages() == []
+
+
+def test_too_many_new_versions_stop_without_downloading(server: FakeEsco) -> None:
+    esco_install.run({})
+    counter = iter(range(100, 200))
+
+    def any_version(r: httpx.Request) -> httpx.Response | None:  # ogni nome vale, ogni volta con un conto nuovo
+        if r.url.params["limit"] != "1":
+            return None
+        return httpx.Response(200, json={"total": next(counter), "_embedded": {"results": [OCCUPATIONS[0]]}})
+
+    server.always = any_version
+    server.calls.clear()
+    with pytest.raises(EscoDownloadError) as err:
+        esco_install.run({"check": True})
+    assert str(err.value) == esco_install.TOO_MANY_VERSIONS and not err.value.temporary
+    assert len(server.probes()) == esco_install.MAX_PROBES and server.pages() == []
+    assert not (esco.ESCO_DIR / esco_install.STAGING / esco_install.ERROR).exists()  # niente ripresa automatica
+
+
+def test_backups_are_not_touched_while_a_download_runs(server: FakeEsco) -> None:
+    _old_files()
+    (esco.ESCO_DIR / esco_install.SKILLS).replace(esco.ESCO_DIR / f".{esco_install.SKILLS}.prima")
+    assert esco_install._run_lock.acquire(blocking=False)  # uno scaricamento sta sostituendo i file
+    try:
+        esco_install.poll_esco_update()
+        esco_install.start()
+        assert (esco.ESCO_DIR / f".{esco_install.SKILLS}.prima").exists()
+    finally:
+        esco_install._run_lock.release()
+    esco_install.poll_esco_update()
+    assert _contents() == OLD
+
+
+def test_an_unexpected_error_cancels_the_automatic_resume(server: FakeEsco, monkeypatch: pytest.MonkeyPatch) -> None:
+    error = esco.ESCO_DIR / esco_install.STAGING / esco_install.ERROR
+    error.parent.mkdir(parents=True)
+    error.write_text(json.dumps({"failures": 1}), encoding="utf-8")
+
+    def broken(_http: httpx.Client, _check: bool) -> dict[str, Any]:
+        raise ValueError("guasto")
+
+    monkeypatch.setattr(esco_install, "_run", broken)
+    with pytest.raises(ValueError, match="guasto"):
+        esco_install.run({})
+    assert not error.exists()
 
 
 def test_a_failed_check_is_not_repeated_every_minute(server: FakeEsco) -> None:
