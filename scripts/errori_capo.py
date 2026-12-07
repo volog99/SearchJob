@@ -75,8 +75,10 @@ def build(folder: Path = FOLDER) -> str:
             date = _DATE.search(cols[1]) or _DATE.search(cols[3]) or _DATE.search(cols[4])
             what = cols[1].replace("\n", " ")
             rule = re.sub(r"\s*\[scritta:[^\]]*\]", "", cols[4]).replace("\n", " ")
+            rule, _, tail = rule.partition("Controllo:")  # il controllo scritto nella regola non si ripete
+            control = tail.strip().rstrip(".") or _control(cols[4])
             out.append(f"- **{cols[0]}** ({cols[2]}, {date.group(0) if date else 'data non indicata'}) "
-                       f"{what}. Soluzione: {rule}. Controllo: {_control(cols[4])}.")
+                       f"{what.rstrip('.')}. Soluzione: {rule.strip().rstrip('.')}. Controllo: {control}.")
     return "\n".join(out) + "\n"
 
 

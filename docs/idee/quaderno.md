@@ -259,8 +259,8 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
 - Spec dell'invio automatico avanzato: le 4 scelte approvate come consigliate (1C, 2A, 3A, 4A).
 
 ## Decisioni del capo (07/12/2026, sera)
-- **Spec unite:** #214 (invio automatico avanzato) e #216 (8 funzioni utili prima del collaudo) approvate e unite.
-  Scelte 1b, 2b, 3b, 4a. La «Banca delle domande di colloquio» è tolta definitivamente.
+- **Spec unite:** #214 (invio automatico avanzato, scelte 1C, 2A, 3A, 4A) e #216 (8 funzioni utili prima del
+  collaudo, scelte 1b, 2b, 3b, 4a) approvate e unite. La «Banca delle domande di colloquio» è tolta definitivamente.
 - **Funzione nuova:** corsi gratuiti e a pagamento, e concorsi pubblici (tappe T8 e T9).
 - **Velocità al massimo:**
   - E2E a 1 giro dopo un aggiornamento pulito;
