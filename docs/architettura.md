@@ -96,7 +96,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | companies | candidature spontanee alle aziende vicine |
 | jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
 | connectors | connettori MCP verso servizi esterni |
-| contacts | rubrica dei contatti; `crm.py`: legame, «risentirsi ogni N settimane» (in «Da fare oggi»), chi conosco nell'azienda di un annuncio e bozza di segnalazione (fedele, invio solo dall'utente) |
+| contacts | rubrica dei contatti; `crm.py`: legame, «risentirsi ogni N settimane» (in «Da fare oggi»), chi conosco nell'azienda di un annuncio e bozza di segnalazione (fedele, invio solo dall'utente); `linkedin_import.py`: rete LinkedIn da `Connections.csv` (`origin="linkedin"`, nascosta di serie, valida senza recapiti, rimossa in blocco); il nome del contatto entra nei valori noti della chiamata all'AI (`run_role(known_extra=)`) |
 | courses | corsi gratuiti e finanziati per le lacune |
 | dashboard | panoramica in sola lettura, senza token |
 | insights | analisi dei risultati delle candidature |
@@ -108,7 +108,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | updates | controllo delle versioni nuove su GitHub (solo git, nessun dato dell'utente), richiesta di aggiornamento (codice 4) e avviso di aggiornamento non riuscito |
 | collaudo | registro del collaudo (solo amministratore): voci versionate in `docs/collaudo/`, esiti e prove in un registro su file **fuori da `data/`** (solo in aggiunta, con blocco; chiave locale `.chiave-carlo` per lo script; una colonna per server: A scrive «capo», B scrive «carlo»); screenshot in WebP (`shots.py`); importa solo `core` |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
-| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo |
+| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo; `contatti` di serie senza email, telefono e rete LinkedIn (si danno solo con `con_recapiti`/`rete_linkedin` più `confirm`) |
 
 ## Contratti e punti di estensione
 Una cosa nuova si aggiunge senza toccare gli interni degli altri moduli; un test di contratto la obbliga a

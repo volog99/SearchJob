@@ -60,9 +60,13 @@ def _text(data: bytes) -> str:
 
 
 def _header_at(lines: list[str]) -> int:
+    """La riga con `First Name` e una colonna delle connessioni (`URL` o `Connected On`): anche `Profile.csv` comincia
+    con `First Name`, ma descrive l'utente, non la sua rete."""
     for i, line in enumerate(lines[:50]):
         if line.lstrip('"').lower().startswith("first name"):
-            return i
+            fields = {f.strip().lower() for f in next(csv.reader([line]), [])}
+            if fields & {"url", "connected on"}:
+                return i
     raise UnsupportedImport(NOT_CONNECTIONS)
 
 

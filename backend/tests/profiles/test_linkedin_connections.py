@@ -61,6 +61,13 @@ def test_empty_or_foreign_files_are_refused_with_italian_text() -> None:
     assert read_connections(HEADER.encode()) == []  # solo l'intestazione: nessuna connessione, nessun errore
 
 
+def test_profile_csv_is_not_a_list_of_connections() -> None:
+    """Falso positivo: anche Profile.csv comincia con «First Name», ma è l'utente stesso."""
+    profile = b"First Name,Last Name,Maiden Name,Address,Birth Date,Headline\nLuca,Finto,,,,Magazziniere\n"
+    with pytest.raises(UnsupportedImport, match="Connections.csv"):
+        read_connections(profile)
+
+
 def test_big_file_is_read_up_to_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     """Un file oltre 5 MB (il tetto dei CSV del profilo) si legge; oltre il tetto delle connessioni no."""
     row = "Giulia,Verdi,https://www.linkedin.com/in/gv-finta,," + "D" * 250 + ",Ruolo,05 Dec 2026\n"
