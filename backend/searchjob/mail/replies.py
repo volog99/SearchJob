@@ -161,11 +161,25 @@ def _reply_like(msg: imap.AlertMessage, job: Job | None) -> bool:
     return bool(re.match(r"\s*(re|r|fwd?|i)\s*:", msg.subject or "", re.I)) or (len(title) > 3 and title in text)
 
 
+def _confirm_outside(session: Session, app: Application) -> None:
+    """F24: una candidatura «segnata da te» è confermata dalla prima risposta vera dell'azienda (un solo evento)."""
+    from searchjob.applications.outside import is_outside
+
+    if not is_outside(app):
+        return
+    done = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                       ApplicationEvent.kind == "conferma_da_posta")).first()
+    if done is None:
+        session.add(ApplicationEvent(application_id=app.id, kind="conferma_da_posta",
+                                     detail="L'azienda ha risposto: la candidatura risulta ricevuta"))
+
+
 def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str,
            reply_like: bool = True) -> None:
     session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
     if category == "altro" and not reply_like:
         return  # email generica dell'azienda (es. promozione): solo nello storico, lo stato non cambia
+    _confirm_outside(session, app)
     job = session.get(Job, app.job_id)
     company = (job.data if job else {}).get("company") or "un'azienda"
     if category != "conferma":
