@@ -418,6 +418,18 @@ aggiunge `provenance(master, text) -> list[Provenance(sentence, ref | None, kind
 - L'insieme dei fatti del profilo (competenze, aziende, scuole) si costruisce come `_build_skills_set` di ApplyPilot
   (§10).
 
+### 6.6 Aziende preferite (decisione del capo del 07/12/2026)
+L'opposto delle aziende escluse. Per le aziende dell'elenco SearchJob prepara tutto (CV, lettera, risposte, controlli),
+ma **l'invio aspetta la conferma del capo, anche in «Da solo»**.
+- `preferred(session, profile, company) -> bool` in `companies/`, con lo stesso riconoscimento del nome di
+  `excluded`. Un'azienda esclusa resta esclusa anche se è nell'elenco.
+- `gate.pre` risponde «serve conferma»: la candidatura resta pronta con una notifica, non è un errore e non conta nel
+  tetto del giorno finché non parte.
+- Vale per ogni canale (modulo, email, referente, sollecito) e si ricontrolla subito prima dell'invio: un'azienda
+  aggiunta dopo la preparazione non parte.
+- Elenco vuoto: nulla cambia.
+- Test: in «Da solo», con tutti i pezzi accesi, un'azienda preferita non parte mai senza conferma (per ogni canale).
+
 ## 7. Apprendimento
 - **Esiti:** `mail/replies.py` dà colloquio, rifiuto, documenti, conferma. Si contano per fonte, fascia di voto, canale
   e variante.
@@ -432,6 +444,8 @@ aggiunge `provenance(master, text) -> list[Provenance(sentence, ref | None, kind
 
 ## 8. Interfaccia: cosa vede il capo
 Il mockup è l'artefatto dello spec principale e qui non si ridisegna.
+- **Aziende preferite** (§6.6): «Aggiungi ai preferiti» nella scheda dell'azienda ed elenco accanto alle escluse;
+  la candidatura pronta dice «Azienda preferita: aspetta la tua conferma», con il tasto «Conferma e invia».
 - **Impostazioni › Candidature,** gruppo «Da solo» (PR #212):
   - ritmo per sito e attesa per azienda;
   - limiti dell'apprendimento;
@@ -513,6 +527,7 @@ ore risparmiate dalla copia. Le migrazioni si serializzano: chi unisce per secon
 | I0 | Privacy: pseudonimizzazione completa | `known_values` (`ai/runner.py:358-383`) esteso a `basics.birthDate` (ISO, `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`), URL di LinkedIn e dei profili, città, CAP, indirizzo e telefono; test che fallisce se uno di questi valori del profilo finto arriva al provider finto; modelli nuovi per codice fiscale (anche con cifra errata) e matricola con etichetta, con test; correzione di `mail/replies.py` (§6.4: `sanitize_external`, `strip_contacts`, `strip_people` sul corpo, taglio della firma, test della firma). **Filtro unico** `CLOUD_EXCLUDED_BASICS` (elenco tipizzato: cittadinanza, albi, data di nascita, indirizzo e simili) in `run_role`, prima di `_mask`, a qualunque profondità del payload; in `known_values` anche numero e nome dell'albo e la provincia (la cittadinanza no, resta nel filtro); test parametrizzato su tutti i ruoli (copywriter, coach_colloquio, revisore, estrattore, assistente) con un provider finto che non deve ricevere nessuno di quei campi, sui percorsi `applications/letter.py:22`, `profile_letter.py:101`, `interview.py:46`, `stories.py:50`, `followup.py:66`, `assistant/interview_sim.py:76`, `assistant/chat.py:50`, `assistant/tools.py:54-58`, `checks/rules.py:118`, `companies/letter.py:95`, `cv/refresh.py:33`, `jobs/manual.py:242`, `jobs/score.py:104`, `contacts/actions.py:36`, `contacts/crm.py:75`, con la data di nascita in 4 formati. Parte **dopo l'unione della PR #206** (tocca `mail` e `privacy`) | #206 | 6 |
 | I1a | Cancello pre e limiti | `gate.pre` 1–5, claim atomico, limiti di serie, ore permesse, ramo anteprima in «Da solo», messaggio «Invio automatico non ancora disponibile» con il suo test, test identità, `auto_send_enabled()` con `REQUIRED_PIECES` (spento) chiamato in testa a `_send_due`, test: `auto_apply=True` con un pezzo mancante → nessun `send_preview` | #212, I0 | 7 (−1) |
 | I1b | Selezionatore e gate.final | ruolo con eval, filtro delle frasi fatte, `before_submit(filled)` (cambio di firma solo qui), `gate.final` con confronto locale e segnaposto tipizzati, filtro locale per tipo sul testo libero, `source="somiglianza"`, test privacy, pezzi `gate_final` e `selector_on_filled` | I0, I1a | 8 (−1) |
+| I1c | Aziende preferite | §6.6: elenco (migrazione), `preferred`, «serve conferma» in `gate`, API, test «mai senza conferma»; i tasti in I10 | I1a | 3 |
 | I2 | Fedeltà con provenienza | `provenance`, affermazioni fattuali, casi di test | I1b | 9 (−1) |
 | I3 | Canale, coda, email | `channel.py`, referente con legame, SMTP «incerto», riga dell'informativa, A/B nel ramo modulo; `choose_channel` controlla `auto_send_enabled()` | I1a | 6 (−1) |
 | I4a | Ricette e impronta | `FormRecipe`, `FormLearning` (migrazione), `drift.py` (impronta), `locators.js`, pagine finte | — | 6 (−1) |
