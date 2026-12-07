@@ -4,7 +4,7 @@ Stato del progetto in un posto solo, per chi riprende il lavoro: persona o agent
 Si aggiorna a ogni task (`scripts/prepr.sh` avvisa se cambia il codice ma non questo file).
 Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGENTS.md`](../AGENTS.md).
 
-**Ultimo aggiornamento:** 05/12/2026.
+**Ultimo aggiornamento:** 07/12/2026.
 
 ## Dove siamo
 - **Fatto:**
@@ -29,6 +29,14 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - **Finestra del collaudo (06/12/2026):** blocco finito (F1-F4, PR #136, #140, #144, #145; prova reale ✓ senza
   difetti). La finestra `/collaudo` è pronta per la fase B del collaudo
   ([piano](superpowers/plans/2026-12-05-finestra-collaudo.md), [retrospettiva](ottimizzazione/finestra-collaudo.md)).
+- **Pulizia e versione personale (06–07/12/2026):** tappe 0–6 unite
+  ([piano](superpowers/plans/2026-12-06-pulizia.md), [retrospettiva](ottimizzazione/pulizia.md));
+  `architettura.md` rimanda a `MAPPA.md`.
+  - Tappa 7 (spostamento in SearchJob-sviluppo): rinviata a sessioni ferme, la coordina Carlo
+  - Tappa 8 (misure «dopo» e confronto): rinviata insieme alla 7, da cui dipende.
+  - Residui da ricontrollare dopo #238, #249 e #253 (ancora aperte): `applications/letter.py` `answer_questions` e le
+    funzioni di `classifications` senza chiamanti (`occupation`, `occupations_for_isco`, `activity`,
+    `ccnl_for_ateco`). `jobs/salary.py` `forfettario` resta (decisione del capo).
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);

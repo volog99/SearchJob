@@ -12,6 +12,7 @@ SECTION = Path(__file__).parents[3] / "frontend" / "src" / "components" / "Setti
 CALLS = {"notify": 2, "_alert": 2}  # posizione del tipo tra gli argomenti
 # chiamate con il tipo in una variabile: i valori possibili, letti dal codice
 DYNAMIC = {"applications/forms/run.py": {"serve_intervento", "pronta"},
+           "applications/stops.py": {"serve_intervento", "pronta"},
            "mail/replies.py": {"colloquio", "serve_intervento", "risposta"},
            "ai/runner.py": set()}  # dentro `_alert`: i tipi arrivano dalle sue chiamate
 
