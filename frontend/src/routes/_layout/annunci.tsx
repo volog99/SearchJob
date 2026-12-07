@@ -37,7 +37,7 @@ type AnnunciSearch = JobFilters & {
   filtro?: string
   annuncio?: string
   avvia?: boolean // «Avvia ricerca» dalla palette dei comandi
-  scheda?: "fonti" // le notifiche sulle fonti aprono Annunci › Fonti
+  scheda?: "fonti" | "concorsi" // le notifiche sulle fonti aprono Annunci › Fonti; «Concorsi» (T9)
 }
 
 export const Route = createFileRoute("/_layout/annunci")({
@@ -47,7 +47,10 @@ export const Route = createFileRoute("/_layout/annunci")({
     filtro: typeof search.filtro === "string" ? search.filtro : undefined,
     annuncio: typeof search.annuncio === "string" ? search.annuncio : undefined,
     avvia: search.avvia === true || search.avvia === "true" ? true : undefined,
-    scheda: search.scheda === "fonti" ? "fonti" : undefined,
+    scheda:
+      search.scheda === "fonti" || search.scheda === "concorsi"
+        ? search.scheda
+        : undefined,
   }),
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })

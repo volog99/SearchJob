@@ -198,6 +198,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     automatico della cassaforte, Accessi e Avvio con Windows, che hanno bisogno di backend nuovo.
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
+- [ ] **Concorsi, tappa dopo il collaudo (decisione del capo, 07/12/2026):** dal bando (pagina, PDF caricato o
+  lettura con l'AI) estrarre numero di posti, tassa di concorso, prove con le date e modo di candidatura (piattaforma,
+  PEC, SPID), mostrati nella scheda «Concorsi» di T9; le date delle prove negli avvisi e nel calendario (dopo T6).
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le
   tappe T6–T17 secondo `AGENTS.md` («prima la stabilità, poi tutte le tappe T6–T17»). Da chiarire con il capo
   prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»

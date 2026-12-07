@@ -19,6 +19,7 @@ from searchjob.api.routes import (
     catalog_setup,
     collaudo,
     companies,
+    concorsi,
     connectors,
     contacts,
     contacts_crm,
@@ -81,6 +82,7 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                job_attachments, sources_raw, sources_learn, sources_learn_ctl, agencies,
                jobmap, maintenance, updates, mcp_config, career, monitor, collaudo, useractions, calendar_feed):
     api_router.include_router(module.router)
+api_router.include_router(concorsi.router)  # T9, riga a parte: le PR in parallelo toccano l'elenco qui sopra
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)
