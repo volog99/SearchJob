@@ -149,3 +149,15 @@ A. **Ricette per ATS con impronta a due livelli** (§7): è il cuore della richi
 B. **Banca risposte con stop e domanda** (§8): è già in parte presente; completare la memoria della formulazione.
 C. **Rilevamento del successo a tre segnali** (§10): evita sia i falsi invii sia i doppi invii.
 Consiglio: non adottare Skyvern/browser-use come dipendenza; riscrivere l'idea «registra e riesegui» sopra il codice di `forms/` (Playwright e aria snapshot già presenti), con la cache per ATS e host e il passo all'utente su CAPTCHA.
+
+## 11. Copia del codice (decisione del capo del 07/12/2026)
+Il capo ha ammesso la copia (c) di Skyvern e ApplyPilot e, da oggi, di codice di qualunque licenza senza un ok per pezzo.
+Clone superficiale il 07/12/2026; in `third_party/` solo i file utili, con `SOURCE.md`.
+
+| Progetto | Commit | Data del commit | Licenza | Cartella |
+|---|---|---|---|---|
+| Skyvern | `7a33296a2dcf8095b38c6d2bd5c51508bb4f2f6c` | 07/12/2026 | AGPL-3.0 (file `LICENSE`) | `third_party/skyvern/` |
+| ApplyPilot | `4a8d521f67f5139811c0a910ef37410f8e6d836a` | 08/03/2026 | AGPL-3.0 (file `LICENSE`) | `third_party/applypilot/` |
+
+Mappa per tappa (file e funzioni → modulo di SearchJob): spec `docs/superpowers/specs/2026-12-07-invio-automatico-avanzato.md`
+§10. Da non portare: la parte CapSolver di ApplyPilot e la sua regola «answer YES» sulle competenze dello stesso dominio.
