@@ -45,3 +45,12 @@ collegare o resti: `applications/letter.py` `answer_questions`, `jobs/salary.py`
 `jobs/site_survey.py` `survey` e `apply_outcomes`, `jobs/vote.py` `threshold_from_score`.
 
 5b: nessun intervento, `pulizia-misure.md` non mostra colli di bottiglia su Impostazioni o Candidature.
+
+## Giro finale 4b + 5b, dopo #217 e #211 (07/12/2026)
+Tolti `Common/AiCost.tsx` `costOf` e `Profile/documentKind.ts` `PHASES` (nessun uso, nemmeno nel proprio file né nei
+test). Nessun file morto. Gli altri «unused exports» sono usati nel proprio file; vulture sui moduli di #217/#211
+segnala solo rotte FastAPI, campi Pydantic e la migrazione 0116 (falsi positivi). I file toccati da PR ancora aperte
+non sono stati modificati. Client API già allineato (`scripts/client.sh --verifica`).
+
+5b: nessun intervento, `pulizia-misure.md` non indica colli di bottiglia nel frontend (i tempi per pagina sono ancora
+«da misurare»).
