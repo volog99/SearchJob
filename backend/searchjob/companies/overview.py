@@ -12,8 +12,8 @@ from searchjob.companies.agency import AgencyOut, to_out
 from searchjob.companies.dedup import normalize_name
 from searchjob.companies.models import AgencyEnrollment, Company, CompanyBlock, Outreach
 from searchjob.contacts.models import Contact, ContactEvent
+from searchjob.jobs import detect_ats
 from searchjob.jobs.models import Job, JobMatch
-from searchjob.jobs.sources.ats.detect import detect_ats
 
 
 class OverviewJob(BaseModel):

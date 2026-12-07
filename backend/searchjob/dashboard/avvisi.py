@@ -67,15 +67,12 @@ def _fatti(session: Session, profile: Any, admin: bool, now: datetime) -> list[A
 def _impara_sito(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
     """«Impara un sito» (F56, voce 20): una voce per ogni fonte che aspetta una risposta o un'anteprima da confermare.
     Risposta data o apprendimento finito: la voce sparisce da sola, come il numero su Fonti."""
-    from searchjob.jobs import site_learning as sl
-    from searchjob.jobs.models import Source
+    from searchjob.jobs import learning_attention
 
-    rows = session.exec(select(sl.SiteLearning, Source).join(Source, col(Source.id) == col(sl.SiteLearning.source_id))
-                        .where(sl.SiteLearning.profile_id == profile.id)).all()
     return [Avviso(kind="impara_sito", group="Fonti e chiavi",
-                   title=f"«{src.name or src.kind}»: {'un\'anteprima da confermare' if row.status == 'anteprima' else 'una domanda per te'}",
+                   title=f"«{name}»: " + ("un'anteprima da confermare" if preview else "una domanda per te"),
                    link="/annunci?scheda=fonti")
-            for row, src in rows if sl.needs_attention(row)]
+            for name, preview in learning_attention(session, profile.id)]
 
 
 def _connettori(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
