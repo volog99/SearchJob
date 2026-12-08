@@ -10,6 +10,7 @@ cambiano a ogni PR): si rigenera quando serve.
 """
 
 import ast
+import functools
 import re
 import subprocess
 import sys
@@ -65,6 +66,7 @@ def runtime_files(tracked: list[str]) -> list[str]:
     return sorted(out)
 
 
+@functools.cache  # il controllo confronta ogni voce con ogni file: senza cache 25 s, con cache meno di 1 s
 def _regex(pattern: str) -> re.Pattern[str]:
     parts = re.split(r"(\*\*|\*)", pattern)
     body = "".join(".*" if p == "**" else "[^/]*" if p == "*" else re.escape(p) for p in parts)
