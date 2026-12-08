@@ -6,6 +6,7 @@ password esce da qui: lo stato porta solo testi già ripuliti (`site_learning.ad
 import uuid
 from datetime import datetime
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -39,16 +40,23 @@ def _own_row(session: Session, user: Any, source_id: uuid.UUID) -> sl.SiteLearni
     return row
 
 
+def login_page_url(value: str | None) -> str | None:
+    """Pagina di accesso scritta dall'utente (avvio e «Correggi a mano»): http(s), con un host e senza credenziali."""
+    if not value:
+        return None
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("La pagina di accesso deve essere un indirizzo http(s)")
+    if parts.username is not None or parts.password is not None:  # https://ditta.it@evil.com apre evil.com
+        raise ValueError("L'indirizzo non deve avere nome utente o password prima del sito")
+    return value
+
+
 class LearnStartIn(BaseModel):
     login_url: str | None = Field(default=None, max_length=1000)  # vuoto = sito pubblico, nessun accesso
     confirmed: bool = False  # costo in token già confermato
 
-    @field_validator("login_url")
-    @classmethod
-    def _http(cls, value: str | None) -> str | None:
-        if value and not value.lower().startswith(("http://", "https://")):
-            raise ValueError("La pagina di accesso deve essere un indirizzo http(s)")
-        return value or None
+    _http = field_validator("login_url")(login_page_url)
 
 
 class LearnEventOut(BaseModel):

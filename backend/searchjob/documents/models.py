@@ -34,6 +34,9 @@ class Document(SQLModel, table=True):
     # «È un documento d'identità?» → «No» per un documento nel dubbio (§5.3): documento normale, ai ruoli sì; la
     # MRZ e la categoria «identita» scelta dall'utente valgono sempre (mai l'immagine senza la sua conferma)
     identity_user_says_no: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
+    # «contratto»: caricato da «Leggi il contratto» dell'offerta, solo per quella lettura: niente analisi per la
+    # scheda (spec Funzioni prima del collaudo §2.4); None = documento caricato nell'archivio
+    purpose: str | None = Field(default=None, max_length=20)
     status: str = Field(default="caricato", max_length=20)
     status_message: str | None = None
     ocr_confidence: float | None = None  # media dell'OCR (0–100): None se il testo era già nel file

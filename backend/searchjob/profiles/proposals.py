@@ -223,8 +223,8 @@ def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
 
     with Session(engine) as session:
         doc = session.get(Document, uuid.UUID(payload["document_id"]))
-        if doc is None:
-            return {"skipped": True}
+        if doc is None or (doc.purpose and sensitivity(doc) is None):  # lettura dedicata (es. contratto): niente
+            return {"skipped": True}  # proposte per la scheda; l'identità sì, per archiviarla senza AI
         doc.phase, doc.progress = "analisi AI", 60
         session.add(doc)
         session.commit()

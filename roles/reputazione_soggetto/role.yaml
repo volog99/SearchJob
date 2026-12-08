@@ -1,0 +1,46 @@
+# Indagine online su chi assume (spec 2026-12-07-indagine-online.md §4.4, §6). Nome diverso da `indagatore`,
+# che spiega gli errori dell'app.
+name: reputazione_soggetto
+label: Reputazione di chi assume
+group: Annunci
+order: 65
+description: Riassume ciò che si trova online su azienda, agenzia e selezionatore, con le fonti di ogni frase
+requirements: {category: ragionamento, level: economico}
+max_tokens: 1800
+output_schema:
+  type: object
+  required: [giudizio, allarmi, sezioni]
+  properties:
+    giudizio:
+      type: array
+      maxItems: 5
+      items:
+        type: object
+        required: [frase, fonti]
+        properties:
+          frase: {type: string, minLength: 1, maxLength: 220}
+          fonti: {type: array, minItems: 1, items: {type: integer}}
+    allarmi:
+      type: array
+      items:
+        type: object
+        required: [tipo, frase, fonti]
+        properties:
+          tipo: {type: string, enum: [truffa, cause, stipendi_in_ritardo, licenziamenti, annuncio_fantasma, crisi, altro]}
+          frase: {type: string, minLength: 1, maxLength: 220}
+          fonti: {type: array, minItems: 1, items: {type: integer}}
+    sezioni:
+      type: object
+      properties:
+        dipendenti: &sezione
+          type: array
+          items:
+            type: object
+            required: [frase, fonti]
+            properties:
+              frase: {type: string, minLength: 1, maxLength: 300}
+              fonti: {type: array, minItems: 1, items: {type: integer}}
+        clienti: *sezione
+        notizie: *sezione
+        community: *sezione
+        ufficiali: *sezione

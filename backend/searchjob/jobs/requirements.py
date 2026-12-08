@@ -11,6 +11,7 @@ from typing import Any
 import yaml
 
 from searchjob.cv import experience_years
+from searchjob.jobs.age_limit import age_limit
 from searchjob.jobs.requirements_check import Status, check_requirement
 from searchjob.profiles import Sheet
 
@@ -21,8 +22,9 @@ WINDOW = 80  # caratteri prima del requisito in cui cercare «richiesto» o «gr
 @lru_cache(maxsize=1)
 def _rules() -> dict[str, Any]:
     data = yaml.safe_load(RULES.read_text(encoding="utf-8"))
-    data["compiled"] = {kind: [(re.compile(r["pattern"], re.I), r["valore"]) for r in rules]
-                        for kind, rules in data["regole"].items()}
+    for section, key in (("regole", "compiled"), ("concorsi", "compiled_concorsi")):
+        data[key] = {kind: [(re.compile(r["pattern"], re.I), r["valore"]) for r in rules]
+                     for kind, rules in data[section].items()}
     return data
 
 
@@ -50,8 +52,24 @@ def _value(template: str, m: re.Match[str]) -> str:
 
 def extract_requirements(text: str) -> tuple[list[dict[str, Any]], bool]:
     text = text or ""
+    reqs = _find(text, _rules()["compiled"])
+    none_phrase = any(re.search(p, text, re.I) for p in _rules()["senza_requisiti"])
+    return reqs, none_phrase or not any(r["obbligatorio"] for r in reqs)
+
+
+def extract_concorso_requirements(text: str | None) -> list[dict[str, Any]]:
+    """Requisiti di un bando (T9): quelli comuni più età (`age_limit`), cittadinanza e albo, tutti obbligatori
+    (in un bando i requisiti d'accesso lo sono). Solo per la vista Concorsi: il punteggio non li vede."""
+    text = text or ""
+    special = [{**r, "obbligatorio": True} for r in _find(text, _rules()["compiled_concorsi"])]
+    if (limit := age_limit(text)) is not None:
+        special.insert(0, {"tipo": "eta", "valore": str(limit), "obbligatorio": True})
+    return special + _find(text, _rules()["compiled"])
+
+
+def _find(text: str, compiled: dict[str, Any]) -> list[dict[str, Any]]:
     found: dict[tuple[str, str], dict[str, Any]] = {}
-    for kind, rules in _rules()["compiled"].items():
+    for kind, rules in compiled.items():
         for pattern, template in rules:
             for m in pattern.finditer(text):
                 value = _value(template, m)
@@ -62,9 +80,7 @@ def extract_requirements(text: str) -> tuple[list[dict[str, Any]], bool]:
                     found[key] = {"tipo": kind, "valore": value, "obbligatorio": _mandatory(text, m.start(), m.end())}
             if any(k[0] == kind for k in found) and kind != "abilitazione":
                 break  # per tipo vale la regola più specifica
-    reqs = list(found.values())
-    none_phrase = any(re.search(p, text, re.I) for p in _rules()["senza_requisiti"])
-    return reqs, none_phrase or not any(r["obbligatorio"] for r in reqs)
+    return list(found.values())
 
 
 def compare(req: dict[str, Any], sheet: Sheet) -> Status:

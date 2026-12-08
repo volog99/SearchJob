@@ -130,6 +130,11 @@ const SECTIONS: {
     title: "Certificazioni",
     line: (i) => join(i.name, i.issuer, i.date),
   },
+  {
+    key: "albi",
+    title: "Albi e ordini professionali",
+    line: (i) => join(i.nome, i.provincia, i.numero && `n. ${i.numero}`),
+  },
 ]
 
 function Origin({
@@ -216,6 +221,7 @@ export default function SheetDetails({
     ["email", "Email", b.email],
     ["phone", "Telefono", b.phone],
     ["birthDate", "Data di nascita", b.birthDate],
+    ["citizenship", "Cittadinanza", b.citizenship],
     ["city", "Comune", b.location?.city],
   ]
   return (

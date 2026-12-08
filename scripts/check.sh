@@ -33,7 +33,7 @@ fi
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt. Anche su Windows: i rami win32 (msvcrt, DPAPI) li vede solo lì
 if [ -z "${SOLO_WINDOWS:-}" ]; then
   scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
-  node scripts/design/colori.mjs --conta  # colori scritti nei componenti: il numero non cresce (spec ridisegno §2.5)
+  node scripts/design/colori.mjs  # nessun colore scritto nei componenti (spec ridisegno §2.5)
   node scripts/design/contrasti.mjs >/dev/null  # contrasti delle coppie di tokens.css
   (cd frontend && bun run lint >/dev/null && bun run typecheck >/dev/null)
 fi

@@ -307,3 +307,8 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
 
 ### Idee aperte
 - Un «treno» di unioni in `unisci-tappa.sh`, cioè più PR pronte provate insieme, da progettare dopo il collaudo (idea di Carlo, 07/12/2026).
+
+### Indagine online: unita, cosa resta (07/12/2026, sera)
+- N0–N4 su `main` con #250 (22:04). Non ancora provata dal vivo: serve il capo al PC per 3 datori e per la finestra
+  con Chromium vero.
+- Cose da fare: elenco in `../superpowers/plans/2026-12-07-indagine-online.md` («Da fare»).
