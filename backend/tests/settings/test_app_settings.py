@@ -221,7 +221,7 @@ def test_auto_send_not_available_with_a_missing_piece(client: TestClient, superu
     h = superuser_token_headers
     client.put(API, json={"auto_apply": True}, headers=h)
     r = client.get(f"{API}/auto-send", headers=normal_user_token_headers)
-    assert r.status_code == 200 and (r.json()["available"], r.json()["enabled"]) == (False, False)
+    assert r.status_code == 200 and r.json() == {"available": False, "enabled": False, "export_blocked": False}
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
     profile = Profile(owner_id=owner.id, name="Coda invariata")
     db.add(profile)
