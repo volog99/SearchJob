@@ -2,8 +2,8 @@
 
 Vista del giro corrente = copia fatta all'apertura + `aggiunte.jsonl` + file del repo, riletto quando cambiano
 `mtime_ns` o dimensione. Per un id che il repo ha vince il repo (la missione intera, passi compresi); copia e aggiunte
-valgono per gli id che il repo non ha. I giri passati sono copia + aggiunte. Un file non valido lascia l'ultima
-versione buona; mai avuta, nessun elemento.
+valgono per gli id che il repo non ha. I giri passati sono copia + aggiunte. Un file non valido (anche per un id
+doppio) lascia l'ultima versione buona; mai avuta, nessun elemento.
 
 `pending` e `sync_locked` decidono le righe di `aggiunte.jsonl`: ogni id del repo nuovo **o diverso** dall'ultima
 versione registrata (copia o ultima riga per id). Il confronto è sul contenuto: riaccendere il server non aggiunge
@@ -66,6 +66,8 @@ def load(path: Path, kind: Kind) -> list[Entry]:
         except (OSError, ValidationError):
             pass
         else:
+            if len({e.id for e in entries}) != len(entries):  # id doppio: non valido, sennò aggiunte senza fine
+                return cached.entries if cached is not None else []
             with _cache_lock:
                 _cache[name] = _Cached(key, entries)
             return entries

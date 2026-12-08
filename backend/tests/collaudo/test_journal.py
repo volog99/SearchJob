@@ -61,10 +61,11 @@ def test_two_processes_new_files_no_lost_or_mixed_rows(reg: Path, docs: Path) ->
     assert collaudo.mission_states(r)[0].stato == "fallita"
 
 
-@pytest.mark.parametrize("name", ["verdetti.jsonl", "passi.jsonl", "pr.jsonl"])
+@pytest.mark.parametrize("name", ["verdetti.jsonl", "passi.jsonl", "pr.jsonl", "aggiunte.jsonl"])
 def test_broken_line_skipped_without_text_in_log(reg: Path, docs: Path, name: str,
                                                  caplog: pytest.LogCaptureFixture) -> None:
     r = collaudo.open_round(None)
+    write_items(docs, [*ITEMS, item("NEW-01")])  # una riga in `aggiunte.jsonl` prima di quella rotta
     a = collaudo.record("capo", collaudo.AttemptIn(voce="AVV-01", esito="difetto",
                                                    difetto=collaudo.Defect(gravita="grave")), missione="M01")
     collaudo.link_pr(collaudo.PrLinkIn(voce="AVV-01", prova=a.prova, pr=7))
@@ -77,8 +78,12 @@ def test_broken_line_skipped_without_text_in_log(reg: Path, docs: Path, name: st
         assert len(ledger.step_links(r)) == 1
         assert collaudo.pr_links(r) == {("AVV-01", a.prova): 7}
         assert collaudo.mission_states(r)[0].stato == "fallita"
+        assert "NEW-01" in {i.id for i in collaudo.items(r)}
+        collaudo.sync_additions(r)  # la riga buona resta letta: nessun doppione
     assert SPY not in caplog.text and name in caplog.text
     assert journal.ends_with_newline(path)
+    additions = (reg / "giri" / r.cartella / "aggiunte.jsonl").read_text(encoding="utf-8")
+    assert additions.count('"NEW-01"') == 1
 
 
 def test_old_server_reads_a_round_with_new_files(reg: Path, docs: Path) -> None:

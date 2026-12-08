@@ -11,13 +11,15 @@ novità) e l'evento `cambiato` del flusso. Le scritture sul giro passato danno 4
 """
 
 import contextlib
-from collections.abc import AsyncIterable, Iterator
+from collections.abc import AsyncIterable, Callable, Coroutine, Iterator
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import anyio
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, Response
+from fastapi.routing import APIRoute
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
@@ -45,7 +47,24 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.monitor import MonitorEntry
 
-router = APIRouter(prefix="/collaudo", tags=["collaudo"])
+
+class _NoInputRoute(APIRoute):
+    """Un 422 di validazione cita campo e regola, mai il valore inviato (nota, titolo): la spec vuole solo id."""
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def without_input(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except RequestValidationError as exc:
+                errors = [{k: v for k, v in e.items() if k != "input"} for e in exc.errors()]
+                raise RequestValidationError(errors) from None
+
+        return without_input
+
+
+router = APIRouter(prefix="/collaudo", tags=["collaudo"], route_class=_NoInputRoute)
 
 POLL_SECONDS = 0.5
 STREAM_SECONDS = 25.0

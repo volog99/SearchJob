@@ -89,14 +89,24 @@ def test_unknown_option_retried_without(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_fetch_error_never_logged(repo: Path, caplog: pytest.LogCaptureFixture,
-                                  capfd: pytest.CaptureFixture[str]) -> None:
-    _git(repo, "remote", "add", "origin", f"https://utente:{SPY}@127.0.0.1:1/x.git")
+                                  capfd: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il fetch fallisce con URL e credenziale in stderr e stdout: nessuno dei due arriva al log."""
     git.start()
+    real = git._run
+    fetched: list[list[str]] = []
+
+    def failing(args: list[str], timeout: float = git.READ_TIMEOUT) -> subprocess.CompletedProcess[str] | None:
+        if "fetch" not in args:
+            return real(args, timeout)
+        fetched.append(args)
+        message = f"fatal: unable to access 'https://utente:{SPY}@127.0.0.1:1/x.git/'"
+        return subprocess.CompletedProcess(["git", *args], 1, stdout=message, stderr=message)
+
+    monkeypatch.setattr(git, "_run", failing)
     with caplog.at_level("DEBUG"):
-        git.fetch()
-        git.refresh()
+        git._fetch_and_refresh()
     out, err = capfd.readouterr()
-    assert SPY not in caplog.text and SPY not in out and SPY not in err
+    assert fetched and SPY not in caplog.text and SPY not in out and SPY not in err
     assert git.merged_prs() == {12: "qui", 13: "github"}  # fetch fallito: resta lo stato di prima
 
 

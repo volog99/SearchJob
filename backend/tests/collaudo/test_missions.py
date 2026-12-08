@@ -95,6 +95,23 @@ def test_invalid_file_keeps_last_good_version(reg: Path, docs: Path) -> None:
     assert view.load(never, "missione") == []
 
 
+def test_duplicate_ids_make_the_repo_file_invalid(reg: Path, docs: Path) -> None:
+    """Un id doppio nel repo: file non valido, resta l'ultima versione buona e `aggiunte.jsonl` non cresce."""
+    r = collaudo.open_round(None)
+    write_items(docs, [*ITEMS, item("NEW-01")])
+    assert "NEW-01" in {i.id for i in collaudo.items(r)}
+    write_items(docs, [*ITEMS, item("NEW-01"), item("NEW-02"), item("NEW-01", tolta=True)])
+    ids = [i.id for i in collaudo.items(r)]
+    assert ids.count("NEW-01") == 1 and "NEW-02" not in ids
+    for _ in range(3):
+        collaudo.sync_additions(r)
+    assert [row["dati"]["id"] for row in _additions(reg, r)] == ["NEW-01"]  # type: ignore[index]
+    write_missions(docs, [*MISSIONS, MISSIONS[0]])
+    assert _ids(collaudo.missions(r)) == ["M01", "M02", "M03"]
+    collaudo.sync_additions(r)
+    assert len(_additions(reg, r)) == 1
+
+
 def test_missing_missions_file_opens_the_round(reg: Path, docs: Path) -> None:
     (docs / "missioni.json").unlink()
     r = collaudo.open_round(None)

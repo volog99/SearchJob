@@ -18,8 +18,8 @@ from searchjob.core.config import settings
 from searchjob.main import app
 
 API = f"{settings.API_V1_STR}/collaudo"
-KEY_ROUTES = [("GET", "/voci"), ("GET", "/stato"), ("POST", "/inizio"), ("POST", "/esiti"),
-              ("POST", "/screenshot"), ("POST", "/giri")]
+KEY_ROUTES = [("GET", "/voci"), ("GET", "/stato"), ("GET", "/missioni"), ("GET", "/git"), ("POST", "/inizio"),
+              ("POST", "/esiti"), ("POST", "/verdetti"), ("POST", "/pr"), ("POST", "/screenshot"), ("POST", "/giri")]
 ADMIN_ROUTES = [("GET", "/giri"), ("GET", "/voci/AVV-01/storia"), ("GET", "/screenshot/1/AVV-01/0123456789abcdef.webp"),
                 ("GET", "/monitor/1/AVV-01/1"), ("GET", "/config"), ("GET", "/stream")]
 
@@ -56,8 +56,12 @@ def _call(c: TestClient, method: str, path: str, headers: dict[str, str]) -> Any
         return c.post(f"{API}{path}", headers=headers, data={"voce": "AVV-01", "colonna": settings.COLLAUDO_COLONNA},
                       files={"file": ("a.png", _png(), "image/png")})
     body: dict[str, Any] = {"voce": "AVV-01", "colonna": settings.COLLAUDO_COLONNA}
-    if path == "/esiti":
-        body["esito"] = "ok"
+    if path == "/esiti":  # un difetto, così `/pr` subito dopo ha una prova da collegare
+        body |= {"esito": "difetto", "difetto": {"gravita": "medio"}}
+    if path == "/verdetti":
+        body = {"missione": "M02", "verdetto": "no", "colonna": settings.COLLAUDO_COLONNA}
+    if path == "/pr":
+        body = {"voce": "AVV-01", "prova": 1, "pr": 7}
     if path == "/giri":
         body = {}
     return c.post(f"{API}{path}", headers=headers, json=body)

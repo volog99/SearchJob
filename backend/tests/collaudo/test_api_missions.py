@@ -77,6 +77,20 @@ def test_verdict_codes(admin: tuple[TestClient, dict[str, str]]) -> None:
     assert m01["stato"] == "fallita" and m01["gruppo"] == "fallite"
 
 
+def test_refusals_cite_only_ids(admin: tuple[TestClient, dict[str, str]]) -> None:
+    """403 e 422 citano solo gli id: la nota del verdetto non torna mai nella risposta, nemmeno troppo lunga."""
+    c, h = admin
+    base = {"missione": "M01", "nota": SPY_VERDICT}
+    other = c.post(f"{API}/verdetti", headers=h, json=base | {"verdetto": "no", "colonna": "carlo"})
+    refused = c.post(f"{API}/verdetti", headers=h, json=base | {"verdetto": "si", "colonna": "capo"})
+    too_long = c.post(f"{API}/verdetti", headers=h,
+                      json=base | {"verdetto": "no", "colonna": "capo", "nota": SPY_VERDICT + "x" * 2000})
+    assert (other.status_code, refused.status_code, too_long.status_code) == (403, 422, 422)
+    for res in (other, refused, too_long):
+        assert SPY_VERDICT not in res.text
+    assert too_long.json()["detail"][0]["loc"] == ["body", "nota"]
+
+
 def test_tester_outside_chi_422(by_key: tuple[TestClient, dict[str, str]]) -> None:
     local, h = by_key  # M01 è solo del capo: Carlo non la giudica
     res = local.post(f"{API}/verdetti", headers=h, json={"missione": "M01", "verdetto": "no", "colonna": "carlo"})
