@@ -32,6 +32,7 @@ EXPECTED = 14  # minimo di controlli pesanti: 2 di codice, 6 di test del backend
 FULL = "3 giri"  # gli E2E dicono nel nome quanti giri fanno: in bozza «1 giro», e una bozza non si unisce
 SHORT = "1 giro"
 FAST = "1 giro, aggiornamento pulito"  # E2E di un aggiornamento pulito di main: vale come gate (lo calcola `giri`)
+WIN_OS = "windows-latest"
 ALWAYS = ("Tipo di modifica", "Documenti")
 
 
@@ -70,13 +71,15 @@ def _base(name: str) -> str:
 
 
 def _is_full(name: str) -> bool:
-    return FULL in name or FAST in name
+    """«3 giri» o aggiornamento pulito su ogni sistema; su Windows basta «1 giro» (decisione del capo, 07/12/2026: i
+    giri servono a stanare l'instabilità, che non dipende dal sistema: Linux ne fa 3). Una bozza non ha mai Windows."""
+    return FULL in name or FAST in name or (WIN_OS in name and SHORT in name)
 
 
 def _dedupe(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
     """Più run sulla stessa head (es. bozza poi pronta) danno lo stesso nome due volte: conta lo stato peggiore.
     Un doppione dello stesso run (o senza run) resta, e il conteggio lo rifiuta."""
-    rank = {"ko": 3, "att": 2, "skip": 1, "ok": 0}
+    rank = {"ko": 3, "att": 2, "ok": 0, "skip": -1}  # il «saltato» di una bozza (Windows) non batte un verde
     worst: dict[str, tuple[str, str, str]] = {}
     out: list[tuple[str, str, str]] = []
     for c in checks:
@@ -93,13 +96,18 @@ def _dedupe(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
 def _drop_short(checks: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
     """Toglie gli E2E «1 giro» (corsa in bozza, stessa head) se la stessa parte e lo stesso SO hanno il «3 giri»
     verde: valgono solo i «3 giri»."""
-    full_ok = {_base(c[0]) for c in checks if c[0].startswith("E2E ") and _is_full(c[0]) and c[1] == "ok"}
-    return [c for c in checks if not (c[0].startswith("E2E ") and not _is_full(c[0]) and _base(c[0]) in full_ok)]
+    def strong(n: str) -> bool:  # su Windows anche «1 giro» è un gate, ma cede ai «3 giri»
+        return FULL in n or FAST in n
+
+    full_ok = {_base(c[0]) for c in checks if c[0].startswith("E2E ") and strong(c[0]) and c[1] == "ok"}
+    return [c for c in checks if not (c[0].startswith("E2E ") and not strong(c[0]) and _base(c[0]) in full_ok)]
 
 
 def _mergeable(checks: list[tuple[str, str, str]], docs: bool, draft: bool = False) -> tuple[bool, str]:
     if draft:
         return False, "PR in bozza: si unisce solo quando è pronta"
+    if not docs:  # un job a matrice saltato (Windows di una bozza) ha il nome non espanso: non è un controllo
+        checks = [c for c in checks if not (c[1] == "skip" and "${{" in c[0])]
     heavy = [c for c in checks if c[0].startswith(HEAVY)]
     other = [c for c in checks if not c[0].startswith(HEAVY)]
     green = {c[0] for c in heavy if c[1] == "ok"}

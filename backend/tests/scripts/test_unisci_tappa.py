@@ -300,6 +300,25 @@ def test_unreadable_checks_are_not_merged(app: Path) -> None:
     assert "non unita" in out and "pr merge" not in _calls(app), out
 
 
+
+# --- E2E Windows a 1 giro, Linux a 3 (decisione del capo, 07/12/2026) -------------------------------------------------
+
+def _linux_three_windows_one() -> list[dict]:
+    return [_check(n.replace("3 giri", "1 giro") if "windows" in n else n) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+
+
+def test_windows_one_round_with_linux_three_rounds_is_merged(app: Path) -> None:
+    _set(app, _linux_three_windows_one())
+    out = _run(app)
+    assert "unita (14/14)" in out and "pr merge 7" in _calls(app), out
+
+
+def test_linux_one_round_is_not_merged(app: Path) -> None:
+    rollup = [_check(n.replace("3 giri", "1 giro") if n == E2E[0] else n) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+    _set(app, rollup)
+    out = _run(app)
+    assert "non unita" in out and "pr merge" not in _calls(app), out
+
 def _publish_behind(app: Path, *titles: str) -> None:
     """main di GitHub avanza di commit che il clone non ha ancora (un'altra regia ha unito nel frattempo)."""
     other = app.parent / "altra-regia"
@@ -334,3 +353,4 @@ def test_main_with_own_commits_is_kept_with_a_clear_message(app: Path) -> None:
     out = _run(app)
     assert "main locale ha commit propri" in out and out.endswith("[uscita 0]"), out
     assert git(app, "rev-parse", "main") == mine  # niente perso
+
