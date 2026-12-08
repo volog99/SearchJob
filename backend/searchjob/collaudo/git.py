@@ -97,7 +97,9 @@ def _compute(start: str | None) -> _State:
     head = _sha("HEAD")
     here = _prs(start)
     elsewhere = _prs("HEAD") | (_prs("origin/main") if _sha("origin/main") else set())
-    merged: dict[int, Merged] = dict.fromkeys(here, "qui") | dict.fromkeys(sorted(elsewhere - here), "github")
+    here_value: Merged = "qui"
+    github_value: Merged = "github"
+    merged: dict[int, Merged] = dict.fromkeys(here, here_value) | dict.fromkeys(sorted(elsewhere - here), github_value)
     count = _out(["rev-list", "--count", "HEAD..origin/main"]) if _sha("origin/main") else None
     news = int(count.strip()) if count and count.strip().isdigit() else None
     return _State(start, head, merged, news)

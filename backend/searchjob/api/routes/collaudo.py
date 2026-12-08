@@ -86,7 +86,7 @@ class CollaudoRecordIn(AttemptIn):
     giro: int | None = None  # il giro che la finestra mostra: se non è più il corrente, 409
 
 
-class CollaudoVerdictIn(VerdictIn):
+class CollaudoVerdictPost(VerdictIn):
     colonna: Column
 
 
@@ -274,7 +274,7 @@ def collaudo_missions(by_key: ByKey, giro: int | None = None) -> CollaudoMission
 
 
 @router.post("/verdetti", response_model=Verdict)
-def collaudo_verdict(body: CollaudoVerdictIn, by_key: ByKey) -> Verdict:
+def collaudo_verdict(body: CollaudoVerdictPost, by_key: ByKey) -> Verdict:
     """Verdetto della colonna del server; con la chiave la risposta è senza nota, come in `/missioni`."""
     _own_column(body.colonna)
     with _errors():
