@@ -78,8 +78,18 @@ Rifinitura (spec 2026-11-11 §4):
 ## Animazioni (spec §5)
 Da R1 la curva è `--ease` = `cubic-bezier(.2,0,0,1)` e le durate `--d-fast` 160, `--d-mid` 200, `--d-slow` 240 ms. Elenco della direzione A: `fade-in` 150, `rise` 200, `list-in` 200 + 30 ms a riga (max 8),
 `count-up` 600, `bar-fill` 400, `press` 100, `check-pop` 250, `shimmer` 1,6 s, `pulse-dot` 1,2 s, `drawer` 250,
-`tab-indicator` 200, cambio pagina 150. Con `prefers-reduced-motion` tutto a 0,01 ms e valore finale subito.
-Niente sfondi animati, particelle, parallasse, gradienti in movimento.
+`tab-indicator` 200, cambio pagina 150.
+
+**SearchJob vivo (scelta del capo, 07/12/2026; spec `2026-12-08-searchjob-vivo.md`).** Tre modi su
+`html[data-motion]`: «piene», «ridotte» (solo dissolvenze), «spente» (stato finale subito); `prefers-reduced-motion`
+sceglie solo il modo di partenza, poi decide l'interruttore in Impostazioni → Generale. Ogni animazione da script passa
+da `lib/animate.ts`; durate dai token (`--d-enter` 280, `--d-data` 640, `--d-reward` 1000, `--d-ambient` 28 s).
+Ogni effetto ha un motivo: cambiamento, avanzamento, premio o gerarchia. Allentamenti «con misura»:
+- sfondo animato solo come aura lentissima (≥ 24 s), ferma con «ridotte» e fuori vista;
+- particelle e bagliori solo nei **4 momenti**: risposta positiva, colloquio, prima ricerca del giorno, voto 9–10
+  (un momento nuovo chiede l'ok del capo);
+- parallasse solo come inclinazione (≤ 7°) e luce al puntatore o al tocco sui riquadri cliccabili, mai da sola;
+- niente animazioni sulle azioni da tastiera ripetute (palette, scorciatoie, filtri).
 
 ## Regole contro l'«effetto AI» (spec §7)
 Niente gradienti di colore (solo anello e shimmer), niente bagliori o `blur`, niente ombre gonfie, niente emoji
@@ -87,8 +97,10 @@ come icone (solo `lucide-react` 16/18/20 px), niente schede tutte uguali con l'i
 niente «Benvenuto», «Nessun dato», «Inserisci qui», «✨». Al loro posto: superfici piatte, raggi per ruolo, testi
 concreti con il passo successivo («Nessun annuncio ancora. Avvia la prima ricerca: ci vogliono 2–3 minuti»),
 orari e importi in mono, «Salvato alle 14:32» invece di una spunta muta.
+Eccezioni di SearchJob vivo (07/12/2026): gradienti radiali per aura, alone del premio e luce del puntatore;
+`backdrop-filter` solo per il vetro di barra in alto, finestre e avvisi; bagliori solo nei 4 momenti (sopra).
 Controllo: `grep -rn "gradient\|shadow-xl\|shadow-2xl\|dark:\|Nessun dato\|Inserisci qui" frontend/src` → 0 fuori
-da `skeleton.tsx`.
+da `skeleton.tsx` e dai file degli effetti elencati nella spec di SearchJob vivo (`Aura`, `CelebrationLayer`, `useTilt`, `Quadrant`).
 
 ## Variante F «Scuro preciso» (prototipo; entra nell'app con R1–R10)
 Prototipo in `docs/design/prototipo/` (PR 96, allineato all'artefatto dell'utente il 05/12/2026). Token in OKLCH,
@@ -99,13 +111,14 @@ regole della variante sono scritte nel commento «REGOLE GRAFICHE» in cima alla
   valutazione, sabbia = ricerche e fonti. Catalogo titolo → tinta e controllo automatico in `prototipo/tinte.py`.
 - **Arancio = lancetta**, un solo uso: il segno di riferimento su una scala (l'ora, la soglia, il tetto di spesa).
   Mai interruttori, grafici, avanzamento, focus, selezione, stati o link. Selezione: fondo `--s4` e barra a sinistra
-  `--tx`; focus: anello 2 px `--tx`; barre dei dati `--tx2`.
+  `--tx`; focus: anello 2 px `--tx`; barre dei dati `--tx2`. Unica estensione (07/12/2026): la luce calda dietro il
+  quadrante dei voti 9–10 usa `--acc`, perché illumina la lancetta.
 - **Bordi** `--edge` circa 1,6:1, senza anello nero né ombra; contorno forte solo su passaggio, focus e selezione.
 - **Caratteri dentro l'app** (Inter e Geist Mono, OFL, sottoinsieme latino in `prototipo/fonts/`); Geist Mono solo
   per chiavi, codici e file. Scala 12 / 13 / 14 / 15–16 / 20 / 26 / 44.
 - **Spazi** 4/8/12/16/24/32; dal titolo della pagina al contenuto 24 px; larghezze piena o di lettura (760 px).
-- **Movimento:** una curva `(.2,0,0,1)`, 160–240 ms, 70 ms tra elementi; dissolvenza di 160 ms tra le pagine; con
-  `prefers-reduced-motion` stato finale subito.
+- **Movimento:** una curva `(.2,0,0,1)`, 160–240 ms, 70 ms tra elementi; dissolvenza di 160 ms tra le pagine; tre modi
+  (piene, ridotte, spente) e premi fino a 1000 ms, come in «Animazioni».
 - **Voto 1–10 con quadrante** (scelta dell'utente, 05/12/2026): 10 tacche e lancetta arancio; 1–4 spento, 5–6
   chiaro, 7–10 pieno, il 10 con doppio anello.
 - **Riduzione** fino al 200 % del browser e «Dimensione del testo» in Impostazioni: sotto 1200 px effettivi la barra

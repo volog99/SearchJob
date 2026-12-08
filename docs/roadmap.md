@@ -45,6 +45,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - [ ] avviso del CAPTCHA visibile anche senza il dettaglio dell'annuncio aperto;
   - [ ] quota di Places sotto lo stesso lucchetto di `companies/finders/places.py`;
   - [ ] test instabile `user-settings.spec.ts:190` (`ottimizzazione/instabili.md`).
+- **SearchJob vivo (08/12/2026):** anteprima v2 approvata dal capo; spec in bozza
+  ([2026-12-08-searchjob-vivo](superpowers/specs/2026-12-08-searchjob-vivo.md)): tappe V0–V6 «Subito» (39,5 h),
+  D1–D3 «Dopo» (9 h). Prossimo passo: ok del capo sulla spec e sulle 3 scelte aperte, poi il piano.
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
