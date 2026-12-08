@@ -37,6 +37,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - Residui da ricontrollare dopo #238, #249 e #253 (ancora aperte): `applications/letter.py` `answer_questions` e le
     funzioni di `classifications` senza chiamanti (`occupation`, `occupations_for_isco`, `activity`,
     `ccnl_for_ateco`). `jobs/salary.py` `forfettario` resta (decisione del capo).
+- **Funzioni prima del collaudo (08/12/2026):** T1, T3b, T4, T6–T9 (gruppo #234, #263, #281) e T10a/T10b «Andamento»
+  (#285) unite ([retrospettiva](ottimizzazione/funzioni-prima-del-collaudo.md)); 27 errori riuniti in `errori.md`.
+  Da fare al collaudo: aprire a mano l'indirizzo dell'Albo agenzie; indirizzi Coursera, edX e Federica non verificati;
+  test instabile `test_esco_install::test_occupation_pages_go_in_parallel_and_a_429_brakes_them` su Windows.
 - **Indagine online su chi assume (07/12/2026):** N0–N4 unite (#250)
   ([piano](superpowers/plans/2026-12-07-indagine-online.md), [retrospettiva](ottimizzazione/indagine-online.md)).
   Da fare:
