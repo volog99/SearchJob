@@ -45,3 +45,4 @@ Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro
 | tests/profiles/test_linkedin_review.py::test_invented_facts_are_removed_and_explained | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3), Backend, test e mutazioni (ubuntu-latest, parte 2/3), Backend, test e mutazioni (windows-latest, parte 2/3) |  |
 | tests/notes.spec.ts › appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia | 08/12/2026 | E2E ubuntu-latest (parte 3/3, 3 giri) |  |
 | tests/jobs/test_esco_install.py::test_occupation_pages_go_in_parallel_and_a_429_brakes_them | 08/12/2026 | Backend, test e mutazioni (ubuntu-latest, parte 2/3) |  |
+| tests/user-settings.spec.ts › Change password validation › Current password and new password are the same | 08/12/2026 | E2E ubuntu-latest (parte 3/3, 3 giri) |  |
