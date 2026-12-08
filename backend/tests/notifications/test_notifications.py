@@ -162,7 +162,7 @@ def test_weekly_summary_error_on_one_profile_does_not_stop_others(db: Session, m
     assert owner is not None
     made = []
     for _ in range(2):
-        p = Profile(owner_id=owner.id, name=f"Ciclo {uuid.uuid4().hex[:10]}", sheet={})
+        p = Profile(owner_id=owner.id, name=f"Ciclo {uuid.uuid4().hex[:12]}", sheet={})
         db.add(p)
         db.commit()
         made.append(p.id)
@@ -186,7 +186,7 @@ def test_weekly_comment_error_keeps_summary_and_is_not_retried(db: Session, monk
 
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Commento {uuid.uuid4().hex[:10]}", sheet={})
+    p = Profile(owner_id=owner.id, name=f"Commento {uuid.uuid4().hex[:12]}", sheet={})
     db.add(p)
     db.commit()
     calls: list[object] = []
