@@ -1,5 +1,7 @@
 # SearchJob vivo: animazioni ed effetti — Specifica
 
+Approvata dal capo l'08/12/2026: fase 1 e fase 2 di seguito, dopo il collaudo.
+
 Data: 08/12/2026. Stato: **bozza corretta dopo tre critici (6,5; 7,5; 7,5) e le scelte del capo dell'08/12, da approvare**. Anteprima approvata (v2): https://claude.ai/artifact/EysKLwYVM2vHen445tWJEL.
 Ricerca con le fonti: `docs/riuso/2026-12-08-searchjob-vivo.md`. Grafica: `docs/design/guida-stile.md` (variante F) e
 `frontend/src/styles/tokens.css`. Regole: `AGENTS.md`. Quasi tutto frontend; due aggiunte piccole al backend:
