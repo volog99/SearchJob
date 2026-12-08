@@ -20,7 +20,7 @@ export const severityLabel = (value: string) => LABEL[value] ?? value
 export function SeverityBadge({ value }: { value: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STYLE[value] ?? STYLE.medio}`}
+      className={`inline-flex h-[22px] w-16 shrink-0 items-center justify-center rounded-sm text-xs font-medium ${STYLE[value] ?? STYLE.medio}`}
       data-testid="livello-errore"
     >
       {severityLabel(value)}

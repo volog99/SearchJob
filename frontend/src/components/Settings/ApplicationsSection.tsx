@@ -4,6 +4,7 @@ import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { AutoSendNotice, ExportNotice } from "./AutoSendNotice"
+import CalendarFeedCard from "./CalendarFeedCard"
 import MovedToLinks from "./MovedToLinks"
 import { PrivacyNoteField } from "./PrivacyNoteField"
 import { SettingsGroup } from "./SettingsGroup"
@@ -87,6 +88,9 @@ export default function ApplicationsSection({ admin }: { admin: boolean }) {
         }
       />
       <SettingsGroup {...group("Sollecito")} />
+      <SettingsGroup {...group("Calendario")}>
+        <CalendarFeedCard />
+      </SettingsGroup>
       <SettingsGroup {...group("Candidature spontanee")} />
       <SettingsGroup {...group("CV e lettere")} />
       <SettingsGroup {...group("Esperimenti A/B")} />

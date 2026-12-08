@@ -14,11 +14,13 @@ from searchjob.api.routes import (
     assistant,
     auto_send,
     backup,
+    calendar_feed,
     career,
     catalog,
     catalog_setup,
     collaudo,
     companies,
+    concorsi,
     connectors,
     contacts,
     contacts_crm,
@@ -29,6 +31,7 @@ from searchjob.api.routes import (
     documents,
     find_sources,
     findings,
+    inquiry,
     insights,
     job_attachments,
     job_compare,
@@ -76,11 +79,12 @@ api_router = APIRouter()
 for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, ai_cloud_log, app_settings, settings_changes, documents, uploads, ai_estimate, cv_studio, sheet_items, profile_import, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_counts, sources_limits,
-               find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
+               find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, inquiry, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
                job_attachments, sources_raw, sources_learn, sources_learn_ctl, agencies,
-               jobmap, auto_send, maintenance, updates, mcp_config, career, monitor, collaudo, useractions):
+               jobmap, auto_send, maintenance, updates, mcp_config, career, monitor, collaudo, useractions, calendar_feed):
     api_router.include_router(module.router)
+api_router.include_router(concorsi.router)  # T9, riga a parte: le PR in parallelo toccano l'elenco qui sopra
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)

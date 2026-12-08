@@ -63,9 +63,14 @@ class Preferences(BaseModel):
     currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None  # valuta degli stipendi (ISO 4217)
     fx_rate: Annotated[float, Field(gt=0)] | None = None  # euro per unità di valuta
     fx_date: date | None = None  # giorno del cambio
+    # corsi (spec funzioni utili §2.8): vuoto = tutti con il prezzo, nessun tetto, niente proposte settimanali
+    courses_free_only: bool | None = None
+    courses_budget_eur: Annotated[float, Field(ge=0)] | None = None
+    courses_weekly: bool | None = None
     # dati che non vanno mai al provider AI (sostegno al reddito). L'iscrizione L. 68/99 sta nella cassaforte
     sostegni: list[Support] = []  # NASpI e ADI (spec Obblighi del disoccupato)
-    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma", "sostegni")
+    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma", "sostegni", "courses_free_only",
+                                          "courses_budget_eur", "courses_weekly")
 
     @field_validator("roles_wanted", "roles_excluded", "contracts", "schedules", "sectors_wanted",
                      "sectors_excluded", "companies_excluded", "agencies_excluded", "countries", "legal_countries",

@@ -90,7 +90,7 @@ def test_deleted_with_the_profile(db: Session) -> None:
 
 
 def test_deleted_with_the_user(db: Session, client: TestClient, superuser_token_headers: dict[str, str]) -> None:
-    user = User(email=f"finto-{uuid.uuid4().hex[:10]}@example.com", hashed_password="x")
+    user = User(email=f"finto-{uuid.uuid4().hex[:12]}@example.com", hashed_password="x")
     db.add(user)
     db.commit()
     p = _profile(db, user)

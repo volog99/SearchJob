@@ -137,6 +137,7 @@ from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra
 from searchjob.courses.models import CourseResult, CourseTaken  # noqa: E402,F401
 from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401
 from searchjob.documents.models import Document  # noqa: E402,F401
+from searchjob.inquiry.models import Inquiry, InquiryEvidence, InquirySubject  # noqa: E402,F401
 from searchjob.insights.models import ApplicationVariant, Experiment, InsightProposal  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.jobs.saved_search import SavedSearch  # noqa: E402,F401

@@ -103,7 +103,8 @@ def _seed(db: Session, profile_id: uuid.UUID) -> dict[str, str]:
     db.add(profile)
     tag = uuid.uuid4().hex
     job = Job(profile_id=profile_id, status="pronto",
-              data={"title": "Magazziniere", "company": "Ditta Finta", "comune": "Bergamo", "salary_min": 27000})
+              data={"title": "Magazziniere", "company": "Ditta Finta", "comune": "Bergamo", "salary_min": 27000,
+                    "expires_at": "2099-01-31"})
     source = Source(profile_id=profile_id, kind="sito")
     db.add_all([job, source])
     db.commit()

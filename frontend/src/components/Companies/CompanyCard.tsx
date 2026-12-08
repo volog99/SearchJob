@@ -13,6 +13,7 @@ import { handleError } from "@/utils"
 import AgencyBox from "./AgencyBox"
 import { atsName } from "./overview"
 import { PreferredToggle } from "./PreferredCompanies"
+import SpontaneousButton from "./SpontaneousButton"
 
 function Section({
   title,
@@ -174,6 +175,7 @@ export default function CompanyCard({
         </div>
         {place && <div className="text-muted-foreground text-sm">{place}</div>}
       </div>
+      <SpontaneousButton row={row} profileId={profileId} />
       <AgencyBox key={row.key} row={row} profileId={profileId} />
       <Section title="Annunci aperti" count={row.jobs.length}>
         {row.jobs.length ? (

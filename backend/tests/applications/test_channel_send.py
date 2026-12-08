@@ -37,7 +37,7 @@ def _engine_on(db: Session, monkeypatch):  # type: ignore[no-untyped-def]
 
 def _job(db: Session, profile: Profile, raw: str, **data: str) -> Job:
     job = Job(profile_id=profile.id, status="pronto", raw_text=raw,
-              data={"title": "Carrellista", "company": f"Ditta {uuid.uuid4().hex[:8]}", **data})
+              data={"title": "Carrellista", "company": f"Ditta {uuid.uuid4().hex[:12]}", **data})
     db.add(job)
     db.flush()
     db.add(JobMatch(job_id=job.id, profile_id=profile.id, score=90))
@@ -207,7 +207,7 @@ def test_empty_profile_by_itself_stops_without_errors(env) -> None:  # type: ign
     db = env["db"]
     owner = db.exec(select(User)).first()
     assert owner is not None
-    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:8]}")
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")
     db.add(empty)
     db.commit()
     job = _job(db, empty, REFERENT, description=REFERENT)

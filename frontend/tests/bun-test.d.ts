@@ -24,6 +24,7 @@ declare module "bun:test" {
     toBeDefined(): R
     toBeUndefined(): R
     toBeNull(): R
+    toHaveBeenCalled(): R
     toBeTruthy(): R
     toBeFalsy(): R
     toBeInstanceOf(type: abstract new (...args: never[]) => unknown): R

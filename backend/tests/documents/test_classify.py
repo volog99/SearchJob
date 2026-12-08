@@ -19,6 +19,11 @@ CASES = [
      "Patto di servizio", "impiego"),
     ("Modello UNILAV\nDatore di lavoro: Logistica Nord S.r.l.\nData inizio 01/03/2022\nTipologia contrattuale",
      "Contratto di lavoro (UNILAV)", "lavoro"),
+    ("Spett.le Giulia Finta\nOGGETTO: PROPOSTA DI ASSUNZIONE\nSiamo lieti di offrirle il ruolo di magazziniera, "
+     "CCNL Commercio, livello 4, retribuzione annua lorda 24.000 euro, periodo di prova 60 giorni, sede di lavoro "
+     "Bergamo. In attesa della sua accettazione", "Lettera d'offerta / proposta di assunzione", "lavoro"),
+    ("LETTERA D'OFFERTA\nRAL 31.000 euro su 14 mensilità\nData di inizio: 01/02/2027",
+     "Lettera d'offerta / proposta di assunzione", "lavoro"),
     ("ATTESTATO DI FORMAZIONE\nFormazione generale e specifica dei lavoratori\nart. 37 D.Lgs. 81/08 rischio basso",
      "Attestato sicurezza sul lavoro", "formazione"),
     ("ATTESTATO\nCorso HACCP per alimentaristi\nIgiene degli alimenti", "Attestato HACCP", "formazione"),
@@ -50,6 +55,21 @@ def test_classify_cv_mentioning_payslips_stays_a_cv() -> None:
           "Esperienza professionale\nIstruzione\nCompetenze\nLingue")
     found = classify(cv)
     assert found is not None and found.doc_type == "Curriculum vitae"
+
+
+def test_classify_cv_of_a_recruiter_is_not_an_offer_letter() -> None:
+    """Falso positivo: chi seleziona personale scrive «proposte di assunzione» nel CV, che resta un CV."""
+    cv = ("CURRICULUM VITAE\nSelezionatrice\nPreparazione delle proposte di assunzione e delle lettere d'offerta, "
+          "periodo di prova e retribuzione annua lorda\nEsperienza professionale\nIstruzione\nCompetenze\nLingue")
+    found = classify(cv)
+    assert found is not None and found.doc_type == "Curriculum vitae"
+
+
+def test_classify_job_ad_is_not_an_offer_letter() -> None:
+    """Falso positivo: un annuncio salvato come file ha titolo «Offerta di lavoro», RAL, CCNL e livello."""
+    ad = "OFFERTA DI LAVORO\nCercasi magazziniere, CCNL Commercio livello 4, RAL 24.000 euro. Inviare il CV"
+    found = classify(ad)
+    assert found is None or found.doc_type != "Lettera d'offerta / proposta di assunzione"
 
 
 @pytest.mark.parametrize("text", [None, "", "Lista della spesa: pane, latte, uova", "SAPONE e detersivi"])

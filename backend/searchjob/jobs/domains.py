@@ -21,7 +21,17 @@ _SECOND_LEVEL_BY_TLD = {
 SHARED_HOSTING = ("vercel.app", "herokuapp.com", "github.io", "gitlab.io", "netlify.app", "cloudfront.net",
                   "pages.dev", "workers.dev", "azurewebsites.net", "azureedge.net", "appspot.com", "web.app",
                   "firebaseapp.com", "onrender.com", "fly.dev", "s3.amazonaws.com", "myshopify.com", "blogspot.com",
-                  "wixsite.com", "surge.sh", "glitch.me")
+                  "wixsite.com", "surge.sh", "glitch.me",
+                  # Adattato da publicsuffix/list/public_suffix_list.dat, sezione privata (MPL-2.0, vedi
+                  # third_party/public-suffix-list/SOURCE.md). Il più lungo prima del suo genitore.
+                  # `wordpress.com` non è nella lista: aggiunto a mano.
+                  "wordpress.com", "eu.pythonanywhere.com", "pythonanywhere.com", "altervista.org", "webflow.io",
+                  "framer.website", "framer.app", "wixstudio.com", "wixstudio.io", "square.site", "notion.site",
+                  "gitbook.io", "readthedocs.io", "repl.co", "replit.app", "up.railway.app", "deno.dev",
+                  "streamlit.app", "trycloudflare.com", "ngrok-free.app", "ngrok.io", "azurestaticapps.net",
+                  "web.core.windows.net", "elasticbeanstalk.com", "ondigitalocean.app", "translate.goog")
+# qui prima del cliente c'è la regione (ditta.eu-west-1.elasticbeanstalk.com): anche il segmento prima fa la chiave
+_REGIONAL = ("azurestaticapps.net", "web.core.windows.net", "elasticbeanstalk.com")
 # piattaforme di selezione con adattatore (`sources/ats/`): bacheche e API
 FACTORIAL_DOMAINS = ("factorial.ae", "factorial.be", "factorial.ch", "factorial.co", "factorial.com", "factorial.es",
                    "factorial.fr", "factorial.it", "factorial.ke", "factorial.mx", "factorial.pl", "factorial.rs",
@@ -54,7 +64,7 @@ def site_key(url: str) -> str:
         return host
     for suffix in SHARED_HOSTING:
         if host.endswith("." + suffix):
-            return ".".join(labels[-(suffix.count(".") + 2):])
+            return ".".join(labels[-(suffix.count(".") + (3 if suffix in _REGIONAL else 2)):])
     second, tld = labels[-2], labels[-1]
     national = len(labels) > 2 and len(tld) == 2
     if national and (second in _SECOND_LEVEL_ANY or tld in _SECOND_LEVEL_BY_TLD.get(second, ())):

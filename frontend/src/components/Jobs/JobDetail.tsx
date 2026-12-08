@@ -20,8 +20,10 @@ import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
 import { voteFromScore, voteLabel } from "@/lib/vote"
 import CommuteLine from "./CommuteLine"
+import CompanyCheck from "./CompanyCheck"
 import DiscardDialog from "./DiscardDialog"
 import { discardedLine } from "./discarded"
+import InquiryButton from "./InquiryDialog"
 import JobAttachments from "./JobAttachments"
 import type { Posting } from "./JobRow"
 import KnownContacts from "./KnownContacts"
@@ -242,6 +244,7 @@ export default function JobDetail({
             ))}
         </ul>
       )}
+      <InquiryButton key={jobId} jobId={jobId} />
       {m && ((m.pros ?? []).length > 0 || (m.gaps ?? []).length > 0) && (
         <h3 className="text-sm font-semibold">Perché {vote}/10</h3>
       )}
@@ -330,6 +333,7 @@ export default function JobDetail({
           </p>
         )}
       </div>
+      <CompanyCheck profileId={profileId} jobId={jobId} />
       <JobAttachments
         profileId={profileId}
         jobId={jobId}

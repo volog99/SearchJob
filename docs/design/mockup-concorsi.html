@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup T9 · Annunci › Concorsi · SearchJob</title>
+<!-- Scheda «Concorsi» della pagina Annunci (spec 2026-12-07-funzioni-prima-del-collaudo §2.8, tappa T9).
+     File autonomo (nessuna risorsa esterna), colori della variante F (frontend/src/styles/tokens.css, valori hex dei
+     commenti). Da mandare a Carlo per l'artefatto collegato allo spec principale. Solo dati finti. -->
+<style>
+  :root {
+    --bg: #141518; --s1: #191A1D; --s2: #1F2023; --s3: #25272A; --s4: #2A2C2F;
+    --line: #2A2C2F; --line2: #35373A; --edge: #303235; --field: #757679;
+    --tx: #EFF0F3; --tx2: #C9CBCD; --tx3: #B8B9BB; --txd: #8C8E92;
+    --ok: #7BCBA1; --ok-s: #1A2A22; --wa: #E6C873; --wa-s: #2B2618; --er: #EB817F; --er-s: #2E1C1D;
+    --info: #8FBEE0; --info-s: #1B2631; --ice-b: #608DA4; --sand-b: #9A825D;
+    --sans: Inter, "Segoe UI", system-ui, sans-serif; --ease: cubic-bezier(.2, 0, 0, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--tx); font: 14px/1.45 var(--sans); }
+  .app { display: grid; grid-template-columns: 56px 1fr; min-height: 100vh; }
+  .rail { background: var(--s1); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+          align-items: center; gap: 14px; padding: 16px 0; }
+  .rail i { width: 20px; height: 20px; border-radius: 5px; background: var(--s3); display: block; }
+  .rail i.on { background: var(--tx); }
+  main { padding: 24px 32px; max-width: 1100px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 24px; letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .tab { padding: 8px 0; color: var(--tx2); border-bottom: 2px solid transparent; }
+  .tab.on { color: var(--tx); border-color: var(--tx); font-weight: 500; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--er); margin-left: 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  select { background: var(--s2); color: var(--tx); border: 1px solid var(--field); border-radius: 7px; height: 32px;
+           padding: 0 8px; font: inherit; font-size: 13px; }
+  .note { color: var(--txd); font-size: 12px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .cards { display: flex; flex-direction: column; gap: 8px; }
+  .card { background: var(--s2); border: 1px solid var(--edge); border-radius: 10px; padding: 12px 14px;
+          display: flex; flex-direction: column; gap: 8px; transition: border-color 160ms var(--ease); }
+  .card:hover { border-color: var(--field); }
+  .head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .title { font-weight: 500; font-size: 15px; }
+  .meta { color: var(--tx3); font-size: 13px; }
+  .meta .when { color: var(--ice-b); }
+  .badge { font-size: 12px; font-weight: 500; border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+  .b-ok { background: var(--ok-s); color: var(--ok); }
+  .b-er { background: var(--er-s); color: var(--er); }
+  .b-nn { background: var(--s4); color: var(--tx2); }
+  .b-wa { background: var(--wa-s); color: var(--wa); }
+  .b-ai { background: var(--info-s); color: var(--info); }
+  .meta .when.soon { color: var(--wa); font-weight: 500; }
+  .meta .when.urgent { color: var(--er); font-weight: 500; }
+  .later { border-style: dashed; color: var(--tx3); }
+  .detail { font-size: 13px; color: var(--tx2); }
+  .reqs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .req { background: var(--s3); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; color: var(--tx2); }
+  .req .m { font-weight: 600; margin-right: 3px; }
+  .req.ok .m { color: var(--ok); } .req.er .m { color: var(--er); } .req.nn .m { color: var(--txd); }
+  .src { color: var(--txd); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, .btn { font: inherit; font-size: 13px; height: 30px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+                 border: 1px solid var(--line2); background: transparent; color: var(--tx); text-decoration: none;
+                 display: inline-flex; align-items: center; }
+  .primary { background: var(--tx); color: var(--bg); border-color: var(--tx); font-weight: 500; }
+  .soft { background: var(--s4); border-color: var(--s4); }
+  .ghost { border-color: transparent; color: var(--tx2); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .hint { color: var(--txd); font-size: 12px; margin: 0; }
+  .alert { color: var(--er); font-size: 13px; margin: 0; }
+  .side { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: var(--s2); border: 1px solid var(--edge); border-radius: 10px; padding: 14px; }
+  .panel h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+  .field input { background: var(--s1); border: 1px solid var(--field); border-radius: 7px; color: var(--tx);
+                 height: 32px; padding: 0 8px; font: inherit; }
+  .dialog { background: var(--s2); border: 1px solid var(--field); border-radius: 12px; padding: 16px; }
+  .cap { color: var(--txd); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Barra laterale"><i></i><i class="on"></i><i></i><i></i><i></i></nav>
+  <main>
+    <h1>Annunci</h1>
+    <div class="tabs" role="tablist">
+      <span class="tab" role="tab">Annunci</span>
+      <span class="tab" role="tab">Fonti · 6 attive<span class="dot" role="img" aria-label="1 da sistemare"></span></span>
+      <span class="tab on" role="tab" aria-selected="true">Concorsi</span>
+    </div>
+
+    <div class="bar">
+      <select aria-label="Scadenza">
+        <option>Scadenza: ancora aperti</option><option>Scadono entro 7 giorni</option>
+        <option>Scadono entro 30 giorni</option><option>Anche scaduti</option>
+      </select>
+      <select aria-label="Esito">
+        <option>Tutti gli esiti</option><option>Puoi partecipare</option>
+        <option>Manca un requisito</option><option>Da verificare (PDF o AI)</option>
+      </select>
+      <span class="note">Età, cittadinanza e albi si confrontano solo sul PC.</span>
+    </div>
+
+    <ul class="cards">
+      <!-- 1. Tutto a posto: seguito -->
+      <li class="card">
+        <div class="head">
+          <div>
+            <div class="title">Concorso per 3 istruttori tecnici, categoria C</div>
+            <div class="meta">Comune di Borgo Finto · <span class="when soon">scade tra 5 giorni</span> · inPA</div>
+          </div>
+          <span class="badge b-ok">Puoi partecipare</span>
+        </div>
+        <p class="detail" style="margin:0">Tutti i requisiti letti risultano a posto</p>
+        <ul class="reqs">
+          <li class="req ok" title="dalla pagina"><span class="m">✓</span>Età massima 40 anni</li>
+          <li class="req ok" title="dalla pagina"><span class="m">✓</span>Cittadinanza italiana o dell'Unione europea</li>
+          <li class="req ok" title="dal PDF"><span class="m">✓</span>Titolo di studio: diploma <span class="src">· dal PDF</span></li>
+        </ul>
+        <div class="actions">
+          <button class="soft">Non seguire più</button>
+          <button class="later" title="Arriva con T6 (feed ICS): non in questa tappa">Aggiungi al calendario</button>
+          <button>Carica un altro PDF</button>
+          <a class="btn ghost" href="#">Apri il bando</a>
+        </div>
+      </li>
+
+      <!-- 2. Manca un requisito -->
+      <li class="card">
+        <div class="head">
+          <div>
+            <div class="title">Selezione per 1 ingegnere ambientale a tempo determinato</div>
+            <div class="meta">Provincia di Valdinera · <span class="when urgent">scade tra 2 giorni</span> · Gazzetta Ufficiale</div>
+          </div>
+          <span class="badge b-er">Manca un requisito</span>
+        </div>
+        <p class="detail" style="margin:0">Manca l'iscrizione all'Ordine degli Ingegneri</p>
+        <ul class="reqs">
+          <li class="req er"><span class="m">✗</span>Iscrizione all'Ordine degli Ingegneri</li>
+          <li class="req ok"><span class="m">✓</span>Titolo di studio: laurea magistrale</li>
+          <li class="req nn"><span class="m">?</span>Età massima 35 anni</li>
+        </ul>
+        <div class="actions">
+          <button class="primary">Segui</button>
+          <button>Carica il PDF del bando</button>
+          <a class="btn ghost" href="#">Apri il bando</a>
+        </div>
+      </li>
+
+      <!-- 3. Pagina di inPA senza requisiti: serve il PDF; non ancora valutato -->
+      <li class="card">
+        <div class="head">
+          <div>
+            <div class="title" title="Identificativo: 7f3a9c21">Bando senza titolo · inPA</div>
+            <div class="meta">Azienda sanitaria finta · <span class="when">scadenza non indicata</span> · inPA</div>
+          </div>
+          <span class="badge b-wa">Serve il PDF</span>
+        </div>
+        <p class="detail" style="margin:0">Requisiti non trovati nella pagina: carica il PDF del bando</p>
+        <div class="actions">
+          <button class="primary" disabled aria-describedby="h3">Segui</button>
+          <button>Carica il PDF del bando</button>
+          <a class="btn ghost" href="#">Apri il bando</a>
+        </div>
+        <p class="hint" id="h3">Potrai seguirlo dopo la prossima ricerca, quando sarà valutato.</p>
+      </li>
+
+      <!-- 4. Testo c'è ma le regole non trovano requisiti: AI al clic; errore sulla sua riga -->
+      <li class="card">
+        <div class="head">
+          <div>
+            <div class="title">Mobilità esterna per 2 collaboratori amministrativi</div>
+            <div class="meta">Università Finta · <span class="when">scade il 09/01/2027</span> · Gazzetta Ufficiale</div>
+          </div>
+          <span class="badge b-ai">Da leggere con l'AI</span>
+        </div>
+        <p class="detail" style="margin:0">Testo letto, nessun requisito riconosciuto: leggili con l'AI o carica il PDF</p>
+        <div class="actions">
+          <button class="primary">Segui</button>
+          <button>Carica il PDF del bando</button>
+          <button>Leggi i requisiti con l'AI</button>
+          <a class="btn ghost" href="#">Apri il bando</a>
+        </div>
+        <p class="alert" role="alert">Il PDF non contiene testo (forse è una scansione): leggi i requisiti sul bando.</p>
+      </li>
+    </ul>
+
+    <div class="side">
+      <div class="dialog" role="dialog" aria-label="Conferma">
+        <p class="cap">Conferma prima dell'AI</p>
+        <div class="title" style="margin-bottom:6px">Leggere i requisiti con l'AI?</div>
+        <p class="detail">All'AI va solo il testo del bando, senza dati del tuo profilo; il confronto resta sul PC.
+          Una volta sola per bando. Costo stimato: circa 1 centesimo.</p>
+        <div class="actions" style="justify-content:flex-end">
+          <button>Annulla</button><button class="primary">Leggi con l'AI</button>
+        </div>
+      </div>
+      <div class="panel">
+        <p class="cap">Profilo › Scheda (campi nuovi, facoltativi)</p>
+        <h2>Albi e ordini professionali</h2>
+        <div class="field"><label for="a1">Albo o ordine</label><input id="a1" value="Albo dei Periti Finti"></div>
+        <div class="field"><label for="a2">Provincia</label><input id="a2" value="Valdinera"></div>
+        <div class="field"><label for="a3">Numero d'iscrizione</label><input id="a3" value="PF-4471">
+          <span class="hint">Resta sul PC: serve per i requisiti dei concorsi</span></div>
+        <div class="field"><label for="c1">Cittadinanza (Dati personali)</label><input id="c1" value="Italiana">
+          <span class="hint">Resta sul PC: serve per i requisiti dei concorsi</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

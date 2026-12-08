@@ -27,7 +27,8 @@ class Review(BaseModel):
     tone: str | None = None
 
 
-def _similar(a: str, b: str) -> bool:
+def similar(a: str, b: str) -> bool:
+    """Testi uguali o quasi (somiglianza ≥ 0,9); la usa anche l'indagine online per togliere le prove doppie."""
     return a == b or SequenceMatcher(None, a, b).ratio() >= SIMILAR
 
 
@@ -50,7 +51,7 @@ def collect_reviews(domain: str, *, search: websearch.SearchBackend | None = Non
     unique: list[Review] = []
     for review in sorted(found, key=lambda r: r.published_at or "", reverse=True):
         key = review.excerpt.lower()
-        if not any(_similar(key, u.excerpt.lower()) for u in unique):
+        if not any(similar(key, u.excerpt.lower()) for u in unique):
             unique.append(review)
         if len(unique) >= KEEP:
             break

@@ -91,7 +91,8 @@ def test_failed_course_search_is_not_cached(db: Session) -> None:
     assert courses.search(db, p, "Saldatura", backend=empty, now=now).fallback
     found = Backend([WebResult(url="https://www.regione.lombardia.it/x", title="Corso gratuito", snippet="GOL")])
     out = courses.search(db, p, "Saldatura", backend=found, now=now + timedelta(hours=1))
-    assert found.calls == 1 and not out.fallback  # l'elenco generale non resta in cache per 30 giorni
+    # l'elenco generale non resta in cache per 30 giorni: si cerca di nuovo (gratuiti e tutti gli altri)
+    assert found.calls == 2 and not out.fallback
 
 
 def test_conditional_obligations_skip_when_pact_signed() -> None:

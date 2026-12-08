@@ -39,7 +39,7 @@ RETRY_AFTER = timedelta(hours=1)
 _SPLIT = re.compile(r"[\n;,•·]|\.(?=\s|$)|:(?=\s)")
 
 NO_ESCO = ("Per le competenze richieste serve la classificazione europea ESCO in italiano, che resta sul PC: "
-           "scarica lo zip CSV da esco.ec.europa.eu (guida di avvio, sezione ESCO).")
+           "si scarica una volta sola, qui sotto.")
 NO_MODEL = "Per le competenze richieste serve il modello locale: scaricalo da Impostazioni, sezione Valutazione."
 PREPARING = "Sto preparando le competenze sul tuo PC: la prima volta ci vuole qualche minuto."
 FAILED = "Non sono riuscito a preparare le competenze."
