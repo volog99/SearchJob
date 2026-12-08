@@ -3,6 +3,7 @@
 import { Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
+import { useShownInPage } from "@/components/Tasks/useHandoffWarning"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,6 +34,7 @@ export default function InquiryButton({ jobId }: { jobId: string }) {
     data?.status === "in_corso"
       ? (data.sources ?? []).find((s) => s.status === "attesa_capo")?.site
       : undefined
+  useShownInPage(open ? waiting : undefined) // aperta, l'avviso è già qui dentro
 
   // la prima volta il clic chiede subito (stima, o avvio se la conferma del costo è spenta)
   const { mutate } = start

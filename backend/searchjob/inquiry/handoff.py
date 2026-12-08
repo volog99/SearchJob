@@ -119,12 +119,15 @@ class Handoff:
             self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
         except Exception:  # noqa: BLE001 - pagina lenta o in verifica: si aspetta lo stesso, rileggendo l'HTML
             log.debug("Indagine: caricamento lento nella finestra visibile", exc_info=True)
-        outcome = self._wait(url)
-        if self._asking:  # l'attesa è finita: l'avviso nell'app si toglie
-            self._asking = False
-            self.ctx.report(f"Continuo la lettura di {self.site}" if outcome.kind == "page"
-                            else f"Controllo non risolto su {self.site}: continuo l'indagine")
-        return outcome
+        outcome = None
+        try:
+            outcome = self._wait(url)
+            return outcome
+        finally:
+            if self._asking:  # l'attesa è finita, anche con un errore: l'avviso nell'app si toglie
+                self._asking = False
+                self.ctx.report(f"Continuo la lettura di {self.site}" if outcome and outcome.kind == "page"
+                                else f"Controllo non risolto su {self.site}: continuo l'indagine")
 
     def _ask(self) -> None:
         """La frase nel lavoro in corso accende l'avviso in tutta l'app (`useHandoffWarning.ts`)."""

@@ -249,6 +249,20 @@ def test_a_block_that_comes_back_is_announced_again() -> None:
     assert world.reports == [WAIT_PHRASE, GO_PHRASE]
 
 
+def test_a_wait_that_breaks_still_turns_the_warning_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx, world, _visible, _page = _setup(blocked_reads=0)
+    boss = handoff.Handoff(ctx, site="it.trustpilot.com", link=TP_SEARCH, reason="")
+
+    def broken(url: str) -> Any:
+        raise RuntimeError("finto")
+
+    monkeypatch.setattr(boss, "_wait", broken)
+    with pytest.raises(RuntimeError):
+        boss.read(TP_SEARCH)
+    boss.close()
+    assert world.reports[-1] == "Controllo non risolto su it.trustpilot.com: continuo l'indagine"
+
+
 def test_no_evasion_tool_in_the_inquiry_code() -> None:
     """Test di architettura (§1, §4.3, §12): niente stealth, proxy, risolutori, finte identità, cookie o profili
     salvati; nessuna azione sulla pagina; LinkedIn mai aperto."""
