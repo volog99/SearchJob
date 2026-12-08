@@ -42,6 +42,14 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_DIR", "COLLAUDO_DIR"))
     COLLAUDO_COLONNA: Literal["carlo", "capo"] = Field(
         default="capo", validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_COLONNA", "COLLAUDO_COLONNA"))
+    # Agganci solo di prova (spec missioni-collaudo, «Prove»), di serie spenti: cartella di voci e missioni (di serie
+    # docs/collaudo), json `{"unite": {...}, "novita": N}` al posto di git (fetch spento), fetch di origin/main.
+    COLLAUDO_DOCS_DIR: str | None = Field(
+        default=None, validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_DOCS_DIR", "COLLAUDO_DOCS_DIR"))
+    COLLAUDO_GIT_FINTO: str | None = Field(
+        default=None, validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_GIT_FINTO", "COLLAUDO_GIT_FINTO"))
+    COLLAUDO_FETCH: bool = Field(
+        default=True, validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_FETCH", "COLLAUDO_FETCH"))
 
 
     SMTP_TLS: bool = True

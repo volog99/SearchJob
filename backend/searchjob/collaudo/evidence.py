@@ -17,6 +17,7 @@ from searchjob.monitor import MonitorEntry, since
 BEFORE = timedelta(seconds=30)
 MAX_ROWS = 300
 ESTIMATE = timedelta(minutes=2)
+KEEP_START = timedelta(minutes=30)  # `se_manca`: oltre questo l'inizio già segnato si considera abbandonato
 _ITEM = re.compile(r"^[A-Z]+-\d{2,3}$")
 
 _lock = threading.Lock()
@@ -29,10 +30,15 @@ class MonitorRows(BaseModel):
     righe: list[MonitorEntry]
 
 
-def mark_start(column: str, item_id: str) -> datetime:
+def mark_start(column: str, item_id: str, if_missing: bool = False) -> datetime:
+    """Segna l'inizio della prova. Con `if_missing` (riaperture e ricariche della missione) un inizio già segnato
+    resta, così il Monitor non si accorcia; uno più vecchio di `KEEP_START` si considera abbandonato e si sposta."""
     now = datetime.now(UTC)
     _, entries = since(None)
     with _lock:
+        old = _starts.get((column, item_id))
+        if if_missing and old is not None and now - old[0] <= KEEP_START:
+            return old[0]
         _starts[(column, item_id)] = (now, entries[-1].id if entries else None)
     return now
 

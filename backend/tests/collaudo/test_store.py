@@ -47,8 +47,9 @@ def test_open_round_copies_items_and_version(reg: Path, docs: Path) -> None:
     folder = reg / "giri" / r.cartella
     assert (folder / "voci.json").read_bytes() == (docs / "voci.json").read_bytes()
     assert json.loads((folder / "giro.json").read_text(encoding="utf-8"))["hash_voci"] == r.hash_voci
-    write_items(docs, [*ITEMS, item("NEW-01")])  # il repo cambia: il giro aperto resta com'era
-    assert [i.id for i in collaudo.items(r)] == [i["id"] for i in ITEMS]
+    write_items(docs, [*ITEMS, item("NEW-01")])  # il repo cambia: la copia resta com'era, la vista la vede
+    assert (folder / "voci.json").read_bytes() != (docs / "voci.json").read_bytes()
+    assert [i.id for i in collaudo.items(r)] == [*(i["id"] for i in ITEMS), "NEW-01"]
     r2 = collaudo.open_round(None)
     assert r2.numero == 2 and r2.hash_voci != r.hash_voci
     assert collaudo.current_round() == r2 and [x.numero for x in collaudo.rounds()] == [1, 2]

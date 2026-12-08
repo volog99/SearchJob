@@ -73,9 +73,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         keyguard.auto_unlock(vault)  # cassaforte aperta da sola con la chiave protetta (spec 2026-11-12)
     except Exception:  # noqa: BLE001 - mai un avvio bloccato: si apre con la master password
         logger.warning("Cassaforte non aperta all'avvio: serve la master password")
-    from searchjob.collaudo import write_key
+    from searchjob.collaudo import git, write_key
 
     write_key()  # solo il server della colonna «carlo»; non solleva mai
+    git.start()  # SHA di HEAD una volta e PR unite senza fetch; senza git tutto None, non solleva mai
     if settings.START_WORKER:
         start_worker()
     from searchjob.assistant.devmode.rollback import clear_pending

@@ -2745,6 +2745,10 @@ export type CollaudoBeginIn = {
      * Colonna
      */
     colonna: 'carlo' | 'capo';
+    /**
+     * Se Manca
+     */
+    se_manca?: boolean;
 };
 
 /**
@@ -2799,6 +2803,29 @@ export type CollaudoDefect = {
      * Pr
      */
     pr?: number | null;
+};
+
+/**
+ * CollaudoGit
+ *
+ * PR unite (`qui`: nel codice che gira; `github`: solo su origin/main o in un HEAD non riavviato), commit nuovi
+ * su main e `riavvia` (HEAD cambiato dopo l'avvio). `None` senza git.
+ */
+export type CollaudoGit = {
+    /**
+     * Unite
+     */
+    unite: {
+        [key: string]: 'qui' | 'github';
+    } | null;
+    /**
+     * Novita
+     */
+    novita: number | null;
+    /**
+     * Riavvia
+     */
+    riavvia: boolean;
 };
 
 /**
@@ -2911,6 +2938,88 @@ export type CollaudoItemsOut = {
 };
 
 /**
+ * CollaudoMission
+ *
+ * Una missione di `docs/collaudo/missioni.json` (generato dalla guida). `chi` vuoto: tutte e due le colonne.
+ */
+export type CollaudoMission = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Titolo
+     */
+    titolo?: string;
+    /**
+     * Obiettivo
+     */
+    obiettivo?: string;
+    /**
+     * Descrizione
+     */
+    descrizione?: string;
+    /**
+     * Chi
+     */
+    chi?: Array<'carlo' | 'capo'>;
+    /**
+     * Atteso
+     */
+    atteso?: string;
+    /**
+     * Non Si Annulla
+     */
+    non_si_annulla?: string;
+    /**
+     * Chiama Carlo
+     */
+    chiama_carlo?: string;
+    /**
+     * Passi
+     */
+    passi?: Array<CollaudoStep>;
+};
+
+/**
+ * CollaudoMissionState
+ */
+export type CollaudoMissionState = {
+    missione: CollaudoMission;
+    /**
+     * Stato
+     */
+    stato: 'da_riprovare' | 'fallita' | 'con_difetti' | 'riuscita' | 'manca_verdetto' | 'ferma' | 'in_corso' | 'da_fare';
+    /**
+     * Gruppo
+     */
+    gruppo: 'tocca_a_te' | 'tocca_altro' | 'ferme' | 'fallite' | 'riuscite';
+    /**
+     * Passi
+     */
+    passi: Array<CollaudoStepState>;
+    /**
+     * Colonne
+     */
+    colonne: Array<CollaudoTester>;
+};
+
+/**
+ * CollaudoMissionsOut
+ */
+export type CollaudoMissionsOut = {
+    giro: CollaudoRound | null;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Missioni
+     */
+    missioni: Array<CollaudoMissionState>;
+};
+
+/**
  * CollaudoMonitorOut
  */
 export type CollaudoMonitorOut = {
@@ -2922,6 +3031,54 @@ export type CollaudoMonitorOut = {
      * Righe
      */
     righe: Array<MonitorEntry>;
+};
+
+/**
+ * CollaudoPrLink
+ *
+ * Riga di `pr.jsonl`: vale l'ultima per (voce, prova), al posto di `difetto.pr`.
+ */
+export type CollaudoPrLink = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Prova
+     */
+    prova: number;
+    /**
+     * Pr
+     */
+    pr: number | null;
+    /**
+     * Quando
+     */
+    quando: string;
+};
+
+/**
+ * CollaudoPrLinkIn
+ *
+ * Collega (`pr`) o scollega (`null`) una PR a un difetto di qualunque colonna.
+ */
+export type CollaudoPrLinkIn = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Prova
+     */
+    prova: number;
+    /**
+     * Pr
+     */
+    pr: number | null;
+    /**
+     * Giro
+     */
+    giro?: number | null;
 };
 
 /**
@@ -2961,6 +3118,14 @@ export type CollaudoRecordIn = {
      * Colonna
      */
     colonna: 'carlo' | 'capo';
+    /**
+     * Missione
+     */
+    missione?: string | null;
+    /**
+     * Giro
+     */
+    giro?: number | null;
 };
 
 /**
@@ -3024,6 +3189,185 @@ export type CollaudoStateOut = {
      * Stati
      */
     stati: Array<CollaudoItemState>;
+};
+
+/**
+ * CollaudoStep
+ *
+ * Un passo di `docs/collaudo/missioni.json`: oltre a `voce` tutto ha un valore vuoto di serie.
+ */
+export type CollaudoStep = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Fare
+     */
+    fare?: string;
+    /**
+     * Atteso
+     */
+    atteso?: string;
+    /**
+     * Monitor
+     */
+    monitor?: string;
+    /**
+     * Non Si Annulla
+     */
+    non_si_annulla?: string;
+    /**
+     * Rischio
+     */
+    rischio?: boolean;
+    /**
+     * Fermati
+     */
+    fermati?: string;
+    /**
+     * Chi
+     */
+    chi?: 'carlo' | 'capo';
+};
+
+/**
+ * CollaudoStepState
+ *
+ * Un passo nella sua colonna: nessun testo libero della prova (la nota resta nella scheda della voce).
+ */
+export type CollaudoStepState = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Stato
+     */
+    stato: 'ok' | 'difetto' | 'da_riprovare' | 'attesa' | 'bloccata' | 'saltata' | 'tolta' | 'vuoto' | 'non_presente';
+    /**
+     * Fatto
+     */
+    fatto: boolean;
+    /**
+     * Di Turno
+     */
+    di_turno: boolean;
+    /**
+     * Esito
+     */
+    esito?: 'ok' | 'difetto' | 'attesa' | 'bloccata' | 'saltata' | 'tolta' | null;
+    /**
+     * Prova
+     */
+    prova?: number | null;
+    /**
+     * Fine
+     */
+    fine?: string | null;
+    /**
+     * Dopo Pr
+     */
+    dopo_pr?: number | null;
+    /**
+     * Pr
+     */
+    pr?: number | null;
+    /**
+     * Pr Unita
+     */
+    pr_unita?: 'qui' | 'github' | null;
+    /**
+     * Gravita
+     */
+    gravita?: 'banale' | 'medio' | 'grave' | 'critico' | null;
+    /**
+     * Titolo
+     */
+    titolo?: string | null;
+};
+
+/**
+ * CollaudoTester
+ *
+ * Una colonna nella missione: se dà il verdetto, l'ultimo verdetto, se vale ancora e il suo passo di turno.
+ */
+export type CollaudoTester = {
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Giudica
+     */
+    giudica: boolean;
+    verdetto?: CollaudoVerdict | null;
+    /**
+     * Valido
+     */
+    valido?: boolean;
+    /**
+     * Di Turno
+     */
+    di_turno?: string | null;
+};
+
+/**
+ * CollaudoVerdict
+ *
+ * Riga di `verdetti.jsonl`: vale l'ultima per (missione, colonna).
+ */
+export type CollaudoVerdict = {
+    /**
+     * Missione
+     */
+    missione: string;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Verdetto
+     */
+    verdetto: 'si' | 'no';
+    /**
+     * Nota
+     */
+    nota?: string | null;
+    /**
+     * Quando
+     */
+    quando: string;
+};
+
+/**
+ * CollaudoVerdictPost
+ */
+export type CollaudoVerdictPost = {
+    /**
+     * Missione
+     */
+    missione: string;
+    /**
+     * Verdetto
+     */
+    verdetto: 'si' | 'no';
+    /**
+     * Nota
+     */
+    nota?: string | null;
+    /**
+     * Giro
+     */
+    giro?: number | null;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
 };
 
 /**
@@ -24122,6 +24466,102 @@ export type collaudoCollaudoRecordResponses = {
 };
 
 export type collaudoCollaudoRecordResponse = collaudoCollaudoRecordResponses[keyof collaudoCollaudoRecordResponses];
+
+export type collaudoCollaudoMissionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/missioni';
+};
+
+export type collaudoCollaudoMissionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoMissionsError = collaudoCollaudoMissionsErrors[keyof collaudoCollaudoMissionsErrors];
+
+export type collaudoCollaudoMissionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoMissionsOut;
+};
+
+export type collaudoCollaudoMissionsResponse = collaudoCollaudoMissionsResponses[keyof collaudoCollaudoMissionsResponses];
+
+export type collaudoCollaudoVerdictData = {
+    body: CollaudoVerdictPost;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/verdetti';
+};
+
+export type collaudoCollaudoVerdictErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoVerdictError = collaudoCollaudoVerdictErrors[keyof collaudoCollaudoVerdictErrors];
+
+export type collaudoCollaudoVerdictResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoVerdict;
+};
+
+export type collaudoCollaudoVerdictResponse = collaudoCollaudoVerdictResponses[keyof collaudoCollaudoVerdictResponses];
+
+export type collaudoCollaudoPrData = {
+    body: CollaudoPrLinkIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/pr';
+};
+
+export type collaudoCollaudoPrErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoPrError = collaudoCollaudoPrErrors[keyof collaudoCollaudoPrErrors];
+
+export type collaudoCollaudoPrResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoPrLink;
+};
+
+export type collaudoCollaudoPrResponse = collaudoCollaudoPrResponses[keyof collaudoCollaudoPrResponses];
+
+export type collaudoCollaudoGitData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/git';
+};
+
+export type collaudoCollaudoGitResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoGit;
+};
+
+export type collaudoCollaudoGitResponse = collaudoCollaudoGitResponses[keyof collaudoCollaudoGitResponses];
 
 export type collaudoCollaudoScreenshotData = {
     body: Body_collaudo_collaudo_screenshot;

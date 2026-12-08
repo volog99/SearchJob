@@ -4,34 +4,36 @@
 <registro>/.lock                         blocco tra processi (lock.py)
 <registro>/giri/<n>-<aaaammgg>/giro.json  versione, data, hash delle voci, nota
 <registro>/giri/<n>-<aaaammgg>/voci.json  copia delle voci del repo all'apertura (il giro resta leggibile)
+<registro>/giri/<n>-<aaaammgg>/missioni.json copia delle missioni all'apertura, se il repo le ha
 <registro>/giri/<n>-<aaaammgg>/esiti.jsonl una riga per prova; stato = ultima riga per (voce, colonna)
+<registro>/giri/<n>-<aaaammgg>/aggiunte.jsonl voci e missioni del repo nuove o cambiate durante il giro (view.py)
+<registro>/giri/<n>-<aaaammgg>/passi.jsonl prova fatta da un passo: voce, prova, missione
+<registro>/giri/<n>-<aaaammgg>/verdetti.jsonl, pr.jsonl  verdetti e PR collegate (ledger.py, states.py)
 ```
-Le scritture prendono il blocco; le letture no e leggono solo righe che finiscono con un a capo. Una riga rotta si
-salta e il log dice solo giro, numero di riga e lunghezza, mai il contenuto (note e titoli possono avere dati
-personali).
+Le scritture prendono il blocco; le letture no e leggono solo righe che finiscono con un a capo (journal.py). Un
+server vecchio ignora i file nuovi senza perdite.
 """
 
 import hashlib
-import logging
 import os
 import re
 import shutil
-import subprocess
-import threading
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
-from searchjob.collaudo import evidence, lock
+from searchjob.collaudo import evidence, git, journal, lock, view
 from searchjob.collaudo.schemas import (
     CollaudoAttempt,
     CollaudoAttemptIn,
     CollaudoGroup,
     CollaudoItem,
     CollaudoItemState,
+    CollaudoMission,
     CollaudoRound,
+    CollaudoStepLink,
     Column,
 )
 from searchjob.core import clock
@@ -39,16 +41,14 @@ from searchjob.core.config import settings
 from searchjob.core.paths import DATA_DIR
 from searchjob.monitor import MonitorEntry
 
-logger = logging.getLogger(__name__)
-
 REPO = Path(__file__).resolve().parents[3]
 DOCS_DIR = REPO / "docs" / "collaudo"
 ROUNDS = "giri"
+STEPS = "passi.jsonl"
 _ROUND_DIR = re.compile(r"^(\d{1,6})-\d{8}$")
 _ITEMS = TypeAdapter(list[CollaudoItem])
+_MISSIONS = TypeAdapter(list[CollaudoMission])
 _GROUPS = TypeAdapter(list[CollaudoGroup])
-_warned: set[tuple[str, int, int]] = set()  # righe rotte già segnalate (lo stato si rilegge spesso)
-_warned_lock = threading.Lock()
 
 
 class RegistryUnavailable(Exception):
@@ -79,6 +79,21 @@ class UnknownShot(Exception):
 
 class StaleOffset(Exception):
     """Posizione del flusso non valida per questo file: il client rifà la vista da capo."""
+
+
+class UnknownStep(Exception):
+    def __init__(self, mission_id: str, item_id: str) -> None:
+        super().__init__(f"La missione {mission_id} non ha un passo {item_id} per questa colonna")
+
+
+class PastRound(Exception):
+    def __init__(self, number: int) -> None:
+        super().__init__(f"Il giro {number} è chiuso: si scrive solo nel giro corrente")
+
+
+def docs_dir() -> Path:
+    """Cartella di voci, gruppi e missioni del repo (`SEARCHJOB_COLLAUDO_DOCS_DIR` solo nelle prove)."""
+    return Path(settings.COLLAUDO_DOCS_DIR) if settings.COLLAUDO_DOCS_DIR else DOCS_DIR
 
 
 def registry_path() -> Path:
@@ -129,23 +144,32 @@ def current_round() -> CollaudoRound | None:
 
 
 def _version() -> str:
+    """Versione del codice che gira: lo SHA di `HEAD` letto all'avvio (git.py), senza processi."""
+    sha = git.start_sha()
+    return sha[:7] if sha else "sconosciuta"
+
+
+def _missions_copy(docs: Path) -> bytes | None:
+    """`missioni.json` del repo se è valido; altrimenti il giro si apre senza copia (schermata E)."""
     try:
-        out = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True,
-                             text=True, encoding="utf-8", errors="replace", timeout=5, check=False)
-    except (OSError, subprocess.SubprocessError):
-        return "sconosciuta"
-    value = out.stdout.strip()
-    return value if out.returncode == 0 and re.fullmatch(r"[0-9a-f]{4,40}", value) else "sconosciuta"
+        raw = (docs / "missioni.json").read_bytes()
+        _MISSIONS.validate_json(raw)
+    except (OSError, ValidationError):
+        return None
+    return raw
 
 
 def open_round(note: str | None) -> CollaudoRound:
-    """Giro nuovo con le voci del repo di questo server: numero = massimo + 1, sotto il blocco."""
+    """Giro nuovo con le voci (obbligatorie) e le missioni del repo di questo server: numero = massimo + 1, sotto il
+    blocco."""
+    docs = docs_dir()
     try:
-        raw = (DOCS_DIR / "voci.json").read_bytes()
+        raw = (docs / "voci.json").read_bytes()
         _ITEMS.validate_json(raw)
     except (OSError, ValidationError):
         raise ItemsUnavailable() from None
-    version = _version()  # `git` (fino a 5 s) e la lettura delle voci fuori dal blocco: l'altro server non aspetta
+    raw_missions = _missions_copy(docs)  # letture fuori dal blocco: l'altro server non aspetta
+    version = _version()
     base = registry()
     with lock.hold(base):
         numbers = [n for n, _ in _numbered(base / ROUNDS)]
@@ -157,6 +181,8 @@ def open_round(note: str | None) -> CollaudoRound:
         try:
             tmp.mkdir()
             (tmp / "voci.json").write_bytes(raw)
+            if raw_missions is not None:
+                (tmp / "missioni.json").write_bytes(raw_missions)
             (tmp / "esiti.jsonl").write_bytes(b"")
             (tmp / "giro.json").write_text(r.model_dump_json(indent=1), encoding="utf-8")
             tmp.rename(base / ROUNDS / r.cartella)  # chi legge vede il giro intero o niente
@@ -166,61 +192,52 @@ def open_round(note: str | None) -> CollaudoRound:
     return r
 
 
-def _cached_items(path: Path) -> list[CollaudoItem]:
-    stat = path.stat()
-    key = (str(path), stat.st_mtime_ns, stat.st_size)
-    with _items_lock:
-        if key in _items_cache:
-            return _items_cache[key]
-    items = _ITEMS.validate_json(path.read_bytes())
-    with _items_lock:
-        _items_cache.clear()
-        _items_cache[key] = items
-    return items
-
-
-_items_cache: dict[tuple[str, int, int], list[CollaudoItem]] = {}
-_items_lock = threading.Lock()
+def _docs_for(r: CollaudoRound) -> Path | None:
+    """Il repo conta solo per il giro corrente: i giri passati sono copia + aggiunte."""
+    current = current_round()
+    return docs_dir() if current is not None and current.cartella == r.cartella else None
 
 
 def items(r: CollaudoRound) -> list[CollaudoItem]:
-    """Voci del giro (la copia fatta all'apertura, non il repo di oggi)."""
-    return _cached_items(round_folder(r) / "voci.json")
+    """Voci del giro: copia + aggiunte + repo (giro corrente). Lettura pura, senza blocco."""
+    return [i for i in view.merged(r, round_folder(r), "voce", _docs_for(r)) if isinstance(i, CollaudoItem)]
+
+
+def missions(r: CollaudoRound) -> list[CollaudoMission]:
+    """Missioni del giro: copia + aggiunte + repo (giro corrente). Lettura pura, senza blocco."""
+    return [m for m in view.merged(r, round_folder(r), "missione", _docs_for(r)) if isinstance(m, CollaudoMission)]
+
+
+def sync_additions(r: CollaudoRound) -> None:
+    """Registra voci e missioni nuove del repo nel giro corrente; prende il blocco solo se c'è qualcosa da scrivere.
+    Mai dentro un altro blocco (non è rientrante)."""
+    docs = _docs_for(r)
+    if docs is None or not view.pending(r, round_folder(r), docs):
+        return
+    with lock.hold(registry()):
+        _sync_locked(r)
+
+
+def _sync_locked(r: CollaudoRound) -> None:
+    """L'unica funzione che scrive `aggiunte.jsonl`: solo con il blocco già preso."""
+    docs = _docs_for(r)
+    if docs is not None:
+        view.sync_locked(r, round_folder(r), docs)
 
 
 def groups() -> list[CollaudoGroup]:
     """Gruppi dal repo di questo server; nessun file, nessun gruppo."""
     try:
-        return _GROUPS.validate_json((DOCS_DIR / "gruppi.json").read_bytes())
+        return _GROUPS.validate_json((docs_dir() / "gruppi.json").read_bytes())
     except (OSError, ValidationError):
         return []
 
 
-def _warn(r: CollaudoRound, line_no: int, length: int) -> None:
-    key = (r.cartella, line_no, length)
-    with _warned_lock:
-        if key in _warned:
-            return
-        _warned.add(key)
-    logger.warning("Collaudo: giro %s, riga %d illeggibile (%d byte), saltata", r.numero, line_no, length)
-
-
 def _parse(r: CollaudoRound, data: bytes, offset: int, warn: bool) -> tuple[int, list[tuple[int, CollaudoAttempt]]]:
-    """Righe complete di `data` (letto da `offset`): (posizione dopo l'ultima riga intera, [(fine riga, prova)]).
-    Il numero di riga dell'avviso vale solo leggendo da capo (`warn`): il flusso salta le righe rotte in silenzio."""
-    out: list[tuple[int, CollaudoAttempt]] = []
-    pos, line_no = 0, 0
-    while (nl := data.find(b"\n", pos)) != -1:
-        line = data[pos:nl]
-        line_no += 1
-        if line.strip():
-            try:
-                out.append((offset + nl + 1, CollaudoAttempt.model_validate_json(line)))
-            except ValidationError:
-                if warn:
-                    _warn(r, line_no, len(line))
-        pos = nl + 1
-    return offset + pos, out
+    """Righe complete di `esiti.jsonl` (journal.parse). Il numero di riga dell'avviso vale solo leggendo da capo
+    (`warn`): il flusso salta le righe rotte in silenzio."""
+    bad = (lambda n, size: journal.warn(r, "esiti.jsonl", n, size)) if warn else None
+    return journal.parse(CollaudoAttempt.model_validate_json, data, offset, bad)
 
 
 def _all(r: CollaudoRound) -> list[CollaudoAttempt]:
@@ -229,6 +246,11 @@ def _all(r: CollaudoRound) -> list[CollaudoAttempt]:
     except FileNotFoundError:
         return []
     return [a for _, a in _parse(r, data, 0, warn=True)[1]]
+
+
+def attempts(r: CollaudoRound) -> list[CollaudoAttempt]:
+    """Tutte le prove del giro, in ordine di scrittura."""
+    return _all(r)
 
 
 def tail(r: CollaudoRound, offset: int) -> tuple[int, list[tuple[int, CollaudoAttempt]]]:
@@ -252,26 +274,47 @@ def _check_item(r: CollaudoRound, item_id: str) -> None:
         raise UnknownItem(item_id, r.numero)
 
 
-def begin(column: Column, item_id: str) -> datetime:
-    """«Inizia prova»: l'ora resta in memoria fino all'esito di quella colonna."""
+def begin(column: Column, item_id: str, if_missing: bool = False) -> datetime:
+    """«Inizia prova»: l'ora resta in memoria fino all'esito di quella colonna. Con `if_missing` (`se_manca`) un
+    inizio già segnato non si sposta, salvo se è più vecchio di 30 minuti."""
     r = current_round()
     if r is None:
         raise NoRound()
     _check_item(r, item_id)
-    return evidence.mark_start(column, item_id)
+    return evidence.mark_start(column, item_id, if_missing=if_missing)
 
 
-def record(column: Column, data: CollaudoAttemptIn) -> CollaudoAttempt:
+def current_for_write(giro: int | None) -> CollaudoRound:
+    """Giro corrente per una scrittura; `giro`, se c'è, deve essere proprio quello (un giro passato è fermo)."""
+    r = current_round()
+    if r is None:
+        raise NoRound()
+    if giro is not None and giro != r.numero:
+        raise PastRound(giro)
+    return r
+
+
+def _check_step(r: CollaudoRound, column: Column, mission_id: str, item_id: str) -> None:
+    mission = next((m for m in missions(r) if m.id == mission_id), None)
+    if mission is None or not any(s.voce == item_id and s.chi == column for s in mission.passi):
+        raise UnknownStep(mission_id, item_id)
+
+
+def record(column: Column, data: CollaudoAttemptIn, missione: str | None = None,
+           giro: int | None = None) -> CollaudoAttempt:
     """Aggiunge una prova al giro corrente, sotto il blocco: numero = ultima prova della voce + 1 (le due colonne
-    contano insieme, così prove, screenshot e righe del Monitor non si sovrappongono)."""
+    contano insieme, così prove, screenshot e righe del Monitor non si sovrappongono). Con `missione`, subito dopo
+    l'esito e sotto lo stesso blocco, la riga di `passi.jsonl`: la missione deve avere la voce in un passo di questa
+    colonna (`UnknownStep`, 422)."""
     base = registry()
     with lock.hold(base):
-        r = current_round()
-        if r is None:
-            raise NoRound()
+        r = current_for_write(giro)
+        _sync_locked(r)  # la voce nuova del repo è in `aggiunte.jsonl` prima dell'esito
         _check_item(r, data.voce)
         if data.bloccata_da is not None:
             _check_item(r, data.bloccata_da)
+        if missione is not None:
+            _check_step(r, column, missione, data.voce)
         folder = base / ROUNDS / r.cartella
         shots = folder / "screenshot" / data.voce
         if any(not (shots / name).is_file() for name in data.screenshot):
@@ -283,20 +326,10 @@ def record(column: Column, data: CollaudoAttemptIn) -> CollaudoAttempt:
         evidence.save_rows(folder, data.voce, number, rows)
         attempt = CollaudoAttempt(**data.model_dump(), colonna=column, prova=number, inizio=start, fine=end,
                                   inizio_stimato=estimated, monitor_parziale=rows.parziale)
-        line = attempt.model_dump_json().encode() + b"\n"
-        with (folder / "esiti.jsonl").open("ab") as f:
-            if os.fstat(f.fileno()).st_size > 0 and not _ends_with_newline(folder / "esiti.jsonl"):
-                line = b"\n" + line  # una scrittura interrotta resta una riga rotta a sé, non rovina questa
-            f.write(line)
-            f.flush()
-            os.fsync(f.fileno())
+        journal.append(folder / "esiti.jsonl", [attempt])
+        if missione is not None:
+            journal.append(folder / STEPS, [CollaudoStepLink(voce=data.voce, prova=number, missione=missione)])
     return attempt
-
-
-def _ends_with_newline(path: Path) -> bool:
-    with path.open("rb") as f:
-        f.seek(-1, os.SEEK_END)
-        return f.read(1) == b"\n"
 
 
 def state(r: CollaudoRound) -> list[CollaudoItemState]:

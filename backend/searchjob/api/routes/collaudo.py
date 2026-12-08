@@ -4,16 +4,22 @@ Lo script della sessione `collaudo` entra con la chiave locale (`X-Collaudo-Chia
 server «carlo») e solo sulle rotte che usano `_admin_or_key`; con la chiave `GET /stato` non dà note né titoli. Ogni
 server scrive una colonna sola (`COLLAUDO_COLONNA`). Il flusso legge `esiti.jsonl` del giro corrente su disco (lo
 scrive anche l'altro server): id `<giro>:<byte>`, «azzera» se il giro è cambiato o la posizione non vale più.
+
+Missioni (spec missioni-collaudo): `GET /missioni` (stati già calcolati, con la chiave senza titoli né note),
+`POST /verdetti` (colonna del server), `POST /pr` (collega o scollega una PR a un difetto), `GET /git` (PR unite e
+novità) e l'evento `cambiato` del flusso. Le scritture sul giro passato danno 409.
 """
 
 import contextlib
-from collections.abc import AsyncIterable, Iterator
+from collections.abc import AsyncIterable, Callable, Coroutine, Iterator
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import anyio
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, Response
+from fastapi.routing import APIRoute
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
@@ -25,16 +31,40 @@ from searchjob.collaudo import (
     Attempt,
     AttemptIn,
     Column,
+    Git,
     Group,
     Item,
     ItemState,
+    MissionId,
+    MissionState,
+    PrLink,
+    PrLinkIn,
     Round,
+    Verdict,
+    VerdictIn,
 )
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.monitor import MonitorEntry
 
-router = APIRouter(prefix="/collaudo", tags=["collaudo"])
+
+class _NoInputRoute(APIRoute):
+    """Un 422 di validazione cita campo e regola, mai il valore inviato (nota, titolo): la spec vuole solo id."""
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def without_input(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except RequestValidationError as exc:
+                errors = [{k: v for k, v in e.items() if k != "input"} for e in exc.errors()]
+                raise RequestValidationError(errors) from None
+
+        return without_input
+
+
+router = APIRouter(prefix="/collaudo", tags=["collaudo"], route_class=_NoInputRoute)
 
 POLL_SECONDS = 0.5
 STREAM_SECONDS = 25.0
@@ -62,6 +92,7 @@ class CollaudoRoundIn(BaseModel):
 class CollaudoBeginIn(BaseModel):
     voce: str
     colonna: Column
+    se_manca: bool = False  # riaperture della missione: un inizio già segnato (meno di 30 minuti) resta
 
 
 class CollaudoBeginOut(BaseModel):
@@ -70,6 +101,18 @@ class CollaudoBeginOut(BaseModel):
 
 class CollaudoRecordIn(AttemptIn):
     colonna: Column
+    missione: MissionId | None = None
+    giro: int | None = None  # il giro che la finestra mostra: se non è più il corrente, 409
+
+
+class CollaudoVerdictPost(VerdictIn):
+    colonna: Column
+
+
+class CollaudoMissionsOut(BaseModel):
+    giro: Round | None
+    colonna: Column
+    missioni: list[MissionState]
 
 
 class CollaudoShotOut(BaseModel):
@@ -95,9 +138,10 @@ def _errors() -> Iterator[None]:
         yield
     except (collaudo.RegistryUnavailable, collaudo.RegistryBusy, collaudo.ItemsUnavailable) as exc:
         raise HTTPException(503, str(exc)) from None
-    except collaudo.NoRound as exc:
+    except (collaudo.NoRound, collaudo.PastRound) as exc:
         raise HTTPException(409, str(exc)) from None
-    except (collaudo.UnknownItem, collaudo.UnknownShot) as exc:
+    except (collaudo.UnknownItem, collaudo.UnknownShot, collaudo.UnknownStep, collaudo.NotADefect,
+            collaudo.VerdictRefused) as exc:
         raise HTTPException(422, str(exc)) from None
     except collaudo.ShotTooLarge as exc:
         raise HTTPException(413, str(exc)) from None
@@ -157,6 +201,7 @@ def collaudo_items(by_key: ByKey, giro: int | None = None) -> CollaudoItemsOut:
         r = _round(giro)
         if r is None:
             return CollaudoItemsOut(giro=None, voci=[], gruppi=[])
+        _sync(r)
         return CollaudoItemsOut(giro=_for(r, by_key), voci=collaudo.items(r), gruppi=collaudo.groups())
 
 
@@ -170,6 +215,13 @@ def collaudo_rounds() -> list[Round]:
 def collaudo_open_round(body: CollaudoRoundIn, by_key: ByKey) -> Round:
     with _errors():
         return _for(collaudo.open_round(body.nota), by_key)
+
+
+def _sync(r: Round) -> None:
+    """Sul giro corrente le voci e le missioni nuove del repo vanno in `aggiunte.jsonl` (i giri passati sono fermi)."""
+    current = collaudo.current_round()
+    if current is not None and current.numero == r.numero:
+        collaudo.sync_additions(r)
 
 
 def _without_text(a: Attempt | None) -> Attempt | None:
@@ -186,7 +238,10 @@ def collaudo_state(by_key: ByKey, giro: int | None = None) -> CollaudoStateOut:
         r = _round(giro)
         if r is None:
             return CollaudoStateOut(giro=None, stati=[])
-        states = collaudo.state(r)
+        links = collaudo.pr_links(r)
+        states = [s.model_copy(update={"carlo": s.carlo and collaudo.with_pr(s.carlo, links),
+                                       "capo": s.capo and collaudo.with_pr(s.capo, links)})
+                  for s in collaudo.state(r)]
     if by_key:
         r = _for(r, by_key)
         states = [s.model_copy(update={"carlo": _without_text(s.carlo), "capo": _without_text(s.capo)}) for s in states]
@@ -204,14 +259,60 @@ def collaudo_history(voce: str, giro: int | None = None) -> list[Attempt]:
 def collaudo_begin(body: CollaudoBeginIn, _by_key: ByKey) -> CollaudoBeginOut:
     _own_column(body.colonna)
     with _errors():
-        return CollaudoBeginOut(inizio=collaudo.begin(body.colonna, body.voce))
+        return CollaudoBeginOut(inizio=collaudo.begin(body.colonna, body.voce, if_missing=body.se_manca))
 
 
 @router.post("/esiti", response_model=Attempt)
 def collaudo_record(body: CollaudoRecordIn, _by_key: ByKey) -> Attempt:
     _own_column(body.colonna)
     with _errors():
-        return collaudo.record(body.colonna, AttemptIn(**body.model_dump(exclude={"colonna"})))
+        data = AttemptIn(**body.model_dump(exclude={"colonna", "missione", "giro"}))
+        return collaudo.record(body.colonna, data, missione=body.missione, giro=body.giro)
+
+
+def _mission_without_text(m: MissionState) -> MissionState:
+    """Con la chiave: niente titolo del difetto e niente nota del verdetto (la nota della prova qui non c'è mai)."""
+    steps = [s.model_copy(update={"titolo": None}) for s in m.passi]
+    testers = [t.model_copy(update={"verdetto": t.verdetto and t.verdetto.model_copy(update={"nota": None})})
+               for t in m.colonne]
+    return m.model_copy(update={"passi": steps, "colonne": testers})
+
+
+@router.get("/missioni", response_model=CollaudoMissionsOut)
+def collaudo_missions(by_key: ByKey, giro: int | None = None) -> CollaudoMissionsOut:
+    """Missioni del giro con stato, gruppo (per la colonna di questo server), passi, verdetti e PR collegate."""
+    with _errors():
+        r = _round(giro)
+        if r is None:
+            return CollaudoMissionsOut(giro=None, colonna=settings.COLLAUDO_COLONNA, missioni=[])
+        _sync(r)
+        states = collaudo.mission_states(r)
+    if by_key:
+        r, states = _for(r, by_key), [_mission_without_text(m) for m in states]
+    return CollaudoMissionsOut(giro=r, colonna=settings.COLLAUDO_COLONNA, missioni=states)
+
+
+@router.post("/verdetti", response_model=Verdict)
+def collaudo_verdict(body: CollaudoVerdictPost, by_key: ByKey) -> Verdict:
+    """Verdetto della colonna del server; con la chiave la risposta è senza nota, come in `/missioni`."""
+    _own_column(body.colonna)
+    with _errors():
+        row = collaudo.record_verdict(body.colonna, VerdictIn(**body.model_dump(exclude={"colonna"})))
+    return row.model_copy(update={"nota": None}) if by_key else row
+
+
+@router.post("/pr", response_model=PrLink)
+def collaudo_pr(body: PrLinkIn, _by_key: ByKey) -> PrLink:
+    """Collega (o scollega con `pr: null`) una PR al difetto di una prova del giro corrente, di qualunque colonna."""
+    with _errors():
+        return collaudo.link_pr(body)
+
+
+@router.get("/git", response_model=Git)
+def collaudo_git(_by_key: ByKey) -> Git:
+    """PR unite (`qui` nel codice che gira, `github` solo su GitHub) e commit nuovi di `origin/main`; senza git null."""
+    collaudo.git.refresh()
+    return collaudo.git.snapshot()
 
 
 @router.post("/screenshot", response_model=CollaudoShotOut)
@@ -296,6 +397,32 @@ def _read(where: tuple[int, int] | None, first: bool) -> Read:
     return "righe", reset, r.numero, end, rows
 
 
+SYNCED = ("voci", "missioni")
+
+
+def _changes(seen: dict[str, str], retry_sync: bool) -> tuple[dict[str, str], list[str], bool]:
+    """(versioni, `cosa` cambiate, sync da ripetere), nel pool di thread. Avvia il fetch se serve; quando cambiano
+    voci o missioni del repo le scrive in `aggiunte.jsonl` (se l'altro server ha il blocco, si riprova al giro dopo).
+    Solo id, dimensioni e hash: nessun testo."""
+    collaudo.git.maybe_fetch()
+    try:
+        r = collaudo.current_round()
+        if r is None:
+            now = {"git": collaudo.git.state_hash()}
+        else:
+            now = collaudo.revisions(r)
+            if retry_sync or any(now[k] != seen.get(k) for k in SYNCED):
+                try:
+                    collaudo.sync_additions(r)
+                    retry_sync = False
+                except (collaudo.RegistryBusy, OSError):
+                    retry_sync = True
+                now = collaudo.revisions(r)
+    except (collaudo.RegistryUnavailable, OSError):
+        return seen, [], retry_sync
+    return now, [k for k, v in now.items() if seen.get(k) != v], retry_sync
+
+
 def _still_admin(token: str) -> bool:
     try:
         _admin(token)
@@ -312,25 +439,36 @@ def _stream_admin(token: TokenDep) -> None:
 async def collaudo_stream(token: TokenDep,
                           last_event_id: Annotated[str | None, Header()] = None) -> AsyncIterable[Attempt]:
     # Ogni prova esce in un `ServerSentEvent` «esito» con id `<giro>:<byte dopo la riga>`; «azzera» quando la vista
-    # del client va rifatta (giro nuovo, posizione oltre la fine o a metà riga, id illeggibile).
+    # del client va rifatta (giro nuovo, posizione oltre la fine o a metà riga, id illeggibile). «cambiato» (senza id,
+    # solo `cosa` e `versione`) esce a ogni collegamento e a ogni cambio di voci, missioni, verdetti, PR o stato git.
     deadline = anyio.current_time() + STREAM_SECONDS
     recheck_at = anyio.current_time() + RECHECK_SECONDS
     where, first = _parse_id(last_event_id), last_event_id is None
-    while True:
-        if anyio.current_time() >= recheck_at:
-            if not await anyio.to_thread.run_sync(_still_admin, token):
+    seen: dict[str, str] = {}
+    retry_sync = False
+    await anyio.to_thread.run_sync(collaudo.git.stream_opened)
+    try:
+        while True:
+            if anyio.current_time() >= recheck_at:
+                if not await anyio.to_thread.run_sync(_still_admin, token):
+                    return
+                recheck_at = anyio.current_time() + RECHECK_SECONDS
+            status, reset, number, end, rows = await anyio.to_thread.run_sync(_read, where, first)
+            if status == "fermo":
+                return  # registro non disponibile: il client si ricollega e la finestra lo dice da `/config`
+            if status == "righe":
+                if reset:
+                    # con l'id il client riparte da capo del giro nuovo: un giro vuoto non azzera a ogni ricollegamento
+                    yield ServerSentEvent(event="azzera", id=f"{number}:0", data={})  # type: ignore[misc]
+                for pos, attempt in rows:
+                    yield ServerSentEvent(event="esito", id=f"{number}:{pos}", data=attempt)  # type: ignore[misc]
+                where, first = (number, end), False
+            seen, changed, retry_sync = await anyio.to_thread.run_sync(_changes, seen, retry_sync)
+            for what in changed:
+                yield ServerSentEvent(event="cambiato", data={"cosa": what, "versione": seen[what]})  # type: ignore[misc]
+            if anyio.current_time() >= deadline:
                 return
-            recheck_at = anyio.current_time() + RECHECK_SECONDS
-        status, reset, number, end, rows = await anyio.to_thread.run_sync(_read, where, first)
-        if status == "fermo":
-            return  # registro non disponibile: il client si ricollega e la finestra lo dice da `/config`
-        if status == "righe":
-            if reset:
-                # con l'id il client riparte da capo del giro nuovo: un giro ancora vuoto non azzera a ogni ricollegamento
-                yield ServerSentEvent(event="azzera", id=f"{number}:0", data={})  # type: ignore[misc]
-            for pos, attempt in rows:
-                yield ServerSentEvent(event="esito", id=f"{number}:{pos}", data=attempt)  # type: ignore[misc]
-            where, first = (number, end), False
-        if anyio.current_time() >= deadline:
-            return
-        await anyio.sleep(POLL_SECONDS)
+            await anyio.sleep(POLL_SECONDS)
+    finally:
+        with anyio.CancelScope(shield=True):  # anche a client scollegato (cancellazione) il contatore scende
+            await anyio.to_thread.run_sync(collaudo.git.stream_closed)
