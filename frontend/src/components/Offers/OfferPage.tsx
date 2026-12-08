@@ -12,6 +12,7 @@ import { parseNumberInput } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
+import ContractReview from "./ContractReview"
 import OfferEditor from "./OfferEditor"
 import {
   askMore,
@@ -361,6 +362,7 @@ export default function OfferPage({
           <ReferencePayRow appId={app.id} offerRal={savedRal} />
         </div>
       </section>
+      <ContractReview appId={app.id} />
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <section aria-labelledby="chiedere" className={box}>
           <h2 id="chiedere" className="border-b p-4 font-semibold">

@@ -16,6 +16,7 @@ from sqlmodel import Session, col, delete, func, select
 from searchjob.contacts.models import Contact, ContactLink
 from searchjob.contacts.service import (
     LINKEDIN,
+    NETWORK_ONLY,
     LinkedInIndex,
     _norm,
     is_valid,
@@ -133,9 +134,18 @@ def remove_network(session: Session, profile_id: uuid.UUID) -> int:
     nati altrove restano ma perdono il segno della rete. I collegamenti degli appunti rimasti orfani li toglie la
     pulizia giornaliera (`notes.links.drop_orphans`), come per «Elimina» sul singolo contatto."""
     ids = list(session.exec(select(Contact.id).where(Contact.profile_id == profile_id, Contact.origin == LINKEDIN)))
-    others = select(Contact.id).where(Contact.profile_id == profile_id)
-    session.exec(delete(ContactLink).where(col(ContactLink.origin) == LINKEDIN,
-                                           col(ContactLink.contact_id).in_(others)))
+    # i contatti ritrovati altrove restano «manuali» col link di provenienza, ma senza i campi solo di LinkedIn
+    for contact, link in session.exec(select(Contact, ContactLink).join(ContactLink).where(
+            Contact.profile_id == profile_id, Contact.origin != LINKEDIN, ContactLink.origin == LINKEDIN)):
+        saved = link.source_url or ""
+        if saved.startswith(NETWORK_ONLY):  # era della rete: il link resta, i campi di LinkedIn no
+            for key in saved[len(NETWORK_ONLY):].split(","):
+                if key in _FIELDS and key != "name":
+                    setattr(contact, key, None)
+            link.source_url = None
+            session.add_all([contact, link])
+        else:  # nato altrove e solo incrociato dall'import: perde il segno della rete
+            session.delete(link)
     if ids:
         session.exec(delete(Contact).where(col(Contact.id).in_(ids)))
     session.commit()

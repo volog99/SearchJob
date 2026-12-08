@@ -1,14 +1,18 @@
-"""Interfaccia degli annunci per gli altri moduli: file ESCO delle competenze, testo ripulito e mansioni del profilo."""
+"""Interfaccia degli annunci per gli altri moduli: file ESCO delle competenze e loro scaricamento, testo ripulito e mansioni del profilo."""
 
 from pathlib import Path
 from typing import Any
 
 from searchjob.jobs import esco
 from searchjob.jobs.clean import posting_for_ai
+from searchjob.jobs.esco_install import EscoStatus
+from searchjob.jobs.esco_install import start as start_esco_download
+from searchjob.jobs.esco_install import status as esco_status
 from searchjob.jobs.occupation import occupation
 from searchjob.jobs.related_roles import candidate_roles
 
-__all__ = ["esco_dir", "posting_for_ai", "profile_occupations", "skill_labels", "skills_fingerprint"]
+__all__ = ["EscoStatus", "esco_dir", "esco_status", "posting_for_ai", "profile_occupations", "skill_labels",
+           "skills_fingerprint", "start_esco_download"]
 
 skill_labels = esco.skill_labels
 skills_fingerprint = esco.skills_fingerprint

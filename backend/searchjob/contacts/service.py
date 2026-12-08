@@ -166,6 +166,22 @@ def keep(session: Session, contact: Contact) -> None:
         session.commit()
 
 
+NETWORK_ONLY = "solo-rete:"  # in `ContactLink.source_url` del link «linkedin»: i campi che vengono solo dalla rete
+
+
+def _mark_network_only(session: Session, contact: Contact, other: dict[str, Any]) -> None:
+    """Un contatto della rete ritrovato altrove diventa «manuale»: si annota quali campi (tranne il nome) sono solo
+    di LinkedIn, perché «Rimuovi la rete» li tolga e lasci il resto (spec §2.1, decisione del 07/12/2026)."""
+    if contact.origin != LINKEDIN:
+        return
+    only = [k for k in FIELDS if k != "name" and getattr(contact, k) and not other.get(k)]
+    link = session.exec(select(ContactLink).where(ContactLink.contact_id == contact.id,
+                                                  ContactLink.origin == LINKEDIN)).first()
+    if link is not None and not link.source_url:
+        link.source_url = NETWORK_ONLY + ",".join(only)
+        session.add(link)
+
+
 def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, link: LinkIn | None, *,
                    commit: bool = True) -> Contact:
     """Con `commit=False` solo flush: il commit lo fa chi chiama (lotto della ricerca, SAVEPOINT per annuncio)."""
@@ -176,6 +192,7 @@ def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, lin
     if contact is None:
         contact = Contact(profile_id=profile_id, **values)
     else:
+        _mark_network_only(session, contact, values)
         for key in FIELDS:
             if values[key] and not getattr(contact, key):
                 setattr(contact, key, values[key])
@@ -222,6 +239,8 @@ def merge(session: Session, keep: Contact, drop: Contact) -> Contact:  # noqa: P
         if value and getattr(keep, key) and getattr(keep, key) != value and value not in alt:
             alt.append(value)
     keep.alt_values = alt
+    if drop.origin != LINKEDIN:
+        _mark_network_only(session, keep, {k: getattr(drop, k) for k in FIELDS})
     for key in (*FIELDS, "tie_strength", "recontact_weeks"):  # CRM compreso: il promemoria «risentirsi» resta
         if not getattr(keep, key) and getattr(drop, key):
             setattr(keep, key, getattr(drop, key))

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import { withExpert } from "./utils/expert"
 
 // Corsi gratuiti (spec Corsi gratuiti §7): lacune e ricerca simulate, nessuna ricerca web vera.
-test("lacuna → Cerca corsi gratuiti → risultati → Segna come seguito", async ({
+test("lacuna → Cerca corsi → risultati → Segna come seguito", async ({
   page,
 }) => {
   await page.route("**/api/v1/profiles/*/improvements", (route) =>
@@ -61,7 +61,7 @@ test("lacuna → Cerca corsi gratuiti → risultati → Segna come seguito", asy
   await withExpert(page)
   await page.goto("/profilo")
   await page.getByRole("button", { name: "Corsi", exact: true }).click()
-  await page.getByRole("button", { name: "Cerca corsi gratuiti" }).click()
+  await page.getByRole("button", { name: "Cerca corsi", exact: true }).click()
   await expect(page.getByText("gratuito/finanziato")).toBeVisible()
   await expect(page.getByText(/iscrizioni entro 1?5\/12\/2026/)).toBeVisible()
   await page

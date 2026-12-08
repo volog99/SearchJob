@@ -11,6 +11,7 @@ import httpx
 from sqlmodel import Session
 
 from searchjob.ai.runner import run_role
+from searchjob.courses.extract import facts, is_free, town_in
 from searchjob.courses.models import CourseResult
 from searchjob.jobs import webpolicy
 from searchjob.jobs.contacts import strip_people
@@ -32,6 +33,21 @@ def course_of(session: Session, profile: Any, course_id: uuid.UUID) -> CourseRes
     if course is None or course.profile_id != profile.id:
         raise LookupError("Corso non trovato")
     return course
+
+
+def fill(course: CourseResult, out: dict[str, Any]) -> None:
+    """Le cifre che la ricerca non aveva si leggono, con le stesse regole, nel riassunto."""
+    cost, venue = str(out.get("costo") or ""), str(out.get("sede") or "")
+    found = facts(f"{cost}. {out.get('durata') or ''}. {venue}")
+    found.place = found.place or town_in(venue)
+    for name, value in found.model_dump().items():
+        if value is not None and getattr(course, name) is None:
+            setattr(course, name, value)
+    # con una cifra da pagare («gratuito solo per…, altrimenti 300 €») non è gratuito
+    if found.price_eur:
+        course.free = False
+    elif is_free(cost, course.price_eur):
+        course.free = True
 
 
 def summarize(session: Session, profile: Any, course_id: uuid.UUID, *, client: httpx.Client | None = None) -> dict:
@@ -56,6 +72,7 @@ def summarize(session: Session, profile: Any, course_id: uuid.UUID, *, client: h
     out = run_role("lettore_corsi", {"url": course.url, "titolo": course.title, "testo": text},
                    profile_id=profile.id, session=session)
     course.summary = out
+    fill(course, out)
     session.add(course)
     session.commit()
     return out

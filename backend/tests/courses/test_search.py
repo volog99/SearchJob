@@ -64,9 +64,9 @@ def test_cache_30_days(db: Session, profile: Profile) -> None:
     backend = _Backend(RESULTS)
     search.search(db, profile, "Muletto", backend=backend, now=NOW)
     search.search(db, profile, "muletto", backend=backend, now=NOW + timedelta(days=29))
-    assert len(backend.queries) == 1
+    assert len(backend.queries) == 2  # gratuiti e ampia, una volta sola
     search.search(db, profile, "Muletto", backend=backend, now=NOW + timedelta(days=31))
-    assert len(backend.queries) == 2
+    assert len(backend.queries) == 4
     assert db.exec(select(CourseResult).where(CourseResult.profile_id == profile.id)).first() is not None
 
 

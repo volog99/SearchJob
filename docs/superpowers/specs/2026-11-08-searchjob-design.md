@@ -136,6 +136,9 @@ quando servono), strumenti consentiti, schema JSON di output e requisiti del mod
 - In "Avanzate" l'utente può fissare provider e modello per ciascun ruolo.
 - **Fallback:** se una chiamata fallisce (errore, limite, budget esaurito) si passa al modello
   successivo nell'ordine e l'utente riceve una notifica.
+- **Spesa AI:** il tetto è per provider, nelle Chiavi (nessun tetto globale), più il tetto delle chiamate
+  automatiche; dai ruoli si ricava una stima del mese. Al tetto si usa il modello sul PC solo se c'è, altrimenti ci
+  si ferma e lo si dice.
 
 ### 4.4 Risparmio token
 - Ogni documento si analizza una sola volta: il risultato va in cache sull'hash del file.
@@ -163,9 +166,13 @@ quando servono), strumenti consentiti, schema JSON di output e requisiti del mod
   Vanno a un provider AI cloud **solo con la conferma esplicita dell'utente, ogni volta** (nessun «ricorda»; le righe
   MRZ mai), e lo stesso vale per un documento «nel dubbio». Non si allegano mai in automatico (sezione 8.3). Dal
   05/12/2026, spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
-- **Cassaforte:** chiavi API, password SMTP/IMAP, credenziali dei portali e documenti d'identità
-  sono cifrati con una master password (Argon2id + AES-256-GCM). La master password si chiede
-  all'avvio, con sblocco opzionale per la durata della sessione.
+- **Cassaforte:** password SMTP/IMAP, credenziali dei portali e documenti d'identità sono cifrati con una master
+  password (Argon2id + AES-256-GCM); al primo avvio nessuna password è richiesta.
+- **Chiavi:** le chiavi delle fonti e dell'AI e la tabella dei segnaposto stanno in un livello a parte, sbloccato con
+  DPAPI all'avvio (su Linux file 600), separato dalla cassaforte. Nessun segreto in log, backup o `AiCall`.
+- **«Cosa esce dal PC»:** elenca i dati sostituiti (nome, contatti, indirizzo, nascita, codice fiscale, IBAN, numeri
+  dei documenti) e dice che aziende, date, comune e mansioni partono come sono; il registro degli invii al cloud non
+  contiene mai il testo.
 - **Accesso:** servizio in ascolto solo sulla rete locale; un login per persona. Ogni profilo ha un
   proprietario; un utente vede solo i propri profili, tranne l'amministratore.
 - **Audit:** un registro di cosa è stato inviato, a chi, quando e con quali allegati.
@@ -201,6 +208,8 @@ upload → hash (dedup) → OCR se serve → classificazione tipo → anonimizza
   (L. 68/99, facoltativo), `disponibilita`.
 - Ogni dato porta la propria provenienza (documento di origine oppure "inserito a mano").
 - **Conflitti tra documenti:** vengono mostrati come "Da controllare", con le opzioni proposte.
+- **Modifica sul posto:** «Modifica» sul dato, salvataggio automatico, fonte «inserito a mano» con «Annulla».
+- **Suggerimenti:** sezione del Profilo con il perché, il peso, l'azione proposta e «Non mi interessa».
 
 ### 6.3 Contatti per le candidature
 - **Campi per profilo:** email per le candidature e telefono per le candidature. Possono essere
@@ -237,6 +246,10 @@ upload → hash (dedup) → OCR se serve → classificazione tipo → anonimizza
 Ogni controllo apre una segnalazione (aperta / risolta / ignorata) con un'azione proposta.
 
 ### 6.5 Preferenze di ricerca (tutte facoltative)
+Si salvano da sole, con «Annulla». La prima voce è **«Dove vuoi lavorare»** (in sede, ibrido, da remoto), che entra
+nel punteggio; ci sono anche il gruppo remoto ed estero, il livello, tirocinio e graduate, la soglia della partita
+IVA, l'unità dello stipendio e la valuta.
+
 - **Ruoli che interessano:** etichette; ci sono anche i suggerimenti dedotti dal profilo.
 - **Ruoli che non interessano.**
 - **Titoli di studio:** letti dai documenti e modificabili.
@@ -272,7 +285,14 @@ Ogni controllo apre una segnalazione (aperta / risolta / ignorata) con un'azione
   in locale; il file nasce dal template.
 - **Verifica di fedeltà:** il Revisore controlla che ogni affermazione del CV abbia un riscontro
   nella scheda. Se trova incongruenze blocca il CV e lo segnala.
+- **Dati da confermare:** sono segnaposto solo nell'editor; «Scarica» e «Usa per la candidatura» aspettano la
+  conferma. «Rendi più concreto» chiede il numero all'utente e non lo propone.
 - I CV sono versionati e salvati nell'archivio ("CV generati").
+
+### 6.8 Aziende e Contatti
+Elenco per azienda con annunci, candidature e spontanee; agenzie per il lavoro con iscrizione, referente e richiamo;
+«Chi conosco qui»; link alle recensioni. Il confronto annunci, le spontanee e le agenzie restano nell'interfaccia.
+Dalla scheda azienda con email si prepara la «Candidatura spontanea».
 
 ## 7. Sezione Annunci
 
@@ -290,6 +310,13 @@ In ordine di affidabilità:
 
 Ogni fonte ha un adattatore (`email_alert`, `api_adzuna`, `api_jooble`, `html_page`,
 `ats_<piattaforma>`, `manual`) e uno stato (attiva / disattiva / errore con l'ultimo messaggio).
+
+- InfoJobs è tolto (chiuso a fine 2025, decisione del 05/12/2026). Indeed è un'eccezione dichiarata, con etichetta,
+  data e «Spegni». Le agenzie per il lavoro sono tra le fonti.
+- Le fonti da remoto restano sempre accese e dicono il motivo degli scarti degli ultimi 7 giorni; il fuso orario si
+  conta solo dove l'API lo dà (oggi solo Himalayas). Adzuna mostra solo il conteggio del mese.
+- **Imparare un sito:** «Apri la pagina di accesso» nel browser controllato, riconoscimento automatico dell'accesso,
+  pausa con domanda, «istruzioni di lettura» (non «ricetta»); il CAPTCHA lo risolve sempre l'utente.
 
 ### 7.2 Scoperta fonti ("Trova nuove fonti")
 Parte su richiesta o in automatico ogni 30 giorni.
@@ -313,18 +340,28 @@ fonti attive → raccolta → normalizzazione (schema annuncio standard)
 → analisi approfondita (modello forte) solo sopra soglia → lista "Annunci proposti"
 ```
 
+- «Ferma la ricerca» e «Rimanda di un'ora», con «Annulla». Le mansioni del profilo sono chip già scelti e la
+  distanza predefinita si vede. Le ricerche salvate hanno nome, frequenza, avviso e «Duplica».
+
 - **Schema dell'annuncio:** titolo, azienda, luogo e coordinate, contratto, orario, stipendio,
   testo, requisiti, link, data, fonte, canale di candidatura (email / form aziendale / portale),
   scadenza.
-- **Punteggio:** 0–100. Il Valutatore assegna l'affinità con la scheda; le preferenze morbide
-  aggiungono o tolgono punti in modo deterministico. La soglia è configurabile (default 70).
+- **Punteggio e voto:** nel backend il punteggio è 0–100 (affinità del Valutatore più i punti deterministici delle
+  preferenze); si mostra il **voto da 1 a 10** (`floor(score/10 + 0.5)`, tra 1 e 10) con il quadrante. La **soglia** si
+  salva come voto, di serie 7: «sopra la soglia» vuol dire voto ≥ soglia.
+- **Criteri e affidabilità** a 4 livelli (Non conta, Poco, Conta, Molto), con i punti del prototipo.
+- **Tragitti:** auto, bici, piedi e mezzi pubblici (Transitous). Ai servizi va solo il centro del comune (l'indirizzo
+  resta sul PC) e l'app lo dice; il motivo del punteggio non dice dove abita l'utente.
+- **Nell'elenco:** «Candidati» crea la bozza e resta sulla pagina («Apri», «Annulla»); «Salva» è un interruttore con
+  «Annulla»; «Migliori vicino a casa» ordina per punteggio meno 1 per ogni minuto di tragitto oltre i 15; il limite
+  d'età è una riga del «Perché», mai un'esclusione; gli annunci salvati si chiamano «Salvati».
 
 ### 7.4 Filtro anti-truffa
 Il sistema segnala ("⚠ Possibile truffa") gli annunci con:
 - azienda non indicata (gli annunci anonimi sono vietati dall'art. 9 del d.lgs. 276/2003);
 - richiesta di denaro o di acquisti;
 - documenti d'identità o dati bancari chiesti subito;
-- contatto solo via WhatsApp o Telegram;
+- contatto solo via Telegram (WhatsApp da solo non è un segno di truffa);
 - stipendio fuori scala per il ruolo;
 - dominio email incoerente con l'azienda.
 
@@ -400,10 +437,16 @@ identità. Dettagli: spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
 ### 8.4 Modalità e limiti
 - **Modalità per profilo:** Manuale, Con approvazione, Automatica (invio automatico sopra la soglia
   di punteggio a ogni ricerca).
+  **Dal 07/12/2026 (decisione del capo: invio diretto):** «Candidatura veloce» chiede sempre «Confermi l'invio?».
+  L'interruttore **«Da solo»** (Impostazioni › Candidature) è spento di serie: acceso, dopo ogni ricerca l'agente
+  prepara e invia subito, senza finestra per annullare, gli annunci sopra il voto minimo (di serie 8), fino al tetto
+  del giorno (di serie 2), fuori dalle aziende escluse, e avvisa dopo ogni invio. Si ferma su CAPTCHA, dati da
+  confermare, sospetto di truffa, documenti d'identità e domande nuove. Le spontanee in modalità C restano automatiche.
+  Il resto di questo punto descrive le modalità per profilo di prima del ridisegno.
   Dal 05/12/2026 (decisione del capo, §8.1): in **Manuale** il clic prepara l'anteprima e il modulo web si compila e
   si invia solo dopo «Conferma»; **Con approvazione** resta com'è (il modulo si compila, si mostrano le schermate
   e si invia solo con «Conferma invio»). Con **Automatica** il clic su «Candidatura veloce» apre anch'esso
-  l'anteprima: l'invio automatico a ogni ricerca non è ancora costruito.
+  l'anteprima: l'invio automatico a ogni ricerca è «Da solo», qui sopra.
 - **Limiti** (tetto giornaliero, blacklist aziende, soglia minima): presenti come impostazioni,
   **disattivati di default**.
 - **Sempre attivo:** il blocco dei doppi invii allo stesso annuncio.
@@ -418,8 +461,14 @@ identità. Dettagli: spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
   stato si può sempre correggere a mano.
 - **Follow-up:** dopo 10 giorni senza risposta (configurabile) propone un sollecito già scritto,
   da inviare con un clic.
-- **Colloquio:** genera l'evento calendario (.ics) e la preparazione (scheda azienda, domande
-  probabili, punti forti e lacune). Offre la simulazione del colloquio in chat con l'Assistente.
+- **«Aggiungi»:** link, testo, foto dell'annuncio, oppure candidatura fatta fuori con canale e data; tutto va nel
+  Registro. Una candidatura è «Segnata come inviata» finché non arriva la conferma dalla posta. Titolo e lettera si
+  modificano prima di «Compilo», poi sono in sola lettura con «Modifica e ricompila»; c'è «Elimina bozza».
+  La «Copia dell'annuncio» resta anche se la pagina sparisce.
+- **Colloquio:** tipo ed esito; genera l'evento calendario (.ics) e la preparazione (scheda azienda, domande
+  probabili, punti forti e lacune); le risposte stimate partono vuote, con «Usa la stima». Offre la simulazione del
+  colloquio in chat con l'Assistente.
+- **Offerta:** confronto «Rispetto al mercato».
 - **Riepilogo settimanale:** in app e, se attiva, via email. Riporta annunci trovati, candidature,
   risposte e prossimi passi.
 
@@ -458,21 +507,32 @@ identità. Dettagli: spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
 
 ## 10. Impostazioni (⚙)
 
-1. **Generale:** lingua, tema, cartella dati, backup ed esportazione, utenti.
-2. **Provider AI:** collegamenti, "Verifica", budget e consumo reale.
-3. **Ruoli AI:** livello Economico/Bilanciato/Massima qualità; in "Avanzate" il modello per ruolo,
-   la visualizzazione di prompt e skill e il "ripristina predefiniti".
-4. **Privacy e cassaforte:** master password, anonimizzazione, documenti d'identità.
-5. **Fonti annunci:** connettori, chiavi, cartella IMAP degli avvisi, frequenza di ricerca e di
-   scoperta, ricerca web.
-6. **Candidature e limiti:** email (SMTP/IMAP), portali (disattivati di default), modalità, limiti
-   (disattivati di default), giorni prima del follow-up.
-7. **Notifiche:** quali eventi, in app e/o email, riepilogo settimanale.
-8. **Assistente:** modalità sviluppatore.
-9. **Connettori e plugin:** collega, verifica, attiva e disattiva, installa e rimuovi (§9.1).
+Il sottomenu è una colonna a sinistra con 10 sezioni. Tutto si salva da solo, con «Ultima modifica · Annulla»
+(anche Chiavi ed editor del CV).
 
-**Wizard di primo avvio:** master password → collegamento di un provider → creazione del profilo →
-caricamento del CV. Opzionali: email e fonti.
+1. **Generale:** tema, formato delle date (per utente), gruppo «Leggibilità e tastiera», profilo attivo, backup.
+2. **Fonti:** connettori, chiavi, avvisi email, frequenza di ricerca e di scoperta, ricerca web, siti imparati.
+3. **Valutazione:** soglia (voto), criteri e affidabilità a 4 livelli.
+4. **Candidature:** email (SMTP/IMAP), portali (disattivati di default), modalità, «Da solo», limiti, follow-up.
+5. **Notifiche:** quali eventi, in app e/o email.
+6. **Intelligenza artificiale:** provider, «Verifica», tetti e stima del mese, ruoli e modelli, chiavi.
+7. **Sicurezza e privacy:** cassaforte, chiavi, «Cosa esce dal PC», documenti d'identità.
+8. **Manutenzione e aggiornamenti.**
+9. **Registro delle modifiche:** una riga per voce, con «Annulla», filtro, esporta e importa.
+10. **Avanzate:** connettori, assistente (modalità sviluppatore), esperimenti A/B (spenti di serie).
+
+Connettori e plugin si gestiscono da **Collegamenti** (§9.1).
+
+**Primo avvio** (4 passi, senza password): il CV letto sul PC senza AI; la scelta dell'AI (consigliata secondo la
+memoria del PC, oppure «Continua senza AI»); i dati letti; cosa cerchi. Senza AI la ricerca va per data e distanza,
+senza punteggi.
+
+**Intestazione e barra di stato:** un solo centro «Avvisi» (Da fare tu e Notizie); le attività in corso stanno solo
+nella barra di stato; «Salvato alle …» apre «Le mie azioni» con «Annulla». La pagina dei risultati si chiama
+«Statistiche».
+
+**Admin:** una pagina con due linguette, **Utenti** (solo amministratore con più utenti) ed **Errori** (per tutti);
+`/errori` rinvia lì. La modifica di un utente si salva campo per campo, con «Annulla» (la password no).
 
 ## 11. Modello dati
 
@@ -506,6 +566,7 @@ caricamento del CV. Opzionali: email e fonti.
 - **Candidatura:** ogni fallimento porta a "Serve intervento" con il motivo. Nulla fallisce in
   silenzio.
 - **Budget esaurito:** fallback al modello successivo o a quello locale, con notifica.
+- **Stati detti all'utente:** nessuna AI, tetto raggiunto, modello sul PC assente, posta scollegata.
 
 ## 13. Test e verifica
 
@@ -562,31 +623,21 @@ Bot Telegram, app mobile nativa, versione SaaS multi-utente pubblica, integrazio
 calendari online (si usa il file .ics), traduzione dell'interfaccia in altre lingue (la UI è in
 italiano; i CV possono essere generati anche in inglese).
 
-## 17. Regole cambiate dal ridisegno variante F (decisione del capo, 06/12/2026)
+## 17. Ridisegno variante F: dove stanno le regole (decisione del capo, 06/12/2026)
 
-Prevalgono sulle sezioni indicate; ogni tappa R1–R10 riscrive nel testo della sua sezione la regola che porta.
-Dettagli e motivi: spec `2026-12-05-ridisegno-variante-f.md` (§5.0 decisioni, §5.1 voci E1–E26) e
-`docs/design/prototipo/SPEC-DA-AGGIORNARE.md`.
+Le regole cambiate dal ridisegno sono scritte nelle sezioni (chiusura R10, 07/12/2026). Motivi e voci E1–E26: spec
+`2026-12-05-ridisegno-variante-f.md` (§5) e `docs/design/prototipo/SPEC-DA-AGGIORNARE.md`.
 
-| Sezione | Regola nuova |
+| Argomento | Sezione |
 |---|---|
-| §4 Primo avvio | 4 passi senza password: CV letto sul PC senza AI, scelta dell'AI (consigliata dalla memoria del PC, «Continua senza AI»), dati letti, cosa cerchi; senza AI la ricerca va per data e distanza, senza punteggi |
-| §5 Spesa AI | Tetto per provider nelle Chiavi (nessun tetto globale) più il tetto delle chiamate automatiche; una stima del mese dai ruoli; al tetto il modello sul PC solo se c'è, altrimenti ci si ferma e lo si dice |
-| §6 CV | Un dato da confermare è un segnaposto solo nell'editor; Scarica e «Usa per la candidatura» aspettano la conferma; «Rendi più concreto» chiede il numero e non lo propone |
-| §6 Profilo | «Modifica» sul posto con salvataggio automatico e fonte «inserito a mano»; sezione «Suggerimenti» con perché, peso, azione e «Non mi interessa» |
-| §6.5 Preferenze | Salvataggio automatico con «Annulla»; «Dove vuoi lavorare: in sede · ibrido · da remoto» prima voce e nel punteggio; gruppo remoto ed estero, livello, tirocinio e graduate, soglia della partita IVA, unità dello stipendio e valuta |
-| §7 Tragitti | Auto, bici, piedi e mezzi pubblici da Transitous; ai servizi va solo il centro del comune (indirizzo sul PC) e l'app lo dice; il motivo del punteggio non dice dove abita l'utente |
-| §7.1 Fonti | InfoJobs tolto (chiuso a fine 2025, decisione del 05/12/2026); Indeed eccezione dichiarata con etichetta e Spegni; agenzie per il lavoro tra le fonti; fonti remote sempre accese con il motivo degli scarti; Adzuna mostra solo il conteggio del mese |
-| §7.3 Soglia e voto | Il punteggio 0–100 resta nel backend; si mostra il voto 1–10 (`floor(score/10 + 0.5)`, tra 1 e 10) con quadrante. La soglia si salva come voto, di serie 7; «sopra la soglia» = voto ≥ soglia. Criteri e affidabilità a 4 livelli (Non conta, Poco, Conta, Molto) con i punti del prototipo |
-| §7 Annunci | «Candidati» crea la bozza e resta (Apri, Annulla); «Salva» è un interruttore con Annulla; «Migliori vicino a casa» = punteggio − 1 per minuto oltre i 15; limite d'età come riga del «Perché»; WhatsApp da solo non è un segno di truffa |
-| §7 Ricerca | «Ferma la ricerca» e «Rimanda di un'ora» con Annulla; mansioni del profilo come chip già scelti; distanza predefinita visibile |
-| §7.5 Apprendimento dei siti | «Apri la pagina di accesso» nel browser controllato, riconoscimento automatico dell'accesso; «istruzioni di lettura» al posto di «ricetta»; CAPTCHA sempre dell'utente |
-| §8.4 Invio | «Candidatura veloce» chiede sempre «Confermi l'invio?». Interruttore «Da solo» spento di serie: acceso, l'agente invia al massimo 3 al giorno, sopra il voto minimo, fuori dalle aziende escluse, avvisa dopo ogni invio, email con 10 minuti per annullare, si ferma su CAPTCHA, dati da confermare, documenti d'identità e domande nuove. Le spontanee in modalità C restano automatiche |
-| §8.5 Candidature | «Aggiungi»: link, testo, foto dell'annuncio, candidatura fatta fuori con canale e data, tutto nel Registro; «Segnata come inviata» finché non arriva la conferma; titolo e lettera modificabili prima di «Compilo», poi sola lettura con «Modifica e ricompila»; «Elimina bozza»; tipo di colloquio; offerta «Rispetto al mercato»; risposte stimate vuote con «Usa la stima» |
-| §6, §8 Aziende e Contatti | Agenzie con iscrizione, referente e richiamo; «Chi conosco qui»; link alle recensioni; confronto annunci, spontanee e agenzie restano nell'interfaccia |
-| §9 Sicurezza | Chiavi di fonti e AI e tabella dei segnaposto in un livello sbloccato con DPAPI all'avvio, separato dalla cassaforte di password e documenti; nessuna password al primo avvio; nessun segreto in log, backup o `AiCall` |
-| §9 Privacy | «Cosa esce dal PC» elenca i dati sostituiti (nome, contatti, indirizzo, nascita, codice fiscale, IBAN, numeri dei documenti); aziende, date, comune e mansioni partono come sono |
-| §10 Impostazioni | Sottomenu come colonna a sinistra, 10 sezioni (Generale, Fonti, Valutazione, Candidature, Notifiche, AI, Sicurezza, Manutenzione, Registro delle modifiche, Avanzate); gruppo «Leggibilità e tastiera»; salvataggio automatico con Annulla anche in Chiavi ed editor del CV; esperimenti A/B in Avanzate, spenti |
-| Intestazione e barra di stato | Un solo centro «Avvisi» (Da fare tu + Notizie); attività in corso solo nella barra di stato; «Salvato alle …» apre «Le mie azioni» con Annulla |
-| §12 Stati | Stati nuovi: nessuna AI, tetto raggiunto, modello sul PC assente, posta scollegata |
-| Nomi | «soglia» ovunque; «Copia dell'annuncio»; «Salvati»; «Statistiche» al posto di «Risultati» |
+| Primo avvio, Intestazione e barra di stato, Impostazioni, nomi, Admin | §10 |
+| Spesa AI | §4.3 |
+| Chiavi con DPAPI, «Cosa esce dal PC» | §5 |
+| CV, Profilo e Suggerimenti | §6.2, §6.7 |
+| Preferenze | §6.5 |
+| Aziende e Contatti | §6.8 |
+| Fonti, imparare un sito | §7.1 |
+| Ricerca, voto e soglia, criteri, tragitti, elenco degli annunci, truffe | §7.3, §7.4 |
+| Invio e «Da solo» | §8.4 |
+| Candidature, colloquio, offerta | §8.5 |
+| Stati | §12 |

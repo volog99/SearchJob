@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react"
 
 import type { AppSettings } from "@/client"
+import Box from "@/components/Box/Box"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardTitle } from "@/components/ui/card"
@@ -181,6 +182,7 @@ export function SettingsGroup({
   admin,
   children,
   after,
+  box = false,
 }: {
   section: SectionId
   group: string
@@ -189,6 +191,8 @@ export function SettingsGroup({
   admin: boolean
   children?: ReactNode
   after?: ReactNode
+  /** Riquadro di pagina (`Box`) al posto della scheda: sezioni dell'account. */
+  box?: boolean
 }) {
   const fields = fieldsOf(section, group)
   const values = (data ?? {}) as Values
@@ -205,11 +209,8 @@ export function SettingsGroup({
       lock={f.key === "auto_apply" ? autoApplyLock(values) : null}
     />
   )
-  return (
-    <Card data-group={group} className="gap-0 py-0">
-      <div className="border-b px-5 py-3">
-        <CardTitle>{group}</CardTitle>
-      </div>
+  const body = (
+    <>
       {custom.map((f) => (
         <span key={f.key} id={fieldAnchor(f.key)} className="sr-only" />
       ))}
@@ -228,6 +229,22 @@ export function SettingsGroup({
           </details>
         )}
       </CardContent>
+    </>
+  )
+  if (box)
+    return (
+      <div data-group={group}>
+        <Box title={group} tint="none">
+          {body}
+        </Box>
+      </div>
+    )
+  return (
+    <Card data-group={group} className="gap-0 py-0">
+      <div className="border-b px-5 py-3">
+        <CardTitle>{group}</CardTitle>
+      </div>
+      {body}
     </Card>
   )
 }

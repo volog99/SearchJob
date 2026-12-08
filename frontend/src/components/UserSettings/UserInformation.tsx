@@ -28,6 +28,10 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>
 
+// stessa griglia in lettura e in modifica: aprendo «Modifica» le righe non si spostano
+const ROW = "grid-cols-[152px_minmax(0,1fr)] items-center"
+const MESSAGE = "col-start-2"
+
 const UserInformation = () => {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -92,19 +96,19 @@ const UserInformation = () => {
             name="full_name"
             render={({ field }) =>
               editMode ? (
-                <FormItem>
+                <FormItem className={ROW}>
                   <FormLabel>Nome e cognome</FormLabel>
                   <FormControl>
                     <Input type="text" {...field} />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className={MESSAGE} />
                 </FormItem>
               ) : (
-                <FormItem>
+                <FormItem className={ROW}>
                   <FormLabel>Nome e cognome</FormLabel>
                   <p
                     className={cn(
-                      "py-1 truncate max-w-sm",
+                      "py-2 truncate max-w-sm",
                       !field.value && "text-muted-foreground",
                     )}
                   >
@@ -120,15 +124,15 @@ const UserInformation = () => {
             name="email"
             render={({ field }) =>
               editMode ? (
-                <FormItem>
+                <FormItem className={ROW}>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input type="email" {...field} />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className={MESSAGE} />
                 </FormItem>
               ) : (
-                <FormItem>
+                <FormItem className={ROW}>
                   <FormLabel>Email</FormLabel>
                   <p className="py-2 truncate max-w-sm">{field.value}</p>
                 </FormItem>
