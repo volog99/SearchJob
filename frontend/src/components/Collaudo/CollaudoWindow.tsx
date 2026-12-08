@@ -3,12 +3,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
-import { type CollaudoItemsOut, CollaudoService } from "@/client"
+import {
+  type CollaudoAttempt,
+  type CollaudoItemsOut,
+  CollaudoService,
+} from "@/client"
 import { K } from "@/lib/queryKeys"
 import { extractErrorMessage } from "@/utils"
+import { MergedPrs } from "./DefectPr"
 import Filters from "./Filters"
 import GroupList from "./GroupList"
 import ItemSheet from "./ItemSheet"
+import MissionList from "./MissionList"
+import MissionView from "./MissionView"
 import {
   activeCount,
   applyFilters,
@@ -22,8 +29,17 @@ import {
 } from "./model"
 import RoundHeader from "./RoundHeader"
 import { useCollaudoStream } from "./useCollaudoStream"
+import { useMissions } from "./useMissions"
 
 const STORE = "collaudo-filtri"
+const NARROW = 560
+const WIDE_WINDOW = 960
+
+/** La finestra aperta dal menu si allarga sulla missione; in una scheda il browser ignora il comando. */
+function resize(width: number) {
+  if (window.screen.availWidth >= 1100)
+    window.resizeTo(width, window.outerHeight)
+}
 
 function loadFilters(): FilterState {
   try {
@@ -105,9 +121,41 @@ function Main({ own }: { own: "carlo" | "capo" }) {
   })
   const currentState = useQuery(stateOf(current))
   const pastState = useQuery(stateOf(viewingNumber))
-  const live = useCollaudoStream(currentState.data, () => {
-    void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
-  })
+  const { missions, git, refresh } = useMissions(viewingNumber)
+  // si apre su «Missioni»; una ricarica della stessa finestra resta nella vista di prima
+  const [tab, setTab] = useState<"missioni" | "voci">(() =>
+    sessionStorage.getItem("collaudo-vista") === "voci" ? "voci" : "missioni",
+  )
+  useEffect(() => sessionStorage.setItem("collaudo-vista", tab), [tab])
+  const [missionId, setMissionId] = useState<string | null>(null)
+  const [lastMission, setLastMission] = useState<string | null>(null)
+  const [seenNews, setSeenNews] = useState(0)
+  const live = useCollaudoStream(
+    currentState.data,
+    () => {
+      void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
+    },
+    (what) => {
+      if (what === "git") void git.refetch()
+      if (what === "voci")
+        void queryClient.invalidateQueries({ queryKey: [K.collaudo, "voci"] })
+      // una PR collegata cambia anche `difetto.pr` degli stati
+      if (what === "pr")
+        void queryClient.invalidateQueries({ queryKey: [K.collaudo, "stato"] })
+      void refresh()
+    },
+  )
+  const missionList = missions.data?.missioni ?? []
+  const mission = missionList.find((m) => m.missione.id === missionId) ?? null
+  const openMission = (id: string) => {
+    if (!missionId) resize(WIDE_WINDOW)
+    setMissionId(id)
+    setLastMission(id)
+  }
+  const closeMission = () => {
+    resize(NARROW)
+    setMissionId(null)
+  }
   const isCurrent = viewingNumber === current
   const states = isCurrent ? live.states : (pastState.data ?? {})
   const items = voci.data?.voci ?? []
@@ -135,6 +183,7 @@ function Main({ own }: { own: "carlo" | "capo" }) {
       live.reset()
       setPicked(null)
       setOpenId(null)
+      setMissionId(null)
       setLast(null)
       setProblem(null)
       void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
@@ -147,14 +196,19 @@ function Main({ own }: { own: "carlo" | "capo" }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
-      if (openId || e.key !== "/" || t?.closest("input, textarea, select"))
+      if (
+        openId ||
+        tab !== "voci" ||
+        e.key !== "/" ||
+        t?.closest("input, textarea, select")
+      )
         return
       e.preventDefault()
       searchRef.current?.focus()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [openId])
+  }, [openId, tab])
 
   // tornando all'elenco si riparte dalla stessa posizione
   // e il fuoco torna sulla voce appena lasciata (da tastiera si riparte da lì)
@@ -217,20 +271,65 @@ function Main({ own }: { own: "carlo" | "capo" }) {
     )
 
   const open = items.find((i) => i.id === openId) ?? null
-  const order = shown.some((i) => i.id === openId) ? shown : items
+  // dalla missione la scheda scorre fra i passi, e le prove proprie restano collegate alla missione
+  const missionVoices = mission?.missione.passi?.map((p) => p.voce) ?? []
+  const order = mission
+    ? items
+        .filter((i) => missionVoices.includes(i.id))
+        .sort(
+          (x, y) => missionVoices.indexOf(x.id) - missionVoices.indexOf(y.id),
+        )
+    : shown.some((i) => i.id === openId)
+      ? shown
+      : items
   const at = order.findIndex((i) => i.id === openId)
   const neighbours = {
     prev: at > 0 ? order[at - 1].id : null,
     next: at >= 0 && at < order.length - 1 ? order[at + 1].id : null,
   }
   const nextTodo =
-    at >= 0
+    at >= 0 && !mission
       ? (order.slice(at + 1).find((i) => !isDone(effective(i, states, own)))
           ?.id ?? null)
       : null
+  const linked = mission?.passi.some(
+    (s) => s.voce === openId && s.colonna === own,
+  )
+    ? mission.missione.id
+    : undefined
+  const saved = (a: CollaudoAttempt) => {
+    live.record(a)
+    void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
+  }
+  const news = git.data?.novita ?? 0
 
   return (
-    <>
+    <MergedPrs.Provider value={git.data?.unite ?? null}>
+      {!open && !mission && (
+        <nav className="tabs" aria-label="Viste del collaudo">
+          <h1>Collaudo</h1>
+          {(
+            [
+              ["missioni", "Missioni", missionList.length],
+              ["voci", "Tutte le voci", items.length],
+            ] as const
+          ).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => setTab(id)}
+            >
+              {label} <span className="n">{count}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      {live.connected === false && (
+        <p role="status" className="hint" style={{ padding: "4px 16px" }}>
+          Mi ricollego…
+        </p>
+      )}
       {open && viewing && (
         <ItemSheet
           item={open}
@@ -243,18 +342,132 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           rounds={list}
           readOnly={!isCurrent}
           nextTodo={nextTodo}
+          missione={linked}
+          backLabel={mission ? "Missione" : "Elenco"}
           onBack={() => setOpenId(null)}
           onNavigate={(id) => {
             setLast(id)
             setOpenId(id)
           }}
-          onSaved={(a) => {
-            live.record(a)
-            void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
-          }}
+          onSaved={saved}
         />
       )}
-      <div className="body" ref={listRef} hidden={open !== null}>
+      {mission && (
+        <MissionView
+          key={mission.missione.id}
+          mission={mission}
+          position={missionList.indexOf(mission) + 1}
+          total={missionList.length}
+          items={items}
+          own={own}
+          readOnly={!isCurrent}
+          hidden={open !== null}
+          onBack={closeMission}
+          onMove={(delta) => {
+            const next = missionList[missionList.indexOf(mission) + delta]
+            if (next) openMission(next.missione.id)
+          }}
+          onSaved={saved}
+          onChanged={() => void refresh()}
+          onOpenSheet={setOpenId}
+        />
+      )}
+      {tab === "missioni" && !mission && !open && (
+        <div className="body">
+          {news > 0 && news !== seenNews && (
+            <p className="news" role="status">
+              <span>
+                <b>{news === 1 ? "1 commit nuovo" : `${news} commit nuovi`}</b>{" "}
+                su main · li scarica Carlo
+              </span>
+              <button
+                type="button"
+                className="icob"
+                aria-label="Nascondi l'avviso delle novità"
+                onClick={() => setSeenNews(news)}
+              >
+                ×
+              </button>
+            </p>
+          )}
+          {git.data?.riavvia && (
+            <p className="news" role="status">
+              Aggiornato: riavvia per provare il codice nuovo.
+            </p>
+          )}
+          {list.length > 1 && (
+            <p className="mround">
+              <label className="sel">
+                <span className="sr">Giro delle missioni</span>
+                <select
+                  value={viewing.numero}
+                  onChange={(e) => {
+                    const n = Number(e.target.value)
+                    setPicked(n === current ? null : n)
+                  }}
+                >
+                  {[...list]
+                    .sort((x, y) => y.numero - x.numero)
+                    .map((r) => (
+                      <option key={r.numero} value={r.numero}>
+                        Giro {r.numero}
+                        {r.numero === current ? "" : " (sola lettura)"}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {!isCurrent && (
+                <span className="hint">
+                  Giro passato: missioni in sola lettura.
+                </span>
+              )}
+            </p>
+          )}
+          {missions.isError ? (
+            <div className="empty" role="alert">
+              <p>{extractErrorMessage(missions.error as Error)}</p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => void missions.refetch()}
+              >
+                Riprova
+              </button>
+            </div>
+          ) : missions.isPending ? (
+            <p className="empty" role="status">
+              Carico le missioni…
+            </p>
+          ) : missionList.length === 0 ? (
+            <div className="empty">
+              <p>
+                {isCurrent
+                  ? "Nessuna missione in questa versione."
+                  : "Questo giro non aveva missioni."}
+              </p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setTab("voci")}
+              >
+                Vai a «Tutte le voci»
+              </button>
+            </div>
+          ) : (
+            <MissionList
+              missions={missionList}
+              own={own}
+              last={lastMission}
+              onOpen={openMission}
+            />
+          )}
+        </div>
+      )}
+      <div
+        className="body"
+        ref={listRef}
+        hidden={open !== null || mission !== null || tab !== "voci"}
+      >
         <RoundHeader
           rounds={list}
           viewing={viewing}
@@ -282,11 +495,6 @@ function Main({ own }: { own: "carlo" | "capo" }) {
         {problem && (
           <p role="alert" className="alert">
             {problem}
-          </p>
-        )}
-        {live.connected === false && (
-          <p role="status" className="hint" style={{ padding: "4px 16px" }}>
-            Mi ricollego…
           </p>
         )}
         <div className="colhead">
@@ -344,7 +552,7 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           />
         )}
       </div>
-    </>
+    </MergedPrs.Provider>
   )
 }
 

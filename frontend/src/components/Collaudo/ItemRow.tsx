@@ -2,6 +2,7 @@
 import { Ban, Check, Minus, Pause, SkipForward, Trash2, X } from "lucide-react"
 import type { ComponentType } from "react"
 
+import DefectPr, { PrTag } from "./DefectPr"
 import {
   COLUMN_LABEL,
   COLUMNS,
@@ -12,8 +13,6 @@ import {
   OUTCOME_LABEL,
   OUTCOME_SHORT,
   type Outcome,
-  SEVERITIES,
-  SEVERITY_LETTER,
   type States,
 } from "./model"
 
@@ -26,8 +25,6 @@ const ICON: Record<Outcome, ComponentType<{ className?: string }>> = {
   tolta: Trash2,
   da_fare: Minus,
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function OutcomeMark({
   outcome,
@@ -77,7 +74,6 @@ export default function ItemRow({
 }) {
   const pr = prOf(states, item.id)
   const dif = defectOf(states, item.id)
-  const sev = SEVERITIES.find((x) => x === dif?.gravita)
   return (
     <button
       type="button"
@@ -89,26 +85,20 @@ export default function ItemRow({
     >
       <span className="id">{item.id}</span>
       <span className="el">
-        {item.elemento}
+        <span className="name">{item.elemento}</span>
         {(item.esterno === "INVIO" || item.esterno === "CANC") && (
           <span className="out">{item.esterno}</span>
         )}
-        {dif && (
-          <span
-            className="dif"
-            title={`${sev ? `${cap(sev)}: ` : ""}${dif.titolo ?? "difetto senza titolo"}`}
-          >
-            {sev && <b>{SEVERITY_LETTER[sev]}</b>}
-            {dif.titolo}
-          </span>
-        )}
+        {dif && <DefectPr row gravita={dif.gravita} titolo={dif.titolo} />}
         {changed && (
           <span className="chg" title="Cambiata dal giro precedente">
             cambiata
           </span>
         )}
       </span>
-      <span className="pr mono">{pr ? `#${pr}` : ""}</span>
+      <span className="pr">
+        <PrTag pr={pr} short />
+      </span>
       {COLUMNS.map((c) => (
         <OutcomeMark key={c} who={c} outcome={effective(item, states, c)} />
       ))}

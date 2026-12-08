@@ -46,7 +46,7 @@ export default function RoundHeader({
   return (
     <div className="top">
       <div className="giro">
-        <h1>Collaudo</h1>
+        <span className="colh">Avanzamento delle voci</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {viewing && (
             <label className="sel">

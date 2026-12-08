@@ -2995,6 +2995,10 @@ export type CollaudoMissionState = {
      */
     gruppo: 'tocca_a_te' | 'tocca_altro' | 'ferme' | 'fallite' | 'riuscite';
     /**
+     * Si Ammesso
+     */
+    si_ammesso: boolean;
+    /**
      * Passi
      */
     passi: Array<CollaudoStepState>;

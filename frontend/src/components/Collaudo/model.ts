@@ -226,14 +226,6 @@ export const checkShotFile = (file: File): string | null =>
     ? `«${file.name}» non è un PNG, un JPEG o un WebP: scartato.`
     : checkShot(file)
 
-/** Lettera della gravità nelle righe dell'elenco (il nome intero sta nel tooltip). */
-export const SEVERITY_LETTER: Record<(typeof SEVERITIES)[number], string> = {
-  banale: "B",
-  medio: "M",
-  grave: "G",
-  critico: "C",
-}
-
 /** Gravità e titolo del difetto più recente della voce (le due colonne), se ce n'è uno. */
 export function defectOf(
   states: States,

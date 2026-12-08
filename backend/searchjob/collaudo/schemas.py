@@ -216,6 +216,7 @@ class CollaudoMissionState(_Closed):
     missione: CollaudoMission
     stato: MissionStatus
     gruppo: MissionGroup
+    si_ammesso: bool  # il server accetterebbe «È andata così»: la finestra non rifà la regola
     passi: list[CollaudoStepState]
     colonne: list[CollaudoTester]
 

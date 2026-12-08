@@ -1,8 +1,9 @@
 // Una colonna della scheda (Carlo o Capo): ultima prova con esito, ora e durata, nota, difetto e screenshot. La
 // colonna di questo server ha anche «Inizia prova» / «Riprova»; l'altra è in sola lettura.
-import { GitPullRequest, Play } from "lucide-react"
+import { Play } from "lucide-react"
 
 import type { CollaudoAttempt } from "@/client"
+import DefectPr, { useMergedPr } from "./DefectPr"
 import { OutcomeMark } from "./ItemRow"
 import {
   COLUMN_LABEL,
@@ -12,8 +13,6 @@ import {
   whenText,
 } from "./model"
 import { type Shot, Thumb } from "./ShotViewer"
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export default function ColumnPanel({
   column,
@@ -44,6 +43,8 @@ export default function ColumnPanel({
     nome,
   }))
   const retry = attempt?.esito === "difetto"
+  // la correzione è solo su GitHub: riprovare adesso non proverebbe nulla
+  const notHere = useMergedPr(retry ? d?.pr : null) === "github"
   const label = !attempt
     ? "Inizia prova"
     : retry
@@ -78,23 +79,10 @@ export default function ColumnPanel({
           )}
           {d && (d.gravita || d.causa || d.titolo || d.pr) && (
             <span className="def">
-              <span>
-                {d.gravita && (
-                  <span className="badge b-difetto">{cap(d.gravita)}</span>
-                )}{" "}
-                {d.causa && <span className="badge">Causa: {d.causa}</span>}
-              </span>
-              {d.titolo && <span>{d.titolo}</span>}
-              {d.pr && (
+              <DefectPr gravita={d.gravita} titolo={d.titolo} pr={d.pr} />
+              {d.causa && (
                 <span>
-                  <span className="badge">
-                    <GitPullRequest
-                      aria-hidden
-                      className="ic"
-                      style={{ width: 14, height: 14 }}
-                    />
-                    PR <span className="mono">#{d.pr}</span>
-                  </span>
+                  <span className="badge">Causa: {d.causa}</span>
                 </span>
               )}
             </span>
@@ -132,11 +120,18 @@ export default function ColumnPanel({
             type="button"
             className="btn p"
             style={{ width: "max-content" }}
+            disabled={notHere}
+            aria-describedby={notHere ? `non-qui-${column}` : undefined}
             onClick={onStart}
           >
             <Play aria-hidden className="ic" />
             {label}
           </button>
+          {notHere && (
+            <span className="hint" id={`non-qui-${column}`}>
+              La correzione non è ancora nel codice che gira.
+            </span>
+          )}
         </>
       )}
       {!own && !attempt && (

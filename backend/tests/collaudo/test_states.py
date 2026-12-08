@@ -86,6 +86,7 @@ def test_retry_failing_again_stays_open_defect(opened: None) -> None:
     _run([_esito("capo", "AVV-02", "difetto", 134), _esito("capo", "AVV-02", "difetto", 134, dopo_pr=134)])
     s = _state("M02", "capo")
     assert s.stato == "con_difetti" and s.passi[0].stato == "difetto" and s.passi[0].fatto is True
+    assert s.si_ammesso is False  # la finestra spegne «È andata così» senza rifare la regola
 
 
 def test_retry_step_not_counted_as_done(opened: None) -> None:
@@ -122,7 +123,7 @@ def test_verdict_superseded_by_retry(opened: None) -> None:
     assert _state("M02", "capo").stato == "riuscita"
     _run([_esito("capo", "AVV-02", "ok")])
     s = _state("M02", "capo")
-    assert s.stato == "manca_verdetto" and all(not t.valido for t in s.colonne)
+    assert s.stato == "manca_verdetto" and all(not t.valido for t in s.colonne) and s.si_ammesso is True
 
 
 def test_verdict_not_superseded_by_carlo_on_capo_step(opened: None) -> None:

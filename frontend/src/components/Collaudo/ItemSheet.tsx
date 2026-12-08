@@ -11,6 +11,7 @@ import {
 } from "@/client"
 import AttemptForm from "./AttemptForm"
 import ColumnPanel from "./ColumnPanel"
+import { PrTag } from "./DefectPr"
 import History from "./History"
 import { OutcomeMark } from "./ItemRow"
 import MonitorRows from "./MonitorRows"
@@ -53,6 +54,8 @@ export default function ItemSheet({
   onBack,
   onNavigate,
   onSaved,
+  missione,
+  backLabel = "Elenco",
 }: {
   item: Item
   group: CollaudoGroup | undefined
@@ -69,6 +72,9 @@ export default function ItemSheet({
   onBack: () => void
   onNavigate: (id: string) => void
   onSaved: (a: CollaudoAttempt) => void
+  /** Aperta da un passo: ogni prova si collega alla missione e l'inizio già segnato resta. */
+  missione?: string
+  backLabel?: string
 }) {
   const [writing, setWriting] = useState<Writing | null>(null)
   const [viewer, setViewer] = useState<{ shots: Shot[]; at: number } | null>(
@@ -109,6 +115,16 @@ export default function ItemSheet({
     return () => window.removeEventListener("keydown", onKey)
   }, [viewer, writing, neighbours, onBack, onNavigate])
 
+  // aperta da un passo: l'inizio parte (o resta) subito, per le righe del Monitor
+  useEffect(() => {
+    if (!missione || readOnly) return
+    CollaudoService.collaudoBegin({
+      body: { voce: item.id, colonna: own, se_manca: true },
+    }).catch(() => {
+      // senza inizio il server stima l'ora al salvataggio
+    })
+  }, [missione, readOnly, item.id, own])
+
   const state = states[item.id]
   const all = COLUMNS.map((c) => state?.[c]).filter(
     (a): a is CollaudoAttempt => !!a,
@@ -121,7 +137,7 @@ export default function ItemSheet({
     setWriting({ motivo, dopoPr, inizio: null })
     try {
       const { data } = await CollaudoService.collaudoBegin({
-        body: { voce: item.id, colonna: own },
+        body: { voce: item.id, colonna: own, se_manca: !!missione },
       })
       setWriting((w) => (w ? { ...w, inizio: data.inizio } : w))
     } catch {
@@ -158,7 +174,7 @@ export default function ItemSheet({
       <div className="shead">
         <button type="button" className="btn g" onClick={onBack}>
           <ChevronLeft aria-hidden className="ic" />
-          Elenco
+          {backLabel}
         </button>
         <span className="where">
           <span className="mono">{item.id}</span> · {item.g}
@@ -213,11 +229,7 @@ export default function ItemSheet({
             {state?.[other] && (
               <span className="mono">prova {state[other]?.prova}</span>
             )}
-            {state?.[other]?.difetto?.pr && (
-              <span>
-                PR <span className="mono">#{state[other]?.difetto?.pr}</span>
-              </span>
-            )}
+            <PrTag pr={state?.[other]?.difetto?.pr} />
           </div>
           <AttemptForm
             voce={item.id}
@@ -226,6 +238,7 @@ export default function ItemSheet({
             dopoPr={writing.dopoPr}
             inizio={writing.inizio}
             others={ids}
+            missione={missione}
             onCancel={() => setWriting(null)}
             hasNext={nextTodo !== null}
             onSaved={(a, next) => {

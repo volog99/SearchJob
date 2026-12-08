@@ -23,6 +23,8 @@ export type LiveStreamOptions<T> = {
   /** Nome dell'evento che porta i dati (gli altri, tranne «azzera», si ignorano). */
   entryEvent: string
   onEntry: (data: T) => void
+  /** Altri eventi con un nome (es. «cambiato»), senza id: non spostano il punto di ripresa. */
+  onOther?: (event: string, data: unknown) => void
   /** Evento «azzera»: la vista va rifatta da capo. */
   onReset: () => void
   /** Uscita dall'account, accesso negato o rientro: lo stato del chiamante si svuota. */
@@ -99,6 +101,8 @@ export function useLiveStream<T>(options: LiveStreamOptions<T>) {
               } else if (event === opts.current.entryEvent) {
                 lastId = id
                 opts.current.onEntry(data as T)
+              } else if (event) {
+                opts.current.onOther?.(event, data)
               }
             },
           })

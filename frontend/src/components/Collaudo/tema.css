@@ -467,13 +467,20 @@
   color: var(--tx3);
 }
 .collaudo .row .el {
+  display: flex;
+  align-items: center;
   white-space: nowrap;
+  overflow: hidden;
+}
+.collaudo .row .name {
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* la gravità è una parola e non si taglia mai: si accorciano il nome della voce e il titolo del difetto */
 .collaudo .row .dif {
-  display: inline-block;
-  max-width: 45%;
+  flex: 0 0 auto;
+  max-width: 50%;
   margin-left: 8px;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -191,7 +191,7 @@ describe("riga con il difetto", () => {
         onOpen={() => {}}
       />,
     )
-  test("gravità abbreviata e titolo, con tooltip completo", () => {
+  test("gravità a parole e titolo, con tooltip completo", () => {
     const view = row(
       states(
         attempt("A-01", "carlo", "difetto", {
@@ -204,7 +204,7 @@ describe("riga con il difetto", () => {
       ),
     )
     const dif = view.container.querySelector(".dif") as HTMLElement
-    expect(dif.textContent).toBe("GIl processo resta vivo")
+    expect(dif.textContent).toBe("GraveIl processo resta vivo")
     expect(dif.title).toBe("Grave: Il processo resta vivo")
     view.unmount()
   })
