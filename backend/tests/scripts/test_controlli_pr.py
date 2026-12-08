@@ -427,13 +427,20 @@ def test_check_run_already_in_the_rollup_is_not_counted_twice() -> None:
     assert cpr.verdict(rollup + cpr.commit_checks(again, SHA, rollup), docs=False) == "unisci 14/14"
 
 
-def _esito_cli(tmp_path: Path, fake_source: str) -> str:
+def _esito_cli(tmp_path: Path, fake_source: str, rollup: list[dict] | None = None) -> str:
     fake = tmp_path / "gh.py"
     fake.write_text(fake_source, encoding="utf-8")
-    data = {"statusCheckRollup": _pr_one_round(), "isDraft": False, "headRefOid": SHA}
+    data = {"statusCheckRollup": rollup if rollup is not None else _pr_one_round(), "isDraft": False, "headRefOid": SHA}
     env = {**os.environ, "CONTROLLI_PR_GH": shlex.join([sys.executable, str(fake)])}
     return subprocess.run([sys.executable, "-I", str(SCRIPT), "esito", "codice"], input=json.dumps(data).encode(),
                           capture_output=True, check=True, timeout=60, env=env).stdout.decode().strip()
+
+
+def test_cli_does_not_count_twice_the_runs_already_in_the_rollup(tmp_path: Path) -> None:
+    """Da riga di comando: `gh api` rende le STESSE corse del rollup (stesso nome, stesso run): 14/14, non 14 su 28."""
+    again = [dict(_cr(n), details_url=RUN.format(11)) for n in HEAVY]
+    source = "import sys\n" + f"sys.stdout.write({json.dumps(json.dumps(again))} + '\\n')\n"
+    assert _esito_cli(tmp_path, source, rollup=_code()) == "unisci 14/14"
 
 
 def test_dispatch_with_three_rounds_on_same_head_satisfies_the_gate() -> None:
