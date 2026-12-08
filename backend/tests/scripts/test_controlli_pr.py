@@ -3,6 +3,8 @@
 
 import importlib.util
 import json
+import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -393,3 +395,79 @@ def test_run_status_from_check_runs() -> None:
     assert cpr.e2e_status([*ok[:5], {"name": e2e[5], "conclusion": "failure"}]) == "ko"
     assert cpr.e2e_status([{"name": n.replace("3 giri", "1 giro"), "conclusion": "success"} for n in e2e]) is None
     assert cpr.e2e_status([]) is None
+
+
+# --- check-run del commit di testa: un lancio a mano (workflow_dispatch) conta come la corsa della PR ---------------
+
+SHA = "a" * 40
+E2E = [n for n in HEAVY if n.startswith("E2E ")]
+
+
+def _cr(name: str, conclusion: str = "success", sha: str = SHA, app: str = "github-actions", at: str = "2026-12-08T10:00:00Z",
+        status: str = "completed", id_: int = 1) -> dict:
+    return {"id": id_, "name": name, "status": status, "conclusion": conclusion, "details_url": RUN.format(77),
+            "head_sha": sha, "started_at": at, "app": app}
+
+
+def _pr_one_round() -> list[dict]:
+    """Corsa `pull_request` in bozza: tutto verde ma con 1 solo giro."""
+    return [_check(n.replace("3 giri", "1 giro"), run=22) if n in E2E else _check(n)
+            for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+
+
+def _merged(check_runs: list[dict] | None, sha: str = SHA) -> str:
+    return cpr.verdict(_pr_one_round() + cpr.commit_checks(check_runs, sha), docs=False)
+
+
+def test_check_run_already_in_the_rollup_is_not_counted_twice() -> None:
+    """#261: le stesse corse del rollup tornano dai check-run del commit; contate due volte davano «14 su 24»."""
+    rollup = _code()
+    again = [dict(_cr(n), details_url=RUN.format(11)) for n in HEAVY]
+    assert cpr.commit_checks(again, SHA, rollup) == []
+    assert cpr.verdict(rollup + cpr.commit_checks(again, SHA, rollup), docs=False) == "unisci 14/14"
+
+
+def _esito_cli(tmp_path: Path, fake_source: str, rollup: list[dict] | None = None) -> str:
+    fake = tmp_path / "gh.py"
+    fake.write_text(fake_source, encoding="utf-8")
+    data = {"statusCheckRollup": rollup if rollup is not None else _pr_one_round(), "isDraft": False, "headRefOid": SHA}
+    env = {**os.environ, "CONTROLLI_PR_GH": shlex.join([sys.executable, str(fake)])}
+    return subprocess.run([sys.executable, "-I", str(SCRIPT), "esito", "codice"], input=json.dumps(data).encode(),
+                          capture_output=True, check=True, timeout=60, env=env).stdout.decode().strip()
+
+
+def test_cli_does_not_count_twice_the_runs_already_in_the_rollup(tmp_path: Path) -> None:
+    """Da riga di comando: `gh api` rende le STESSE corse del rollup (stesso nome, stesso run): 14/14, non 14 su 28."""
+    again = [dict(_cr(n), details_url=RUN.format(11)) for n in HEAVY]
+    source = "import sys\n" + f"sys.stdout.write({json.dumps(json.dumps(again))} + '\\n')\n"
+    assert _esito_cli(tmp_path, source, rollup=_code()) == "unisci 14/14"
+
+
+def test_dispatch_with_three_rounds_on_same_head_satisfies_the_gate() -> None:
+    assert cpr.verdict(_pr_one_round(), docs=False).startswith("no ")
+    assert _merged([_cr(n) for n in E2E]) == "unisci 14/14"
+
+
+def test_dispatch_green_on_another_sha_does_not_count() -> None:
+    assert _merged([_cr(n, sha="b" * 40) for n in E2E]).startswith("no ")
+
+
+def test_dispatch_from_another_app_or_still_running_does_not_count() -> None:
+    assert _merged([_cr(n, app="altra-app") for n in E2E]).startswith("no ")
+    assert _merged([_cr(n, status="in_progress", conclusion="") for n in E2E]).startswith("no ")
+
+
+def test_newer_red_dispatch_beats_older_green_of_same_name() -> None:
+    older = [_cr(n, at="2026-12-08T09:00:00Z", id_=1) for n in E2E]
+    assert not _merged(older + [_cr(E2E[0], "failure", at="2026-12-08T11:00:00Z", id_=2)]).startswith("unisci")
+    assert _merged(older + [_cr(E2E[0], "failure", at="2026-12-08T08:00:00Z", id_=0)]) == "unisci 14/14"  # più vecchio: non conta
+
+
+def test_gh_api_failure_falls_back_to_the_rollup_alone(tmp_path: Path) -> None:
+    assert _esito_cli(tmp_path, "import sys\nsys.exit(1)\n").startswith("no ")
+
+
+def test_cli_reads_check_runs_of_the_head_commit_with_paginated_output(tmp_path: Path) -> None:
+    pages = [[_cr(n) for n in E2E[:3]], [_cr(n) for n in E2E[3:]]]
+    source = "import sys\n" + "".join(f"sys.stdout.write({json.dumps(p)!r} + '\\n')\n" for p in pages)
+    assert _esito_cli(tmp_path, source) == "unisci 14/14"

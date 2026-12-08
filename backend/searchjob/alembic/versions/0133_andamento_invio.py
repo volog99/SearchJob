@@ -3,8 +3,8 @@
 Dati di «Andamento» sulla candidatura (spec funzioni §2.9, contratto C0 dell'invio): chi ha inviato, codice
 dell'ultima fermata e secondi del capo. Candidature di prima: `sent_by` vuoto = «non noto», `capo_seconds` 0.
 
-Revision ID: 0132
-Revises: 0131
+Revision ID: 0133
+Revises: 0132
 Create Date: 2026-12-07 19:10:35.178089
 
 """
@@ -14,8 +14,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0132'
-down_revision = '0131'
+revision = '0133'
+down_revision = '0132'
 branch_labels = None
 depends_on = None
 

@@ -347,7 +347,7 @@ comportarsi come le altre.
   dopo il clic, ferma solo una sfida a vista (mai risolve). `fill_form` e `replay` cliccano «Invia» una volta dentro
   `RequestWatch`: `FormResult.clicked`/`ReplayResult.submitted` dicono «clic fatto» e `evidence` porta i segnali (mai
   «inviata» dal solo testo). `run_form` salva il verdetto con `applications/sent_outcome.record` nel campo
-  `Application.outcome` (migrazione 0130: `confermata`, `in_attesa`, `incerto`; vuoto = non tracciato); il periodico
+  `Application.outcome` (migrazione 0131: `confermata`, `in_attesa`, `incerto`; vuoto = non tracciato); il periodico
   `poll_outcomes` (ogni 5 minuti) decide le `in_attesa`: risposta dell'azienda dopo il clic → `confermata`, 30 minuti
   senza → `incerto`. `incerto` avvisa («Invio da verificare») e `blocks_auto` ferma ogni nuovo invio automatico di
   quella candidatura (`gate.pre`, `gate.final`, `run_form` prima del browser). Una sfida aperta dal clic, un crash
@@ -355,7 +355,7 @@ comportarsi come le altre.
   Il pezzo `outcome` non è registrato (lo fa I11).
 - **Apprendimento ed esportazione (tappa I9):** `insights/learning.tune_min_vote` (dal periodico di «Da solo») sposta il
   voto minimo di 1, tra 7 e 9, dopo 30 esiti chiusi successivi all'ultimo cambio, con il motivo nel registro
-  (`setting_change.reason`, migrazione 0131); il tetto resta al massimo 5. Esperimenti: 30 invii per variante (tetto
+  (`setting_change.reason`, migrazione 0132); il tetto resta al massimo 5. Esperimenti: 30 invii per variante (tetto
   60), colonne del CV e varianti anche nel ramo modulo. `applications/followup.py`: sollecito unico, solo per il
   canale email, mai a chi è escluso o ha chiesto di non essere contattato; da solo dopo 7 giorni lavorativi con
   `auto_send_enabled()`. Esportazione: `GET /profiles/{id}/applications/export` (`applications/export.py`).
