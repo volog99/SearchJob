@@ -164,6 +164,11 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         if on_step is not None:
             on_step(snap)
         plan = plan_builder(snap.fields)
+        if plan.consents:  # consenso oltre la candidatura (`forms/consent.py`): mai dato da solo, decide il capo
+            result = stop("; ".join(plan.consents[:2]) + (f"; e altri {len(plan.consents) - 2}"
+                                                         if len(plan.consents) > 2 else ""))
+            result.code = "altro"
+            return result
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)
         if reason := _fill(page, snap, plan, files, filled, until=start + deadline_s, items=items):
