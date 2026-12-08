@@ -55,7 +55,7 @@ def _app(db: Session, profile: Profile, *, days_ago: int = 40, reply_after: int 
     return app
 
 
-def _report(db: Session, profile: Profile) -> report_mod.Report:
+def _report(db: Session, profile: Profile) -> report_mod.AndamentoReport:
     return report_mod.report(db, profile, START, NOW)
 
 

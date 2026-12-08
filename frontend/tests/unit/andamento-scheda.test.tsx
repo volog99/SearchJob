@@ -1,5 +1,7 @@
 // Scheda «Andamento» in Statistiche (spec funzioni §2.9): differenze con il segno e motivi di fermata in italiano.
+
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
 
 import { delta, STOP_LABELS } from "../../src/components/Insights/andamentoText"
 
@@ -10,13 +12,14 @@ describe("testi dell'andamento", () => {
     expect(delta(0, 0)).toBe("= 0")
   })
 
-  test("ogni codice di fermata ha il suo nome", async () => {
-    const stops = await Bun.file(
+  test("ogni codice di fermata ha il suo nome", () => {
+    const stops = readFileSync(
       new URL(
         "../../../backend/searchjob/applications/stops.py",
         import.meta.url,
       ),
-    ).text()
+      "utf-8",
+    )
     const list = stops.slice(stops.indexOf("StopCode = Literal["))
     const codes = [
       ...list.slice(0, list.indexOf("]")).matchAll(/"([a-z_]+)"/g),

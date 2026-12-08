@@ -129,7 +129,9 @@ describe("useActiveTime", () => {
     globalThis.fetch = realFetch
     expect(calls.length).toBe(1)
     const [url, init] = calls[0]
-    expect(url).toEndWith("/api/v1/applications/candidatura/active-time")
+    expect(
+      String(url).endsWith("/api/v1/applications/candidatura/active-time"),
+    ).toBe(true)
     expect(init.method).toBe("POST")
     expect(init.keepalive).toBe(true)
     expect(init.headers).toEqual({

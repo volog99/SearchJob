@@ -16,7 +16,7 @@ from searchjob.insights.experiments import active_experiment, catalog, counts
 from searchjob.insights.metrics import GROUPS, group_rates, outcome, sent_applications
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.proposals import apply, generate, ignore, revert
-from searchjob.insights.report import Report, report
+from searchjob.insights.report import AndamentoReport, report
 from searchjob.insights.stats import decide
 from searchjob.jobs import vote_distribution
 from searchjob.jobs.models import Job, JobMatch, is_listing
@@ -127,7 +127,7 @@ def act(proposal_id: uuid.UUID, action: Literal["apply", "ignore", "revert"], se
 
 
 class AndamentoOut(BaseModel):
-    report: Report
+    report: AndamentoReport
     compare: AndamentoComparison
     consigli: list[str]  # testo a modello, riempito sul PC: aprire la pagina non costa token
 
@@ -137,7 +137,7 @@ class AndamentoText(BaseModel):
     da_ai: bool
 
 
-def _andamento(session: SessionDep, profile: Any, days: int) -> tuple[Report, list[advice.Consiglio]]:
+def _andamento(session: SessionDep, profile: Any, days: int) -> tuple[AndamentoReport, list[advice.Consiglio]]:
     now = datetime.now(UTC)
     data = report(session, profile, now - timedelta(days=days), now)
     return data, advice.advise(session, profile, data)

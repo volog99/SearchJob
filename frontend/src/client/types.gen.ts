@@ -920,7 +920,7 @@ export type AndamentoMissingSkill = {
  * AndamentoOut
  */
 export type AndamentoOut = {
-    report: searchjob__insights__report__Report;
+    report: AndamentoReport;
     compare: AndamentoComparison;
     /**
      * Consigli
@@ -959,6 +959,33 @@ export type AndamentoPayRow = {
      * Message
      */
     message?: string | null;
+};
+
+/**
+ * AndamentoReport
+ */
+export type AndamentoReport = {
+    /**
+     * Start
+     */
+    start: string;
+    /**
+     * End
+     */
+    end: string;
+    funnel: AndamentoFunnel;
+    /**
+     * Groups
+     */
+    groups: {
+        [key: string]: Array<GroupRate>;
+    };
+    auto: AndamentoAuto;
+    capo_minutes: AndamentoCapoMinutes;
+    ai_cost: AndamentoAiCost;
+    pay: AndamentoPay;
+    skills: AndamentoSkills;
+    concorsi: AndamentoConcorsi;
 };
 
 /**
@@ -5977,7 +6004,7 @@ export type InquiryOut = {
      * Subjects
      */
     subjects?: Array<SubjectOut>;
-    report?: searchjob__inquiry__types__Report | null;
+    report?: Report | null;
     /**
      * Sources
      */
@@ -9732,6 +9759,27 @@ export type RelearnIn = {
 };
 
 /**
+ * Report
+ *
+ * Uscita del ruolo `reputazione_soggetto` (§6.2) dopo la verifica locale; `tolte` = frasi tolte (§6.3).
+ */
+export type Report = {
+    /**
+     * Giudizio
+     */
+    giudizio?: Array<Sentence>;
+    /**
+     * Allarmi
+     */
+    allarmi?: Array<Alarm>;
+    sezioni?: Sections;
+    /**
+     * Tolte
+     */
+    tolte?: number;
+};
+
+/**
  * ReputationOut
  */
 export type ReputationOut = {
@@ -11985,54 +12033,6 @@ export type searchjob__api__routes__findings__StatusIn = {
      * Status
      */
     status: 'aperta' | 'risolta' | 'ignorata';
-};
-
-/**
- * Report
- *
- * Uscita del ruolo `reputazione_soggetto` (§6.2) dopo la verifica locale; `tolte` = frasi tolte (§6.3).
- */
-export type searchjob__inquiry__types__Report = {
-    /**
-     * Giudizio
-     */
-    giudizio?: Array<Sentence>;
-    /**
-     * Allarmi
-     */
-    allarmi?: Array<Alarm>;
-    sezioni?: Sections;
-    /**
-     * Tolte
-     */
-    tolte?: number;
-};
-
-/**
- * Report
- */
-export type searchjob__insights__report__Report = {
-    /**
-     * Start
-     */
-    start: string;
-    /**
-     * End
-     */
-    end: string;
-    funnel: AndamentoFunnel;
-    /**
-     * Groups
-     */
-    groups: {
-        [key: string]: Array<GroupRate>;
-    };
-    auto: AndamentoAuto;
-    capo_minutes: AndamentoCapoMinutes;
-    ai_cost: AndamentoAiCost;
-    pay: AndamentoPay;
-    skills: AndamentoSkills;
-    concorsi: AndamentoConcorsi;
 };
 
 /**

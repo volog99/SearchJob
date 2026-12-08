@@ -15,7 +15,7 @@ from sqlmodel import Session
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.insights.experiments import catalog, counts
 from searchjob.insights.metrics import GroupRate, outcome, sent_applications, soglie
-from searchjob.insights.report import Report
+from searchjob.insights.report import AndamentoReport
 from searchjob.insights.stats import decide
 from searchjob.settings.service import get_settings
 
@@ -95,7 +95,7 @@ def _waiting(session: Session, profile: Any, now: datetime) -> Consiglio | None:
                                        "tipica delle risposte: valuta un sollecito.")
 
 
-def advise(session: Session, profile: Any, report: Report) -> list[Consiglio]:
+def advise(session: Session, profile: Any, report: AndamentoReport) -> list[Consiglio]:
     rules = soglie()
     out = [c for by, label in COMPARED if (c := _compare_group(by, label, report.groups.get(by, [])))]
     out += _variants(session, profile, report.end)
@@ -117,7 +117,7 @@ def _euro(value: float) -> str:
     return f"{value:,.0f}".replace(",", ".") + " €"
 
 
-def _values(report: Report) -> dict[str, str]:
+def _values(report: AndamentoReport) -> dict[str, str]:
     pay = []
     for row in report.pay.items:
         ref = row.reference
@@ -129,12 +129,12 @@ def _values(report: Report) -> dict[str, str]:
             "{concorsi}": "; ".join(contests)}
 
 
-def fill(text: str, report: Report) -> str:
+def fill(text: str, report: AndamentoReport) -> str:
     values = _values(report)
     return PLACEHOLDER.sub(lambda m: values[m[0]], text)  # un solo passaggio: i valori non si rileggono
 
 
-def ai_payload(report: Report, consigli: list[Consiglio]) -> dict[str, Any]:
+def ai_payload(report: AndamentoReport, consigli: list[Consiglio]) -> dict[str, Any]:
     """La lista consentita: ogni campo è scritto per nome, un campo nuovo del rapporto non parte da sé."""
     return {
         "compito": "andamento",
@@ -153,7 +153,7 @@ def _faithful(source: str, written: str) -> bool:
             and set(NUMBER.findall(written)) <= set(NUMBER.findall(source)))
 
 
-def write(session: Session, profile: Any, report: Report, consigli: list[Consiglio]) -> tuple[list[str], bool]:
+def write(session: Session, profile: Any, report: AndamentoReport, consigli: list[Consiglio]) -> tuple[list[str], bool]:
     """Testo dei consigli già riempito, e se l'ha scritto l'AI. Senza consigli nessuna chiamata."""
     templates = [c.text for c in consigli]
     if not templates:

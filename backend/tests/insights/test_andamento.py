@@ -48,7 +48,7 @@ def _app(db: Session, profile: Profile, days_ago: int, *, reply_after: int | Non
     return app
 
 
-def _report(db: Session, profile: Profile) -> report_mod.Report:
+def _report(db: Session, profile: Profile) -> report_mod.AndamentoReport:
     return report_mod.report(db, profile, NOW - timedelta(days=90), NOW)
 
 
@@ -56,8 +56,8 @@ def _rate(key: str, n: int, any_rate: float) -> GroupRate:
     return GroupRate(key=key, n=n, any_rate=any_rate, positive_rate=0, interview_rate=0, avg_reply_days=None)
 
 
-def _restricted() -> report_mod.Report:
-    empty = report_mod.Report(
+def _restricted() -> report_mod.AndamentoReport:
+    empty = report_mod.AndamentoReport(
         start=NOW - timedelta(days=90), end=NOW,
         funnel=report_mod.AndamentoFunnel(steps=[report_mod.AndamentoStep(key="candidati", count=3)]),
         groups={"fonte": [_rate("spontanea · Ditta Segreta", 3, 0.1), _rate("spontanea · osm", 2, 0.2),

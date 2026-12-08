@@ -1,6 +1,6 @@
 """Rapporto «Andamento della ricerca» (spec funzioni prima del collaudo §2.9): conti in locale, senza token.
 
-Contratto: `report(session, profile, start, end) -> Report`, per il periodo [start, end). Ogni riquadro senza dati ha
+Contratto: `report(session, profile, start, end) -> AndamentoReport`, per il periodo [start, end). Ogni riquadro senza dati ha
 in `reason` il perché. `pay`, `skills`, `concorsi` e `capo_minutes` non vanno mai a un'AI: il testo dei consigli
 (tappa T10b) parte da una lista consentita di campi, costruita per nome."""
 
@@ -27,7 +27,7 @@ from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.offers.models import OfferDetails
 from searchjob.offers.service import ReferenceOut, ReferencePay, reference_for
 
-__all__ = ["Report", "ReferenceOut", "ReferencePay", "SkillDemand", "SkillDemandView", "report"]
+__all__ = ["AndamentoReport", "ReferenceOut", "ReferencePay", "SkillDemand", "SkillDemandView", "report"]
 
 REPORT_GROUPS = ("fonte", "canale", "voto", "variante")
 STOP_EVENTS = ("serve_intervento", "pronta", "invio_non_riuscito")  # gli eventi che accompagnano una fermata
@@ -112,7 +112,7 @@ class AndamentoConcorsi(AndamentoSection):
     items: list[AndamentoConcorso] = []
 
 
-class Report(BaseModel):
+class AndamentoReport(BaseModel):
     start: datetime
     end: datetime
     funnel: AndamentoFunnel
@@ -237,9 +237,9 @@ def _is_day(raw: str | None) -> bool:
     return True
 
 
-def report(session: Session, profile: Any, start: datetime, end: datetime) -> Report:
+def report(session: Session, profile: Any, start: datetime, end: datetime) -> AndamentoReport:
     sent = sent_applications(session, profile, start, end)
-    return Report(
+    return AndamentoReport(
         start=start, end=end, funnel=_funnel(session, profile, start, end, sent),
         groups={by: group_rates(session, profile, by, start, until=end, now=end) for by in REPORT_GROUPS},
         auto=_auto(session, profile, start, end, sent), capo_minutes=_capo_minutes(sent),
