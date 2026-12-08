@@ -8,7 +8,7 @@ del suo collaudo; correggere i difetti trovati; consegnare al capo una guida per
 
 **Inventario:** [`2026-12-05-collaudo-carlo-inventario.md`](2026-12-05-collaudo-carlo-inventario.md), generato da
 `docs/collaudo/voci.json` (tre fonti: spec e prove, rotte API e lavori, componenti React). Una riga per cosa da provare, con id
-stabile (`PROF-03`): 765 righe in 16 gruppi (29 INVIO, 28 CANC, 7 «promessa non trovata», 15 «solo API»).
+stabile (`PROF-03`): 892 righe in 16 gruppi, di cui 6 tolte (33 INVIO, 39 CANC, 6 «promessa non trovata», 17 «solo API»); differenze di B0 in [`2026-12-05-collaudo-carlo-differenze.md`](2026-12-05-collaudo-carlo-differenze.md).
 Dati: voci in `docs/collaudo/voci.json`, esiti nel registro della finestra di collaudo (scritti con
 `scripts/collaudo.py`); [`2026-12-05-collaudo-carlo-checklist.json`](2026-12-05-collaudo-carlo-checklist.json) è
 l'origine storica (campo `stato`: «da fare»,
@@ -158,6 +158,8 @@ Per ogni gruppo: dati necessari, cosa esce dal PC, cosa non si annulla.
   candidatura vera». Restano: ogni testo al cloud passa da `pseudonymize()`; identità vera mai al cloud né allegata;
   dati sanitari mai all'AI cloud; fedeltà del CV bloccante; Ollama e browser mai insieme; portali vietati spenti;
   blocco dei doppi invii; ogni prova anche con campi vuoti dove ha senso.
+  **Superata:** «dati sanitari mai all'AI cloud» non vale più dalla decisione 4 della spec Provider AI liberi (scelta
+  dell'utente): la Salute va all'AI cloud come gli altri documenti, senza conferma; nella copia solo referti finti.
 - Difetti noti aperti (sintesi dell'inventario) collegati alle righe: identità D1 (DOC-17/18/20, AI-30), attesa del
   modello locale (DOC-10/36, AI-39), Monitor (MON-16/17/23/29), bacheca (CAND-14/15), stallo del server su Windows
   (AVV-01/05). Si riprovano per primi nel loro gruppo.
@@ -181,3 +183,5 @@ Per ogni gruppo: dati necessari, cosa esce dal PC, cosa non si annulla.
 | 05/12/2026 | C0c: decisione del capo sugli invii (a)+(b) anteprima e «Invia davvero», (c) spontanee C automatiche | «Candidatura veloce» prepara l'anteprima (stato «Da inviare», evento `anteprima_invio`) e invia solo `POST /applications/{id}/send` con l'id di quell'anteprima; email e modulo in «manuale», «approvazione» invariata; Riprova, Reinvia, Invia comunque, Allega e invia e l'Assistente preparano soltanto; MCP invariato (riepilogo e codice; il modulo in «manuale» resta in anteprima). Finestra «Controlla prima di inviare» con «Invia davvero» e Annulla (E2E `frontend/tests/anteprima-invio.spec.ts`). Voci 1-2 di `errori-collaudo.md` corrette, voce 3 conforme allo spec (confermata dal capo), test (c) fissa l'invio automatico. Spec §8.1 e §8.4 aggiornati; checklist: ANN-41/42, CAND-05…11, CAND-36, AI-07, CON-40 aggiornate, CAND-42 e CAND-43 nuove |
 | 05/12/2026 | C0d: precisazione del capo sugli invii («deve mandare la candidatura completa subito. Quando clicco, mi mostra l'anteprima e mi chiede "conferma?"») | Verificati i 4 punti su `main`: (1) la finestra si apriva solo a preparazione finita e dal Pannello «Candidatura veloce» portava agli Annunci → corretto con `useQuickApply` (finestra subito, con l'attesa, nel dettaglio e in «Migliori annunci nuovi»); (2) allegati solo per nome → ruolo e tipo di ogni allegato, CV e documenti scaricabili, per il modulo file caricati e dati compilati (`preview.files`, `fields.preview_values`); (3) «Invia davvero» → «Confermi l'invio?» con «Conferma» e «Annulla»; (4) l'esito non riuscito resta nella finestra, un clic fuori non la chiude, Annulla/Esc/X non inviano. Spec §8.1 con la precisazione alla lettera; checklist CAND-42, DASH-11 e testi «Conferma»; voci 6-8 di `errori-collaudo.md` |
 | 05/12/2026 | C0b: chiusura della preparazione, errori riuniti | `riunisci_errori.py`: 42 voci accodate in `errori.md`, 8 file per tappa cancellati. RIPETUTO 6, nessuno con un controllo semplice da aggiungere ora: 737 (giunzioni nei worktree, già in `bash_guard.py`), 742 (nomi di eccezioni, già in `test_error_rules_165.py`), 751 e 760 (heredoc con barre rovesciate, già in `bash_guard.py`), 758 (nome di modello duplicato, già in `test_error_rules_contracts.py`), 759 (valori casuali nei `parametrize`, solo `check.sh` con `-n`). Da fare: un test che cerchi `uuid`/`BOOT` dentro i `parametrize` (759). Preparazione chiusa; fase B in attesa del via del capo |
+| 08/12/2026 | B0: inventario rifatto su `main` `2e61d0d5` | 892 voci: 117 nuove, 6 tolte, 72 spostate, 85 aggiornate; checklist e inventario rigenerati. Pagina pubblica da ripubblicare; fase B in attesa del via del capo |
+| 08/12/2026 | Guida del capo: `docs/prove/collaudo-capo.md` | 8 missioni, 50 voci, circa 2 ore e 50; comandi d'avvio ricavati da `avvia.ps1` e `core/config.py`, non eseguiti |
