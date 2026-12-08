@@ -11,7 +11,7 @@
 **Strumenti:** CSS, Web Animations API, View Transitions, SVG, Canvas 2D, Web Audio. Nessuna dipendenza nuova.
 
 **Spec (fonte di verità, i valori esatti stanno lì):** `docs/superpowers/specs/2026-12-08-searchjob-vivo.md`.
-**Stato:** da approvare da Carlo. **L'esecuzione parte dopo il collaudo.** La fase 2 parte solo dopo il parere del
+**Stato:** approvato da Carlo l'08/12/2026. **L'esecuzione parte dopo il collaudo.** La fase 2 parte solo dopo il parere del
 capo sulla fase 1.
 
 ## Vincoli (valgono per ogni tappa)
@@ -59,7 +59,8 @@ Il piano vale su questi punti; l'esecutore li ricontrolla.
 | un solo `tests/vivo-misure.spec.ts` e un solo spec «ridotte» per pagina (§3.4, §10) | tappe in parallelo toccherebbero lo stesso file | un file per tappa, con la misura in `tests/utils/misure.ts` |
 | `.num-depth` in `index.css` (E8) | `index.css` è di V0a | in `styles/vivo-v5.css` |
 
-**Decisione per Carlo (D1).** In fase 1 la «ricerca viva» ha fonti che si accendono, contatore, micro-testi, segno e
+**Decisione di Carlo dell'08/12/2026 (D1): si lascia così;** l'alternativa da +3 h in V1 si ripropone al capo quando
+darà il parere sulla fase 1. In fase 1 la «ricerca viva» ha fonti che si accendono, contatore, micro-testi, segno e
 festa; gli annunci che **si fanno posto** nell'elenco arrivano con V2 in fase 2. Consigliato: lasciare così (le ore
 della fase 1 restano 59). Alternativa: spostare in V1 raggruppamento e pulsante (+3 h, e V2 dipende da V1).
 
