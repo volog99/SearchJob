@@ -181,7 +181,8 @@ MUTATION_RUNS = [
     "py -3 -m mutazioni",
     "py -3 -c \"import sys; sys.path.insert(0, 'scripts'); import mutazioni as m; m.run(m.GUARDS[:1])\"",
     "cd scripts && py -3 - <<'EOF'\nimport mutazioni as m\nm.run(m.GUARDS[:1])\nEOF",
-    "py -3 <<EOF\nfrom mutazioni import run\nEOF",
+    "py -3 <<EOF\nfrom mutazioni import GUARDS, run as r\nr(GUARDS[:1])\nEOF",
+    "py -3 -c 'import mutazioni; mutazioni.main()'",
     "bash -c 'py -3 -I scripts/mutazioni.py'",
     "bash -lc \"cd backend && uv run python ../scripts/mutazioni.py\"",
     "bash <<'EOF'\npy -3 -I scripts/mutazioni.py\nEOF",
@@ -194,7 +195,10 @@ MUTATION_MENTIONS = [
     "git commit -m 'timeout py -3 scripts/mutazioni.py'",
     "timeout 600 uv run pytest tests/scripts/test_mutazioni.py -q",
     "uv run ruff check ../scripts/mutazioni.py",
-    "py -3 -c \"print('import mutazioni')\"",
+    "py -3 -c \"x = 'import mutazioni; mutazioni.main()'\"",
+    "py -3 -c 'import mutazioni as m; len(m.GUARDS)'",
+    "py -3 - <<'EOF'\nimport subprocess, mutazioni\nsubprocess.run(['git', 'status'])\nlen(mutazioni.GUARDS)\nEOF",
+    "py -3 -c 'from mutazioni import GUARDS; len(GUARDS)'",
     "bash -c 'grep -c GUARDS scripts/mutazioni.py'",
     "cat > nota.txt <<'EOF'\nimport mutazioni\npy scripts/mutazioni.py\nEOF",
     "py -3 -I altro.py scripts/mutazioni.py",
@@ -219,8 +223,8 @@ def test_bash_guard_lets_mentions_of_mutations_pass(command: str) -> None:
 
 
 @pytest.mark.parametrize("command", [
-    "timeout 600 py -3 -c 'import mutazioni'",
-    "timeout 600 py -3 - <<'EOF'\nimport mutazioni\nEOF",
+    "timeout 600 py -3 -c 'import mutazioni; mutazioni.main()'",
+    "timeout 600 py -3 - <<'EOF'\nimport mutazioni as m\nm.run(m.GUARDS)\nEOF",
     "timeout -s KILL 600 bash -c 'py -3 -I scripts/mutazioni.py'",
     "bash -c 'timeout 600 py -3 -I scripts/mutazioni.py'",
 ])

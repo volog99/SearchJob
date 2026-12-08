@@ -44,8 +44,8 @@ _TOKEN = re.compile(r"(?:[^\s'\"]|'[^']*'|\"(?:\\.|[^\"\\])*\")+")
 # opzioni che prendono un valore, per programma: `-s` è un segnale per `timeout`, non per python
 _VALUE_OPTIONS = {"timeout": ("-k", "--kill-after", "-s", "--signal"), "env": ("-u",),
                   **dict.fromkeys(("uv", "run", "uvx"), ("--directory", "--project", "--with", "--python", "-p"))}
-_IMPORT_MUTATIONS = re.compile(r"(?:^|;)\s*(?:import\s+(?:[\w.]+\s*,\s*)*mutazioni\b|from\s+mutazioni\s+import\b)",
-                               re.M)
+_IMPORT_MUTATIONS = re.compile(r"(?:^|;)[ \t]*(?:import[ \t]+(?:[\w.]+[ \t]*,[ \t]*)*mutazioni\b(?:[ \t]+as[ \t]+(\w+))?"
+                               r"|from[ \t]+mutazioni[ \t]+import[ \t]+([^;\n]+))", re.M)
 MUTATION_PROBLEM = ("`mutazioni.py` mai sotto `timeout` né in primo piano: ucciso, lascia sorgenti mutati. Lancialo "
                     "con `run_in_background`, senza `timeout`, e dopo un'interruzione guarda `git status` "
                     "(regole 923, 1100)")
@@ -152,7 +152,7 @@ def _program(segment: str) -> str:
 
 
 def _mutation_runs(command: str, timed: bool = False) -> list[bool]:
-    """Le esecuzioni di `mutazioni.py` nel comando (anche `-m`, `import` in `-c`/heredoc e dentro `bash -c`):
+    """Le esecuzioni di `mutazioni.py` nel comando (anche `-m`, `run`/`main` chiamati in `-c`/heredoc e dentro `bash -c`):
     per ciascuna, se è sotto `timeout`. Nominarlo (grep, cat, git, pytest) non conta."""
     parts, bodies = split(command)
     runs, queue = [], list(bodies)
@@ -188,7 +188,7 @@ def _python_runs_mutations(arguments: list[str], body: str) -> bool:
     while words:
         word = words.pop(0)
         if word == "-c":
-            return bool(words) and bool(_IMPORT_MUTATIONS.search(words[0]))
+            return bool(words) and _code_runs_mutations(words[0])
         if word == "-m":
             return words[:1] == ["mutazioni"]
         if word in ("-X", "-W"):
@@ -197,7 +197,18 @@ def _python_runs_mutations(arguments: list[str], body: str) -> bool:
             break
         elif not word.startswith("-"):
             return re.split(r"[/\\]", word)[-1].rstrip(")}") == "mutazioni.py"
-    return bool(_IMPORT_MUTATIONS.search(body))
+    return _code_runs_mutations(body)
+
+
+def _code_runs_mutations(code: str) -> bool:
+    """Il codice importa `mutazioni` e ne chiama `run` o `main`; leggerne `GUARDS` è lecito."""
+    calls = []
+    for alias, names in _IMPORT_MUTATIONS.findall(code):
+        if names:
+            calls += [rf"(?<![\w.]){given or name}" for name, given in re.findall(r"\b(run|main)\b(?:\s+as\s+(\w+))?", names)]
+        else:
+            calls.append(rf"\b{alias or 'mutazioni'}\.(?:run|main)")
+    return any(re.search(call + r"\s*\(", code) for call in calls)
 
 
 def _python_code(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
