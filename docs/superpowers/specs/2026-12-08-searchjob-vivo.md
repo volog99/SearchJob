@@ -1,6 +1,6 @@
 # SearchJob vivo: animazioni ed effetti — Specifica
 
-Data: 08/12/2026. Stato: **bozza corretta dopo il critico (6,5) e le scelte del capo dell'08/12, da approvare**. Anteprima approvata (v2): https://claude.ai/artifact/EysKLwYVM2vHen445tWJEL.
+Data: 08/12/2026. Stato: **bozza corretta dopo due critici (6,5 e 7,5) e le scelte del capo dell'08/12, da approvare**. Anteprima approvata (v2): https://claude.ai/artifact/EysKLwYVM2vHen445tWJEL.
 Ricerca con le fonti: `docs/riuso/2026-12-08-searchjob-vivo.md`. Grafica: `docs/design/guida-stile.md` (variante F) e
 `frontend/src/styles/tokens.css`. Regole: `AGENTS.md`. Quasi tutto frontend; un solo campo in più nell'API degli insight (E6, tappa V4a).
 
@@ -35,20 +35,26 @@ momenti che contano. Ogni effetto ha tre comportamenti: «piene», «ridotte» e
   `document.documentElement.dataset.motion`.
 - **Convivenza con `prefers-reduced-motion` (accessibilità, WCAG 2.3.3).** Il sistema non cambia il modo scelto o di
   partenza; resta solo come rispetto minimo: con `reduce` e **senza** una scelta esplicita dell'utente, la prima volta
-  compare un avviso discreto, una sola volta («Il tuo sistema chiede meno movimento. Passare ad "Ridotte"?», con
+  compare un avviso discreto, una sola volta («Il tuo sistema chiede meno movimento. Passare a "Ridotte"?», con
   «Sì» e «No, tieni piene»); la risposta si salva come scelta esplicita. Con `reduce` non partono mai il momento «wow»
   del primo avvio (E13), l'aura e la festa a tutto schermo finché la scelta non è esplicita. Con una scelta esplicita
   dell'utente decide l'interruttore, sempre. Test: unità sulle quattro combinazioni (sistema `reduce` sì/no x scelta
   presente/assente).
 - Interruttore «Animazioni: Piene / Ridotte / Spente» in Impostazioni → Generale (`GeneralSection.tsx`, campo in
   `fields/generale.ts`), accanto a «Dimensione del testo». Sotto: «Di partenza: piene». Si può raggiungere anche
-  dall'avviso del degrado automatico (3.4) e dalla palette dei comandi.
+  dalla proposta di degrado (3.4) e dalla palette dei comandi.
 - La regola globale di `index.css` per `prefers-reduced-motion` diventa `html[data-motion=spente]` (tutto a 0,01 ms)
   più `html[data-motion=ridotte]` (vedi 3.3).
 - **Animatori fuori da `animate()`** (devono seguire i modi): (1) keyframe di `index.css` e `tw-animate-css`
-  (shadcn): in «ridotte» le classi `animate-*`/`data-[state]` che muovono (slide, zoom) sono neutralizzate da una
-  regola `html[data-motion=ridotte] [class*="animate-"]` che azzera `transform` e lascia l'opacità; in «spente»
-  `animation-duration: .01ms`; (2) Leaflet: `zoomAnimation`, `fadeAnimation`, `markerZoomAnimation` e l'animazione
+  (shadcn): in «ridotte» le classi `animate-*`/`data-[state]` che **muovono** (slide, zoom) sono neutralizzate da una
+  regola che azzera `transform` e lascia l'opacità; in «spente» `animation-duration: .01ms`. **Eccezione esplicita per
+  gli indicatori di avanzamento e di attività** (`animate-spin`, `animate-pulse` degli scheletri, `shimmer`,
+  `pulse-dot`, barre indeterminate, `GlobalProgress`), riconosciuti dall'attributo `data-busy` (componente
+  `Common/Busy.tsx`, che sostituisce i 10 usi attuali di `animate-spin`): in «piene» restano come oggi; in «ridotte»
+  restano ma più lenti (ritmo ×2) e senza spostamento oltre la rotazione; in «spente» sono **statici ma visibili**,
+  con il testo «In corso…» accanto o al posto dell'icona (uno scheletro resta un riquadro grigio fermo). Così
+  l'avanzamento non sparisce mai. Test: E2E nei tre modi su uno spinner e su `GlobalProgress` (visibili, con
+  «In corso…» in «spente»); (2) Leaflet: `zoomAnimation`, `fadeAnimation`, `markerZoomAnimation` e l'animazione
   di `flyTo` si impostano a `motion !== "piene"` alla creazione della mappa e si riapplicano al cambio di modo
   (`map.options.*` più `setView` senza `animate`); `markercluster`: `animate: false` fuori da «piene»;
   (3) `lib/pageTransition.ts`: nessuna View Transition fuori da «piene», con rilevamento della funzione e cambio
@@ -79,42 +85,53 @@ Restano `--ease`, `--d-fast` 160, `--d-mid` 200, `--d-slow` 240. Si aggiungono:
   `stroke-dashoffset` di una sola linea nel grafico, il disegno dei flussi durante 700 ms.
 - Un solo `requestAnimationFrame` per canvas, fermo quando non c'è niente da disegnare o il canvas non è in vista
   (`IntersectionObserver`) o la scheda è nascosta (`document.hidden`).
-- **Vetro e aura (regola unica):** `backdrop-filter` mai sopra elementi che si muovono di continuo. Poiché l'aura è
-  sempre dietro a barra, finestre e avvisi, la regola è: **il vetro è vero solo con l'aura ferma** (modo «ridotte»
-  o «spente», aura in pausa per inattività o scheda nascosta, vedi sotto); con l'aura in moto barra, finestre e
-  avvisi usano una superficie piena all'88 % (`--glass-solid`), senza blur. Il passaggio è un cambio di
-  classe (`html[data-aura=on]`), senza animarlo. Con `pointer: coarse` sotto 900 px il vetro è sempre pieno al 92 %.
-  Prima della tappa V6 si misura il costo del blur su un PC modesto (scheda manuale di §10); se è alto il vetro vero
-  resta solo nei dialoghi.
-- **Aura in pausa:** si ferma con `visibilitychange` (scheda nascosta), con `window blur` (finestra senza fuoco),
-  dopo **60 s senza input** (puntatore, tasti, tocco), con `navigator.connection.saveData` e quando il sistema è in
-  risparmio batteria (`getBattery()` dove esiste, `charging === false && level < 0.2`). Riparte al primo input,
-  con una dissolvenza di 400 ms. Per WCAG 2.2.2 (movimento oltre 5 s) il controllo «Animazioni» è raggiungibile
-  anche dalla palette dei comandi e dal pulsante «Ferma lo sfondo» nel menu del segno, non solo da Impostazioni.
+- **Vetro e aura (una sola via, senza cambi automatici).** L'aura è fatta di tre macchie già morbide (gradienti
+  radiali larghi) su un livello `isolation: isolate` a sé: `backdrop-filter` non attraversa mai un contenuto in
+  moto. Quindi: (a) **barra in alto, barra laterale e avvisi hanno vetro «finto»**: colore semitrasparente all'80 %,
+  bordo di luce e rumore statico (immagine in CSS), senza `backdrop-filter`; poiché le macchie sono già sfocate,
+  l'aspetto è lo stesso del vetro vero e costa zero a ogni fotogramma; (b) **dialoghi e pannelli a comparsa hanno
+  vetro vero** (`backdrop-filter: blur`), perché sotto un dialogo c'è lo scrim e l'aura è messa in pausa mentre è
+  aperto (sotto non c'è moto); (c) l'aspetto del vetro **non cambia mai da solo** (né dopo 60 s, né in base al modo):
+  cambia solo la pausa dell'aura. Con `pointer: coarse` sotto 900 px il vetro vero dei dialoghi diventa pieno al 92 %.
+  Il costo del blur dei dialoghi si misura **in V0** (scheda manuale su un PC vecchio); se è alto, anche i dialoghi
+  passano al vetro finto.
+- **Aura in pausa** (cambia solo il moto, mai l'aspetto del vetro): si ferma con `visibilitychange` (scheda nascosta),
+  con `window blur` (finestra senza fuoco), dopo **60 s senza input** (puntatore, tasti, tocco), mentre è aperto un
+  dialogo e con `navigator.connection.saveData`. Riparte al primo input con una dissolvenza di 400 ms. Limiti noti:
+  `getBattery()` esiste solo in Chromium e `saveData` quasi solo su Android, quindi su Firefox e Safari la protezione
+  energetica è solo `visibilitychange` e inattività; nessun controllo del risparmio batteria. Per WCAG 2.2.2
+  (movimento oltre 5 s) il controllo «Animazioni» è raggiungibile anche dalla palette dei comandi e dal pulsante
+  «Ferma lo sfondo» nel menu del segno, non solo da Impostazioni.
 - Niente animazioni su `filter` o su elementi con `mix-blend-mode`. Massimo 12 elementi in animazione insieme
   nelle liste (gli altri entrano senza movimento).
 - Le durate oltre 400 ms solo per premi, grafici e sfondo.
-- **Soglia dei 60 fps:** durante un effetto, il **95° percentile del tempo tra due fotogrammi ≤ 16,7 ms** e nessun
-  fotogramma sopra 50 ms (jank). Misura: `frontend/tests/movimento-fps.spec.ts` in Chromium con `PerformanceObserver`
-  (`long-animation-frame`, `longtask`) e `requestAnimationFrame` per 3 s, **CPU throttling 4x** via CDP
-  (`Emulation.setCPUThrottlingRate`) per simulare un PC modesto, mediana del p95 su 5 giri. Sul runner condiviso della
-  CI la soglia è **p95 ≤ 20 ms** (3x di throttling), perché il runner è rumoroso; la soglia di 16,7 ms vale nella
-  scheda manuale su un PC vecchio (Windows, senza GPU dedicata), da compilare a fine di V3, V4 e V6. Il test **non
-  blocca** la CI fino alla fine di V3 (misura e scrive il numero nella PR); da V4 in poi **blocca** (data di
-  passaggio: l'unione di V3).
-- **Degrado automatico:** `lib/motionGuard.ts` osserva i fotogrammi durante gli effetti (finestra mobile di 60
-  fotogrammi). Se 3 finestre di fila hanno p95 > 33 ms, il modo passa da sé a «ridotte» (senza salvare la scelta
-  dell'utente: si salva `searchjob:movimento-auto`), con un avviso discreto «Per tenere l'app fluida ho ridotto le
-  animazioni. [Annulla] [Impostazioni]». «Annulla» le riporta a «piene» e non riprova per 7 giorni. Test di unità con
-  il cronometro finto.
-- **Budget di JS per gli effetti:** i moduli degli effetti (`celebrate`, `FlowChart`, `Trend` animato, `sound`) si
-  caricano con `import()` solo quando servono; `scripts/misure.sh` controlla che il JS iniziale cresca di **non più di
-  8 KB gzip** per tutta la serie e che ogni modulo pigro stia sotto 20 KB gzip. Nessuna dipendenza nuova.
+- **Soglia dei 60 fps (obiettivo):** durante un effetto, **p95 del tempo tra due fotogrammi ≤ 16,7 ms** e nessun
+  fotogramma sopra 50 ms. Misura **locale e ripetibile**: `scripts/misure.sh fps` apre l'app in Chromium con CPU
+  throttling 4x (CDP `Emulation.setCPUThrottlingRate`), registra 3 s per effetto con `requestAnimationFrame` e
+  `PerformanceObserver` (`long-animation-frame`), mediana del p95 su 5 giri, e scrive il numero nella PR. Si compila
+  anche una scheda manuale su un PC vecchio a fine di V3, V4 e V6.
+- **In CI il test fps non blocca mai all'inizio: è solo un avviso** (commento nella PR, `continue-on-error`), perché
+  il runner condiviso è rumoroso e AGENTS.md vuole 8 controlli verdi su 8. La metrica in CI è **relativa**: rapporto tra
+  il p95 con l'effetto e il p95 a pagina ferma nello stesso job (soglia ≤ 1,5). **Passa a bloccante in una tappa
+  precisa: la PR di V6**, solo se le ultime 10 esecuzioni su `main` hanno avuto tutte rapporto ≤ 1,3 (criterio
+  misurabile, registrato nella PR di V6); altrimenti resta avviso e lo si scrive nella roadmap.
+- **Degrado automatico (proposta, mai un cambio da solo; coerente con la scelta B del capo):** `lib/motionGuard.ts`
+  (caricato con `import()`) osserva i fotogrammi **solo mentre un effetto è attivo** (non il carico normale di React o
+  della mappa). Se 3 finestre di 60 fotogrammi hanno p95 > 33 ms, in **almeno 2 sessioni diverse** e **mai alla prima
+  sessione** (mai al primo avvio), compare un avviso discreto «L'app è lenta su questo computer. Passare a "Ridotte"?
+  [Sì] [No, tieni piene]»; il modo non cambia finché l'utente non risponde «Sì». «No» non richiede per 30 giorni. È
+  una proposta, non una deroga: l'impostazione dell'utente (e il default «piene») non si tocca mai da sola. Test di
+  unità con il cronometro finto (nessun cambio senza risposta; nessun avviso alla prima sessione).
+- **Budget di JS per gli effetti:** in V0 si **misura il JS iniziale di partenza** con `scripts/misure.sh` e lo si scrive
+  nella PR; il budget si fissa lì, sulla misura, e non a priori. Si prevede: nucleo iniziale (`motion`, `animate`,
+  `activity`, `Logo` animato) circa 6 KB gzip; tutto il resto con `import()`: `celebrate` e il suo canvas, `FlowChart`,
+  `Trend` animato, `Aura`, `FirstRun`, `motionGuard`, `sound`, `useTilt`. Soglie: crescita del JS iniziale ≤ la
+  misura del nucleo più 2 KB di margine; ogni modulo pigro ≤ 20 KB gzip. Nessuna dipendenza nuova.
 
 ### 3.5 Contratto minimo di ogni canvas
 Checklist in V0 (`lib/canvasLayer.ts`, con test di unità): `devicePixelRatio` (tetto 2) e ridimensionamento con
 `ResizeObserver`; `aria-hidden="true"`, `pointer-events: none`; z-index dai token (`--z-aura` 0, `--z-map-wave` 450,
-`--z-celebrate` 9000, sotto i dialoghi); gestione di `webglcontextlost`/contesto nullo (si salta in silenzio); un solo
+`--z-celebrate` 9000, sotto i dialoghi); contesto 2D nullo (si salta in silenzio); un solo
 `requestAnimationFrame`; pulizia allo smontaggio. Le onde su Leaflet stanno in un pannello della mappa
 (`map.createPane`) e non intercettano i clic.
 
@@ -149,16 +166,21 @@ sole dissolvenze e durate ridotte. Ogni effetto ha i tre test (§10). Ogni PR di
 **E1. Ricerca viva con il segno che cerca** (5 h, rischio basso). Le fonti si accendono mentre vengono lette (barra
 sottile color sabbia), il contatore «raccolti» sale, gli annunci entrano al loro posto per voto, il micro-testo
 racconta («LinkedIn: 12 letti, 2 adatti»). Alla **prima ricerca finita del giorno** (giorno locale) una festa breve
-dal pulsante «Cerca ora» e l'avviso «Prima ricerca di oggi: 6 annunci nuovi». Perché: avanzamento; il premio solo
-una volta al giorno resta un premio.
+dal pulsante «Cerca ora» e l'avviso «Prima ricerca di oggi: 6 annunci nuovi». **Condizione: la ricerca finisce senza
+errori, non è annullata e ha almeno 1 annuncio pertinente.** Con 0 risultati, con un errore o annullata: **nessuna
+festa** e nessun avviso di premio (solo il riepilogo normale). Perché: avanzamento; il premio solo una volta al giorno
+resta un premio. Il momento è tra i 4 voluti dal capo; se in uso risulta rumoroso si riduce a solo avviso (decisione
+del capo).
 - Dove: `Jobs/SearchStatus.tsx`, `Jobs/SearchDetails.tsx`, `Jobs/useSearchRun.ts`.
 - Contratto: `useSearchRun` espone già lo stato; si aggiunge `onFinished(summary: {collected, pertinent, best})`.
   La festa la decide `lib/celebrate.ts`: `firstOfDay(key: "ricerca"): boolean` (data in `localStorage`).
   Il segno riceve lo stato con `setActivity("search" | "idle")` (3.7).
 - Durate: barra di fonte pari alla lettura reale; contatore 500 ms; festa 1000 ms.
 - Ridotte: fonti e numeri cambiano senza movimento, niente particelle, alone in dissolvenza. Spente: niente festa.
-- Gli annunci in arrivo durante la ricerca si **raggruppano ogni ~400 ms** (un solo FLIP per gruppo) e il FLIP si salta
-  se il puntatore è sull'elenco o il fuoco è dentro una riga (le righe nuove si accodano in fondo con un indicatore).
+- Gli annunci in arrivo durante la ricerca si **raggruppano ogni ~400 ms** (un solo FLIP per gruppo). Se il puntatore è
+  sull'elenco o il fuoco è dentro una riga, **l'elenco non si muove**: compare il pulsante «N nuovi annunci» e al clic
+  l'elenco si riordina per voto (con il FLIP). Così l'ordine mostrato è sempre quello per voto o quello congelato in
+  attesa del clic. Verificato nel codice (08/12/2026): l'elenco di `Jobs/` non è virtualizzato.
 - Test: unità `firstOfDay` (stesso giorno, giorno dopo, archivio che lancia) e il raggruppamento; E2E spento: fine
   ricerca con provider finto → contatori finali, avviso presente una sola volta nello stesso giorno; E2E piene: la barra
   di una fonte ha un'animazione `transform` con la durata attesa; E2E ridotte: solo `opacity`.
@@ -194,8 +216,13 @@ coda dell'occhio. Mai una mascotte.
 - Test: unità della priorità degli stati e dei timeout (3.7); E2E spento: `data-st` sul segno durante una ricerca
   finta; E2E piene: il segno `idle` ha un'animazione di 4,8 s; E2E ridotte: nessuna animazione, `data-st` corretto.
 
-**E5. Il colloquio arriva: festa con luce** (3 h, basso). Quando una candidatura passa a «colloquio» o arriva una
-risposta positiva: spunta che si gonfia, alone verde, frammenti geometrici che saltano e ricadono, data del
+**E5. Il colloquio arriva: festa con luce** (3 h, basso). **Trigger:** un evento di `useAppEvents` che porta una candidatura
+a stato `colloquio` o `offerta`, oppure un evento `risposta_colloquio` / `risposta_documenti` (le stesse categorie che
+`insights/metrics.py` conta come positive); il nome esatto dell'evento si verifica nel codice all'inizio di V3, prima
+di scrivere. **Solo transizioni nuove** (non lo stato al caricamento: lo copre la deduplicazione di 3.6). **Origine:** il
+rettangolo della scheda se la Board è visibile; altrimenti (altra pagina) l'angolo del segno nella barra laterale; il
+volo `flip` solo con la Board aperta. La festa vale in tutta l'app. Con errore o evento senza dati: nessuna festa.
+Quando succede: spunta che si gonfia, alone verde, frammenti geometrici che saltano e ricadono, data del
 colloquio che sale; il segno festeggia. Perché: premia il risultato più importante.
 - Dove: `Applications/Board.tsx`, `ApplicationDetail.tsx`, `useAppEvents.ts`. La scheda vola nella colonna nuova
   con la molla (`flip` + `spring`), le altre si ricompattano.
@@ -208,25 +235,45 @@ colloquio che sale; il segno festeggia. Perché: premia il risultato più import
   E2E spento: scheda nella colonna «Colloquio» e testo della data; E2E piene: la scheda ha un'animazione `transform` di
   circa 550 ms e il canvas di festa è montato; E2E ridotte: solo `opacity`; fps (3.4) durante la festa.
 
-**E6. Flussi vivi delle candidature** (12 h in quattro pezzi con il backend, medio). L'imbuto diventa un diagramma a
+**E6. Flussi vivi delle candidature** (16 h in tre tappe, con il backend, medio). L'imbuto diventa un diagramma a
 flussi: inviate → risposte → colloqui → offerte, con le perdite in grigio, **ognuna con il suo vero motivo**. Puntini
 scorrono lungo le bande in proporzione ai numeri, solo mentre il grafico è in vista; una risposta positiva manda
 un'ondata verde e le bande si allargano in 700 ms. Perché: progresso e punti di perdita leggibili prima delle cifre.
-- **Dato vero (scelta A, V4a, 2 h).** Il backend dice per ogni candidatura inviata dove si è fermata. Contratto
-  piccolo: `InsightFunnel` (`backend/searchjob/api/routes/insights.py`) guadagna `fermate: list[InsightStop]` con
-  `InsightStop { fase: "inviata" | "risposta" | "colloquio"; esito: "rifiutata" | "scaduta" | "senza_risposta" |
-  "in_attesa"; n: int }`. Regole: ogni candidatura inviata ha **una sola** `fase` (l'ultima raggiunta) e un solo `esito`
-  (`rifiutata` se lo stato è rifiutato o la risposta è negativa; `scaduta` se l'annuncio o il termine sono scaduti;
-  `senza_risposta` se `outcome()` non vede risposte oltre la soglia di sollecito; altrimenti `in_attesa`);
-  quelle andate fino a «offerta» non hanno una fermata. Il calcolo sta in `dashboard/service.py` accanto a
-  `outcome()`, nessuna migrazione (campo calcolato). Il tipo TypeScript in `frontend/src/api` segue lo schema.
-  Test di contratto in `backend/tests/`: somma delle `n` + offerte = `inviate`; nessun esito fuori elenco; profilo
-  vuoto → lista vuota; ogni combinazione fase/esito con candidature finte. Il grafico non chiama «perdita» ciò che è
-  «in attesa»: le bande grigie sono solo rifiutate, scadute, senza risposta; «in attesa» ha una banda tratteggiata.
+- **Dato vero (scelta A, V4a, 5 h).** Il backend dice per ogni candidatura inviata dove si è fermata. **Non è un campo
+  solo calcolato a costo zero:** `outcome()` sta in `backend/searchjob/insights/metrics.py` e conosce solo
+  replied/positive/interview/counted. Il calcolo nuovo, `stop_of(session, app, now) -> Stop | None`, va **in quello
+  stesso file**, riusando `WAIT_DAYS` (30), `REPLY_STATUS`, `POSITIVE_STATUS`. Stati veri delle candidature (verificati
+  nel codice, 08/12/2026): `inviata`, `risposta`, `colloquio`, `rifiutata`, `offerta`, `ritirata`; eventi
+  `ApplicationEvent.kind` `risposta_<categoria>` (`colloquio`, `rifiuto`, `documenti`, `altro`; `risposta_conferma`
+  escluso); `Application.interview_at`, `status_manual`, `sent_at`; scadenza dell'annuncio in `Job.expires_at`.
+  Contratto: `InsightFunnel` (`api/routes/insights.py`) guadagna `fermate: list[InsightStop]`,
+  `InsightStop { fase: "inviata" | "risposta" | "colloquio"; esito: "rifiutata" | "ritirata" | "scaduta" |
+  "senza_risposta" | "in_attesa"; n: int }`. **Tabella di decisione** (si applica la prima riga che combacia; ogni riga ha
+  un test):
+
+  | # | Condizione | Fase | Esito |
+  |---|---|---|---|
+  | 1 | `status == "offerta"` | avanzata fino all'offerta | nessuna fermata |
+  | 2 | `status == "ritirata"` (anche manuale) | ultima raggiunta | `ritirata` |
+  | 3 | `status == "rifiutata"`, oppure (non manuale) evento `risposta_rifiuto` | ultima raggiunta | `rifiutata` |
+  | 4 | colloquio: `status == "colloquio"`, `risposta_colloquio` (non manuale) o `interview_at` | `colloquio` | `in_attesa` |
+  | 5 | altra risposta: `status == "risposta"` o eventi `risposta_*` (non manuale) | `risposta` | `in_attesa` |
+  | 6 | nessuna risposta e `Job.expires_at` passata | `inviata` | `scaduta` |
+  | 7 | nessuna risposta e da `WAIT_DAYS` giorni o più | `inviata` | `senza_risposta` |
+  | 8 | nessuna risposta, meno di `WAIT_DAYS` giorni | `inviata` | `in_attesa` |
+
+  Precedenza: **stato manuale > offerta > ritirata > rifiutata > colloquio > altra risposta > scaduta > senza risposta >
+  in attesa**. Con `status_manual` contano solo `status` e `interview_at` (come in `outcome()`); gli eventi si ignorano.
+  La «ultima fase raggiunta» è `colloquio` se c'è stato un colloquio (riga 4 o `interview_at`), `risposta` se c'è stata
+  una risposta, altrimenti `inviata`. Invariante testata: somma delle `n` + candidature della riga 1 = `inviate`.
+  Nessuna migrazione. Test di contratto in `backend/tests/`: una per riga della tabella, più rifiutata-e-scaduta
+  (vince rifiutata), colloquio senza seguito (resta in attesa), ritirata dopo colloquio (fase colloquio), manuale che
+  contraddice gli eventi, profilo vuoto → lista vuota. Il grafico non chiama «perdita» ciò che è `in_attesa`: le
+  bande grigie sono rifiutata, ritirata, scaduta, senza risposta; «in attesa» ha una banda tratteggiata.
 - Dove: `Dashboard/Funnel.tsx` (nuovo `Dashboard/FlowChart.tsx`: bande in SVG, puntini su canvas, caricato con `import()`).
 - Contratto: `FlowChart({ funnel: Funnel, highlight?: "colloqui" })`. Dati: `inviate`, `risposte`, `colloqui`,
   `offerte`, `fermate`.
-- **Prima versione senza canvas** (V4b, 5 h): bande SVG e tabella; i puntini (V4c, 5 h) si aggiungono dopo.
+- **Prima versione senza canvas** (V4b, 5 h): bande SVG e tabella; i puntini (V4c, 6 h) si aggiungono dopo.
 - Ridotte e spente: bande ferme, niente puntini. Accessibilità: tabella nascosta con gli stessi numeri e gli esiti.
 - Test: unità del calcolo delle bande (valori vuoti, zero, offerte > colloqui non valido → bande a zero, `fermate`
   assenti); E2E spento: etichette, numeri ed esiti; E2E piene: `getAnimations()` sulle bande ha la durata di 700 ms alla
@@ -247,9 +294,10 @@ tendenza.
 
 **E8. Numeri chiave con profondità** (2 h, basso). I numeri di `Totals` hanno uno spessore (ombre a gradini, nessun
 gradiente sul testo), salgono quando entrano in vista e la variazione su due settimane pulsa una volta.
-Perché: gerarchia senza ingrandirli. Contrasto verificato nei due temi (chiaro e scuro); niente ombre a gradini sul
-tema scuro se il contrasto scende sotto 4,5:1; `.num-depth` mai nelle tabelle; le ombre sono sottili e piatte,
-coerenti con «niente ombre gonfie» di `guida-stile.md`.
+Perché: gerarchia senza ingrandirli. L'app ha solo il tema scuro (`tokens.css`): contrasto verificato lì (≥ 4,5:1).
+La profondità a gradini (`.num-depth`) entra **solo se uno screenshot a confronto, allegato alla PR, mostra che si
+vede e non è «ombra gonfia»**; altrimenti cade e restano la salita in vista e la pulsazione (che già danno la
+gerarchia). Mai nelle tabelle.
 - Dove: `Dashboard/Totals.tsx` e `index.css` (classe `.num-depth`). Contratto: `CountUp` con `startOnView?: boolean`.
 - Ridotte e spente: numero finale subito. Test: unità `startOnView`; E2E spento: valori finali; E2E piene: il numero
   cambia durante la salita (letto due volte a 200 ms); E2E ridotte: valore finale subito.
@@ -266,7 +314,7 @@ parole vere.
   solo inizio, fine ed errori, 3 messaggi al massimo per un'indagine di 12 passaggi); E2E spento: testo finale
   dell'indagine finta; E2E piene: la riga che entra ha `transform` di 280 ms; E2E ridotte: solo `opacity`.
 
-**E10. Profondità e luce sui riquadri** (3 h, medio). **Scelta C:** l'inclinazione 3D c'è **solo con il mouse**
+**E10. Profondità e luce sui riquadri** (4 h, medio). **Scelta C:** l'inclinazione 3D c'è **solo con il mouse**
 (`pointer: fine`, `hover: hover`); sul telefono e al tocco **nessuna inclinazione**. Di serie c'è solo la **luce al
 puntatore** (un gradiente radiale su bordo e superficie). L'inclinazione (al massimo 6°) è attiva solo su **3–4
 riquadri** scelti (Totali, riquadro del voto nel dettaglio, schede dell'agenda, riquadro «Prima ricerca»), con la prop
@@ -280,22 +328,27 @@ il riquadro sotto il puntatore si stacca.
   fuoco sul riquadro inclinato funzionano e il testo non ha `transform` 3D; E2E piene: il riquadro ha `transform` con
   `rotateX` dopo `mouse.move`; con emulazione touch non cambia; fps durante il movimento del mouse.
 
-**E11. Sfondo che respira e vetro** (2 h, medio). Dietro l'app tre macchie di colore molto tenui (sabbia, ghiaccio,
-verde) si spostano in circa 30 s; barra in alto, finestre e avvisi in vetro smerigliato. Perché: profondità e
+**E11. Sfondo che respira e vetro** (4 h, medio). Dietro l'app tre macchie di colore molto tenui (sabbia, ghiaccio,
+verde) si spostano in circa 30 s; barra in alto, finestre e avvisi in vetro smerigliato (finto sulle barre e sugli avvisi, vero sui dialoghi: 3.4). Perché: profondità e
 livelli leggibili; il movimento è troppo lento per distrarre.
 - Dove: `__root.tsx` (`Common/Aura.tsx`), `ui/dialog`, `AppToaster.tsx`, `StatusBar.tsx`; token `--glass`.
-- Ridotte: sfondo fermo, vetro vero (aura ferma). Spente: sfondo fermo. Pausa e vetro pieno quando l'aura gira:
-  regole di 3.4.
+- Ridotte: sfondo fermo, stesso vetro. Spente: sfondo fermo. L'aspetto del vetro non cambia mai da solo (3.4).
 - Test: E2E spento e ridotte: nessuna animazione attiva su `.aura` (`getAnimations()` vuoto); E2E piene: l'aura ha
   un'animazione di 28 s, e a scheda nascosta (`visibilitychange` simulato) è in pausa; dopo 60 s finti senza input è
-  in pausa; con aura in moto `--glass-solid` e `backdrop-filter: none`; controllo visivo.
+  in pausa e l'aspetto del vetro non cambia; barre e avvisi senza `backdrop-filter`, dialoghi con; aura in pausa a
+  dialogo aperto; controllo visivo.
 
-**E12. Scadenze e «Annulla» col tempo** (2 h, basso). «Scade tra 2 giorni» pulsa una volta al primo ingresso (non a
-ogni visita: `sessionStorage`). L'avviso «Annuncio scartato · Annulla» mostra il tempo con una barra che si
-svuota; con «ridotte» e «spente» un conto alla rovescia in secondi, solo visivo: per i lettori di schermo c'è un testo fisso «5 s» annunciato una volta, mai il conto che cambia. Perché: urgenza senza allarme; un tempo che conta.
+**E12. Scadenze e «Annulla» col tempo** (4 h, basso). «Scade tra 2 giorni» pulsa una volta al primo ingresso (non a
+ogni visita: `sessionStorage`). L'avviso «Annuncio scartato · Annulla» mostra il tempo con **una sola vista**: una barra
+che si svuota (in «piene» scorre; in «ridotte» e «spente» avanza a scatti di 1 s, senza transizione). **WCAG 2.2.1:**
+il tempo **si ferma al passaggio del mouse e mentre l'avviso ha il fuoco**, e riparte all'uscita; in più
+un'impostazione «Tempo per annullare: 5 s / 10 s / 30 s / finché lo chiudo» in Impostazioni → Generale (di partenza
+10 s). Per i lettori di schermo c'è un testo fisso («Annulla disponibile per 10 s») annunciato una volta, mai il conto
+che cambia. Perché: urgenza senza allarme; un tempo che conta, e che l'utente può allungare.
 - Dove: `Dashboard/Agenda.tsx`, `Obligations/*`, `Jobs/saveUndo.ts`, `AppToaster.tsx`.
-- Test: unità del conto alla rovescia; E2E spento: testo «5 s» e ripristino con «Annulla»; E2E piene: la barra ha
-  un'animazione `transform` della durata dell'avviso; E2E ridotte: conto in secondi, nessuna barra.
+- Test: unità del conto alla rovescia (pausa con mouse e fuoco, impostazione); E2E spento: testo fisso e ripristino con
+  «Annulla», avviso che resta con il mouse sopra; E2E piene: la barra ha un'animazione `transform` della durata
+  dell'avviso; E2E ridotte: barra a scatti, nessuna transizione.
 
 **E13. Il primo avvio: il segno che si costruisce** (3 h, basso). Alla prima apertura dell'app (una volta sola per
 utente, chiave `searchjob:primo-avvio:<utente>`) il segno di SearchJob si costruisce in 2,4 s: prima la lente, poi le 10
@@ -305,6 +358,9 @@ un tasto o `Esc` lo chiudono subito, e con «ridotte»/«spente» non parte (il 
 una sola volta.
 - Dove: `Common/FirstRun.tsx` (montato in `__root.tsx` solo se la chiave manca), `Common/Logo.tsx`. Contratto:
   `lib/firstRun.ts`: `shouldPlay(userId): boolean`, `markDone(userId)`; `markDone` si chiama anche se si salta.
+- **Non è un overlay a pagina intera e non ritarda il primo contenuto:** il segno si costruisce inline nella barra
+  laterale mentre la pagina si carica (dopo il caricamento dei font, per evitare sfarfallio); nessuna scintilla, quindi
+  non è uno dei 4 momenti.
 - Stati vuoti e transizione di pagina: gli stati vuoti usano l'ingresso `rise` esistente (token `--d-enter`) con il
   segno in `idle`; la transizione di pagina resta quella di `lib/pageTransition.ts` (invariata, con rilevamento della
   funzione e cambio secco dove manca).
@@ -324,13 +380,16 @@ delle onde dopo uno zoom; E2E spento.
 ovunque (Firefox) e durante una transizione i clic non arrivano. Se si riprende: rilevamento della funzione e fallback
 a cambio secco, solo sotto 900 px, `lib/pageTransition.ts` invariato sopra.
 
+**D4. Lettera e CV che si scrivono** (3 h, basso, proposta in attesa del capo, non nei totali). Quando l'AI scrive la
+lettera o il CV, le parole compaiono in streaming con `LiveText`. Motivo: avanzamento. Dove: `Phases.tsx` e l'editor.
+
 Restano idee minori non pianificate: scheletri di attesa con dissolvenza, spunte e interruttori (in parte esistono).
 
 ## 5. Modifiche a `docs/design/guida-stile.md` (incluse in questa PR)
 
 | Oggi | Diventa |
 |---|---|
-| «Niente sfondi animati, particelle, parallasse, gradienti in movimento.» | Sfondo animato solo come «aura» lentissima (≥ 24 s) e ferma con «ridotte»; particelle solo nei 4 momenti; parallasse solo come inclinazione al puntatore o al tocco. |
+| «Niente sfondi animati, particelle, parallasse, gradienti in movimento.» | Sfondo animato solo come «aura» lentissima (≥ 24 s) e ferma con «ridotte»; particelle solo nei 4 momenti; parallasse solo come luce al puntatore e, con il mouse (mai al tocco), inclinazione fino a 6° su 3–4 riquadri. |
 | «Niente gradienti di colore (solo anello e shimmer), niente bagliori o `blur`.» | Gradienti radiali ammessi per aura, alone del premio e luce del puntatore; `backdrop-filter` solo per il vetro; bagliori solo nei 4 momenti. Il resto della regola resta. |
 | «Arancio = lancetta, un solo uso.» | Invariata; in più la luce calda del voto 9–10 usa `--acc`, perché illumina la lancetta. |
 | Elenco delle durate (direzione A). | Token di §3.3; premi fino a 1000 ms; ogni animazione passa da `lib/animate.ts`. |
@@ -373,7 +432,7 @@ che si ripete cento volte al giorno (Raycast, E. Kowalski), la variante ridotta 
 ## 8. Rischi e limiti
 
 - **Batteria e calore:** canvas e aura si fermano fuori vista, con la scheda nascosta, a finestra senza fuoco, dopo
-  60 s senza input e con `saveData`/batteria bassa (3.4); degrado automatico a «ridotte» se i fotogrammi calano (3.4).
+  60 s senza input e con `saveData` (3.4); se i fotogrammi calano, solo una proposta «Passare a "Ridotte"?», mai un cambio da solo (3.4).
 - **Telefono:** vetro pieno su `pointer: coarse` sotto 900 px; nessuna inclinazione (scelta C; il giroscopio è escluso e il lavoro
   mobile è sospeso dal 03/12/2026); niente festa se `navigator.connection.saveData`.
 - **Accessibilità:** tre modi; nessun lampeggio sopra 3 volte al secondo (WCAG 2.3.1); i testi vivi `aria-hidden` con una regione
@@ -381,39 +440,51 @@ che si ripete cento volte al giorno (Raycast, E. Kowalski), la variante ridotta 
   un'animazione.
 - **Distrazione:** un solo premio per momento, la festa della ricerca una volta al giorno; niente animazioni sulle
   azioni da tastiera ripetute (palette, scorciatoie, filtri).
+- **Accessibilità e scelta B:** ignorare `prefers-reduced-motion` per le «piene» di partenza è una **deroga voluta dal
+  capo** (WCAG 2.3.3 è livello AAA); il rischio per chi è sensibile al movimento è attenuato dall'avviso una tantum,
+  dall'aura e da E13 bloccati senza scelta esplicita e dall'interruttore sempre a portata.
+- **Limite noto:** `firstOfDay`, `eventId` delle feste e `primo-avvio` stanno in `localStorage`, quindi per browser: lo
+  stesso utente su un altro PC o profilo rivede il primo avvio e può rivedere una festa.
 - **Animatori fuori da `animate()`:** Leaflet, markercluster, `tw-animate-css`, `pageTransition` seguono i modi (3.1).
 - **Test fragili:** gli E2E esistenti girano con `data-motion="spente"` (fixture comune), così nessuno aspetta
   un'animazione; `scripts/e2e-schemi.sh` resta verde.
 
 ## 9. Tappe
 
-Una PR per tappa. Ore riviste dopo il critico (E6 ed E7 circa raddoppiate; revisione, CI e ripetizioni nel 20 % di margine).
+Una PR per tappa. Ore riviste dopo due critici (E6 ed E7 circa raddoppiate, V4a e V6 rifatte): margine del 20 %, del 30 %
+sulle tappe grafiche (V4c e V6). Le ore comprendono i test dei tre modi, la CI e le ripetizioni piccole.
+
+**File condivisi: li prepara tutti V0 e le altre tappe non li toccano.**
+- `index.css`: V0 importa una sola volta un file CSS per tappa, vuoto (`styles/vivo-v1.css` … `vivo-v6.css`); ogni tappa
+  scrive solo nel proprio.
+- `__root.tsx`: V0 monta un solo componente `Common/VivoLayers.tsx` (celebrazione, aura e primo avvio, questi due
+  pigri); V3 e V6 modificano `VivoLayers.tsx`, non `__root.tsx`.
+- `tests/config.ts`: V0 aggiunge le fixture `motionOff` e `motionFull`; le altre tappe aggiungono le proprie in
+  `tests/vivo-<tappa>.ts`.
+- `lib/activity.ts` e `lib/celebrate.ts`: contratto fissato da V0; V1 e V3 li usano senza modificarli.
 
 | Tappa | Effetti | File che tocca | Ore |
 |---|---|---|---|
-| V0 Base | §3, 3.5–3.7, `motionGuard`, `celebrate` (coda), `activity` (con lo stub di `Logo`), `LiveText`, fixture `motionOff`/`motionFull`, animatori fuori da `animate()`, `misure.sh` | `lib/motion.ts`, `animate.ts`, `celebrate.ts`, `activity.ts`, `motionGuard.ts`, `canvasLayer.ts`, `Common/CelebrationLayer.tsx`, `Common/LiveText.tsx`, `Common/Logo.tsx` (solo lo stub `data-st`), `tokens.css`, `index.css`, `__root.tsx`, `Settings/GeneralSection.tsx`, `fields/generale.ts`, `lib/pageTransition.ts`, `Jobs/JobsMap.tsx` (solo opzioni Leaflet), `tests/config.ts`, `scripts/misure.sh` | 8 |
-| V1 Ricerca | E1, micro-testi della ricerca e dell'indagine | `Jobs/SearchStatus.tsx`, `SearchDetails.tsx`, `useSearchRun.ts`, `Jobs/Inquiry/*` | 6 |
-| V2 Elenco e voto | E2, E3 | `Jobs/JobsView.tsx`, `JobRow.tsx`, `Vote/*` | 6 |
-| V3 Segno, festa, primo avvio | E4, E5, E13 | `Common/Logo.tsx`, `Common/FirstRun.tsx`, `lib/firstRun.ts`, `Sidebar/*`, `Common/GlobalProgress.tsx`, `Applications/Board.tsx`, `ApplicationDetail.tsx`, `useAppEvents.ts` | 8,5 |
-| V4a Dato dei flussi | E6, solo backend (scelta A) | `backend/searchjob/api/routes/insights.py`, `dashboard/service.py`, `backend/tests/*`, `frontend/src/api/*` | 2 |
-| V4b Flussi, bande | E6, SVG e tabella | `Dashboard/Funnel.tsx`, `Dashboard/FlowChart.tsx` | 5 |
-| V4c Flussi, puntini | E6, canvas | `Dashboard/FlowChart.tsx`, `Dashboard/FlowDots.ts` | 5 |
-| V5a Andamento, base | E7 (viste senza animazione), E8 | `Dashboard/Trend.tsx`, `Dashboard/Totals.tsx`, `Common/CountUp.tsx` | 5 |
+| V0 Base | §3, 3.5–3.7, `motionGuard`, `celebrate` (coda), `activity` (con lo stub di `Logo`), `LiveText`, `Busy`, fixture, animatori esterni, misura del blur e del JS di partenza, `misure.sh` (anche `fps`) | `lib/motion.ts`, `animate.ts`, `celebrate.ts`, `activity.ts`, `motionGuard.ts`, `canvasLayer.ts`, `Common/CelebrationLayer.tsx`, `Common/LiveText.tsx`, `Common/Busy.tsx`, `Common/VivoLayers.tsx`, `Common/Logo.tsx` (solo lo stub `data-st`), `tokens.css`, `index.css`, `styles/vivo-v*.css`, `__root.tsx`, `Settings/GeneralSection.tsx`, `fields/generale.ts`, `lib/pageTransition.ts`, `Jobs/JobsMap.tsx` (solo opzioni Leaflet), `tests/config.ts`, `scripts/misure.sh` | 9 |
+| V1 Ricerca | E1, micro-testi della ricerca e dell'indagine | `Jobs/SearchStatus.tsx`, `SearchDetails.tsx`, `useSearchRun.ts`, `Jobs/Inquiry/*`, `styles/vivo-v1.css`, `tests/vivo-v1.ts` | 6 |
+| V2 Elenco e voto | E2, E3 | `Jobs/JobsView.tsx`, `JobRow.tsx`, `Vote/*`, `styles/vivo-v2.css`, `tests/vivo-v2.ts` | 6 |
+| V3 Segno, festa, primo avvio | E4, E5, E13 | `Common/Logo.tsx`, `Common/FirstRun.tsx`, `lib/firstRun.ts`, `Common/VivoLayers.tsx`, `Sidebar/*`, `Common/GlobalProgress.tsx`, `Applications/Board.tsx`, `ApplicationDetail.tsx`, `useAppEvents.ts`, `styles/vivo-v3.css`, `tests/vivo-v3.ts` | 9 |
+| V4a Dato dei flussi | E6, solo backend (scelta A) | `backend/searchjob/insights/metrics.py`, `api/routes/insights.py`, `backend/tests/*`, `frontend/src/api/*` | 5 |
+| V4b Flussi, bande | E6, SVG e tabella | `Dashboard/Funnel.tsx`, `Dashboard/FlowChart.tsx`, `styles/vivo-v4.css`, `tests/vivo-v4.ts` | 5 |
+| V4c Flussi, puntini | E6, canvas | `Dashboard/FlowChart.tsx`, `Dashboard/FlowDots.ts` | 6 |
+| V5a Andamento, base | E7 (viste senza animazione), E8 | `Dashboard/Trend.tsx`, `Dashboard/Totals.tsx`, `Common/CountUp.tsx`, `styles/vivo-v5.css`, `tests/vivo-v5.ts` | 5 |
 | V5b Andamento, trasformazione | E7 animato | `Dashboard/Trend.tsx`, `Dashboard/trendGeometry.ts` | 7 |
-| V6 Superfici | E10, E11, E12 | `components/Box`, `Common/Aura.tsx`, `ui/dialog`, `AppToaster.tsx`, `StatusBar.tsx`, `Dashboard/Agenda.tsx`, `Jobs/saveUndo.ts`, `index.css` (solo in fondo) | 8 |
+| V6 Superfici | E10, E11, E12 e fps in CI | `components/Box`, `Common/Aura.tsx`, `Common/VivoLayers.tsx`, `ui/dialog`, `AppToaster.tsx`, `StatusBar.tsx`, `Dashboard/Agenda.tsx`, `Jobs/saveUndo.ts`, `Settings/GeneralSection.tsx`, `styles/vivo-v6.css`, `tests/vivo-v6.ts` | 13 |
+| V7 Mappa e suoni | D1, D2 | `Jobs/JobsMap.tsx`, `lib/sound.ts`, `Settings/GeneralSection.tsx`, `styles/vivo-v7.css`, `tests/vivo-v7.ts` | 7 |
 
-**Somma Subito: 8 + 6 + 6 + 8,5 + 2 + 5 + 5 + 5 + 7 + 8 = 60,5 h, più 20 % di margine = 72,5 h** (prima 39,5 h: l'aumento
-viene da E6 ed E7 raddoppiate, dai test dei tre modi, dal degrado, dalla coda delle feste, dal primo avvio, dal dato
-vero e dagli animatori esterni). Dopo: D1 4 h, D2 3 h (tappa V7), D3 rinviata: 7 h, più 20 % = 8,5 h. **Totale con il
-Dopo: circa 81 h.** Intervallo realistico per il Subito: 65–85 h.
+**Somma Subito (V0–V6): 9 + 6 + 6 + 9 + 5 + 5 + 6 + 5 + 7 + 13 = 71 h; con il margine (20 % su 52 h, 30 % su V4c e V6) fa
+87 h.** Dopo (V7, D1 4 h + D2 3 h): 7 h, con il 20 % 8,5 h. **Totale con V7: circa 95,5 h.** Intervallo realistico del
+Subito: 75–95 h. D3 è rinviata, D4 è una proposta senza ore nei totali. Prima del critico la stima era 39,5 h.
 
-**Ordine e dipendenze.** V0 va per prima, da sola, e lascia pronti `activity.ts` (con lo stub di `Logo`),
-`celebrate.ts`, `LiveText`, i token e `index.css`. Dopo V0 possono andare **in parallelo V1, V2, V3, V4a e V5a**: i loro
-file sono disgiunti (elenco sopra; `Logo.tsx` lo tocca solo V3 dopo lo stub di V0, `Common/CountUp.tsx` solo V5a).
-V4b parte dopo V4a (usa il tipo nuovo), V4c dopo V4b (stesso file), V5b dopo V5a (stesso file). V6 parte dopo V0 e
-dopo V3 (usa `Logo` e `__root.tsx`); `__root.tsx` lo toccano V0 (`CelebrationLayer`), V3 (`FirstRun`) e V6 (`Aura`),
-quindi mai insieme. `index.css` e `tests/config.ts` li tocca V0; dopo, ogni tappa aggiunge solo classi in fondo, in un
-blocco con il nome della tappa. V7 (suoni, D1) dopo il resto.
+**Ordine e dipendenze.** V0 va per prima, da sola. Poi **V1, V2, V3, V4a e V5a in parallelo**: i file propri sono
+disgiunti (tabella sopra). V4b dopo V4a (usa il tipo nuovo), V4c dopo V4b (stesso file), V5b dopo V5a (stesso file).
+V6 dopo V0 e V3 (usa `Logo` e `VivoLayers.tsx`). V7 dopo V6 (stessi `GeneralSection.tsx` e `JobsMap.tsx` già toccati
+da V0).
 
 ## 10. Test
 
@@ -431,9 +502,13 @@ blocco con il nome della tappa. V7 (suoni, D1) dopo il resto.
   - Uno spec generale «piene» controlla anche che nulla resti a metà (nessun elemento con `opacity` < 1 dopo 2 s, fuori
     da scheletri, disabilitati e momenti di festa).
   - Animatori esterni (3.1): l'E2E apre mappa e dialogo nei tre modi.
-- **60 fps:** vedi 3.4: p95 ≤ 16,7 ms con CPU 4x in Chromium (mediana di 5 giri) nella scheda manuale e p95 ≤ 20 ms
-  con 3x in CI, durante E5, E6, E10 ed E11. Non blocca fino alla fine di V3, poi sì. Scheda manuale su un PC vecchio
-  a fine di V3, V4 e V6, con il numero scritto nella PR.
+- **60 fps:** vedi 3.4: obiettivo p95 ≤ 16,7 ms con CPU 4x, misurato in locale con `scripts/misure.sh fps` (mediana di
+  5 giri) e nella scheda manuale su un PC vecchio; in CI solo avviso con metrica relativa (≤ 1,5). Diventa bloccante
+  nella PR di V6 se le ultime 10 esecuzioni su `main` hanno tutte rapporto ≤ 1,3; altrimenti resta avviso.
+- **Primo avvio vero:** un E2E **senza fixture** (profilo nuovo, `localStorage` vuoto) verifica che il modo sia
+  «piene» e che `readMotion` legga la chiave; un altro con `localStorage` precompilato (`ridotte`, `spente`) verifica
+  che l'app la rispetti. Le fixture `motionOff`/`motionFull` scrivono la chiave in `localStorage` (non solo
+  `data-motion`) prima del caricamento, così il test passa dal codice reale.
 - **Controllo visivo:** a fine tappa, schermate a 390 e 1280 px con i tre modi, confrontate con l'anteprima v2.
 - I test non usano provider reali né suoni veri (`AudioContext` e canvas finti).
 
@@ -441,7 +516,7 @@ blocco con il nome della tappa. V7 (suoni, D1) dopo il resto.
 
 Decise dopo il critico (6,5) e applicate in tutta la spec:
 - **A. Dettaglio vero (decisa).** Il backend fornisce per ogni candidatura dove si è fermata (rifiutata, scaduta,
-  senza risposta, in attesa); le perdite non si calcolano per differenza. Contratto in E6, tappa V4a, circa 2 h.
+  senza risposta, in attesa); le perdite non si calcolano per differenza. Contratto in E6, tappa V4a, circa 5 h (logica in `insights/metrics.py`, tabella di decisione in E6).
 - **B. Al primo avvio sempre «piene» (decisa),** finché il capo non cambia l'impostazione (`MOTION_DEFAULT`).
   `prefers-reduced-motion` resta solo come avviso una tantum e come blocco di wow, aura e festa a tutto schermo senza
   scelta esplicita (3.1).
