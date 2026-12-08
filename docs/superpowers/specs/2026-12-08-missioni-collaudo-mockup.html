@@ -185,8 +185,15 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 @container (max-width:600px){.dk-g{flex-wrap:wrap;gap:6px}.dk-g .oc{flex-basis:100%}.dk-g .oc2{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 .dock .undo{position:absolute;left:24px;right:24px;bottom:calc(100% + 10px);margin:0}
 .dock.bare .undo{bottom:10px}
-.cc-m{display:flex;align-items:center;gap:8px;min-width:0;margin-top:9px}
-.cc-m .id{flex:none}
+.cc-m{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--tx3);white-space:nowrap}
+.cc-m .id,.cc-m .you,.cc-p,.cc-m .sep{flex:none}
+.cc-p{font-weight:500;color:var(--tx2)}
+.cur-card .cc-r .txt strong,.cur-card .cc-r .txt b{font-weight:500;color:var(--tx)}
+.cur-card .na b{font-weight:500;color:var(--wa)}
+.cur-card .lbl{font-weight:500}
+.brf .brb>p.brc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;font-size:13px;line-height:1.5;color:var(--tx2)}
+.brm{justify-self:start;padding:2px 0;background:none;border:0;color:var(--acc,var(--info));font:500 12.5px/1.4 Inter,sans-serif;cursor:pointer}
+.cc-h code,.brb code,.cc-r code{white-space:nowrap}
 .cc-n{flex:0 1 auto;min-width:0;font-size:12.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cc-m .flag{margin-left:auto}
 .cc-m .rk+.flag,.cc-m .rk{margin-left:auto}
@@ -208,11 +215,12 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .sdf>.i{width:13px;height:13px;color:var(--er);flex:none}
 .sdf b{font-weight:500;color:var(--tx2)}
 .sdf .pr{height:20px;padding:0 7px;font-size:11.5px}
-.lg{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 10px;font:400 11.5px/1.2 Inter,sans-serif}
+.lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:14px 10px 6px;padding-top:10px;border-top:1px solid var(--line2);font:400 11.5px/1.2 Inter,sans-serif}
 .lg em{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--txd);white-space:nowrap}
 .lg i{width:10px;height:6px;border-radius:2px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
 .lg i.s-ok{background:var(--ok);box-shadow:none}.lg i.s-difetto{background:var(--er);box-shadow:none}.lg i.s-riprovare{background:var(--wa);box-shadow:none}.lg i.s-attesa{background:var(--info);box-shadow:none}.lg i.s-bloccata{background:var(--zx);box-shadow:none}
-.mh1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.mh1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:7px 0 2px}
+.mhd>.mtitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badges{display:flex;flex-wrap:wrap;gap:6px}
 .bd{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 7px;border-radius:999px;border:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--tx)}
 .bd .i{width:14px;height:14px;color:var(--c)}
@@ -358,9 +366,12 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .sech h4{margin:0;font:600 13px/1.3 Inter,sans-serif;color:var(--tx2)}
 .sech span{font-size:12px;color:var(--txd)}
 .steps{display:grid;gap:2px}
-.srow{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--cols),92px);gap:10px;align-items:center;min-height:36px;padding:7px 8px;border-radius:7px}
+.srow{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--cols),var(--cw,92px));gap:10px;align-items:center;min-height:36px;padding:7px 8px;border-radius:7px}
 .srow.hd{min-height:24px;padding-top:2px;padding-bottom:2px;font-size:12px;color:var(--txd)}
 .srow.on{background:var(--s3)}
+.srow.df{background:color-mix(in srgb,var(--er) 9%,transparent);box-shadow:inset 2px 0 0 var(--er)}
+.occ .dot2{font-style:normal;color:var(--txd)}
+.occ .prl{color:var(--tx2)}.occ .prl.merged{color:var(--ok)}
 .srow .num{font-size:12px;color:var(--txd);text-align:right;align-self:start;line-height:19px}
 .st{font-size:13px;line-height:1.45;color:var(--tx2)}
 .st .id{margin-right:6px}
@@ -430,6 +441,7 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .gd .i{width:11px;height:11px;stroke-width:2.6}
 .vrow{display:grid;grid-template-columns:14px minmax(0,1fr) 98px 98px 64px;gap:10px;align-items:center;padding:8px 10px;border-radius:7px}
 .vrow.flat{grid-template-columns:minmax(0,1fr) 98px 98px}
+.vrow:not(.flat)>.vm,.vrow.hd:not(.flat)>span:nth-child(2){margin-left:6px;padding-left:14px;border-left:1px solid var(--line2)}
 .vrow:not(.hd):hover{background:var(--s2)}
 .vrow.hd{padding-top:4px;padding-bottom:4px;font-size:12px;color:var(--txd)}
 .vm{min-width:0;display:grid}
@@ -703,9 +715,8 @@ const ghNote=()=>S.gh&&S.net?`<div class="gh" data-k="gh" role="status">${ic('i-
 function listA(){const by={me:[],carlo:[],fallita:[],riuscita:[]};let o='',i=0;
  S.missions.forEach(m=>{const s=mstate(m);by[act(m)?'me':s==='fallita'||s==='riuscita'?s:'carlo'].push(m)});
  [['me','Tocca a te'],['carlo','Tocca a Carlo'],['fallita','Fallite'],['riuscita','Riuscite']].forEach(([k,t])=>{const a=by[k];if(!a.length)return;a.sort((x,y)=>x.id.localeCompare(y.id));
-  const lg=o?'':`<span class="lg" aria-label="Legenda dei colori">${[['ok','Ok'],['difetto','Difetto'],['riprovare','Da riprovare'],['attesa','In attesa'],['bloccata','Bloccata o saltata'],['fare','Da fare']].map(([k,l])=>`<em><i class="s-${k}"></i>${l}</em>`).join('')}</span>`;
-  o+=`<div class="grp"><div class="ghd${k==='me'?' me':''}">${t}<span>${a.length}</span>${lg}</div>${a.map(m=>row(m,{click:true,i:i++,me:k==='me'})).join('')}</div>`});
- return o}
+  o+=`<div class="grp"><div class="ghd${k==='me'?' me':''}">${t}<span>${a.length}</span></div>${a.map(m=>row(m,{click:true,i:i++,me:k==='me'})).join('')}</div>`});
+ return o+(o?`<p class="lg" aria-label="Legenda dei colori">${[['ok','Ok'],['difetto','Difetto'],['riprovare','Da riprovare'],['attesa','In attesa'],['bloccata','Bloccata o saltata'],['fare','Da fare']].map(([k,l])=>`<em><i class="s-${k}"></i>${l}</em>`).join('')}</p>`:'')}
 const sbar=()=>(S.net?`<span class="on"><span class="dot"></span>Collegato · aggiornato alle ${now()}</span>`:`<span class="off">${ic('i-wifi-off')}Senza connessione · riprovo tra 5 s</span>`)+`<span class="r">Giro 2<span class="grip">${ic('w-grip')}</span></span>`;
 
 /* missione */
@@ -750,10 +761,9 @@ function card(m,w,i){const id=m.voci[i],v=V[id],n=m.voci.length,p=S.pend[w],ki=c
  const pp=v[1].split(' ')[0],pg=v[1].startsWith('/')?`<a class="pg" href="#" data-act="page" title="Apre ${h(pp)} nell'app, in un'altra scheda">Apri ${PGN[pp]||h(pp)} ↗</a>`:'';
  const sp=String(P[0]).match(/[.!?]»?\s+(?=[A-ZÀ-Ü«*`])/),first=sp?P[0].slice(0,sp.index+sp[0].trimEnd().length):P[0],rest=sp?P[0].slice(sp.index+sp[0].length):'';
  return `<section class="cur-card" aria-label="Passo di turno">
- <div class="cc-top"><span class="you">Tocca a te</span><b>Passo ${i+1} di ${n}</b><i class="sep"></i><span>${m.chi.length>1?'lo fate tu e Carlo':'lo fai solo tu'}</span></div>
- <div class="cc-m">${idS(id)}<span class="cc-n">${h(v[2])}</span>${na?`<span class="rk" data-tip="|${h(P[3].replace(/[*`]/g,''))}">${ic('i-alert')}Non si annulla</span>`:''}${ext}</div>
+ <div class="cc-m"><span class="you">Tocca a te</span><span class="cc-p">Passo ${i+1} di ${n}</span><i class="sep"></i>${idS(id)}<span class="cc-n">${h(v[2])}</span>${ext}</div>
  <h4 class="cc-h">${md(first)}</h4>
- ${rest||pg||na?`<div class="cc-r">${rest?`<p class="txt">${md(rest)}</p>`:''}${na?`<p class="cc-na"><span><b>Non si annulla:</b> ${md(P[3])}</span></p>`:''}${pg?`<p class="cc-pg">${pg}</p>`:''}</div>`:''}
+ ${rest||pg||na?`<div class="cc-r">${rest?`<p class="txt">${md(rest)}</p>`:''}${na?`<p class="na">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(P[3])}</span></p>`:''}${pg?`<p class="cc-pg">${pg}</p>`:''}</div>`:''}
  <div class="exp"><div class="lbl"><span>${ic('i-check')}Risposta attesa del passo</span></div><p class="txt">${md(P[1])}</p>
  <div class="qt">${real(P[2])?`<p>${ic('i-search')}<span><b>Dove guardare (Monitor):</b> ${md(P[2])}</span></p>`:''}<p class="cc">${ic('i-users')}<span><b>Fermati e chiama Carlo se:</b> ${md(P[4])}</span></p></div></div>
  ${other}
@@ -777,13 +787,13 @@ function vstat(m){return m.chi.map(w=>{const v=m.v[w];
  const l=m.voci.length-done(m,w);
  return `<p class="c-fa">${ic('i-lock')}<span><b>${WHO[w]}</b> non ancora · ${l?(l===1?'manca 1 passo':`mancano ${l} passi`):`tocca a ${w==='capo'?'te':'Carlo'}`}</span></p>`}).join('')}
 function missionHTML(m,w){const s=mstate(m),n=m.voci.length,hasC=m.chi.includes('capo'),ci=hasC?curIdx(m,'capo'):-1,d=defs(m);
- const na=real(m.na),rk=na?`<span class="rk" data-tip="|${h(m.na.replace(/[*`]/g,''))}">${ic('i-alert')}irreversibile</span>`:'';
- let o=`<div class="mb"><div class="mcb" aria-hidden="true"><div class="mcb-in">${idS(m.id)}<span class="mcb-t">${h(m.t)}</span>${badge(s)}${rk}</div></div><div class="mhd" data-k="hd:${m.id}"><div class="mh1"><h3 class="mtitle">${h(m.t)}</h3>${badge(s)}${rk}<span class="who-c">${ic('i-user')}${chiT(m)}</span></div>
+ const na=real(m.na),rk=na?`<span class="rk" data-tip="|${h(m.na.replace(/[*`]/g,''))}">${ic('i-alert')}Non si annulla</span>`:'';
+ let o=`<div class="mb"><div class="mcb" aria-hidden="true"><div class="mcb-in">${idS(m.id)}<span class="mcb-t">${h(m.t)}</span>${badge(s)}${rk}</div></div><div class="mhd" data-k="hd:${m.id}"><h3 class="mtitle">${h(m.t)}</h3><div class="mh1">${badge(s)}<span class="who-c">${ic('i-user')}${chiT(m)}</span>${rk}</div>
  <p class="mdesc">${h(cap(m.ob))}</p>
  <div class="fine">${ic('i-target')}<p><b>Alla fine deve succedere:</b> ${md(m.fine)}</p></div></div>`;
- const bk=`br:${m.id}:${w}`,bo=S.ex&&bk in S.ex?!!S.ex[bk]:(na&&s==='fare');
- o+=`<div class="brf"><button class="brh" data-act="ex" data-x="${bk}" aria-expanded="${bo}">${ic(bo?'i-chev-d':'i-chev-r')}<b>Prima di iniziare</b></button>
- ${bo?`<div class="brb"><p>${md(m.desc)}</p><p class="${na?'na':'na0'}">${ic(na?'i-alert':'i-check')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p><p class="cc">${ic('i-users')}<span><b>Chiama Carlo se:</b> ${md(m.cc)}</span></p></div>`:''}</div>`;
+ const bk=`br:${m.id}:${w}`,set=S.ex&&bk in S.ex,bo=set&&!!S.ex[bk],bc=!set&&na&&s==='fare';
+ o+=`<div class="brf"><button class="brh" data-act="ex" data-x="${bk}" aria-expanded="${bo||bc}">${ic(bo||bc?'i-chev-d':'i-chev-r')}<b>Prima di iniziare</b></button>
+ ${bc?`<div class="brb"><p class="brc">${md(m.desc)}</p><button class="brm" data-act="ex" data-x="${bk}" aria-expanded="false">Leggi tutto</button></div>`:''}${bo?`<div class="brb"><p>${md(m.desc)}</p><p class="${na?'na':'na0'}">${ic(na?'i-alert':'i-check')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p><p class="cc">${ic('i-users')}<span><b>Chiama Carlo se:</b> ${md(m.cc)}</span></p></div>`:''}</div>`;
  o+=dstrip(m,w)+matrix(m,ci,w)+notes(m,w);
  let vtop=false;
  if(!hasC)o+=`<div class="ntc info">${ic('i-info')}<p>Questa missione la fa <b>Carlo</b>. I suoi esiti arrivano qui da soli; tu guardi e basta.</p></div>`;
@@ -791,10 +801,11 @@ function missionHTML(m,w){const s=mstate(m),n=m.voci.length,hasC=m.chi.includes(
  else if(!m.v.capo){o+=vcard(m,w);vtop=true}
  else{vtop=true;if(s==='riuscita')o+=`<div class="won${S.flash.has('won:'+m.id)?' anim':''}"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15.5 24.5 6 6 11-12"/></svg><div><p class="vt">Missione riuscita</p><p class="vh">${m.chi.length>1?'Tutti e due avete detto «È andata così»':'Hai detto «È andata così»'} · ${m.v.capo.at}</p></div></div>`;
   o+=`<div class="sech"><h4>Verdetto</h4></div><div class="vs">${vstat(m)}</div>`}
- o+=`<div class="sech" id="st${w}"><h4>Tutti i passi</h4><span>${n} voci</span></div><div class="steps" style="--cols:${m.chi.length}"><div class="srow hd"><span></span><span>Voce</span>${m.chi.map(x=>`<span>${WHO[x]}</span>`).join('')}</div>`;
+ o+=`<div class="sech" id="st${w}"><h4>Tutti i passi</h4><span>${n} voci</span></div><div class="steps" style="--cols:${m.chi.length};--cw:${d.length?'132px':'92px'}"><div class="srow hd"><span></span><span>Voce</span>${m.chi.map(x=>`<span>${WHO[x]}</span>`).join('')}</div>`;
  const ki=m.chi.includes('carlo')&&!m.v.carlo?curIdx(m,'carlo'):-1;
- m.voci.forEach((id,i)=>{const sd=d.filter(x=>x.id===id).map(x=>{const f=x.en.def;return `<span class="sdf">${ic('i-bug')}<span>${m.chi.length>1?`<b>${WHO[x.w]}:</b> `:''}${h(f.tit)}</span><span class="pr${f.merged?' merged':''}">${ic(f.merged?'i-merge':'i-pr')}${prW(f)}</span></span>`}).join('');
-  o+=`<div class="srow${i===ci?' on':''}"><span class="num">${i+1}</span><span class="st"><span>${idS(id)}${h(V[id][2])}</span>${sd}</span>${m.chi.map(x=>{const k=ost(m.e[x][id]),cur=x==='capo'&&i===ci,doing=x==='carlo'&&i===ki;
+ m.voci.forEach((id,i)=>{const df=d.some(x=>x.id===id);
+  o+=`<div class="srow${i===ci?' on':''}${df?' df':''}"><span class="num">${i+1}</span><span class="st"><span>${idS(id)}${h(V[id][2])}</span></span>${m.chi.map(x=>{const k=ost(m.e[x][id]),cur=x==='capo'&&i===ci,doing=x==='carlo'&&i===ki,f=k==='difetto'&&m.e[x][id].def;
+  if(f)return `<span class="occ c-er" data-k="sc:${m.id}:${id}:${x}" data-tip="|${h(f.tit)}">${ic(OUT[k].i)}${OUT[k].w}<i class="dot2">·</i><span class="prl${f.merged?' merged':''}">${f.pr?`PR #${f.pr}`:'PR da aprire'}</span></span>`;
   return cur?`<span class="occ cur" data-k="sc:${m.id}:${id}:${x}">${ic('i-chev-r')}Tocca a te</span>`:`<span class="occ c-${doing?'info':OUT[k].c}" data-k="sc:${m.id}:${id}:${x}">${doing?'<span class="pd i"></span>Di turno':ic(OUT[k].i)+OUT[k].w}</span>`}).join('')}</div>`});
  o+='</div>';
  if(!vtop)o+=`<div class="sech"><h4>Verdetto</h4><span>dopo l'ultimo passo</span></div><div class="vs">${vstat(m)}</div>`;
@@ -813,7 +824,7 @@ function vociList(full){const q=full?S.q.trim().toLowerCase():'',fv=full?S.fv:'a
  return `<div class="vl"><div class="grh" aria-hidden="true"><span></span><span>Gruppo</span><span>Capo</span><span>Carlo</span><span style="text-align:right">Difetti</span></div>${G.map(([gid,nome,n,irr,bc,bk])=>{const mine=Object.keys(V).filter(id=>V[id][0]===gid);
   const nd=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('difetto')).length,nr=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('riprovare')).length;
   const open=gid===GO;
-  return `<div class="gr${open?' open':''}" data-k="g:${gid}">${ic(open?'i-chev-d':'i-chev-r','chev')}<span class="g1">${idS(gid)}<span class="gn">${nome}</span>${irr?`<span class="lk" data-tip="|Contiene voci irreversibili" aria-label="Contiene voci irreversibili">${ic('i-lock')}</span>`:''}</span>${pb('Capo',mine,bc,n,'capo')}${pb('Carlo',mine,bk,n,'carlo')}<span class="gd">${nd?`<span class="c-er" title="${nd===1?'1 voce con difetto':nd+' voci con difetto'}">${ic('i-x')}${nd}</span>`:''}${nr?`<span class="c-wa" title="${nr} da riprovare">${ic('i-rot')}${nr}</span>`:''}</span></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
+  return `<div class="gr${open?' open':''}" data-k="g:${gid}">${ic(open?'i-chev-d':'i-chev-r','chev')}<span class="g1">${idS(gid)}<span class="gn">${nome}</span>${irr?`<span class="lk" data-tip="|Contiene voci che non si annullano" aria-label="Contiene voci che non si annullano">${ic('i-lock')}</span>`:''}</span>${pb('Capo',mine,bc,n,'capo')}${pb('Carlo',mine,bk,n,'carlo')}<span class="gd">${nd?`<span class="c-er" title="${nd===1?'1 voce con difetto':nd+' voci con difetto'}">${ic('i-x')}${nd}</span>`:''}${nr?`<span class="c-wa" title="${nr} da riprovare">${ic('i-rot')}${nr}</span>`:''}</span></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
 function chipsD(){const all=Object.keys(V),has=(id,k)=>[vst(id,'capo'),vst(id,'carlo')].includes(k);
  const C=[['all','Tutte',NV],['dif','Con difetto',all.filter(id=>has(id,'difetto')).length],['rip','Da riprovare',all.filter(id=>has(id,'riprovare')).length],['mis','Nelle missioni',new Set(S.missions.flatMap(m=>m.voci)).size]];
  return C.map(([k,l,n])=>`<button class="chip" data-act="fv" data-v="${k}" aria-pressed="${S.fv===k}">${l}<span>${n}</span></button>`).join('')}
