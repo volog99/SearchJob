@@ -45,12 +45,16 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   ([piano](superpowers/plans/2026-12-07-indagine-online.md), [retrospettiva](ottimizzazione/indagine-online.md)).
   Da fare:
   - [ ] prova reale su 3 datori con il capo al PC, compresa la finestra con Chromium vero (mai provata);
-  - [ ] riga nel mockup, variante F (Carlo);
-  - [ ] avviso del CAPTCHA visibile anche senza il dettaglio dell'annuncio aperto;
-  - [ ] quota di Places sotto lo stesso lucchetto di `companies/finders/places.py`;
-  - [ ] test instabile `user-settings.spec.ts:190` (`ottimizzazione/instabili.md`).
+  - [x] riga nel mockup, variante F (#279, sorgente `design/prototipo/index.src.html`; l'artefatto online va
+    rigenerato a mano);
+  - [x] avviso del CAPTCHA visibile anche senza il dettaglio dell'annuncio aperto (notifica #279, toast in tutta
+    l'app #294);
+  - [x] quota di Places sotto lo stesso lucchetto di `companies/finders/places.py` (#279:
+    `settings/places_quota.take`, test `test_places_quota_is_one_step_for_parallel_subjects`);
+  - [x] test instabile `user-settings.spec.ts:190` (#268, `ottimizzazione/instabili.md`).
 - **SearchJob vivo (08/12/2026):** anteprima v2 e spec approvate dal capo
-  ([spec](superpowers/specs/2026-12-08-searchjob-vivo.md), [piano](superpowers/plans/2026-12-08-searchjob-vivo.md)).
+  ([spec](superpowers/specs/2026-12-08-searchjob-vivo.md), [piano](superpowers/plans/2026-12-08-searchjob-vivo.md),
+  unito con #295).
   Fase 1 (~59 h: V0a, V0b, V1, V4a, V4b, V3); fase 2 (~74 h) dopo il parere del capo. Prossimo passo: la fase 1,
   dopo il collaudo.
 - **Ultimo intervento:**

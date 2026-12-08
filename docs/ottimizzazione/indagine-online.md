@@ -39,3 +39,8 @@ il doppione già dal contratto (`test_error_rules_contracts.py::test_53_979_a_ne
 - Coda CI: l'idea del «treno» di unioni è nel quaderno, da progettare dopo il collaudo.
 
 Token per agente non misurati (`token_audit.py` non eseguito sulle sessioni di questo blocco).
+
+## Residui (08/12/2026)
+- PR: #268, #294, #296 e quella di chiusura; esecutori sonnet, 0 tappe rifatte. La tappa Places era già fatta da #279.
+- Revisore opus: 1 difetto grave (CI rossa della #294, test con la radice condivisa).
+- Errori ripetuti: 1 (voce 1112, regola 305, controllo già nel pre-push con #296). La segnalazione sulla voce 1110 è un falso positivo: «errore 4» era il numero locale della tappa Consensi (ora 1108).
