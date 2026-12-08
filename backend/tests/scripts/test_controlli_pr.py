@@ -454,4 +454,5 @@ def test_gh_api_failure_falls_back_to_the_rollup_alone(tmp_path: Path) -> None:
 
 def test_cli_reads_check_runs_of_the_head_commit_with_paginated_output(tmp_path: Path) -> None:
     pages = [[_cr(n) for n in E2E[:3]], [_cr(n) for n in E2E[3:]]]
-    assert _esito_cli(tmp_path, "".join(f"print({json.dumps(p)!r})\n" for p in pages)) == "unisci 14/14"
+    source = "import sys\n" + "".join(f"sys.stdout.write({json.dumps(p)!r} + '\\n')\n" for p in pages)
+    assert _esito_cli(tmp_path, source) == "unisci 14/14"
