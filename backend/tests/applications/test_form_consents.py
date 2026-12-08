@@ -141,6 +141,10 @@ def test_the_notice_near_the_box_is_not_a_request() -> None:
     assert consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy",
                                       near=ARTICLE_13 + ". Acconsento inoltre alla comunicazione dei dati ai partner")
     assert not consent.beyond_application("radio", "Privacy", ["Accetto", "Non accetto"], near=ARTICLE_13)
+    # soli destinatari, e il fine nominato è negato: resta informativa
+    assert not consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy",
+                                          near="I dati potranno essere comunicati a società del gruppo e non saranno "
+                                               "usati per finalità di marketing")
     # informativa con una parola di consenso: non è sicuramente informativa, conta
     assert consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy",
                                       near="Previo consenso, i dati potranno essere comunicati ai partner")
@@ -209,8 +213,13 @@ def test_plan_reads_the_consent_text_near_the_box(db: Session, profile: Profile)
     plan = plan_fill(db, profile, [_f("Accetto", near="Acconsento al trattamento per finalità di profilazione")])
     assert plan.values == {} and len(plan.consents) == 1
     # un paragrafo o un titolo sopra «Ho letto e accetto» senza verbo di consenso: conta, la casella non si spunta
+    # una frase informativa che nomina un fine (marketing, newsletter, profilazione) conta: è scartabile solo se
+    # parla di soli destinatari
     for near in ("Consenso al trattamento per finalità di marketing da parte delle società partner",
-                 "Comunicazione a terzi"):
+                 "Comunicazione a terzi",
+                 "Ti potranno essere inviate comunicazioni promozionali e newsletter",
+                 "I tuoi dati vengono condivisi con i partner per finalità di marketing",
+                 "Your data may be shared with our partners for profiling and marketing purposes"):
         plan = plan_fill(db, profile, [_f("Ho letto e accetto", near=near)])
         assert plan.values == {} and len(plan.consents) == 1, near
 

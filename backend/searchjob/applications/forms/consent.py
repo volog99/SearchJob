@@ -39,7 +39,8 @@ _ASSENT = re.compile(r"privacy|gdpr|informativ|consens|acconsent|consent|accett|
 # …o nelle opzioni, senza il «sì» di ogni domanda di selezione
 _OPTION_ASSENT = re.compile(r"acconsent|consent|accett|accept|\bagree|autorizz|authori[sz]|desider|iscriv|subscri|"
                             r"opt.?in")
-_PURPOSE = re.compile("|".join((
+# i destinatari: l'informativa li elenca, e solo una frase che parla di soli destinatari può essere informativa
+_RECIPIENTS = "|".join((
     # terzi, partner, clienti, gruppo
     r"\bterz[ie]\b", r"\bterza parte", r"\bthird[\s-]?part", r"\bpartner", r"\bclient[ie]\b", r"\bclients?\b",
     r"\b(societa|aziende) del gruppo", r"\bgroup compan", r"\baffiliat",
@@ -48,8 +49,13 @@ _PURPOSE = re.compile("|".join((
     r"\bagenzi\w* (per il lavoro|di (ricerca e )?selezione|interinal)", r"\brecruitment agenc",
     r"\b(prospective|potential|potenziali|external|other|future) (employers?|recruiters?|datori)", r"\bemployers\b",
     r"\bvisibil\w* (a|ai|alle|agli|to)\s+(?:\w+\s+){0,2}?(aziend|societ|employer|compan|recruiter|selezionator|datori)",
-    # cessione e vendita dei dati
-    r"\bcession", r"\bceder", r"\bcedut", r"\bvend\w*\s+(?:\w+\s+){0,2}?dati", r"\bdati\s+(?:\w+\s+){0,3}?vendut",
+    # cessione dei dati
+    r"\bcession", r"\bceder", r"\bcedut",
+))
+# i fini oltre la candidatura: contano sempre, anche in una frase dell'informativa
+_AIMS = "|".join((
+    # vendita dei dati
+    r"\bvend\w*\s+(?:\w+\s+){0,2}?dati", r"\bdati\s+(?:\w+\s+){0,3}?vendut",
     r"\bsell\w*\s+(?:\w+\s+){0,2}?(data|information)", r"\bsold\b",
     # marketing e comunicazioni commerciali
     r"marketing", r"promozional", r"pubblicitar", r"advertis", r"\bpromotional",
@@ -65,7 +71,9 @@ _PURPOSE = re.compile("|".join((
     r"\b(selezion|posizion|offert|opportunit|ricerch)\w*\s+(future|successive|prossime)\b",
     r"\bnuove (offert|opportunit|posizion|selezion)",
     r"\b(future|other) (job|opportunit|vacanc|position|role|recruit|opening)",
-)))
+))
+_AIM = re.compile(_AIMS)
+_PURPOSE = re.compile(f"{_RECIPIENTS}|{_AIMS}")
 # frasi: punteggiatura, «ma», «tranne» e ogni verbo di consenso aprono una frase nuova
 _SPLIT = re.compile(r"[.;:!?\n()\[\]]|\s(?=(?:ma|pero|tuttavia|but|however|tranne|salvo|eccetto|fuorche|"
                     r"ad eccezione|except|unless|other than|apart from)\b)|"
@@ -110,8 +118,10 @@ def _claimed(sentence: str) -> str:
 
 
 def _informs(sentence: str) -> bool:
-    """«I dati potranno essere comunicati a società del gruppo»: l'informativa dice dove vanno i dati, non chiede."""
-    return bool(_INFORMS.search(sentence)) and not _CONSENT_WORD.search(sentence)
+    """«I dati potranno essere comunicati a società del gruppo»: l'informativa dice dove vanno i dati, non chiede.
+    Solo una frase di soli destinatari: un fine (marketing, newsletter, profilazione…) conta sempre."""
+    return (bool(_INFORMS.search(sentence)) and not _CONSENT_WORD.search(sentence)
+            and not _AIM.search(_claimed(sentence)))
 
 
 def _asks(text: str, *, skip_notice: bool = False) -> bool:
