@@ -53,6 +53,13 @@ async function openWindow(page: Page) {
   return { popup, round: made.json.numero as number }
 }
 
+// Le voci tolte dal repo contano già come fatte in un giro nuovo e il loro numero cambia con l'inventario:
+// l'avanzamento si confronta con quello di partenza, mai con un numero fisso.
+const progress = (popup: Page) =>
+  popup.getByRole("progressbar", { name: "Avanzamento Capo" })
+const doneNow = async (popup: Page) =>
+  Number(await progress(popup).getAttribute("aria-valuenow"))
+
 // la riga dell'elenco, non la cella della striscia (che ha lo stesso inizio di nome)
 const row = (popup: Page, id: string) =>
   popup.locator(`[data-testid="collaudo-voce"][data-id="${id}"]`)
@@ -66,7 +73,7 @@ test("si apre dalla voce di menu in una finestra a sé; ricerca e filtri", async
     "difetti",
   )
   await expect(popup.getByTestId("collaudo-avanzamento-capo")).toContainText(
-    "0/",
+    "0 difetti",
   )
   const total =
     (await popup.getByTestId("collaudo-conteggio").textContent()) ?? ""
@@ -94,6 +101,7 @@ test("la scheda con passi e atteso; difetto con screenshot incollato, poi riprov
   page,
 }) => {
   const { popup } = await openWindow(page)
+  const start = await doneNow(popup)
   await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-05")
   await row(popup, "AVV-05").click()
 
@@ -166,13 +174,15 @@ test("la scheda con passi e atteso; difetto con screenshot incollato, poi riprov
   // Esc torna all'elenco nella stessa posizione, con l'esito sulla riga
   await popup.keyboard.press("Escape")
   await expect(row(popup, "AVV-05")).toContainText("ok")
-  await expect(popup.getByTestId("collaudo-avanzamento-capo")).toContainText(
-    "1/",
+  await expect(progress(popup)).toHaveAttribute(
+    "aria-valuenow",
+    String(start + 1),
   )
 })
 
 test("un esito scritto via API compare senza ricaricare", async ({ page }) => {
   const { popup } = await openWindow(page)
+  const start = await doneNow(popup)
   await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-06")
   await expect(row(popup, "AVV-06")).toContainText("da fare")
 
@@ -185,9 +195,7 @@ test("un esito scritto via API compare senza ricaricare", async ({ page }) => {
   })
   expect(written.status).toBe(200)
   await expect(row(popup, "AVV-06")).toContainText("attesa")
-  await expect(popup.getByTestId("collaudo-avanzamento-capo")).toContainText(
-    "0/",
-  )
+  await expect(progress(popup)).toHaveAttribute("aria-valuenow", String(start))
 
   // il conteggio delle attese è una scorciatoia di filtro
   await popup.getByRole("textbox", { name: "Cerca" }).fill("")
