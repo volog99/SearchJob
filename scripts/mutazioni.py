@@ -628,8 +628,9 @@ GUARDS = [
     Guard("R10a", "searchjob/jobs/recipe_learn.py", '"html": strip_people(reduced)', '"html": reduced',
           "tests/jobs/test_site_learn.py::test_review_never_sends_third_party_people_to_the_cloud"),
     # C0: l'invio da solo resta spento finché manca un pezzo, anche con «Da solo» acceso (spec dell'invio §6.3)
-    Guard("C0", "searchjob/applications/gate.py", "return not missing_pieces() and get_settings(session).auto_apply",
-          "return get_settings(session).auto_apply",
+    Guard("C0", "searchjob/applications/gate.py",
+          "return not missing_pieces() and bool(live_settings(session).auto_apply)",
+          "return bool(live_settings(session).auto_apply)",
           "tests/applications/test_invio_contratti.py::test_auto_send_stays_off_while_a_piece_is_missing"),
     # C0: in «Da solo» vale solo una risposta con provenienza esatta e citata (spec dell'invio §4.5)
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
@@ -878,9 +879,9 @@ GUARDS = [
     Guard("I11-1", "searchjob/applications/gate.py", "    if auto and not owner_is_admin(session, profile):",
           "    if False:", "tests/applications/test_auto_send_switch.py::"
           "test_final_never_clicks_by_itself_for_a_profile_of_another_user"),
-    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and _blank(profile.sheet):", "    if False:",
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and empty_profile(profile):", "    if False:",
           "tests/applications/test_invio_contratti.py::test_final_lets_a_profile_with_data_through_the_empty_profile_rule"),
-    Guard("I11-1", "searchjob/applications/gate.py", "    if _blank(profile.sheet):  # profilo vuoto",
+    Guard("I11-1", "searchjob/applications/gate.py", "    if empty_profile(profile):  # profilo vuoto",
           "    if False:  # profilo vuoto",
           "tests/applications/test_auto_send_switch.py::test_pre_stops_an_empty_profile_before_the_selector"),
     Guard("I11-1", "searchjob/applications/gate.py",
@@ -895,6 +896,12 @@ GUARDS = [
     Guard("I11-1", "searchjob/applications/followup.py",
           "if profile is None or not gate.owner_is_admin(session, profile):", "if profile is None:",
           "tests/applications/test_auto_send_switch.py::test_automatic_followups_skip_the_profiles_of_other_users"),
+    # I11-7: la ricetta spunta il consenso obbligatorio con la regola fissa della prima corsa, solo se obbligatorio
+    Guard("I11-7", "searchjob/applications/forms/replay.py", 'if _kind(rule) == "privacy_consenso":', "if False:",
+          "tests/applications/test_form_fields.py::test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule"),
+    Guard("I11-7", "searchjob/applications/forms/replay.py",
+          "consent_choice(rule.kind, rule.options) if rule.required else None", "consent_choice(rule.kind, rule.options)",
+          "tests/applications/test_form_fields.py::test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule"),
 ]
 
 

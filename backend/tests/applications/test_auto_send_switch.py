@@ -118,7 +118,8 @@ def test_the_hourly_round_queues_only_the_admin_profiles(db: Session, monkeypatc
 def test_automatic_followups_skip_the_profiles_of_other_users(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     tried: list[Any] = []
     monkeypatch.setattr(followup.mail, "read_replies", lambda session, profile: tried.append(profile.id))
-    monkeypatch.setattr(followup, "_send_one", lambda session, profile, app: tried.append(app.id) or True)
+    # nessun invio contato: il tetto del giro non si esaurisce sulle candidature di altri file prima di questa
+    monkeypatch.setattr(followup, "_send_one", lambda session, profile, app: tried.append(app.id) or False)
     p = _profile(db, admin=False)
     app = _app(db, p)
     from datetime import UTC, datetime, timedelta
@@ -128,7 +129,8 @@ def test_automatic_followups_skip_the_profiles_of_other_users(db: Session, monke
     db.add(app)
     db.commit()
     followup.send_due_followups(db, now)
-    assert tried == []  # nemmeno la posta si legge
+    # nemmeno la posta si legge; altre candidature inviate dei file di prima (stesso database) non contano qui
+    assert p.id not in tried and app.id not in tried
 
 
 # --- M1: profilo vuoto anche sul canale email ---

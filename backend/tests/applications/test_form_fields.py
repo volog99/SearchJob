@@ -181,3 +181,31 @@ def test_required_consent_as_choice(db: Session, profile: Profile) -> None:
     plan = plan_fill(db, profile, [radio, select, odd])
     assert plan.values == {"e1": "Acconsento", "e2": "Sì, accetto"}  # mai «true» su un menu o una scelta
     assert plan.human == ["Privacy"]  # nessuna opzione chiara: decide l'utente
+
+
+def test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule() -> None:
+    """Riesecuzione (I11): il consenso obbligatorio della ricetta ha lo stesso «sì» della prima corsa e non chiede
+    nulla; un consenso facoltativo o senza un «sì» chiaro non si compila da solo (falso positivo)."""
+    from searchjob.applications.forms import replay
+    from searchjob.applications.forms.recipe import FieldRule, Locator
+    from searchjob.profiles import Missing
+
+    def rule(kind: str, required: bool, options: list[str] | None = None) -> FieldRule:
+        return FieldRule(canonical="Accetto l'informativa privacy", role="checkbox", name="Accetto l'informativa "
+                         "privacy", kind=kind, required=required, options=options or [],
+                         locators=[Locator(by="label", value="Accetto")], mapped_by="regole")
+
+    asked: list[str] = []
+
+    def answer(question: str, kind: str) -> Missing:
+        asked.append(question)
+        return Missing(question)
+
+    box, choice = (replay._value(rule("checkbox", True), {}, {}, answer),
+                   replay._value(rule("radio", True, ["Acconsento", "Non acconsento"]), {}, {}, answer))
+    assert isinstance(box, tuple) and isinstance(choice, tuple)
+    assert (box[0], box[1].canonical, box[1].source, box[1].ref) == ("true", "privacy_consenso", "profilo", "consenso")
+    assert choice[0] == "Acconsento"
+    assert isinstance(replay._value(rule("select", True, ["Opzione A", "Opzione B"]), {}, {}, answer), Missing)
+    assert isinstance(replay._value(rule("checkbox", False), {}, {}, answer), Missing)
+    assert asked == []  # il consenso non va mai nella banca risposte

@@ -22,7 +22,12 @@ from typing import Any, NamedTuple, Protocol, runtime_checkable
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import _blocker
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
-from searchjob.applications.forms.fields import KINDS, FormField, classify
+from searchjob.applications.forms.fields import (
+    KINDS,
+    FormField,
+    classify,
+    consent_choice,
+)
 from searchjob.applications.forms.locators import find
 from searchjob.applications.forms.outcome import (
     REQUEST_WINDOW_S,
@@ -142,6 +147,12 @@ def _value(rule: recipes.FieldRule, values: Mapping[str, Resolved], files: Mappi
     if c in files:
         return files[c], Filled(canonical=c, text=c, source="lettera" if c == "lettera" else "profilo", ref=c,
                                 file=True)
+    if _kind(rule) == "privacy_consenso":  # la regola fissa della prima corsa (`plan_fill`), mai una domanda
+        yes = consent_choice(rule.kind, rule.options) if rule.required else None
+        if yes is None:
+            return Missing(question=rule.name or c)
+        return yes, Filled(canonical="privacy_consenso", text=yes, source="profilo", ref="consenso",
+                           label=rule.name or c)
     found = values.get(c) or _ask(rule, answer)
     if isinstance(found, Missing):
         return found

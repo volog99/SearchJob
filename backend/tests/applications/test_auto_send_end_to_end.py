@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, col, delete, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.ai.providers.base import Completion, Usage
-from searchjob.applications import auto_apply, gate
+from searchjob.applications import auto_apply, claims, gate
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.forms import run as form_run
@@ -84,6 +84,8 @@ def env(db: Session, server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     mail = FakeMailer()
     monkeypatch.setattr(mailer_mod, "mailer", mail)
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    # le ricette dell'amministratore lasciate da altri file di test (stesso modulo finto): ogni prova parte da zero
+    db.exec(delete(FormRecipe).where(col(FormRecipe.owner_id) == owner.id))  # type: ignore[call-overload]
     profile = Profile(owner_id=owner.id, name=NAME, sheet=SHEET, contacts={"email": EMAIL})
     db.add(profile)
     db.add(MailAccount(address=EMAIL, smtp_host="smtp.example.com", owner_id=owner.id))
@@ -92,6 +94,7 @@ def env(db: Session, server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     update_settings(db, {"auto_apply": None, "auto_apply_daily_cap": None, "auto_apply_min_vote": None}, log=False)
     yield {"db": db, "profile": profile, "server": server, "ai": ai, "mail": mail}
     update_settings(db, {"auto_apply": None}, log=False)
+    db.exec(delete(FormRecipe).where(col(FormRecipe.owner_id) == owner.id))  # type: ignore[call-overload]
     db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
     db.exec(delete(MailAccount))  # type: ignore[call-overload]
     db.commit()
@@ -157,6 +160,26 @@ def test_switched_on_fills_and_sends_a_form_by_itself(env: Any) -> None:
     _nothing_personal_left_the_pc(env["ai"])
     assert env["mail"].sent == []  # il modulo non passa dalla posta
     assert auto_apply.send_due(db, profile) == []  # un secondo giro non ripete
+
+
+def test_switched_on_replays_the_learned_recipe_with_its_privacy_consent(env: Any,
+                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il secondo modulo dello stesso sito riparte dalla ricetta imparata: il consenso privacy obbligatorio è una
+    regola fissa (come alla prima corsa), non una domanda per il capo."""
+    db, profile = env["db"], env["profile"]
+    monkeypatch.setattr(claims, "pace_wait", lambda *a, **k: None)  # il ritmo per sito ha i suoi test
+    url = f"{env['server']}/greenhouse.html"
+    sent: list[Application] = []
+    update_settings(db, {"auto_apply": True}, log=False)
+    for company in ("Acme Prima", "Acme Seconda"):
+        job = _job(env, company, apply_channel="form", apply_url=url)
+        assert [a.status for a in auto_apply.send_due(db, profile)] == ["in_compilazione"]
+        tasks.run_pending(ignore_schedule=True)
+        db.expire_all()
+        sent.append(db.exec(select(Application).where(Application.job_id == job.id)).one())
+    assert [(a.status, a.sent_by) for a in sent] == [("inviata", "da_solo")] * 2, [a.reason for a in sent]
+    recipe = db.exec(select(FormRecipe).where(FormRecipe.owner_id == profile.owner_id)).all()
+    assert len(recipe) == 1  # la seconda corsa ha usato la ricetta, senza impararne un'altra
 
 
 def test_switched_on_with_an_empty_profile_prepares_and_sends_nothing(env: Any) -> None:
