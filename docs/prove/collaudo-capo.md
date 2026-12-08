@@ -1,5 +1,7 @@
 # Il tuo collaudo di SearchJob
 
+**Id ritirati:**
+
 Questo è il giro che fai tu. Ci sono solo le cose dove serve la tua mano: documenti veri, chiave AI, posta,
 controlli «non sono un robot», la prima candidatura vera e l'indagine su tre datori di lavoro.
 Tutto il resto lo prova Carlo.
@@ -42,9 +44,13 @@ Prima di cominciare:
   partono appena la copia si accende;
 - apri, se esiste, `C:\Users\volob\Desktop\SearchJob-collaudo\esiti\G09\invii.md`: se la candidatura vera è già
   scritta lì come partita, la Missione 7 si salta;
-- aggiorna SearchJob come fai di solito (se non sai come, chiedi a Carlo);
+- chiedi a Carlo se ha aggiornato SearchJob;
 - chiudi Ollama, se è aperto (il PC ha poca memoria);
 - chiedi a Carlo se la sua copia di prova è spenta: due copie non possono usare insieme la porta 8010.
+
+**Il turno di Carlo** si accende dalla stessa cartella del programma e con lo stesso blocco di avvio qui sotto: cambia
+solo `$env:SEARCHJOB_COLLAUDO_COLONNA = "carlo"`. Il collaudo **non si accende mai da una worktree** (le cartelle
+di lavoro che Carlo usa per sviluppare).
 
 Apri **PowerShell** (tasto Windows, scrivi `powershell`, Invio). Copia e incolla questo blocco intero, dalla
 prima riga `& {` all'ultima `}`, poi premi Invio. Si ferma da solo al primo errore.
@@ -117,6 +123,8 @@ non la stai usando.
 - Se vedi un invio che non hai confermato tu: **ferma subito** la copia (Ctrl+C) e chiama Carlo.
 
 ## Missione 1 — Mettere tutto al sicuro
+
+**Id:** M01
 
 **Obiettivo:** partire con gli invii automatici spenti e un backup in mano.
 
@@ -218,6 +226,8 @@ non la stai usando.
 
 ## Missione 2 — La chiave AI e il tuo CV vero
 
+**Id:** M02
+
 **Obiettivo:** far partire l'AI e riempire il profilo dai tuoi dati veri.
 
 **Chi la fa:** capo
@@ -290,6 +300,8 @@ non la stai usando.
 
 ## Missione 3 — Documenti veri e documenti riservati
 
+**Id:** M03
+
 **Obiettivo:** controllare che i documenti d'identità restino sul PC e sapere cosa va all'AI.
 
 **Chi la fa:** capo
@@ -348,6 +360,8 @@ non la stai usando.
 
 ## Missione 4 — La tua casella di posta
 
+**Id:** M04
+
 **Obiettivo:** collegare la posta da cui partirà la candidatura.
 
 **Chi la fa:** capo
@@ -391,6 +405,8 @@ non la stai usando.
 - **Fermati e chiama Carlo:** La casella collegata non è la tua: non premere.
 
 ## Missione 5 — Cercare lavoro e preparare il CV
+
+**Id:** M05
 
 **Obiettivo:** trovare annunci veri e avere un CV fedele.
 
@@ -464,11 +480,13 @@ non la stai usando.
 
 ## Missione 6 — Indagare su tre datori di lavoro
 
+**Id:** M06
+
 **Obiettivo:** sapere chi c'è dietro tre annunci prima di candidarti.
 
 **Chi la fa:** capo
 
-**Descrizione:** Scegli tre annunci delle «Prime 5», di tre datori di lavoro diversi (il primo in classifica deve esserci). Ripeti i passi per ognuno. La casella sulla persona resta spenta. Tempo stimato: 25 minuti.
+**Descrizione:** Scegli tre annunci delle «Prime 5», di tre datori di lavoro diversi (il primo in classifica deve esserci). Fai i passi per tutti e tre, poi segna ogni passo una volta, dopo i tre datori; difetto se uno fallisce, con il datore nella nota. Nella nota il datore è «primo», «secondo» o «terzo», mai il nome. La casella sulla persona resta spenta. Tempo stimato: 25 minuti.
 
 **Voci:** ANN-81, ANN-83, ANN-82
 
@@ -500,6 +518,8 @@ non la stai usando.
 - **Fermati e chiama Carlo:** Il testo non viene considerato.
 
 ## Missione 7 — La prima candidatura vera
+
+**Id:** M07
 
 **Obiettivo:** mandare una candidatura vera, una sola, alla prima delle «Prime 5».
 
@@ -573,11 +593,13 @@ non la stai usando.
 
 ## Missione 8 — Dopo l'invio e chiusura
 
+**Id:** M08
+
 **Obiettivo:** vedere le risposte nella posta e chiudere in ordine.
 
 **Chi la fa:** capo
 
-**Descrizione:** Aspetti l'eventuale risposta automatica (la posta si legge al massimo una volta l'ora: puoi tornare più tardi), ricontrolli gli interruttori e spegni la copia. Tempo stimato: 10 minuti.
+**Descrizione:** Aspetti l'eventuale risposta automatica (la posta si legge al massimo una volta l'ora: puoi tornare più tardi), ricontrolli gli interruttori e spegni la copia. Per chiudere: ricontrolla i due interruttori della Missione 1, rifai «Crea backup ora», poi premi **Ctrl+C** nella finestra di PowerShell. Finché la copia è accesa, i lavori programmati continuano a girare: per questo si spegne. Tempo stimato: 10 minuti.
 
 **Voci:** PIAN-09, CAND-51
 
@@ -600,6 +622,3 @@ non la stai usando.
 - **Monitor:** Filtro «AI»: l'eventuale lettura del messaggio.
 - **Non si annulla:** Niente.
 - **Fermati e chiama Carlo:** La conferma è nella posta, la copia è accesa da più di un'ora e mezza e SearchJob non la mostra.
-
-Per chiudere: ricontrolla i due interruttori della Missione 1, rifai «Crea backup ora», poi premi **Ctrl+C** nella
-finestra di PowerShell. Finché la copia è accesa, i lavori programmati continuano a girare: per questo si spegne.
