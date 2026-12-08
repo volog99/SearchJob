@@ -68,9 +68,10 @@ striscia «Senza connessione al server · Riprovo tra 5 s»; cassaforte → sche
 errore di pagina → riquadro con causa e «Riprova». Mai un'attesa senza testo.
 
 Rifinitura (spec 2026-11-11 §4):
-- scheletri con la forma del contenuto, mostrati dopo 200 ms e per almeno 400 ms (`Skeleton`, `PageLoading`);
+- scheletri con la forma del contenuto, mostrati dopo 200 ms e per almeno 400 ms (`Skeleton`, `PageLoading`); con
+  SearchJob vivo (E14) hanno la forma della scheda vera e una sola luce che la attraversa con `transform`;
 - numeri in colonna sempre con `tabular-nums` (conteggi, importi, punteggi, date in mono);
-- passaggi di pagina con `defaultViewTransition` (150 ms), spenti con `prefers-reduced-motion`;
+- passaggi di pagina con `defaultViewTransition` (150 ms), solo con le animazioni «piene» (`html[data-motion]`);
 - ogni pagina con dati ha il suo stato d'errore con «Riprova» (`PageError`), mai uno scheletro senza fine;
 - tabelle: un solo componente (`DataTable`); sotto la larghezza in cui non entrano diventano un elenco a due righe;
 - un solo pulsante primario per vista; il primo Tab porta a «Salta al contenuto».
@@ -85,7 +86,9 @@ Da R1 la curva è `--ease` = `cubic-bezier(.2,0,0,1)` e le durate `--d-fast` 160
 (scelta del capo, 08/12/2026); `prefers-reduced-motion` produce solo un avviso una tantum, poi decide l'interruttore in Impostazioni → Generale. Ogni animazione da script passa
 da `lib/animate.ts`; durate dai token (`--d-enter` 280, `--d-data` 640, `--d-reward` 1000, `--d-ambient` 28 s).
 Ogni effetto ha un motivo: cambiamento, avanzamento, premio o gerarchia. Allentamenti «con misura»:
-- sfondo animato solo come aura lentissima (≥ 24 s), ferma con «ridotte», fuori vista, a scheda nascosta e dopo 60 s senza input; il vetro vero solo con l'aura ferma;
+- sfondo animato solo come aura lentissima (≥ 24 s), ferma con «ridotte», fuori vista, a scheda nascosta e dopo 60 s senza input; vetro «finto» (opaco al 92 %, senza
+  `backdrop-filter`) su barra in alto, barra laterale e avvisi; vetro vero solo su dialoghi e pannelli a comparsa,
+  con l'aura in pausa mentre sono aperti;
 - particelle e bagliori solo nei **4 momenti**: risposta positiva, colloquio, prima ricerca del giorno, voto 9–10
   (un momento nuovo chiede l'ok del capo; ogni effetto dichiara nella PR il suo motivo: cambiamento, avanzamento, premio o gerarchia);
 - parallasse solo come luce al puntatore e, con il mouse (mai al tocco), inclinazione (≤ 6°) su 3–4 riquadri; mai da sola;
@@ -98,7 +101,7 @@ niente «Benvenuto», «Nessun dato», «Inserisci qui», «✨». Al loro posto
 concreti con il passo successivo («Nessun annuncio ancora. Avvia la prima ricerca: ci vogliono 2–3 minuti»),
 orari e importi in mono, «Salvato alle 14:32» invece di una spunta muta.
 Eccezioni di SearchJob vivo (07/12/2026): gradienti radiali per aura, alone del premio e luce del puntatore;
-`backdrop-filter` solo per il vetro di barra in alto, finestre e avvisi; bagliori solo nei 4 momenti (sopra).
+`backdrop-filter` solo per il vetro vero di dialoghi e pannelli a comparsa; bagliori solo nei 4 momenti (sopra).
 Controllo: `grep -rn "gradient\|shadow-xl\|shadow-2xl\|dark:\|Nessun dato\|Inserisci qui" frontend/src` → 0 fuori
 da `skeleton.tsx` e dai file degli effetti elencati nella spec di SearchJob vivo (`Aura`, `CelebrationLayer`, `useTilt`, `Quadrant`).
 
