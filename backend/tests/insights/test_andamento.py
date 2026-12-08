@@ -271,3 +271,10 @@ def test_report_lists_only_compatible_concorsi(db: Session, profile: Profile,
     concorsi = _report(db, profile).concorsi
     assert [(c.title, c.deadline) for c in concorsi.items] == [("Operaio", date(2027, 1, 10))]
     assert (seen[0].esito, seen[0].scadenza) == ("ok", "aperte") and concorsi.reason is None
+
+
+def test_compare_ignores_unscored_group() -> None:
+    from searchjob.insights import advice
+
+    rates = [_rate("n.d.", 50, 0.0), _rate("alto", 20, 0.4), _rate("medio", 20, 0.4)]
+    assert advice._compare_group("voto", "Fascia di voto", rates) is None

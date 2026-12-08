@@ -45,6 +45,9 @@ def _compare_group(by: str, label: str, rates: list[GroupRate]) -> Consiglio | N
     rules = soglie()
     if not rates:
         return None
+    rates = [r for r in rates if r.key != "n.d."]  # annunci senza punteggio: non sono un gruppo da confrontare
+    if not rates:
+        return None
     enough = [r for r in rates if r.n >= rules["min_n"]]
     if len(enough) < 2:
         sizes = sorted((r.n for r in rates), reverse=True)
