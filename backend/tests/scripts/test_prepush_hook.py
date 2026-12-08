@@ -100,9 +100,10 @@ def test_install_twice_sets_hooks_path_once(app: Path) -> None:
 
 
 def test_alembic_migration_with_lint_error_is_not_linted(app: Path, env: dict[str, str]) -> None:
-    commit(app, "backend/alembic_x.py", "import os\n", "Fuori da searchjob e tests")
-    (app / "backend" / "alembic" / "versions").mkdir(parents=True)
-    commit(app, "backend/alembic/versions/0001_x.py", "import os\n", "Migrazione con import inutile")
+    # come il pyproject vero (`exclude = ["alembic"]`): il percorso sta in `searchjob`, quindi lo ferma solo ruff
+    (app / "backend" / "pyproject.toml").write_text('[tool.ruff]\nexclude = ["alembic"]\n', encoding="utf-8")
+    (app / "backend" / "searchjob" / "alembic" / "versions").mkdir(parents=True)
+    commit(app, "backend/searchjob/alembic/versions/0001_x.py", "import os\n", "Migrazione con import inutile")
     out = _hook(app, env)
     assert out.returncode == 0, out.stdout + out.stderr
 
@@ -132,3 +133,4 @@ def test_pushed_sha_is_used_instead_of_head(app: Path, env: dict[str, str]) -> N
                          input=f"refs/heads/lavoro {buono} refs/heads/lavoro {'0' * 40}\n", timeout=120,
                          encoding="utf-8", errors="replace", check=False)
     assert out.returncode == 0, out.stdout + out.stderr
+    assert "non sul commit che parte" in out.stdout

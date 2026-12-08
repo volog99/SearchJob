@@ -10,15 +10,17 @@ py=python3; python3 -c '' 2>/dev/null || py="py -3"
 ruff=${RUFF:-uv run ruff}
 # stdin di git: «local_ref local_sha remote_ref remote_sha» per ogni ref; vuoto se lanciato a mano (si usa HEAD)
 zeri=0000000000000000000000000000000000000000
-testa=""; righe=0
+testa=""; righe=0; diverso=0
 if [ ! -t 0 ]; then
   while read -r _ lsha _ _; do
     righe=$((righe + 1))
+    if [ "$lsha" != "$zeri" ] && [ "$lsha" != "$(git rev-parse HEAD)" ]; then diverso=1; fi
     if [ "$lsha" != "$zeri" ] && [ -z "$testa" ]; then testa=$lsha; fi
   done
 fi
 if [ "$righe" -gt 0 ] && [ -z "$testa" ]; then echo "Cancellazione di un branch: controlli saltati."; exit 0; fi
 testa=${testa:-HEAD}
+[ "$diverso" -eq 0 ] || echo "AVVISO: controlli sul working tree, non sul commit che parte (il push non è di HEAD)."
 base=origin/main
 git rev-parse -q --verify "$base" >/dev/null || base=$testa
 mb=$(git merge-base "$base" "$testa" 2>/dev/null || echo "$testa")
