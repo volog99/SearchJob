@@ -13,31 +13,33 @@ from searchjob.applications.forms import agent
 from searchjob.applications.forms.agent import _fill
 from searchjob.applications.forms.fields import FillPlan, FormField
 from searchjob.applications.forms.snapshot import Snapshot
-
-
-class _SlowField:
-    def __init__(self, page: _Page) -> None:
-        self.page = page
-
-    def fill(self, value: str, **kw: Any) -> None:
-        self.page.timeouts.append(kw.get("timeout"))
-        self.page.clock[0] += 0.05
+from searchjob.applications.forms.widgets import WidgetResult
 
 
 class _Page:
     def __init__(self) -> None:
-        self.timeouts: list[Any] = []
+        self.written: list[str] = []
         self.clock = [0.0]
 
-    def get_by_ref(self, ref: str) -> _SlowField:
-        return _SlowField(self)
+    def get_by_ref(self, ref: str) -> str:
+        return ref
 
 
 def test_deadline_checked_between_fields(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il tempo si controlla prima di ogni campo: dopo il limite nessun widget parte (ognuno aspetta al massimo pochi
+    secondi per azione, `widgets._TIMEOUT_MS`)."""
     fields = [FormField(ref=f"e{i}", role="textbox", label=f"Campo {i}", kind="text") for i in range(10)]
     plan = FillPlan(values={f.ref: "x" for f in fields})
     page, filled = _Page(), {}
+
+    def slow(target: str, kind: str, value: str, **_k: Any) -> WidgetResult:
+        page.written.append(target)
+        page.clock[0] += 0.05
+        return WidgetResult(ok=True, readback=value)
+
     monkeypatch.setattr(agent, "time", SimpleNamespace(monotonic=lambda: page.clock[0]))
-    ok = _fill(page, Snapshot(fields=fields), plan, {}, filled, until=page.clock[0] + 0.12)
-    assert ok is False and len(filled) == 3  # 0, 50 e 100 ms: al quarto campo il tempo è finito
-    assert all(t is not None and t <= 120 for t in page.timeouts)  # ogni azione aspetta al massimo il tempo rimasto
+    monkeypatch.setattr(agent, "widget_kind", lambda target, kind: "text")
+    monkeypatch.setattr(agent, "fill_widget", slow)
+    reason = _fill(page, Snapshot(fields=fields), plan, {}, filled, until=page.clock[0] + 0.12)
+    assert reason == agent.SLOW and len(filled) == 3  # 0, 50 e 100 ms: al quarto campo il tempo è finito
+    assert page.written == ["e0", "e1", "e2"]  # nessuna scrittura dopo il limite

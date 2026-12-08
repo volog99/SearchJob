@@ -30,6 +30,19 @@ def test_manual_sent_sets_sent_at(client: Any, superuser_token_headers: dict[str
     assert r.status_code == 200 and r.json()["sent_at"] is not None  # così valgono sollecito e risposte
 
 
+def test_manual_sent_is_sent_by_the_boss_unless_already_known(client: Any, superuser_token_headers: dict[str, str],
+                                                             db: Session) -> None:
+    by_hand = _app(client, superuser_token_headers, db, status="serve_intervento", channel="form")
+    auto = _app(client, superuser_token_headers, db, status="serve_intervento", channel="form")
+    auto.sent_by = "da_solo"
+    db.add(auto)
+    db.commit()
+    for app in (by_hand, auto):
+        client.put(f"{API}/applications/{app.id}/status", json={"status": "inviata"}, headers=superuser_token_headers)
+        db.refresh(app)
+    assert by_hand.sent_by == "capo" and auto.sent_by == "da_solo"
+
+
 def test_manual_sent_keeps_original_date(client: Any, superuser_token_headers: dict[str, str], db: Session) -> None:
     sent = datetime.now(UTC) - timedelta(days=5)
     app = _app(client, superuser_token_headers, db, status="risposta", sent_at=sent)

@@ -4,9 +4,11 @@ from typing import Any
 
 import pytest
 
+from searchjob.applications.forms import agent
 from searchjob.applications.forms.agent import _fill
 from searchjob.applications.forms.fields import FillPlan, FormField, checkbox_state
 from searchjob.applications.forms.snapshot import Snapshot
+from searchjob.applications.forms.widgets import WidgetResult
 
 
 @pytest.mark.parametrize(("value", "state"), [("Sì", True), ("si", True), ("YES", True), ("true", True), ("1", True),
@@ -15,27 +17,21 @@ def test_checkbox_state(value: str, state: bool | None) -> None:
     assert checkbox_state(value) is state
 
 
-class _El:
-    def __init__(self, log: list[str], ref: str) -> None:
-        self.log, self.ref = log, ref
-
-    def check(self, timeout: Any = None) -> None:
-        self.log.append(f"check {self.ref}")
-
-    def uncheck(self, timeout: Any = None) -> None:
-        self.log.append(f"uncheck {self.ref}")
-
-
 class _Page:
-    def __init__(self) -> None:
-        self.log: list[str] = []
-
-    def get_by_ref(self, ref: str) -> _El:
-        return _El(self.log, ref)
+    def get_by_ref(self, ref: str) -> str:
+        return ref
 
 
-def test_fill_reads_italian_yes() -> None:
+def test_fill_reads_italian_yes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """La casella passa al widget (`fill_widget`, che la spunta e la rilegge); una risposta non chiara non lo tocca."""
+    log: list[tuple[str, str, str]] = []
+
+    def widget(target: str, kind: str, value: str, **_k: Any) -> WidgetResult:
+        log.append((target, kind, value))
+        return WidgetResult(ok=True, readback=value)
+
+    monkeypatch.setattr(agent, "fill_widget", widget)
     fields = [FormField(ref=r, role="checkbox", label=r, kind="checkbox") for r in ("a", "b", "c")]
-    page, filled = _Page(), {}
-    _fill(page, Snapshot(fields=fields), FillPlan(values={"a": "Sì", "b": "no", "c": "forse"}), {}, filled)
-    assert page.log == ["check a", "uncheck b"] and set(filled) == {"a", "b"}
+    filled: dict[str, str] = {}
+    _fill(_Page(), Snapshot(fields=fields), FillPlan(values={"a": "Sì", "b": "no", "c": "forse"}), {}, filled)
+    assert log == [("a", "checkbox", "Sì"), ("b", "checkbox", "no")] and set(filled) == {"a", "b"}

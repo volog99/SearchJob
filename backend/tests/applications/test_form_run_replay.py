@@ -28,6 +28,7 @@ from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.jobs.models import Job
 from searchjob.models import User
+from searchjob.profiles.answers import Answer
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import update_settings
 
@@ -272,6 +273,19 @@ def test_failure_before_any_committing_step_relearns_and_frees_the_company(env: 
     assert app.status == "serve_intervento" and "non trovato" in (app.reason or "")
     assert recipe.current(db, env["recipe"].owner_id, "sito", SITE).status == "da_reimparare"  # type: ignore[union-attr]
     assert not _claim_active(db, app)
+
+
+def test_a_question_without_answer_in_the_replay_goes_to_the_boss_queue(env: dict[str, Any]) -> None:
+    """Riesecuzione ferma su una domanda senza risposta (§4.5): come nella compilazione senza ricetta, la domanda va
+    in coda nella banca risposte, il capo riceve la fermata e la ricetta non si reimpara."""
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = lambda **_h: ReplayResult(False, 2, "Manca la risposta per «Motivazione *»",
+                                                 "domanda_senza_risposta", None, unanswered="Motivazione *")
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert app.status == "serve_intervento" and app.stop_code == "domanda_senza_risposta"
+    queued = db.exec(select(Answer).where(Answer.profile_id == env["profile"].id, Answer.pending)).all()
+    assert [a.question for a in queued] == ["Motivazione *"]
+    assert recipe.current(db, env["recipe"].owner_id, "sito", SITE).status == "nuova"  # type: ignore[union-attr]
 
 
 def test_a_gate_block_keeps_its_code_and_does_not_relearn(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
