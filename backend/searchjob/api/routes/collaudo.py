@@ -446,7 +446,7 @@ async def collaudo_stream(token: TokenDep,
     where, first = _parse_id(last_event_id), last_event_id is None
     seen: dict[str, str] = {}
     retry_sync = False
-    collaudo.git.stream_opened()
+    await anyio.to_thread.run_sync(collaudo.git.stream_opened)
     try:
         while True:
             if anyio.current_time() >= recheck_at:
@@ -470,4 +470,5 @@ async def collaudo_stream(token: TokenDep,
                 return
             await anyio.sleep(POLL_SECONDS)
     finally:
-        collaudo.git.stream_closed()
+        with anyio.CancelScope(shield=True):  # anche a client scollegato (cancellazione) il contatore scende
+            await anyio.to_thread.run_sync(collaudo.git.stream_closed)

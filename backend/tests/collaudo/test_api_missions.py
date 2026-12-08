@@ -176,7 +176,9 @@ def test_changed_events_have_no_text(admin: tuple[TestClient, dict[str, str]]) -
     assert {e["data"]["cosa"] for e in changed} == {"voci", "missioni", "verdetti", "pr", "git"}
     for e in changed:
         assert set(e["data"]) == {"cosa", "versione"} and "id" not in e
-    assert SPY_TITLE not in json.dumps(changed) and SPY_VERDICT not in json.dumps(changed)
+    sent = json.dumps(changed, ensure_ascii=False)
+    assert SPY_TITLE not in sent and SPY_VERDICT not in sent
+    assert collaudo.git._streams == 0  # stream finito: il contatore torna a zero (niente fetch senza finestra)
 
 
 def test_changed_follows_a_new_mission_in_the_repo(admin: tuple[TestClient, dict[str, str]], docs: Path,
