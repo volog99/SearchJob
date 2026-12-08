@@ -45,7 +45,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   ([piano](superpowers/plans/2026-12-07-indagine-online.md), [retrospettiva](ottimizzazione/indagine-online.md)).
   Da fare:
   - [ ] prova reale su 3 datori con il capo al PC, compresa la finestra con Chromium vero (mai provata);
-  - [ ] riga nel mockup, variante F (Carlo);
+  - [x] riga nel mockup, variante F (#279, sorgente `design/prototipo/index.src.html`; l'artefatto online va
+    rigenerato a mano);
   - [x] avviso del CAPTCHA visibile anche senza il dettaglio dell'annuncio aperto (notifica #279, toast in tutta
     l'app #294);
   - [x] quota di Places sotto lo stesso lucchetto di `companies/finders/places.py` (#279:
