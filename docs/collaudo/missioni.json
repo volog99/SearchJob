@@ -1,0 +1,626 @@
+[
+ {
+  "id": "M01",
+  "titolo": "Mettere tutto al sicuro",
+  "obiettivo": "partire con gli invii automatici spenti e un backup in mano.",
+  "descrizione": "Se la copia è nuova, all'apertura vedi una procedura guidata a tutta pagina, senza menu: per ora salti tutto, senza caricare CV né chiave (lo fai nella Missione 2). La finestra del collaudo si usa dopo: segna lì anche i primi passi. Se la procedura non compare, la copia è già stata usata: segna i primi quattro passi come «Saltata». Poi controlli invii già fatti e interruttori, e salvi una copia dei dati. Tempo stimato: 25 minuti.",
+  "chi": [
+   "capo"
+  ],
+  "atteso": "Collaudo e Monitor aperti, invii automatici spenti, un file di backup salvato.",
+  "non_si_annulla": "Niente. Se però accendi per sbaglio un invio automatico, un'email partita non torna indietro.",
+  "chiama_carlo": "Un interruttore di invio risulta già acceso, oppure il backup non si scarica.",
+  "passi": [
+   {
+    "voce": "AVV-50",
+    "fare": "Nel passo «Il tuo CV» non caricare nulla: premi «Non ho un CV: lo costruiamo insieme». Se prima compare «Proteggi i tuoi dati», scegli una master password di almeno 8 caratteri, scrivila su carta, ripetila e premi «Continua».",
+    "atteso": "Passi a «Come usare l'AI».",
+    "monitor": "Non ancora aperto.",
+    "non_si_annulla": "La master password non si può recuperare.",
+    "rischio": true,
+    "fermati": "Ti chiede di aprire una cassaforte con una password che non conosci.",
+    "chi": "capo"
+   },
+   {
+    "voce": "AVV-34",
+    "fare": "Nel passo «Come usare l'AI» non inserire la chiave: premi «Continua senza AI».",
+    "atteso": "Passi avanti. Se compare la scelta del modello, premi «Salta».",
+    "monitor": "Non ancora aperto.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non va avanti.",
+    "chi": "capo"
+   },
+   {
+    "voce": "AVV-36",
+    "fare": "Nel passo «I tuoi dati» premi «Lo faccio dopo».",
+    "atteso": "Passi a «Cosa cerchi e dove».",
+    "monitor": "Non ancora aperto.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non va avanti.",
+    "chi": "capo"
+   },
+   {
+    "voce": "AVV-42",
+    "fare": "Nel passo «Cosa cerchi e dove» premi «Salta».",
+    "atteso": "La procedura finisce e compare il menu.",
+    "monitor": "Non ancora aperto.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Resti bloccato nella procedura.",
+    "chi": "capo"
+   },
+   {
+    "voce": "NAV-55",
+    "fare": "Nel menu premi «Collaudo».",
+    "atteso": "Si apre la finestra con le voci e il giro in corso.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Vedi «Registro del collaudo non disponibile».",
+    "chi": "capo"
+   },
+   {
+    "voce": "NAV-13",
+    "fare": "Nel menu premi «Monitor».",
+    "atteso": "Si apre il Monitor in una finestra a parte.",
+    "monitor": "Lo stato in alto è collegato e senza avvisi rossi.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Il Monitor non si collega.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-138",
+    "fare": "In «Impostazioni», sezione «Candidature», gruppo «Da solo», guarda «Invia senza chiedere». **Non accenderlo.** Guarda soltanto e segna «Ok»: **non seguire i passi scritti nella finestra** che accendono l'automatico.",
+    "atteso": "È spento.",
+    "monitor": "Nessun invio.",
+    "non_si_annulla": "Le email spedite con l'interruttore acceso.",
+    "rischio": true,
+    "fermati": "È acceso (spegnilo subito, poi chiama).",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-82",
+    "fare": "Nella stessa sezione, gruppo «Candidature spontanee», guarda «Invio delle spontanee». Guarda soltanto e segna «Ok»: **non seguire i passi scritti nella finestra** che accendono l'automatico.",
+    "atteso": "Dice «Approvo io a gruppi». Mai «Automatico, con intervalli casuali».",
+    "monitor": "Nessun invio.",
+    "non_si_annulla": "Le spontanee partite in automatico.",
+    "rischio": true,
+    "fermati": "È in automatico (cambialo subito, poi chiama).",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-83",
+    "fare": "Guarda «Trova aziende in automatico». Lascialo spento.",
+    "atteso": "È spento.",
+    "monitor": "Nessuna ricerca di aziende che parte da sola.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non resta spento.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-44",
+    "fare": "Apri «Candidature» e guarda le linguette («Tutte», «Inviate da solo»). Confronta con `esiti\\G09\\invii.md`.",
+    "atteso": "Nessun invio che non conosci. Se la candidatura vera è già partita, la Missione 7 si salta.",
+    "monitor": "Nessun invio in corso.",
+    "non_si_annulla": "Ciò che è già partito.",
+    "rischio": true,
+    "fermati": "Trovi candidature inviate che non ti aspetti.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-113",
+    "fare": "In «Impostazioni», «Generale», «Dati e backup», scrivi la «Password del backup». Annotala su carta.",
+    "atteso": "Il campo accetta la password.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Senza quella password il backup non si riapre.",
+    "rischio": true,
+    "fermati": "Non trovi la sezione.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-114",
+    "fare": "Premi «Crea backup ora».",
+    "atteso": "Scarica un file che finisce con `.sjbak`. Spostalo nella cartella `SearchJob-collaudo`.",
+    "monitor": "Nessuna riga in «Errori».",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Nessun file scaricato.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M02",
+  "titolo": "La chiave AI e il tuo CV vero",
+  "obiettivo": "far partire l'AI e riempire il profilo dai tuoi dati veri.",
+  "descrizione": "Controlli la chiave AI, carichi il CV e sistemi dati e contatti. I documenti veri sono in `SearchJob-collaudo\\documenti`. Da quando c'è un profilo, la copia può avviare una ricerca da sola. Un CV in PDF con testo va all'AI senza domande (senza nome e recapiti): è normale. Tempo stimato: 25 minuti.",
+  "chi": [
+   "capo"
+  ],
+  "atteso": "Chiave verificata, profilo con esperienze e studi giusti, la tua email e il tuo telefono salvati.",
+  "non_si_annulla": "Il testo già mandato all'AI su internet (senza nome e recapiti).",
+  "chiama_carlo": "La chiave non si verifica, o nel profilo compare un fatto che non è vero.",
+  "passi": [
+   {
+    "voce": "IMP-09",
+    "fare": "In «Impostazioni», «Manutenzione e aggiornamenti», riquadro «Chiavi API», guarda se la chiave c'è. Se non c'è, premi «Aggiungi chiave».",
+    "atteso": "La chiave è in elenco, oppure si apre il modulo per aggiungerla.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "La cassaforte chiede una password che non hai. Se la chiave c'è già, segna questa e le due voci dopo come «Saltata».",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-11",
+    "fare": "Incolla la chiave nel modulo e premi «Verifica». Non scriverla nelle note né negli screenshot.",
+    "atteso": "Dice che la chiave funziona.",
+    "monitor": "Nessuna riga in «Errori».",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "La chiave viene rifiutata.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-12",
+    "fare": "Premi «Salva».",
+    "atteso": "La chiave compare in elenco.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non si salva.",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-01",
+    "fare": "In «Profilo», trascina **solo il CV** su «Trascina qui i tuoi documenti» (la prima volta: «Trascina qui il CV»).",
+    "atteso": "Vedi la percentuale, le fasi di lettura e un riepilogo. Di solito non chiede nulla.",
+    "monitor": "Filtro «AI»: le chiamate partono e finiscono.",
+    "non_si_annulla": "Il testo mandato all'AI.",
+    "rischio": true,
+    "fermati": "Chiede di mandare un'immagine di un documento d'identità (premi «Annulla»).",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-21",
+    "fare": "Leggi il riepilogo «Dati trovati nei documenti».",
+    "atteso": "Mostra cosa entra nel profilo, e coincide con il tuo CV.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Ci sono dati inventati o di un'altra persona.",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-22",
+    "fare": "Su un dato in attesa premi «Accetta», poi «Conferma e aggiungi». Se non ci sono dati in attesa, segna «Saltata».",
+    "atteso": "Il dato entra nel profilo.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente: dal profilo si può modificare.",
+    "rischio": false,
+    "fermati": "Il dato accettato non compare.",
+    "chi": "capo"
+   },
+   {
+    "voce": "PROF-12",
+    "fare": "In «Profilo» apri «Dati personali», controlla e correggi.",
+    "atteso": "Si salva e resta dopo aver ricaricato la pagina.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Le modifiche spariscono.",
+    "chi": "capo"
+   },
+   {
+    "voce": "PROF-21",
+    "fare": "Scrivi la tua email e il tuo telefono per le candidature, poi «Salva contatti».",
+    "atteso": "Restano salvati. Questa email è anche l'unica a cui mandare le prove.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non si salvano.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M03",
+  "titolo": "Documenti veri e documenti riservati",
+  "obiettivo": "controllare che i documenti d'identità restino sul PC e sapere cosa va all'AI.",
+  "descrizione": "Carichi la foto di un attestato, un documento d'identità e un referto **finto**. Poi guardi il registro di ciò che è uscito dal PC. Nessun referto o certificato medico vero: va all'AI su internet senza conferma. Tempo stimato: 20 minuti.",
+  "chi": [
+   "capo"
+  ],
+  "atteso": "Documento d'identità sul PC e assente da «Cosa esce dal PC». Il referto finto in categoria «Salute», con il suo invio nel registro.",
+  "non_si_annulla": "Un file mandato all'AI su internet non si può richiamare.",
+  "chiama_carlo": "Il documento d'identità risulta inviato all'AI. È un problema grave.",
+  "passi": [
+   {
+    "voce": "DOC-14",
+    "fare": "Carica solo la **foto** di un attestato senza nulla di riservato (non un PDF). Se compare «Leggi con l'AI», premilo: **può partire subito, senza chiederti nulla**. Se invece chiede, scegli «Solo il testo (consigliato)». Se il pulsante non compare, segna «Saltata».",
+    "atteso": "Se ti chiede e scegli «Solo il testo», va all'AI solo il testo, senza nome e recapiti.",
+    "monitor": "Filtro «AI»: le chiamate partono e finiscono.",
+    "non_si_annulla": "Ciò che è stato mandato.",
+    "rischio": true,
+    "fermati": "Hai scelto «Solo il testo» e risulta inviata l'immagine.",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-13",
+    "fare": "Carica un tuo documento d'identità e guarda cosa succede.",
+    "atteso": "Due esiti vanno bene. **A:** si legge sul PC ed è archiviato come documento d'identità, senza AI e senza finestre: segna «Ok». **B:** risulta «Da confermare»: non è partito nulla; vai al passo dopo.",
+    "monitor": "Filtro «AI»: nessuna chiamata per quel file.",
+    "non_si_annulla": "Se premi un pulsante «Invia…», il file parte.",
+    "rischio": true,
+    "fermati": "Il Monitor mostra una chiamata a un'AI su internet per quel file.",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-19",
+    "fare": "Solo nell'esito B: premi «Leggi con l'AI», se c'è, e nella finestra premi **«Annulla»**. Nell'esito A segna «Saltata». Mai «Invia solo il testo, questa volta» e mai «Invia anche l'immagine, questa volta».",
+    "atteso": "La finestra si chiude, non parte nulla e il documento resta com'era.",
+    "monitor": "Nessuna chiamata AI.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Parte comunque una chiamata.",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-20",
+    "fare": "Guarda il documento d'identità nell'archivio. C'è un difetto già noto su questa parte: segnala ogni stranezza.",
+    "atteso": "Resta sul PC: archiviato come identità, oppure «Da confermare». Non è stato letto dal cloud.",
+    "monitor": "Nessuna chiamata AI per quel file.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Risulta letto dal cloud.",
+    "chi": "capo"
+   },
+   {
+    "voce": "DOC-09",
+    "fare": "Carica **solo un referto finto** fatto da te, con nomi e diagnosi inventati. Mai uno vero. Se non vuoi, segna «Saltata».",
+    "atteso": "Categoria «Salute». Il testo va all'AI su internet **senza chiederti conferma**: nome e recapiti tolti, diagnosi no.",
+    "monitor": "Filtro «AI»: una chiamata per quel file.",
+    "non_si_annulla": "Il testo mandato all'AI.",
+    "rischio": true,
+    "fermati": "Ti accorgi di aver caricato un documento vero.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-136",
+    "fare": "In «Impostazioni», «Sicurezza e privacy», apri «Cosa esce dal PC».",
+    "atteso": "Una riga per ogni invio all'AI: quando, a chi, cosa. Nessuna riga per il documento d'identità.",
+    "monitor": "Le righe corrispondono alle chiamate viste.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "C'è una riga per il documento d'identità.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M04",
+  "titolo": "La tua casella di posta",
+  "obiettivo": "collegare la posta da cui partirà la candidatura.",
+  "descrizione": "Crei la «password per le app» del tuo fornitore, colleghi la casella e mandi una prova a te stesso. Tempo stimato: 15 minuti.",
+  "chi": [
+   "capo"
+  ],
+  "atteso": "Casella collegata e l'email di prova arrivata a te.",
+  "non_si_annulla": "L'email di prova, una volta spedita.",
+  "chiama_carlo": "La casella non si collega dopo due tentativi.",
+  "passi": [
+   {
+    "voce": "IMP-05",
+    "fare": "In «Collegamenti», riquadro «Posta per le candidature», leggi la guida (per Gmail sono 3 passi).",
+    "atteso": "Riesci a creare la password per le app seguendo la guida.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Le istruzioni non corrispondono a ciò che vedi sul sito della posta.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-02",
+    "fare": "Scrivi indirizzo, servizio e password per le app (non la password normale). Premi «Verifica e collega».",
+    "atteso": "La casella risulta collegata.",
+    "monitor": "Nessuna riga in «Errori».",
+    "non_si_annulla": "Niente: si può scollegare.",
+    "rischio": false,
+    "fermati": "Errore di accesso ripetuto.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-03",
+    "fare": "Premi «Verifica» sulla casella collegata.",
+    "atteso": "La verifica riesce.",
+    "monitor": "Nessuna riga in «Errori».",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Fallisce.",
+    "chi": "capo"
+   },
+   {
+    "voce": "IMP-04",
+    "fare": "La prova va alla casella che hai collegato: controlla di aver collegato la tua. Poi premi «Invia prova» (parte subito).",
+    "atteso": "L'email arriva a te entro pochi minuti.",
+    "monitor": "Nessuna riga in «Errori».",
+    "non_si_annulla": "L'email spedita.",
+    "rischio": true,
+    "fermati": "La casella collegata non è la tua: non premere.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M05",
+  "titolo": "Cercare lavoro e preparare il CV",
+  "obiettivo": "trovare annunci veri e avere un CV fedele.",
+  "descrizione": "Dici dove vuoi lavorare, generi CV e lettera, avvii la ricerca. Alla fine Carlo sceglie con te le «Prime 5» e te le spiega. Si cerca solo dentro SearchJob. Tempo stimato: 25 minuti.",
+  "chi": [
+   "capo",
+   "carlo"
+  ],
+  "atteso": "Un CV senza errori e le «Prime 5» offerte scelte, con il motivo.",
+  "non_si_annulla": "La spesa dell'AI per CV, lettera e ricerca.",
+  "chiama_carlo": "Il CV dice una cosa non vera, oppure la ricerca non trova nulla.",
+  "passi": [
+   {
+    "voce": "PROF-45",
+    "fare": "In «Preferenze» scrivi la «Zona» (il tuo comune). Le altre preferenze sono facoltative.",
+    "atteso": "Resta salvata dopo aver ricaricato.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non trova il comune.",
+    "chi": "capo"
+   },
+   {
+    "voce": "PROF-58",
+    "fare": "Cambia una preferenza, poi ricarica la pagina. Lascia pure vuoto ciò che non ti interessa.",
+    "atteso": "Si salva da sola. I campi vuoti non danno errori.",
+    "monitor": "Nessuna riga in «Errori».",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Un campo vuoto blocca qualcosa.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CV-03",
+    "fare": "Premi «Genera CV».",
+    "atteso": "Prima la verifica di fedeltà, poi il PDF pronto.",
+    "monitor": "Filtro «AI»: chiamate finite senza errori.",
+    "non_si_annulla": "La spesa dell'AI.",
+    "rischio": true,
+    "fermati": "CV bloccato per un fatto senza riscontro che non capisci.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CV-04",
+    "fare": "Premi «Visualizza CV» e leggilo tutto.",
+    "atteso": "Date, ruoli, studi e contatti sono giusti.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Trovi anche un solo fatto inventato.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CV-05",
+    "fare": "Premi «Scrivi la lettera» e leggila.",
+    "atteso": "Usa solo fatti presenti nel tuo profilo.",
+    "monitor": "Filtro «AI»: una chiamata.",
+    "non_si_annulla": "La spesa dell'AI.",
+    "rischio": true,
+    "fermati": "La lettera inventa qualcosa.",
+    "chi": "capo"
+   },
+   {
+    "voce": "ANN-01",
+    "fare": "In «Annunci» premi «Avvia ricerca». Se una ricerca è già partita da sola, aspetta che finisca. Se chiede di confermare il costo, leggilo.",
+    "atteso": "Barra di avanzamento per ogni sito; annunci nuovi con il voto.",
+    "monitor": "Filtro «Fonti»: i siti letti. Qualche sito può non rispondere.",
+    "non_si_annulla": "La spesa dell'AI.",
+    "rischio": true,
+    "fermati": "Nessun sito risponde.",
+    "chi": "capo"
+   },
+   {
+    "voce": "ANN-39",
+    "fare": "Apri i primi annunci e leggi voto, «Perché» e cosa ti manca. Poi con Carlo scegli le «Prime 5».",
+    "atteso": "I voti hanno senso per te. Vengono esclusi annunci chiusi, sospetti o contro le tue preferenze.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Il voto è palesemente sbagliato.",
+    "chi": "capo"
+   },
+   {
+    "voce": "ANN-43",
+    "fare": "Per ognuna delle «Prime 5» premi «Apri l'annuncio».",
+    "atteso": "Si apre il sito originale; l'annuncio è ancora aperto e l'azienda esiste.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente. Non candidarti dal sito.",
+    "rischio": false,
+    "fermati": "Pagina sparita o azienda che non trovi.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M06",
+  "titolo": "Indagare su tre datori di lavoro",
+  "obiettivo": "sapere chi c'è dietro tre annunci prima di candidarti.",
+  "descrizione": "Scegli tre annunci delle «Prime 5», di tre datori di lavoro diversi (il primo in classifica deve esserci). Fai i passi per tutti e tre, poi segna ogni passo una volta, dopo i tre datori; difetto se uno fallisce, con il datore nella nota. Nella nota il datore è «primo», «secondo» o «terzo», mai il nome. La casella sulla persona resta spenta. Tempo stimato: 25 minuti.",
+  "chi": [
+   "capo"
+  ],
+  "atteso": "Tre indagini con giudizio, allarmi e fonti che puoi aprire.",
+  "non_si_annulla": "Le ricerche fatte su internet e la spesa dell'AI.",
+  "chiama_carlo": "Il giudizio dice cose che le fonti non dicono, o parla di un'altra azienda.",
+  "passi": [
+   {
+    "voce": "ANN-81",
+    "fare": "Nel dettaglio dell'annuncio premi «Indaga su chi assume», leggi la stima e premi «Avvia» (premilo di nuovo se chiede conferma).",
+    "atteso": "Allarmi, giudizio e prove con le fonti. Tutto salvato sul PC. Apri almeno due fonti.",
+    "monitor": "Filtro «Fonti» e «AI»: letture e sintesi.",
+    "non_si_annulla": "La spesa dell'AI.",
+    "rischio": true,
+    "fermati": "Resta ferma più di 10 minuti.",
+    "chi": "capo"
+   },
+   {
+    "voce": "ANN-83",
+    "fare": "Se un sito chiede «non sono un robot», cambia pagina in SearchJob, poi risolvilo tu nella finestra del browser che si è aperta. Hai 3 minuti.",
+    "atteso": "L'avviso si vede in tutta l'app e ti riporta all'annuncio. Dopo il controllo la lettura riprende. Se nessun sito lo chiede, segna «Saltata».",
+    "monitor": "La fonte risulta in attesa, poi letta.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non si apre nessuna finestra. SearchJob non deve mai risolvere il controllo da solo.",
+    "chi": "capo"
+   },
+   {
+    "voce": "ANN-82",
+    "fare": "Su una fonte bloccata apri il link, copia il testo che vedi, premi «Incolla il testo», poi «Aggiungi alle prove», poi «Rifai il giudizio». Non incollare dati personali. Senza fonti bloccate, segna «Saltata».",
+    "atteso": "Il testo entra nel giudizio.",
+    "monitor": "Filtro «AI»: una nuova sintesi.",
+    "non_si_annulla": "Il testo incollato mandato all'AI.",
+    "rischio": true,
+    "fermati": "Il testo non viene considerato.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M07",
+  "titolo": "La prima candidatura vera",
+  "obiettivo": "mandare una candidatura vera, una sola, alla prima delle «Prime 5».",
+  "descrizione": "Gruppo G09. Prima di premere «Conferma», Carlo scrive in `SearchJob-collaudo\\esiti\\G09\\invii.md`: offerta, azienda, canale e allegati. Dopo l'invio aggiunge ora e screenshot. **Prima di tutto** controlla `esiti\\G09\\invii.md` e la pagina «Candidature»: se la candidatura vera è già partita, salta tutta la missione. Controlla anche che i due interruttori di invio siano ancora spenti. I consensi a marketing, newsletter o terzi non si spuntano mai da soli: se uno è obbligatorio, l'invio si ferma e decidi tu. Tempo stimato: 25 minuti.",
+  "chi": [
+   "capo",
+   "carlo"
+  ],
+  "atteso": "Una sola candidatura partita, con CV e lettera giusti, segnata come inviata.",
+  "non_si_annulla": "**La candidatura spedita non si può richiamare.**",
+  "chiama_carlo": "Prima di «Conferma», sempre. Subito se qualcosa parte senza la tua conferma, se c'è un documento d'identità tra gli allegati o se manca un dato obbligatorio.",
+  "passi": [
+   {
+    "voce": "CAND-44",
+    "fare": "Apri `esiti\\G09\\invii.md` e la pagina «Candidature».",
+    "atteso": "La candidatura vera non è ancora partita. Se è già partita, segna «Saltata» tutti i passi seguenti.",
+    "monitor": "Nessun invio in corso.",
+    "non_si_annulla": "Una seconda candidatura vera.",
+    "rischio": true,
+    "fermati": "Non sei sicuro se è partita.",
+    "chi": "capo"
+   },
+   {
+    "voce": "ANN-41",
+    "fare": "Apri la prima delle «Prime 5» e premi «Candidati». Se il pulsante dice «Candidati (verifica)», non premerlo.",
+    "atteso": "Si crea solo la bozza con lettera e CV. **Nessuna email parte.**",
+    "monitor": "Filtro «AI»: preparazione. Nessun invio.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Parte qualcosa, o l'annuncio è segnato «Possibile truffa».",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-47",
+    "fare": "Premi «Controlla e invia», poi «Modifica titolo e lettera». Correggi ciò che vuoi e premi «Salva le modifiche».",
+    "atteso": "L'anteprima mostra il testo nuovo.",
+    "monitor": "Nessun invio.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "La lettera contiene fatti non veri.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-42",
+    "fare": "Controlla destinatario, oggetto, testo e apri ogni allegato. Premi prima «Annulla». Riapri con «Controlla e invia». Quando Carlo ha scritto la riga e sei sicuro, premi «Conferma».",
+    "atteso": "«Annulla» non invia. «Conferma» invia proprio ciò che hai visto, una volta.",
+    "monitor": "Un solo invio, solo dopo «Conferma».",
+    "non_si_annulla": "**«Conferma» spedisce davvero.**",
+    "rischio": true,
+    "fermati": "Non ti chiede conferma, il destinatario è strano, c'è un documento d'identità allegato o un dato non è vero. Se l'app non riesce a inviare e propone solo il sito dell'azienda, non farlo da solo.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-53",
+    "fare": "Solo se l'invio si ferma per «non sono un robot» o per un accesso: risolvilo tu, con Carlo accanto. Altrimenti segna «Saltata».",
+    "atteso": "SearchJob si ferma, avvisa e lascia a te la verifica.",
+    "monitor": "Nessun secondo invio.",
+    "non_si_annulla": "Ciò che è già partito.",
+    "rischio": true,
+    "fermati": "L'esito è incerto: non premere «Prepara di nuovo l'invio» senza di lui.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-10",
+    "fare": "Dopo l'invio, torna sullo stesso annuncio e premi «Candidati», se c'è ancora. **Non** premere due volte «Conferma».",
+    "atteso": "Ti riporta alla stessa candidatura. Nessun secondo invio.",
+    "monitor": "Nessun nuovo invio.",
+    "non_si_annulla": "Un doppione spedito.",
+    "rischio": true,
+    "fermati": "Ti propone di inviare un'altra volta.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-22",
+    "fare": "In «Candidature» apri la candidatura e il «Registro».",
+    "atteso": "C'è la voce dell'invio, con ora e, se è un modulo, la schermata.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "Non c'è traccia dell'invio.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-49",
+    "fare": "Premi «Apri il CV inviato».",
+    "atteso": "È proprio il file che hai visto nell'anteprima.",
+    "monitor": "Niente.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "È un file diverso.",
+    "chi": "capo"
+   }
+  ]
+ },
+ {
+  "id": "M08",
+  "titolo": "Dopo l'invio e chiusura",
+  "obiettivo": "vedere le risposte nella posta e chiudere in ordine.",
+  "descrizione": "Aspetti l'eventuale risposta automatica (la posta si legge al massimo una volta l'ora: puoi tornare più tardi), ricontrolli gli interruttori e spegni la copia. Per chiudere: ricontrolla i due interruttori della Missione 1, rifai «Crea backup ora», poi premi **Ctrl+C** nella finestra di PowerShell. Finché la copia è accesa, i lavori programmati continuano a girare: per questo si spegne. Tempo stimato: 10 minuti.",
+  "chi": [
+   "capo"
+  ],
+  "atteso": "Risposta riconosciuta (se è arrivata), invii automatici spenti, copia spenta.",
+  "non_si_annulla": "Niente.",
+  "chiama_carlo": "SearchJob risponde o invia qualcosa da solo.",
+  "passi": [
+   {
+    "voce": "PIAN-09",
+    "fare": "Se l'azienda ha risposto, lascia accesa la copia: legge la posta al massimo una volta l'ora. Se non ha risposto, segna «In attesa».",
+    "atteso": "Lo stato della candidatura si aggiorna e arriva un avviso. Un'email tornata indietro viene segnata.",
+    "monitor": "La lettura della posta, senza errori.",
+    "non_si_annulla": "Niente. Non deve partire nessuna risposta.",
+    "rischio": false,
+    "fermati": "Collega la risposta alla candidatura sbagliata.",
+    "chi": "capo"
+   },
+   {
+    "voce": "CAND-51",
+    "fare": "Se è arrivata la conferma di ricezione, guarda la candidatura. Altrimenti segna «In attesa».",
+    "atteso": "Risulta «Confermata dalla posta».",
+    "monitor": "Filtro «AI»: l'eventuale lettura del messaggio.",
+    "non_si_annulla": "Niente.",
+    "rischio": false,
+    "fermati": "La conferma è nella posta, la copia è accesa da più di un'ora e mezza e SearchJob non la mostra.",
+    "chi": "capo"
+   }
+  ]
+ }
+]
