@@ -147,18 +147,18 @@ Generato da `scripts/collaudo_inventario.py` con `voci.json`: non modificare a m
 | DOC-06 | /profilo | Avvisi «Manca retro», «Scade presto», «Scaduto» | Carica documento finto scaduto, in scadenza, solo fronte | Avviso corretto per ogni caso (soglia 60 giorni) | no |
 | DOC-07 | /profilo | Foto storta o HEIC raddrizzata e letta | Carica una foto storta finta e una HEIC | Foto raddrizzata e testo letto | AI |
 | DOC-08 | /profilo | PDF misto e ZIP: un riquadro per documento | Carica un PDF misto e uno ZIP finti | Un riquadro per documento con Accetta o Annulla | no |
-| DOC-09 | /profilo | Documenti sanitari: categoria Salute, mai al cloud | Carica un referto finto con AI cloud collegata | Categoria Salute; nulla parte verso il cloud | no |
+| DOC-09 | /profilo | Documenti sanitari: categoria Salute, letti dall'AI come gli altri | Carica un referto finto con AI cloud collegata | Categoria Salute; all'AI cloud va il testo senza nome e recapiti (la diagnosi sì), senza conferma | AI-cloud |
 | DOC-10 | /profilo | PDF scansionato lungo letto in locale | Carica una scansione finta di 10 pagine | Avanzamento «pagina n di 10» e testo letto | AI |
 | DOC-11 | /profilo | Bandi scansionati e locandine (Tesseract) | Carica una locandina scansionata finta | Testo letto in locale e annuncio creato | AI |
 | DOC-12 | /profilo | Unisci più foto in un solo PDF | Carica più foto insieme e spunta «Più foto dello stesso documento: uniscile in un solo PDF (una pagina per foto)» | Un solo PDF con le due foto unite | AI-cloud |
-| DOC-13 | /profilo | Finestra consenso: È un documento d'identità? | Apri la pagina e osserva «Finestra consenso: È un documento …» | Chiede se il file è un documento d'identità | no |
+| DOC-13 | /profilo | Finestra consenso: È un documento d'identità? | Carica un documento nel dubbio (foto letta male) e premi «Leggi con l'AI» | Chiede se il file è un documento d'identità; un'identità riconosciuta sul PC si archivia senza AI e senza finestra | no |
 | DOC-14 | /profilo | Solo il testo (consigliato) | Su attestato finto scegli solo il testo | All'AI cloud va solo testo pseudonimizzato | AI-cloud |
 | DOC-15 | /profilo | Immagine, solo questa volta | Su attestato finto scegli «solo questa volta» | Immagine inviata una volta; scelta non ricordata | AI-cloud |
 | DOC-16 | /profilo | Immagine, sempre per questo documento | Su attestato finto scegli «sempre» | Scelta ricordata solo per quel documento | AI-cloud |
 | DOC-17 | /profilo | Invia solo il testo, questa volta (identità) | Con identità finta scegli solo il testo | Parte solo testo, mai righe MRZ; scelta non ricordata | AI-cloud |
 | DOC-18 | /profilo | Invia anche l'immagine, questa volta (identità) | Con identità finta scegli l'immagine una volta | Immagine parte una volta; ogni volta serve conferma | AI-cloud |
-| DOC-19 | /profilo | Annulla (consenso) | Premi «Annulla» | Annulla il caricamento | no |
-| DOC-20 | /profilo | Documento d'identità: resta sul PC | Carica identità finta e rifiuta il cloud | Resta sul PC; per il cloud «Da confermare» | AI-cloud |
+| DOC-19 | /profilo | Annulla (consenso) | Premi «Annulla» | La finestra si chiude, nulla parte e il documento resta «Da confermare» | no |
+| DOC-20 | /profilo | Documento d'identità: resta sul PC | Carica un'identità finta; se risulta «Da confermare», rifiuta il cloud | Resta sul PC: archiviata come identità senza AI, oppure «Da confermare» | AI-cloud |
 | DOC-21 | /profilo | Dati trovati nei documenti (finestra riepilogo) | Apri la pagina e osserva «Dati trovati nei documenti» | Mostra cosa è entrato nel profilo | no |
 | DOC-22 | /profilo | Riepilogo: Accetta | Nel riepilogo «Dati trovati nei documenti» premi «Accetta» su un dato e poi «Conferma e aggiungi» | Accetta un dato in attesa | no |
 | DOC-23 | /profilo | Riepilogo: Rifiuta | Premi «Riepilogo: Rifiuta» | Scarta un dato in attesa | no |
