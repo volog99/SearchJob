@@ -4,19 +4,18 @@
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles import Resolved
-from searchjob.profiles.answers import (
-    RESERVED,
-    AnswerSource,
-    find_answer,
-    normalize_question,
-    profile_values,
-)
+from searchjob.profiles import RESERVED, AnswerSource, Missing, Resolved, resolve
+from searchjob.profiles.answers import profile_values
+
+# `answer(domanda, tipo canonico)`: la risposta con la provenienza (`profiles.resolve`, e per le domande aperte di
+# motivazione la lettera: `forms.run._answerer`). `Missing` = la sa solo il capo.
+AnswerFn = Callable[[str, str], Resolved | Missing]
 
 # L'ordine conta: prima ciò che non va mai compilato in automatico
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for kind, rx in [
@@ -125,8 +124,11 @@ def preview_values(profile: Any) -> list[tuple[str, str]]:
     return [(label, value) for key, label in _PREVIEW_LABELS if (value := known.get(key))]
 
 
-def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPlan:
+def plan_fill(session: Session, profile: Any, fields: list[FormField], answer: AnswerFn | None = None) -> FillPlan:
+    """`answer`: da dove vengono le risposte che il profilo non ha (§4.5); di base `resolve` come nel clic del capo,
+    che accetta anche la somiglianza (citata come tale, mai valida in «Da solo»)."""
     plan, known = FillPlan(), profile_values(profile)
+    ask = answer or (lambda question, kind: resolve(session, profile, question, kind, auto=False))
     for f in fields:
         kind = classify(f)
         if kind in ("sensibile", "identita"):
@@ -157,18 +159,17 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             continue
         value: str | None = known.get(kind)
         origin: tuple[str, AnswerSource, str] = (kind, "profilo", f"profilo.{kind}")
-        if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
-            answer = find_answer(session, profile.id, f.label)
-            value = answer.answer if answer and answer.answer else None
+        asked = kind in _ANSWERED or (kind == "lettera" and f.kind != "file")
+        if asked:
+            found = ask(f.label, kind)
+            value = found.text if isinstance(found, Resolved) and found.text else None
+            if isinstance(found, Resolved):  # la provenienza che legge il cancello (§6.1): `ref` di `resolve`
+                origin = (kind, found.source, found.ref)
         if value is None and f.prefilled:
             continue  # scritto dall'ATS o preso dal CV e nessun valore nostro: resta com'è, senza domande
-        if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
-            if value is None and kind in ("aperta", "lettera"):
-                plan.open.append(f)
-                continue
-            exact = answer is not None and answer.question_norm == normalize_question(f.label)
-            # la somiglianza cita la risposta usata (da dove viene), ma non vale mai da sola in «Da solo»
-            origin = (kind, "banca" if exact else "somiglianza", str(answer.id)) if answer else origin
+        if asked and value is None and kind in ("aperta", "lettera"):
+            plan.open.append(f)
+            continue
         if f.kind == "checkbox" and value is not None and checkbox_state(value) is None:
             plan.human.append(f.label)  # risposta non chiara per una casella: decide l'utente
         elif value is not None and (picked := _pick(f.options, value)) is not None:

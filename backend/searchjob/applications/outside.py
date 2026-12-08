@@ -47,7 +47,7 @@ def record(session: Session, profile: Profile, *, title: str, company: str, chan
     session.flush()
     sent = datetime.combine(day, time(12, 0), tzinfo=UTC)
     app = Application(profile_id=profile.id, job_id=job.id, status="inviata", channel=PREFIX + channel, sent_at=sent,
-                      updated_at=sent, status_manual=True,
+                      updated_at=sent, status_manual=True, sent_by="capo",
                       note=(note or "").strip() or None)
     session.add(app)
     session.flush()

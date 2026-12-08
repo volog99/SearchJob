@@ -128,6 +128,19 @@ def test_uncertain_send_keeps_the_marker_and_never_sends_twice(env, monkeypatch)
     assert again.status == "serve_intervento" and again.reason == qa.MAYBE_SENT and env["mail"].sent == []
 
 
+def test_uncertain_send_still_says_who_sent_it(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Email forse partita: «Andamento» sa chi l'ha fatta partire, anche se l'esito lo decide il capo."""
+    db, profile = env["db"], env["profile"]
+    _account(db, profile.owner_id)
+    app = qa.quick_apply(db, profile, env["job"].id)
+    shown = _quick.preview.latest(db, app)
+    assert shown is not None
+    monkeypatch.setattr(qa.mailer_mod, "mailer", FakeMailer(fail=mailer_mod.DeliveryUncertain()))
+    stopped = send_preview(db, profile, app, shown.id, user_email="u")
+    db.refresh(stopped)
+    assert stopped.stop_code == "esito_incerto" and stopped.sent_by == "capo"
+
+
 def test_refused_send_drops_the_marker_and_goes_back_to_the_preview(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     db, profile = env["db"], env["profile"]
     _account(db, profile.owner_id)

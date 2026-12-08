@@ -16,12 +16,13 @@ struttura di ogni passo **prima** di compilarlo: serve a ripararlo o reimpararlo
 import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
-from dataclasses import dataclass, field
-from typing import Any, Protocol, cast, runtime_checkable
+from dataclasses import dataclass, field, replace
+from typing import Any, NamedTuple, Protocol, runtime_checkable
 
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import _blocker
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
+from searchjob.applications.forms.fields import KINDS, FormField, classify
 from searchjob.applications.forms.locators import find
 from searchjob.applications.forms.outcome import (
     REQUEST_WINDOW_S,
@@ -31,14 +32,20 @@ from searchjob.applications.forms.outcome import (
     wait_signals,
 )
 from searchjob.applications.forms.snapshot import Snapshot, read_fields
-from searchjob.applications.forms.widgets import WidgetKind, fill_widget
+from searchjob.applications.forms.widgets import (
+    CHOICES,
+    OTHER_OPTION,
+    fill_widget,
+    same_choice,
+    widget_kind,
+)
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 from searchjob.core.errors import friendly
-from searchjob.profiles import Missing, Resolved
+from searchjob.profiles import RESERVED, Missing, Resolved
 
 # `answer(question, kind)`: la risposta a una domanda del modulo, anche scoperta compilando; di solito
-# `profiles.resolve` con la sessione, il profilo e `auto` già legati. `Missing` ferma il passo e chiede al capo.
+# `forms.run._answerer` (`profiles.resolve`, poi la lettera per la motivazione). `Missing` ferma il passo.
 AnswerFn = Callable[[str, str], Resolved | Missing]
 OnAdvance = Callable[[int, bool], None]
 
@@ -47,6 +54,8 @@ DEADLINE_S = 300.0
 TEXT_KINDS = frozenset({"text", "textarea", "email", "tel", "number", "url"})
 WIDGET_KINDS = frozenset({"select", "combobox", "date", "file", "checkbox"})  # `forms/widgets.py` (tappa I6)
 NEVER = frozenset({"sensibile", "identita", "ral_attuale"})  # sempre al capo, mai compilati da soli (§4.5)
+# domande a cui il capo risponde nella banca risposte: senza risposta vanno in coda (come `forms.run._builder`)
+BANK = frozenset({"disponibilita", "ral", "patente", "aperta", "lettera", "sconosciuta"})
 
 NO_RECIPE = "Compilazione automatica del modulo non ancora disponibile: completalo tu"
 DRIFT = "Il modulo è cambiato al passo {n}: SearchJob deve reimpararlo, completalo tu"
@@ -89,6 +98,7 @@ class ReplayResult:
     evidence: Evidence | None
     screenshots: list[bytes] = field(default_factory=list)
     filled: list[Filled] = field(default_factory=list)
+    unanswered: str | None = None  # domanda senza risposta: chi chiama la mette in coda nella banca risposte (§4.5)
 
 
 def _ms(until: float) -> float:
@@ -110,46 +120,82 @@ def _locate(page: Any, rule: recipes.FieldRule, refs: Mapping[str, str]) -> Any 
     return None
 
 
+def _kind(rule: recipes.FieldRule) -> str:
+    """Il tipo canonico di `classify`: `canonical` è un nome di `KINDS` o già il testo della domanda. Un nome del
+    campo riservato («Stato civile e disponibilità») vince anche su un `canonical` noto: si ferma come dato sensibile."""
+    if rule.name and (named := classify(FormField(ref="", role=rule.role, label=rule.name))) in RESERVED:
+        return named
+    c = rule.canonical
+    return c if c in KINDS else classify(FormField(ref="", role=rule.role, label=c, kind=rule.kind))
+
+
+def _ask(rule: recipes.FieldRule, answer: AnswerFn) -> Resolved | Missing:
+    """`resolve` vuole la domanda (il nome del campo, o `canonical` se è già il testo) e il tipo canonico di
+    `classify`, mai il tipo del widget («text», «select»)."""
+    c = rule.canonical
+    return answer((rule.name or c) if c in KINDS else c, _kind(rule))
+
+
 def _value(rule: recipes.FieldRule, values: Mapping[str, Resolved], files: Mapping[str, str],
-           answer: AnswerFn) -> tuple[str, Filled] | None:
+           answer: AnswerFn) -> tuple[str, Filled] | Missing:
     c = rule.canonical
     if c in files:
         return files[c], Filled(canonical=c, text=c, source="lettera" if c == "lettera" else "profilo", ref=c,
                                 file=True)
-    found = values.get(c) or answer(c, rule.kind)
-    if isinstance(found, Missing) or not found.text:
-        return None
+    found = values.get(c) or _ask(rule, answer)
+    if isinstance(found, Missing):
+        return found
+    if not found.text:
+        return Missing(question=rule.name or c)
     return found.text, Filled(canonical=c, text=found.text, source=found.source, ref=found.ref)
 
 
+class _Stop(NamedTuple):
+    reason: str
+    code: StopCode
+    unanswered: str | None = None  # la domanda da mettere in coda nella banca risposte
+
+
+def _to_queue(rule: recipes.FieldRule, missing: Missing) -> str | None:
+    """La domanda senza risposta che il capo può dare nella banca risposte, come in `forms.run._builder`: mai un
+    campo del profilo (si completa il profilo) né un dato riservato (resta al capo, mai salvato nella banca)."""
+    question = missing.question
+    reserved = classify(FormField(ref="", role=rule.role, label=question)) in RESERVED
+    return question if _kind(rule) in BANK and not reserved else None
+
+
 def _fill_step(page: Any, step: recipes.RecipeStep, refs: Mapping[str, str], values: Mapping[str, Resolved],
-               files: Mapping[str, str], answer: AnswerFn, filled: list[Filled],
-               until: float) -> tuple[str, StopCode] | None:
-    """Compila i campi del passo; il motivo e il codice se ci si ferma (prima di scrivere il campo che manca)."""
+               files: Mapping[str, str], answer: AnswerFn, filled: list[Filled], until: float) -> _Stop | None:
+    """Compila i campi del passo; il motivo e il codice se ci si ferma (prima di scrivere il campo che manca) e, per
+    una domanda senza risposta, la domanda da mettere in coda per il capo."""
     for rule in step.fields:
         name = rule.name or rule.canonical
-        if rule.canonical in NEVER:
-            return SENSITIVE.format(name=name), "documento_identita" if rule.canonical == "identita" else "altro"
+        if (kind := _kind(rule)) in NEVER:
+            return _Stop(SENSITIVE.format(name=name), "documento_identita" if kind == "identita" else "altro")
         got = _value(rule, values, files, answer)
-        if got is None:
+        if isinstance(got, Missing):
             if rule.required:
-                return MISSING.format(name=name), "domanda_senza_risposta"
+                return _Stop(MISSING.format(name=name), "domanda_senza_risposta", _to_queue(rule, got))
             continue
         text, item = got
         target = _locate(page, rule, refs)
         if target is None:
-            return NOT_FOUND.format(name=name), "altro"
+            return _Stop(NOT_FOUND.format(name=name), "altro")
         if rule.kind in TEXT_KINDS:
             if target.input_value(timeout=_ms(until)) != text:  # già giusto (precompilato): non si riscrive
                 target.fill(text, timeout=_ms(until))
             if target.input_value(timeout=_ms(until)) != text:  # rilettura
-                return REFUSED.format(name=name), "altro"
-        elif rule.kind in WIDGET_KINDS:
-            done = fill_widget(target, cast(WidgetKind, rule.kind), text, options=rule.options)
+                return _Stop(REFUSED.format(name=name), "altro")
+        elif rule.kind in WIDGET_KINDS:  # lo snapshot chiama «select» anche il menu a tendina scritto
+            done = fill_widget(target, widget := widget_kind(target, rule.kind), text, options=rule.options)
             if not done.ok:
-                return done.reason or MANUAL.format(name=name), "altro"
+                return _Stop(f"Campo «{name}»: {done.reason}" if done.reason else MANUAL.format(name=name), "altro")
+            if widget in CHOICES:  # il cancello controlla l'opzione sulla pagina, mai una diversa dal piano
+                if not same_choice(text, shown := done.readback or ""):
+                    return _Stop(f"Campo «{name}»: {OTHER_OPTION}", "altro")
+                item = replace(item, text=shown)
         else:
-            return MANUAL.format(name=name), "altro"
+            return _Stop(MANUAL.format(name=name), "altro")
         filled.append(item)
     return None
 
@@ -179,10 +225,10 @@ def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files:
     filled: list[Filled] = []
 
     def end(number: int, reason: str | None, code: StopCode | None, *, submitted: bool = False,
-            evidence: Evidence | None = None) -> ReplayResult:
+            evidence: Evidence | None = None, unanswered: str | None = None) -> ReplayResult:
         with suppress(Exception):
             shots.append(page.screenshot(full_page=True))
-        return ReplayResult(submitted, number, reason, code, evidence, shots, filled)
+        return ReplayResult(submitted, number, reason, code, evidence, shots, filled, unanswered)
 
     if len(steps) > MAX_STEPS:
         return end(0, TOO_MANY, "altro")
@@ -203,7 +249,7 @@ def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files:
                 return end(number, DRIFT.format(n=number), "altro")
             refs = {entry(Element(f.role, f.label, f.kind, f.required), known): f.ref for f in snap.fields}
             if stopped := _fill_step(page, step, refs, values, files, answer, filled, until):
-                return end(number, *stopped)
+                return end(number, stopped.reason, stopped.code, unanswered=stopped.unanswered)
             shots.append(page.screenshot(full_page=True))
             button = find(page, step.advance)
             if button.count() != 1:

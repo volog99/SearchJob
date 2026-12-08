@@ -342,6 +342,7 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
         mailer_mod.mailer.send(account, password, to, subject, body, attachments)
     except mailer_mod.DeliveryUncertain:
         log.warning("Candidatura %s: il server di posta non ha confermato l'invio", app.id)
+        app.sent_by = sent_by  # forse partita: chi l'ha fatta partire si sa comunque («Andamento»)
         return stops.stop(session, app, "esito_incerto", MAYBE_SENT)
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)

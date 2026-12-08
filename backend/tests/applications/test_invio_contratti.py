@@ -219,7 +219,7 @@ def test_replay_never_submits_when_before_submit_says_no() -> None:
 
 def test_replay_result_fields_are_the_ones_of_the_spec() -> None:
     assert list(typing.get_type_hints(replay.ReplayResult)) == [
-        "submitted", "step", "reason", "code", "evidence", "screenshots", "filled"]
+        "submitted", "step", "reason", "code", "evidence", "screenshots", "filled", "unanswered"]
     assert isinstance(_Recipe(), replay.RecipeLike)
     assert typing.get_args(replay.AnswerFn) == ([str, str], Resolved | Missing)
     assert inspect.signature(replay.replay).parameters["answer"].kind is inspect.Parameter.KEYWORD_ONLY

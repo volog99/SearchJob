@@ -344,6 +344,8 @@ def set_status(application_id: uuid.UUID, body: StatusIn, session: SessionDep, u
     app.status, app.status_manual, app.updated_at = body.status, True, datetime.now(UTC)
     if body.status == "inviata" and app.sent_at is None:  # inviata a mano (es. dal portale): valgono sollecito e risposte
         app.sent_at = app.updated_at
+    if body.status == "inviata" and app.sent_by is None:  # segnata inviata a mano: l'ha mandata il capo
+        app.sent_by = "capo"
     session.add(ApplicationEvent(application_id=app.id, kind="stato_manuale", detail=body.status))
     session.add(app)
     session.commit()
