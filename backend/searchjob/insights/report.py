@@ -237,6 +237,16 @@ def _is_day(raw: str | None) -> bool:
     return True
 
 
+def digest_report(session: Session, profile: Any, start: datetime, end: datetime) -> AndamentoReport:
+    """Solo imbuto e gruppi (il riepilogo settimanale non usa altro): niente RAL, competenze, concorsi né rete."""
+    sent = sent_applications(session, profile, start, end)
+    return AndamentoReport(
+        start=start, end=end, funnel=_funnel(session, profile, start, end, sent),
+        groups={by: group_rates(session, profile, by, start, until=end, now=end) for by in REPORT_GROUPS},
+        auto=AndamentoAuto(), capo_minutes=AndamentoCapoMinutes(), ai_cost=AndamentoAiCost(), pay=AndamentoPay(),
+        skills=AndamentoSkills(), concorsi=AndamentoConcorsi())
+
+
 def report(session: Session, profile: Any, start: datetime, end: datetime) -> AndamentoReport:
     sent = sent_applications(session, profile, start, end)
     return AndamentoReport(

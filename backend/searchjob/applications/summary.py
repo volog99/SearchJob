@@ -1,5 +1,6 @@
 """Riepilogo settimanale (spec §8.5): in app sempre, via email solo se attivato."""
 
+import logging
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -61,6 +62,9 @@ def _text(s: dict[str, Any]) -> str:
     return "\n".join(lines + (["", "Prossimi passi:"] + [f"- {p}" for p in s["prossimi_passi"]] if s["prossimi_passi"] else []))
 
 
+log = logging.getLogger(__name__)
+
+
 @unattended()
 def send_weekly_summaries(session: Session) -> int:
     """Una volta a settimana per profilo (si salta chi l'ha già ricevuto negli ultimi 6 giorni)."""
@@ -72,10 +76,15 @@ def send_weekly_summaries(session: Session) -> int:
                                                          Notification.created_at >= now - timedelta(days=6))).first()
         if recent:
             continue
-        text = _text(weekly_summary(session, profile, now - WEEK))
-        if comment := weekly_comment(session, profile):  # 2–3 osservazioni dell'Assistente, solo aggregati
-            text += "\n\nOsservazioni:\n" + "\n".join(f"- {line}" for line in comment)
-        notify(session, profile.id, "riepilogo", "Riepilogo della settimana", text, link="/candidature")
+        try:
+            text = _text(weekly_summary(session, profile, now - WEEK))
+            if comment := weekly_comment(session, profile):  # 2–3 osservazioni dell'Assistente, solo aggregati
+                text += "\n\nOsservazioni:\n" + "\n".join(f"- {line}" for line in comment)
+            notify(session, profile.id, "riepilogo", "Riepilogo della settimana", text, link="/candidature")
+        except Exception:  # noqa: BLE001 - un profilo rotto non ferma il riepilogo degli altri (regola 8)
+            session.rollback()
+            log.exception("Riepilogo settimanale non riuscito per il profilo %s", profile.id)
+            continue
         sent += 1
         account = pick_account(session, profile)
         if email and account:
