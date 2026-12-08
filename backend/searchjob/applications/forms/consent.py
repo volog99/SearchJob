@@ -49,12 +49,12 @@ _RECIPIENTS = "|".join((
     r"\bagenzi\w* (per il lavoro|di (ricerca e )?selezione|interinal)", r"\brecruitment agenc",
     r"\b(prospective|potential|potenziali|external|other|future) (employers?|recruiters?|datori)", r"\bemployers\b",
     r"\bvisibil\w* (a|ai|alle|agli|to)\s+(?:\w+\s+){0,2}?(aziend|societ|employer|compan|recruiter|selezionator|datori)",
-    # cessione dei dati
-    r"\bcession", r"\bceder", r"\bcedut",
 ))
-# i fini oltre la candidatura: contano sempre, anche in una frase dell'informativa
+# i fini oltre la candidatura: contano sempre, anche in una frase dell'informativa (salvo negati)
 _AIMS = "|".join((
-    # vendita dei dati
+    # cessione e vendita dei dati, o il loro uso per fini propri di chi li riceve
+    r"\bcession", r"\bceder", r"\bcedut",
+    r"\bautonom\w* finalita", r"\bfinalita autonom", r"\btheir own (purpose|use|marketing)",
     r"\bvend\w*\s+(?:\w+\s+){0,2}?dati", r"\bdati\s+(?:\w+\s+){0,3}?vendut",
     r"\bsell\w*\s+(?:\w+\s+){0,2}?(data|information)", r"\bsold\b",
     # marketing e comunicazioni commerciali
