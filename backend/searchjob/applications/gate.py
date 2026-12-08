@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from sqlalchemy import inspect
 from sqlmodel import Session, select
 
 from searchjob import (  # interfacce pubbliche: aziende; provenienza dei fatti
@@ -36,6 +37,7 @@ from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.models import User
 from searchjob.profiles import AnswerSource, Sheet
 from searchjob.profiles.models import Profile
+from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
 
 # Pezzi che devono esserci prima di inviare da solo (§6.3). Le tappe consegnano il codice; li registra I11, con
@@ -185,7 +187,10 @@ def _reads(session: Session, profile: Any, job: Job, company: Company | None) ->
 def before_prepare(session: Session, profile: Any, job: Job) -> GateVerdict | None:
     """Prima di `quick_apply` in «Da solo»: le stesse letture di `pre` che non chiedono l'anteprima (identità chiesta
     dall'annuncio, truffa, azienda esclusa, mancante o già occupata). Non scrive nulla e non spende token: l'annuncio
-    si salta senza segno e senza consumare il tetto del giorno. `None` = si prepara."""
+    si salta senza segno e senza consumare il tetto del giorno. `None` = si prepara. Il profilo vuoto (§13) per
+    primo: nessun token, nessuna candidatura e nessuna notifica a ogni giro."""
+    if empty_profile(profile):
+        return _block("altro", EMPTY_PROFILE)
     if qa.ID_REQUEST.search(_job_text(job)):
         return _block("documento_identita", ID_STOP)
     company = _company(session, profile, job)
@@ -255,7 +260,7 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
         return _block("altro", NO_COMPANY)
     if missing_pieces():  # finché manca un pezzo mai un via libera, e il Selezionatore non spende token (§6.3)
         return _block("altro", _NOT_READY)
-    if _blank(profile.sheet):  # profilo vuoto (§13): su ogni canale, prima del Selezionatore che spende token
+    if empty_profile(profile):  # profilo vuoto (§13): su ogni canale, prima del Selezionatore che spende token
         return _block("altro", EMPTY_PROFILE)
     if (verdict := _material(session, profile, app, job, shown)) is not None:
         return verdict
@@ -282,7 +287,7 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
         return Block(code="altro", reason=SWITCHED_OFF)
     if auto and not owner_is_admin(session, profile):  # l'interruttore è dell'amministratore, non di tutti
         return Block(code="altro", reason=NOT_OWNER)
-    if auto and _blank(profile.sheet):  # profilo vuoto: «Da solo» non clicca mai (§13), nemmeno senza campi scritti
+    if auto and empty_profile(profile):  # profilo vuoto: «Da solo» non clicca mai (§13), nemmeno senza campi scritti
         return Block(code="altro", reason=EMPTY_PROFILE)
     if auto and (company := _company(session, profile, job)) is not None \
             and companies.preferred(session, profile, company):  # ricontrollo subito prima del clic (§6.6)
@@ -303,10 +308,24 @@ def missing_pieces() -> frozenset[str]:
     return REQUIRED_PIECES - REGISTERED_PIECES
 
 
+def live_settings(session: Session) -> AppSettings:
+    """Le impostazioni di adesso, rilette dal database: il capo può averle cambiate da un'altra richiesta mentre
+    questa sessione ne tiene una copia in memoria (revisione I11)."""
+    cfg = get_settings(session)
+    if inspect(cfg).persistent:
+        session.refresh(cfg)
+    return cfg
+
+
 def auto_send_enabled(session: Session) -> bool:
-    """Vero solo con tutti i pezzi registrati e «Da solo» acceso dal capo (§6.3). Ogni percorso che invia da
-    solo lo controlla; gli invii manuali confermati dal capo no."""
-    return not missing_pieces() and get_settings(session).auto_apply
+    """Vero solo con tutti i pezzi registrati e «Da solo» acceso dal capo (§6.3), riletto dal database. Ogni
+    percorso che invia da solo lo controlla; gli invii manuali confermati dal capo no."""
+    return not missing_pieces() and bool(live_settings(session).auto_apply)
+
+
+def empty_profile(profile: Any) -> bool:
+    """Profilo vuoto (§13): «Da solo» non prepara e non invia nulla, su nessun canale; il clic del capo sì."""
+    return _blank(profile.sheet)
 
 
 def owner_is_admin(session: Session, profile: Any) -> bool:

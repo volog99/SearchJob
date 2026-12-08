@@ -12,8 +12,8 @@ from typing import Any
 
 from sqlmodel import Session
 
+from searchjob.applications import gate, stops
 from searchjob.applications import preview as preview_mod
-from searchjob.applications import stops
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import (
@@ -105,6 +105,8 @@ def _send(session: Session, profile: Any, app: Application, shown: preview_mod.P
         return _back(session, app, "Sblocca la cassaforte per inviare la candidatura", "cassaforte")
     if not password:
         return _back(session, app, "Manca la password dell'account email: inseriscila in Impostazioni", "senza_canale")
+    if is_auto(user_email) and not gate.auto_send_for(session, profile):  # spento durante la preparazione o il
+        return _back(session, app, gate.SWITCHED_OFF, "altro")  # Selezionatore: resta in «Conferma» (revisione I11)
     return deliver_email(session, profile, app, account, password, shown.recipient, shown.subject or "",
                          shown.body, attachments, user_email=user_email, on_fail=_back,
                          sent_by=stops.sender(is_auto(user_email)))

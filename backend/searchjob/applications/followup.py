@@ -146,8 +146,13 @@ def recipient(session: Session, app: Application, job: Job | None) -> str | None
 def blocker(session: Session, profile: Any, app: Application, job: Job, to: str | None, *,
             auto: bool = False) -> str | None:
     """Perché il sollecito non deve partire (`None` = può). Vale per il clic e per l'invio da solo; con `auto`
-    anche truffa e preferite (§6.6), che decide il capo."""
-    replies = session.exec(select(ApplicationEvent).where(
+    anche truffa e preferite (§6.6), che decide il capo, l'interruttore riletto (spento mentre l'AI scrive la bozza)
+    e il profilo vuoto (§13), prima di spendere token (revisione I11)."""
+    if auto and not gate.auto_send_for(session, profile):
+        return gate.SWITCHED_OFF
+    if auto and gate.empty_profile(profile):
+        return gate.EMPTY_PROFILE
+    replies =session.exec(select(ApplicationEvent).where(
         ApplicationEvent.application_id == app.id, col(ApplicationEvent.kind).startswith("risposta_"))).all()
     if any(mail.asks_not_to_contact(None, e.detail, None) for e in replies):
         return "L'azienda ha chiesto di non essere ricontattata"

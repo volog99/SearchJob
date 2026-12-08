@@ -13,10 +13,12 @@ from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
 from searchjob.core import tasks
 from searchjob.core.config import settings
+from searchjob.core.db import engine
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
+from searchjob.notifications.models import Notification
 from searchjob.profiles.models import Profile
-from searchjob.settings.service import update_settings
+from searchjob.settings.service import get_settings, update_settings
 
 SHEET = {"basics": {"name": "Lucia Finta"}, "work": [{"name": "Logistica Nord", "position": "Carrellista"}]}
 
@@ -75,6 +77,17 @@ def test_final_stops_the_click_when_the_boss_switches_off_after_queueing(db: Ses
     assert gate.final(db, app, [_name(p)], auto=False) is None  # il clic del capo non passa dall'interruttore
 
 
+def test_switch_off_from_another_request_is_read_fresh(db: Session) -> None:
+    """Revisione I11: il capo spegne da un'altra richiesta (un'altra sessione) mentre questa ha già letto le
+    impostazioni: l'interruttore si rilegge dal database, non dalla copia in memoria."""
+    p = _profile(db)
+    held = get_settings(db)  # come `cfg` in `auto_apply._send_due`: la copia resta viva nella sessione
+    assert held.auto_apply and gate.auto_send_enabled(db) is True and gate.auto_send_for(db, p) is True
+    with Session(engine) as other:
+        update_settings(other, {"auto_apply": False}, log=False)
+    assert gate.auto_send_enabled(db) is False and gate.auto_send_for(db, p) is False
+
+
 # --- G2: l'interruttore è dell'amministratore ---
 
 def test_final_never_clicks_by_itself_for_a_profile_of_another_user(db: Session) -> None:
@@ -128,6 +141,28 @@ def test_pre_stops_an_empty_profile_before_the_selector(db: Session, monkeypatch
                     body="Gentili responsabili, …", attachments=["CV.pdf"])
     verdict = gate.pre(db, p, _app(db, p), shown)
     assert not gate.may_send(verdict) and verdict.reasons == (gate.EMPTY_PROFILE,) and judged == []
+
+
+@pytest.mark.parametrize("sheet", [{}, {"basics": {"name": "  "}, "work": []}])
+def test_an_empty_profile_is_stopped_before_preparing(db: Session, monkeypatch: pytest.MonkeyPatch,
+                                                      sheet: dict) -> None:
+    """Revisione I11 (§13): con il profilo vuoto «Da solo» non prepara nulla: niente `quick_apply` (token), niente
+    candidature nel tetto, niente notifiche a raffica a ogni giro."""
+    called: list[Any] = []
+    monkeypatch.setattr(auto_apply, "quick_apply", lambda *a, **k: called.append(a))
+    p = _profile(db, sheet=sheet)
+    job = Job(profile_id=p.id, status="pronto", raw_text="Cercasi carrellista",
+              data={"title": "Carrellista", "company": f"Ditta {uuid.uuid4().hex[:12]}"})
+    db.add(job)
+    db.flush()
+    db.add(JobMatch(job_id=job.id, profile_id=p.id, score=90))
+    db.commit()
+    verdict = gate.before_prepare(db, p, job)
+    assert verdict is not None and verdict.reasons == (gate.EMPTY_PROFILE,) and verdict.code == "altro"
+    assert auto_apply.send_due(db, p) == [] and called == []
+    assert db.exec(select(Application).where(Application.profile_id == p.id)).all() == []
+    assert db.exec(select(Notification).where(Notification.profile_id == p.id)).all() == []
+    assert gate.before_prepare(db, _profile(db), job) is None  # il falso positivo: un profilo con dati si prepara
 
 
 def test_queued_form_task_switched_off_never_opens_the_browser(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:

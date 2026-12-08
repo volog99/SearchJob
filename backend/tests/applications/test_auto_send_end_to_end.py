@@ -159,9 +159,12 @@ def test_switched_on_fills_and_sends_a_form_by_itself(env: Any) -> None:
     assert auto_apply.send_due(db, profile) == []  # un secondo giro non ripete
 
 
-def test_switched_on_with_an_empty_profile_sends_nothing_and_says_why(env: Any) -> None:
-    """Il Copywriter scrive una lettera senza fatti, che passa la fedeltà anche con la scheda vuota: a fermare è la
-    regola del profilo vuoto del cancello, su entrambi i canali (§13), prima del Selezionatore."""
+def test_switched_on_with_an_empty_profile_prepares_and_sends_nothing(env: Any) -> None:
+    """Profilo vuoto (§13, nessun campo obbligatorio): nessun errore, e la regola del profilo vuoto del cancello
+    ferma «Da solo» prima di preparare, su entrambi i canali: nessun token, nessuna candidatura nel tetto, nessuna
+    notifica a ogni giro (revisione I11). Anche se l'AI scrivesse una lettera senza fatti, non partirebbe nulla."""
+    from searchjob.notifications.models import Notification
+
     db, profile = env["db"], env["profile"]
     profile.sheet, profile.contacts = {}, {}
     db.add(profile)
@@ -176,8 +179,6 @@ def test_switched_on_with_an_empty_profile_sends_nothing_and_says_why(env: Any) 
     auto_apply.send_due(db, profile)  # nessun errore
     tasks.run_pending(ignore_schedule=True)
     db.expire_all()
-    apps = db.exec(select(Application).where(Application.profile_id == profile.id)).all()
-    assert len(apps) == 2 and all(a.status != "inviata" and a.sent_at is None for a in apps)
-    assert [a.reason for a in apps] == [gate.EMPTY_PROFILE] * 2, [a.reason for a in apps]  # con il motivo
-    assert env["mail"].sent == []
-    assert not any("Sei il Selezionatore" in (c["system"] or "") for c in env["ai"].calls)  # nessun token speso
+    assert db.exec(select(Application).where(Application.profile_id == profile.id)).all() == []
+    assert db.exec(select(Notification).where(Notification.profile_id == profile.id)).all() == []
+    assert env["mail"].sent == [] and env["ai"].calls == []  # nessun token speso

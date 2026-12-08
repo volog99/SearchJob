@@ -16,7 +16,6 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -34,7 +33,6 @@ from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
-from searchjob.settings.service import get_settings
 
 log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
@@ -46,12 +44,7 @@ ID_STOP = gate.ID_STOP
 _lock = threading.Lock()
 
 
-def _live_settings(session: Session) -> Any:
-    """Le impostazioni di adesso, rilette dal database: l'utente può averle cambiate durante la passata."""
-    cfg = get_settings(session)
-    if inspect(cfg).persistent:
-        session.refresh(cfg)
-    return cfg
+_live_settings = gate.live_settings  # l'utente può cambiarle durante la passata
 
 
 def _allowed(cfg: Any) -> bool:
