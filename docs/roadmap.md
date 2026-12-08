@@ -4,7 +4,7 @@ Stato del progetto in un posto solo, per chi riprende il lavoro: persona o agent
 Si aggiorna a ogni task (`scripts/prepr.sh` avvisa se cambia il codice ma non questo file).
 Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGENTS.md`](../AGENTS.md).
 
-**Ultimo aggiornamento:** 07/12/2026.
+**Ultimo aggiornamento:** 08/12/2026.
 
 ## Dove siamo
 - **Fatto:**
@@ -249,3 +249,22 @@ Da collegare: forfettario (§6.1) pronto nel backend, non collegato a una scherm
 - [ ] Registro del piano, questa roadmap e, se cambia la struttura, `architettura.md` aggiornati.
 - [ ] Errori nuovi in `ottimizzazione/errori.md` con la regola che li evita.
 - [ ] PR in italiano, squash su `main`, branch e worktree cancellati, `main` locale = GitHub.
+
+## Invio automatico avanzato: chiuso (08/12/2026)
+I0–I11 unite (#235, #266, #231, #252, #271, #274, #270, #287);
+[piano](superpowers/plans/2026-12-07-invio-automatico.md), retrospettiva in `ottimizzazione/invio-automatico.md`.
+Nessun invio vero provato: solo provider, posta e pagine finte.
+
+- **«Da solo»** è spento di serie (la migrazione 0135 lo ha rispento) e vale solo per i profili dell'amministratore.
+  Gli altri utenti inviano solo con il clic.
+
+Da fare:
+- [ ] Interruttore «Da solo» per utente (~2 h), dopo il collaudo.
+- [ ] **Limite del consenso, tappa da decidere:** ogni casella obbligatoria la cui etichetta contiene «accetto»,
+  «consenso», «consent» (o «privacy», «GDPR», «informativa», «trattamento dei dati», «I agree») viene spuntata, anche
+  se è una cessione a terzi o una dichiarazione sostanziale (`applications/forms/fields.py`, `classify`).
+- [ ] In «approvazione» l'anteprima di un modulo senza ricetta mostra solo la prima pagina, con l'avviso; il resto si
+  compila alla conferma (non risolto da #270).
+- [ ] Nella riesecuzione una data in `input[type=date]` registrata come «text» non passa dal formato delle date: se
+  il sito la rifiuta, il passo si ferma senza clic.
+- [ ] La verifica delle risposte aperte ferma 2 risposte innocue su 19 (numeri in lettere), 8 inventate su 8.
