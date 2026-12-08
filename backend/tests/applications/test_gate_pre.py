@@ -37,6 +37,7 @@ def all_pieces(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _profile(db: Session, **fields: object) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    fields.setdefault("sheet", {"basics": {"name": "Lucia Finta"}})  # vuoto: fermato prima (test_auto_send_switch)
     p = Profile(owner_id=owner.id, name=f"Cancello {uuid.uuid4().hex[:12]}", **fields)
     db.add(p)
     db.commit()
@@ -130,7 +131,8 @@ def test_preferred_company_waits_for_the_boss(db: Session, monkeypatch: pytest.M
     assert not gate.may_send(v) and _claims(db, p) == []
 
 
-def test_missing_piece_never_gives_the_go_ahead(db: Session) -> None:
+def test_missing_piece_never_gives_the_go_ahead(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES - {"accensione"})  # un pezzo manca
     p = _profile(db)  # profilo vuoto: nessun errore, solo un blocco con il motivo
     v = gate.pre(db, p, _app(db, p), _shown())
     assert not gate.may_send(v) and v.code == "altro" and _claims(db, p) == []

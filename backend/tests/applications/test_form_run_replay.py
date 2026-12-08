@@ -168,15 +168,30 @@ def test_replay_runs_only_with_the_switch_on(env: dict[str, Any], monkeypatch: p
     db, fake = env["db"], env["fake"]
     fake.replay_does = _sends
     monkeypatch.setattr(gate, "REGISTERED_PIECES", frozenset())  # un pezzo mancante: interruttore spento
-    form_run.run_form(db, _app(env), True, auto=True)
-    assert fake.replays == 0 and fake.fills == 1
+    app = form_run.run_form(db, _app(env), True, auto=True)
+    assert (app.status, app.reason) == ("serve_intervento", gate.SWITCHED_OFF)
+    assert fake.replays == 0 and fake.fills == 0 and fake.launched == 0  # il task in coda non apre il browser
     monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
     update_settings(db, {"auto_apply": False})  # tutti i pezzi, ma «Da solo» spento dal capo
     form_run.run_form(db, _app(env, "Altra Ditta"), True, auto=True)
-    assert fake.replays == 0
+    assert fake.replays == 0 and fake.launched == 0
     update_settings(db, {"auto_apply": True})
     form_run.run_form(db, _app(env, "Terza Ditta"), True, auto=False)  # invio confermato dal capo: mai la ricetta
-    assert fake.replays == 0 and fake.fills == 3
+    assert fake.replays == 0 and fake.fills == 1
+
+
+def test_switched_off_while_checking_the_pace_never_replays(env: dict[str, Any],
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Da solo» spento dopo la prima fermata e prima di scegliere la ricetta: la ricetta non si riesegue."""
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+
+    def switch_off(*_args: Any, **_kwargs: Any) -> None:
+        update_settings(db, {"auto_apply": False})
+
+    monkeypatch.setattr(claims, "pace_wait", switch_off)
+    form_run.run_form(db, _app(env), True, auto=True)
+    assert fake.replays == 0 and fake.fills == 1
 
 
 def test_replay_sends_once_and_marks_the_started_path(env: dict[str, Any]) -> None:

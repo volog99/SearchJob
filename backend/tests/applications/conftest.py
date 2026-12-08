@@ -53,3 +53,15 @@ def browser() -> Iterator[Any]:
         b.close()
 
 
+
+
+@pytest.fixture()
+def auto_send_on(db: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """«Da solo» come dopo I11: tutti i pezzi registrati e l'interruttore acceso dal capo (di serie è spento)."""
+    from searchjob.applications import gate
+    from searchjob.settings.service import update_settings
+
+    monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
+    update_settings(db, {"auto_apply": True}, log=False)
+    yield
+    update_settings(db, {"auto_apply": None}, log=False)

@@ -85,7 +85,7 @@ def no_browser(env: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
 
 
 def test_auto_run_writes_the_open_answer_in_the_automatic_budget_and_queues_a_missing_one(
-        env: Any, monkeypatch: pytest.MonkeyPatch, no_browser: None) -> None:
+        env: Any, monkeypatch: pytest.MonkeyPatch, no_browser: None, auto_send_on: None) -> None:
     """`_run_form` in «Da solo»: il Copywriter si chiama dentro `automatic()` (tetto automatico) e una risposta che non
     supera la fedeltà lascia la domanda in coda nella banca risposte, mai inventata."""
     _saved_letter(env)

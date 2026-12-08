@@ -243,7 +243,7 @@ def test_b_form_task_opens_the_url_it_was_given(db: Session, monkeypatch: pytest
         return FormResult("serve_intervento", "modulo finto")
 
     monkeypatch.setattr(form_run, "open_and_fill", fake_fill)
-    form_run.run_form_task({"application_id": str(app.id), "submit": True,
+    form_run.run_form_task({"application_id": str(app.id), "submit": True, "auto": False,  # da «Conferma»
                             "url": "https://lavora.azienda-finta.example/candidati"})
     assert opened == ["https://lavora.azienda-finta.example/candidati"]
 

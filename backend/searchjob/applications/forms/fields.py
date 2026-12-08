@@ -87,6 +87,15 @@ _CHECK_YES = {"si", "yes", "true", "1"}
 _CHECK_NO = {"no", "false", "0"}
 
 
+def consent_choice(kind: str, options: list[str]) -> str | None:
+    """Il «sì» di un consenso privacy obbligatorio (regola fissa, non un dato): la casella si spunta; in un consenso a
+    scelta l'unica opzione «sì», mai indovinata. `None` = decide il capo. Vale alla prima corsa e nella ricetta."""
+    if kind in ("radio", "select"):
+        yes = [o for o in options if _CONSENT_YES.search(_fold(o)) and not _CONSENT_NO.search(_fold(o))]
+        return yes[0] if len(yes) == 1 else None
+    return "true"
+
+
 def checkbox_state(value: str | None) -> bool | None:
     """Casella di spunta: True spuntata, False no, None se la risposta non è chiara (decide l'utente)."""
     folded = _fold(value or "").strip()
@@ -139,16 +148,12 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField], answer: A
                 plan.files[f.ref] = kind
             continue
         if kind == "privacy_consenso":
-            if f.required and f.kind in ("radio", "select"):  # consenso a scelta: l'opzione «sì», mai indovinata
-                yes = [o for o in f.options if _CONSENT_YES.search(_fold(o)) and not _CONSENT_NO.search(_fold(o))]
-                if len(yes) == 1:
-                    plan.values[f.ref] = yes[0]
-                else:
-                    plan.human.append(f.label)
-            elif f.required:
-                plan.values[f.ref] = "true"
-            if f.ref in plan.values:  # regola fissa, non un dato: solo i consensi obbligatori, sempre «sì»
+            choice = consent_choice(f.kind, f.options) if f.required else None
+            if choice is not None:  # regola fissa, non un dato: solo i consensi obbligatori, sempre «sì»
+                plan.values[f.ref] = choice
                 plan.origins[f.ref] = (kind, "profilo", "consenso")
+            elif f.required:
+                plan.human.append(f.label)
             continue
         if kind == "ral_attuale":  # D.Lgs. 96/2026: non si chiede e non si compila mai
             from searchjob.agent_errors import service as agent_errors

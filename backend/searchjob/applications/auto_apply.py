@@ -16,7 +16,6 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -34,24 +33,19 @@ from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
-from searchjob.settings.service import get_settings
 
 log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
 WAITING = "attesa_preferita"  # il segno di una preferita finché il capo non conferma: non conta nel tetto
 ID_STOP = gate.ID_STOP
+EMPTY_TITLE = "«Da solo» è fermo: il profilo è vuoto"
 # Una passata alla volta: il tetto del giorno non si supera con lavori concorrenti. Vale dentro un solo processo: un
 # riavvio durante una passata (o un secondo processo) lo fa sbagliare per difetto: il conto si fa sui segni `EVENT`
 # già scritti, e quelli di una passata interrotta o parallela possono mancare.
 _lock = threading.Lock()
 
 
-def _live_settings(session: Session) -> Any:
-    """Le impostazioni di adesso, rilette dal database: l'utente può averle cambiate durante la passata."""
-    cfg = get_settings(session)
-    if inspect(cfg).persistent:
-        session.refresh(cfg)
-    return cfg
+_live_settings = gate.live_settings  # l'utente può cambiarle durante la passata
 
 
 def _allowed(cfg: Any) -> bool:
@@ -131,14 +125,17 @@ def send_due(session: Session, profile: Any) -> list[Application]:
 
 
 def _send_due(session: Session, profile: Any) -> list[Application]:
-    if not gate.auto_send_enabled(session):
-        return []  # finché manca un pezzo (§6.3) «Da solo» non prepara e non invia: la coda resta com'è
+    if not gate.auto_send_for(session, profile):
+        return []  # spento, un pezzo mancante (§6.3) o un profilo non dell'amministratore: la coda resta com'è
     cfg = _live_settings(session)
     if not _allowed(cfg):
         return []  # spento, o voto minimo/tetto mancanti: non si invia nulla
     limits = gate.limits_for(session)
     if not gate.in_hours(limits):
         return []  # notte o fine settimana: parte il mattino dopo, con il periodico (`poll_send_due`)
+    if gate.empty_profile(profile):  # §13: nulla si prepara, ma il capo lo vede; `notify` non ripete entro 24 ore
+        notify(session, profile.id, "serve_intervento", EMPTY_TITLE, gate.EMPTY_PROFILE, link="/profilo")
+        return []
     room = limits.daily_cap - _handled_today(session, profile.id)
     if room <= 0:
         return []
@@ -254,8 +251,9 @@ def poll_send_due() -> None:
         if not gate.auto_send_enabled(session) or not gate.in_hours(gate.limits_for(session)):
             return
         _tune_daily(session)  # il voto minimo impara dagli esiti (§7), solo con «Da solo» attivo
-        for profile_id in session.exec(select(Profile.id)).all():
-            schedule(profile_id)
+        for profile in session.exec(select(Profile)).all():
+            if gate.owner_is_admin(session, profile):  # l'interruttore è dell'amministratore, non di tutti
+                schedule(profile.id)
 
 
 tasks.register("autoapply.prepare", run_prepare)

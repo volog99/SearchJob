@@ -2,7 +2,8 @@
 
 Contratto (tappa C0): tipi e firme. `pre` fa i punti 1–5 (tappa I1a) e 6–7 (fedeltà con la provenienza e
 Selezionatore, tappa I1b) prima del claim; `final` (I1b) controlla i campi compilati subito prima del clic
-(`final_check`). `auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
+(`final_check`). `auto_send_enabled`: tutti i pezzi (registrati da I11) e «Da solo» acceso; `auto_send_for`: in più
+il profilo dell'amministratore, che è l'unico a cambiare l'interruttore."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from sqlalchemy import inspect
 from sqlmodel import Session, select
 
 from searchjob import (  # interfacce pubbliche: aziende; provenienza dei fatti
@@ -32,14 +34,26 @@ from searchjob.applications.stops import Block, StopCode
 from searchjob.companies.models import Company
 from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.models import User
 from searchjob.profiles import AnswerSource, Sheet
 from searchjob.profiles.models import Profile
+from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
 
-# Pezzi che devono esserci prima di inviare da solo; li registra solo I11 (§6.3), le tappe consegnano il codice.
+# Pezzi che devono esserci prima di inviare da solo (§6.3). Le tappe consegnano il codice; li registra I11, con
+# `accensione`. Un percorso nuovo che invia da solo aggiunge qui il suo pezzo e lo registra solo quando è pronto:
+# fino ad allora «Da solo» non parte e Impostazioni dice «Invio automatico non ancora disponibile».
 REQUIRED_PIECES: frozenset[str] = frozenset({"gate_final", "provenance", "resolve_exact", "selector_on_filled",
                                              "outcome", "preferite", "accensione"})
-REGISTERED_PIECES: frozenset[str] = frozenset()
+REGISTERED_PIECES: frozenset[str] = frozenset({
+    "gate_final",  # I1b: `final` sui campi compilati, prima di ogni clic che può registrare la candidatura
+    "selector_on_filled",  # I1b: il Selezionatore rilegge le risposte libere del modulo
+    "provenance",  # I2: fatti con la voce della scheda (`cv.facts_beyond`)
+    "preferite",  # I1c: le aziende preferite aspettano il capo
+    "resolve_exact",  # I7 e aggancio: in «Da solo» solo profilo, banca esatta, alias confermato o lettera verificata
+    "outcome",  # I8: l'esito «incerto» non riparte mai da solo
+    "accensione",  # I11: l'interruttore «Da solo» del capo, spento di serie
+})
 # fermate di `pre` dopo cui la lettera si rifà una volta, con i motivi dopo il primo come istruzioni: il Selezionatore
 # (§4.7) e i fatti senza la voce della scheda (§6.5, decisione tecnica di Carlo del 07/12/2026)
 REWRITE: frozenset[StopCode] = frozenset({"selezionatore", "fedelta"})
@@ -95,6 +109,10 @@ MAX_DAILY_CAP = 5  # «Da solo»: il tetto resta tra 1 e 5 al giorno (scelta 2A)
 DEFAULT_LIMITS = SendLimits(min_vote=8, daily_cap=3, per_site_gap_min=20, company_wait_days=30, hours=(8, 19))
 
 _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
+EMPTY_PROFILE = "Profilo vuoto: «Da solo» non invia nulla, completa prima il profilo"
+# dopo I11: «Da solo» spento dal capo durante un giro o con un task già in coda, o un pezzo nuovo non registrato
+SWITCHED_OFF = "Invio automatico spento: la candidatura resta da inviare a mano"
+NOT_OWNER = "«Da solo» vale solo per i profili dell'amministratore: la candidatura resta da inviare a mano"
 ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
 SCAM_STOP = "Possibile truffa: «Da solo» non invia, decidi tu da «Conferma»"
 DEAD_STOP = "L'annuncio non è più raggiungibile: verifica che sia ancora attivo"
@@ -169,7 +187,10 @@ def _reads(session: Session, profile: Any, job: Job, company: Company | None) ->
 def before_prepare(session: Session, profile: Any, job: Job) -> GateVerdict | None:
     """Prima di `quick_apply` in «Da solo»: le stesse letture di `pre` che non chiedono l'anteprima (identità chiesta
     dall'annuncio, truffa, azienda esclusa, mancante o già occupata). Non scrive nulla e non spende token: l'annuncio
-    si salta senza segno e senza consumare il tetto del giorno. `None` = si prepara."""
+    si salta senza segno e senza consumare il tetto del giorno. `None` = si prepara. Il profilo vuoto (§13) per
+    primo: nessun token, nessuna candidatura e nessuna notifica a ogni giro."""
+    if empty_profile(profile):
+        return _block("altro", EMPTY_PROFILE)
     if qa.ID_REQUEST.search(_job_text(job)):
         return _block("documento_identita", ID_STOP)
     company = _company(session, profile, job)
@@ -239,6 +260,8 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
         return _block("altro", NO_COMPANY)
     if missing_pieces():  # finché manca un pezzo mai un via libera, e il Selezionatore non spende token (§6.3)
         return _block("altro", _NOT_READY)
+    if empty_profile(profile):  # profilo vuoto (§13): su ogni canale, prima del Selezionatore che spende token
+        return _block("altro", EMPTY_PROFILE)
     if (verdict := _material(session, profile, app, job, shown)) is not None:
         return verdict
     if companies.preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
@@ -260,17 +283,58 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return Block(code="annuncio_sparito", reason="Annuncio o profilo non più disponibili")
+    if auto and not auto_send_enabled(session):  # spento dal capo dopo l'accodamento: il task non clicca
+        return Block(code="altro", reason=SWITCHED_OFF)
+    if auto and not owner_is_admin(session, profile):  # l'interruttore è dell'amministratore, non di tutti
+        return Block(code="altro", reason=NOT_OWNER)
+    if auto and empty_profile(profile):  # profilo vuoto: «Da solo» non clicca mai (§13), nemmeno senza campi scritti
+        return Block(code="altro", reason=EMPTY_PROFILE)
     if auto and (company := _company(session, profile, job)) is not None \
             and companies.preferred(session, profile, company):  # ricontrollo subito prima del clic (§6.6)
         return Block(code="azienda_preferita", reason=PREFERRED)
     return final_check.check(session, profile, job, filled, auto=auto, app=app)
 
 
+def _blank(value: Any) -> bool:
+    """Nessun dato: `None`, testo di soli spazi, dizionari e liste che contengono solo vuoti."""
+    if isinstance(value, dict):
+        return all(_blank(v) for v in value.values())
+    if isinstance(value, list):
+        return all(_blank(v) for v in value)
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
 def missing_pieces() -> frozenset[str]:
     return REQUIRED_PIECES - REGISTERED_PIECES
 
 
+def live_settings(session: Session) -> AppSettings:
+    """Le impostazioni di adesso, rilette dal database: il capo può averle cambiate da un'altra richiesta mentre
+    questa sessione ne tiene una copia in memoria (revisione I11)."""
+    cfg = get_settings(session)
+    if inspect(cfg).persistent:
+        session.refresh(cfg)
+    return cfg
+
+
 def auto_send_enabled(session: Session) -> bool:
-    """Vero solo con tutti i pezzi registrati e «Da solo» acceso dal capo (§6.3). Ogni percorso che invia da
-    solo lo controlla; gli invii manuali confermati dal capo no."""
-    return not missing_pieces() and get_settings(session).auto_apply
+    """Vero solo con tutti i pezzi registrati e «Da solo» acceso dal capo (§6.3), riletto dal database. Ogni
+    percorso che invia da solo lo controlla; gli invii manuali confermati dal capo no."""
+    return not missing_pieces() and bool(live_settings(session).auto_apply)
+
+
+def empty_profile(profile: Any) -> bool:
+    """Profilo vuoto (§13): «Da solo» non prepara e non invia nulla, su nessun canale; il clic del capo sì."""
+    return _blank(profile.sheet)
+
+
+def owner_is_admin(session: Session, profile: Any) -> bool:
+    """«Da solo» è un interruttore unico, che cambia solo l'amministratore: vale solo per i profili suoi. Un
+    interruttore per utente è rimandato (I11)."""
+    owner = session.get(User, profile.owner_id)
+    return owner is not None and owner.is_active and owner.is_superuser
+
+
+def auto_send_for(session: Session, profile: Any) -> bool:
+    """`auto_send_enabled` per questo profilo: l'interruttore acceso e il profilo dell'amministratore."""
+    return auto_send_enabled(session) and owner_is_admin(session, profile)

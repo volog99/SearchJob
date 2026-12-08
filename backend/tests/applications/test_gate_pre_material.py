@@ -155,22 +155,15 @@ def test_with_a_missing_piece_the_selector_spends_nothing(db: Session, monkeypat
     assert gate.pre(db, p, app, _shown()).code == "altro" and fake.calls == []
 
 
-def test_empty_profile_blocks_the_facts_and_never_errors(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _fake(db, monkeypatch, {"voto": 9, "debolezze": [], "blocca": False})
-    p, app = _case(db, sheet=None)
-    v = gate.pre(db, p, app, _shown())
-    assert (v.ok, v.code) == (False, "fedelta") and fake.calls == []
-
-
-def test_empty_profile_a_short_generic_letter_reaches_the_selector(db: Session,
-                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
-    """Profilo vuoto (§6.5): la lettera breve e generica, senza fatti, non si ferma alla verifica dei fatti."""
+def test_empty_profile_blocks_and_never_errors(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Profilo vuoto (§13): «Da solo» non invia, nemmeno una lettera breve e generica senza fatti, e il
+    Selezionatore non spende token. Prima di I11 la lettera generica arrivava al Selezionatore."""
     fake = _fake(db, monkeypatch, {"voto": 8, "debolezze": [], "blocca": False})
-    p, app = _case(db, sheet=None)
     body = "Gentili responsabili,\n\nmi candido per la posizione di carrellista.\n\nResto a disposizione."
-    v = gate.pre(db, p, app, _shown(body, cited=()))
-    assert v.ok, v.reasons
-    assert len(fake.calls) == 1
+    for shown in (_shown(), _shown(body, cited=())):
+        p, app = _case(db, sheet=None)
+        v = gate.pre(db, p, app, shown)
+        assert (v.ok, v.code, v.reasons) == (False, "altro", (gate.EMPTY_PROFILE,)) and fake.calls == []
 
 
 def test_a_fact_cited_from_the_wrong_entry_blocks_with_the_sentence_to_fix(db: Session,

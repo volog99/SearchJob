@@ -201,9 +201,27 @@ def test_profilo_vuoto_non_rompe(env):  # type: ignore[no-untyped-def]
     profile.sheet, profile.contacts = {}, {}
     db.add(profile)
     db.commit()
+    out = auto_apply.send_due(db, profile)  # nessun errore
+    assert out == [] and mail.sent == []  # fermato prima di preparare (§13): niente token né candidature
+
+
+def test_switched_off_while_the_selector_reads_no_email_leaves(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """Revisione I11: il capo spegne «Da solo» da un'altra richiesta mentre il Selezionatore legge la lettera:
+    l'email non parte, la candidatura resta in «Conferma» con il motivo e l'azienda torna libera."""
+    db, profile, mail = _ready(env)
+
+    def judge_then_switch_off(session, profile_id, payload):  # type: ignore[no-untyped-def]
+        with Session(engine) as other:
+            update_settings(other, {"auto_apply": False}, log=False)
+        return selector.Judgement(8, (), False)
+
+    monkeypatch.setattr(selector, "judge", judge_then_switch_off)
     out = auto_apply.send_due(db, profile)
-    assert all(a.status in ("inviata", "serve_intervento", "anteprima") for a in out)
-    assert len(mail.sent) <= 1
+    assert mail.sent == []
+    assert [(a.status, a.reason) for a in out] == [(preview.KIND, gate.SWITCHED_OFF)]
+    db.expire_all()
+    assert [c.active for c in db.exec(select(claims.SendClaim).where(
+        claims.SendClaim.application_id == out[0].id))] == [False]
 
 
 def _held_for_the_boss(db: Session, job_id: uuid.UUID, word: str) -> Application:

@@ -26,6 +26,8 @@ def _auto(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch):  # type: ignore
     monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
     monkeypatch.setattr(replies, "fetch_inbox", lambda *a: [])
     update_settings(env["db"], {"auto_apply": True}, log=False)
+    env["profile"].sheet = {"basics": {"name": "Lucia Finta"}, "work": [{"name": "Logistica Nord"}]}  # non vuoto
+    env["db"].add(env["profile"])
     env["db"].exec(delete(Application))  # il giro guarda tutte le candidature: solo quelle di questo test
     env["db"].commit()
     yield
@@ -205,6 +207,38 @@ def test_preferred_and_scam_rechecked_right_before_sending(env: dict[str, Any], 
     assert _run(env) == []
     env["db"].refresh(app)
     assert app.followup_draft and app.followup_sent_at is None  # resta il clic del capo
+
+
+def test_switched_off_while_drafting_sends_nothing(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione I11: il capo spegne «Da solo» da un'altra richiesta mentre l'AI scrive la bozza: il sollecito non
+    parte, la bozza resta per il clic del capo."""
+    from searchjob.core.db import engine
+
+    app = _app(env)
+
+    def draft(session: Session, profile: Any, current: Application) -> str:
+        with Session(engine) as other:
+            update_settings(other, {"auto_apply": False}, log=False)
+        return "Buongiorno, le scrivo per la candidatura."
+
+    monkeypatch.setattr(followup, "draft_followup", draft)
+    assert _run(env) == []
+    env["db"].refresh(app)
+    assert app.followup_draft and app.followup_sent_at is None
+
+
+def test_empty_profile_sends_no_followup_by_itself(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """§13: con il profilo vuoto «Da solo» non scrive (niente token) e non invia; il clic del capo resta com'era."""
+    db, profile = env["db"], env["profile"]
+    profile.sheet = {}
+    db.add(profile)
+    db.commit()
+    app = _app(env)
+    drafted: list[Any] = []
+    monkeypatch.setattr(followup, "draft_followup", lambda *a: drafted.append(a) or "Buongiorno")
+    assert _run(env) == [] and drafted == []
+    followup.send_followup(db, app, "Buongiorno, le scrivo per la candidatura.")  # a mano: parte
+    assert [m["to"] for m in env["mail"].sent] == ["hr@acmefinta.it"]
 
 
 def test_no_draft_for_who_must_not_be_written(env: dict[str, Any]) -> None:

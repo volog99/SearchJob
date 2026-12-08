@@ -94,5 +94,39 @@ def test_every_stop_of_today_has_a_code_other_than_altro(name: str) -> None:
         callee, args = _callee(call), [a.value for a in call.args if isinstance(a, ast.Constant)]
         assert callee != "_stop", f"{name}:{call.lineno}: fermata senza codice"
         assert not (callee == "_set" and "serve_intervento" in args), f"{name}:{call.lineno}: fermata senza codice"
-        if callee == "stop":
-            assert "altro" not in args, f"{name}:{call.lineno}: motivo di oggi in «altro»"
+        if callee == "stop" and "altro" in args:
+            assert _new_reasons(call) and _new_reasons(call) <= NEW_IN_ALTRO, \
+                f"{name}:{call.lineno}: motivo di oggi in «altro»"
+
+
+# fermate nuove dopo §2.9 senza un codice adatto (I11): «Da solo» spento dal capo dopo l'accodamento o profilo non
+# dell'amministratore; `gate.final` e `send.py` le danno già in `altro`
+NEW_IN_ALTRO = frozenset({"SWITCHED_OFF", "NOT_OWNER"})
+
+
+def _new_reasons(call: ast.Call) -> set[str]:
+    """Le costanti di modulo (`gate.SWITCHED_OFF`) usate come motivo della fermata: un nome, o una scelta
+    `a if x else b` fatta solo di nomi. Ogni altra forma (testo, somma, f-string) dà l'insieme vuoto."""
+    def names(node: ast.expr) -> set[str]:
+        if isinstance(node, ast.IfExp):
+            body, orelse = names(node.body), names(node.orelse)
+            return body | orelse if body and orelse else set()
+        name = node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else ""
+        return {name} if name.isupper() else set()
+
+    return names(call.args[3]) if len(call.args) > 3 else set()
+
+
+def test_only_the_new_stops_may_use_altro() -> None:
+    """Falso positivo e falso negativo dell'eccezione: un motivo di oggi o un testo libero in `altro` non passano."""
+    def check(src: str) -> bool:
+        call = ast.parse(src).body[0].value  # type: ignore[attr-defined]
+        found = _new_reasons(call)
+        return bool(found) and found <= NEW_IN_ALTRO
+
+    assert check('stop(s, a, "altro", gate.NOT_OWNER if x else gate.SWITCHED_OFF)')
+    assert not check('stop(s, a, "altro", "Motivo libero")')
+    assert not check('stop(s, a, "altro", gate.SWITCHED_OFF if x else CV_GONE)')
+    assert not check('stop(s, a, "altro", gate.CV_GONE)')
+    assert not check('stop(s, a, "altro", gate.SWITCHED_OFF + " e altro")')
+    assert not check('stop(s, a, "altro", f"{gate.SWITCHED_OFF}: {x}")')

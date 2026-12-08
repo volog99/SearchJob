@@ -194,11 +194,30 @@ def test_levels_validated_merged_and_reset(client: TestClient, superuser_token_h
     assert r.json()["auto_apply"] is False
 
 
-def test_auto_send_not_available_yet(client: TestClient, superuser_token_headers: dict[str, str],
-                                     normal_user_token_headers: dict[str, str], db: Session) -> None:
-    """«Da solo» acceso prima di I11 (spec dell'invio §6.3): Impostazioni lo dice e la coda resta com'è."""
-    from searchjob.applications import auto_apply
+def test_auto_send_available_after_i11_and_off_by_default(client: TestClient,
+                                                          superuser_token_headers: dict[str, str],
+                                                          normal_user_token_headers: dict[str, str]) -> None:
+    """Dopo I11 (spec dell'invio §6.3) tutti i pezzi ci sono: niente messaggio, ma «Da solo» resta spento di serie
+    e invia solo se il capo lo accende."""
+    h = superuser_token_headers
+    client.post(f"{API}/reset", json={"section": "candidature"}, headers=h)
+    r = client.get(f"{API}/auto-send", headers=normal_user_token_headers)
+    assert r.status_code == 200 and (r.json()["available"], r.json()["enabled"]) == (True, False)
+    try:
+        client.put(API, json={"auto_apply": True}, headers=h)
+        r = client.get(f"{API}/auto-send", headers=normal_user_token_headers)
+        assert (r.json()["available"], r.json()["enabled"]) == (True, True)
+    finally:
+        client.put(API, json={"auto_apply": False}, headers=h)
 
+
+def test_auto_send_not_available_with_a_missing_piece(client: TestClient, superuser_token_headers: dict[str, str],
+                                                      normal_user_token_headers: dict[str, str], db: Session,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """Se un percorso nuovo aggiunge un pezzo non ancora registrato, Impostazioni lo dice e la coda resta com'è."""
+    from searchjob.applications import auto_apply, gate
+
+    monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES - {"accensione"})
     h = superuser_token_headers
     client.put(API, json={"auto_apply": True}, headers=h)
     r = client.get(f"{API}/auto-send", headers=normal_user_token_headers)
@@ -207,4 +226,7 @@ def test_auto_send_not_available_yet(client: TestClient, superuser_token_headers
     profile = Profile(owner_id=owner.id, name="Coda invariata")
     db.add(profile)
     db.commit()
-    assert auto_apply.send_due(db, profile) == []
+    try:
+        assert auto_apply.send_due(db, profile) == []
+    finally:
+        client.put(API, json={"auto_apply": False}, headers=h)

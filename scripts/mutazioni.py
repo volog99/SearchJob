@@ -42,6 +42,21 @@ GUARDS = [
           'min(seconds, MAX_PER_DAY - done)', 'tests/applications/test_active_time.py::test_two_hours_per_request'),
     Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
           'min(seconds, MAX_PER_REQUEST)', 'tests/applications/test_active_time.py::test_eight_hours_per_day'),
+    # «Da solo» riletto fino all'invio e profilo vuoto fermato prima di preparare (revisione I11)
+    Guard("I11", 'searchjob/applications/send.py',
+          '    if is_auto(user_email) and not gate.auto_send_for(session, profile):', '    if False:',
+          'tests/applications/test_auto_apply.py::test_switched_off_while_the_selector_reads_no_email_leaves'),
+    Guard("I11", 'searchjob/applications/followup.py', '    if auto and not gate.auto_send_for(session, profile):\n',
+          '    if False:\n', 'tests/applications/test_followup_auto.py::test_switched_off_while_drafting_sends_nothing'),
+    Guard("I11", 'searchjob/applications/followup.py', '    if auto and gate.empty_profile(profile):\n',
+          '    if False:\n', 'tests/applications/test_followup_auto.py::test_empty_profile_sends_no_followup_by_itself'),
+    Guard("I11", 'searchjob/applications/gate.py', 'and bool(live_settings(session).auto_apply)',
+          'and bool(get_settings(session).auto_apply)',
+          'tests/applications/test_auto_send_switch.py::test_switch_off_from_another_request_is_read_fresh'),
+    Guard("I11", 'searchjob/applications/gate.py', '    if empty_profile(profile):\n', '    if False:\n',
+          'tests/applications/test_auto_send_switch.py::test_an_empty_profile_is_stopped_before_preparing'),
+    Guard("I11", 'searchjob/applications/auto_apply.py', '    if gate.empty_profile(profile):  #', '    if False:  #',
+          'tests/applications/test_auto_send_switch.py::test_an_empty_profile_is_stopped_before_preparing'),
     # sollecito unico, tetto e informativa (tappa I9)
     Guard("I9", 'searchjob/applications/followup.py', '    if not gate.auto_send_enabled(session) or not gate.in_hours(',
           '    if not gate.in_hours(', 'tests/applications/test_followup_auto.py::test_switch_off_sends_nothing'),
@@ -168,7 +183,7 @@ GUARDS = [
     Guard("R10i", "searchjob/applications/gate.py", "    if _identity(job, shown):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_mai_documenti_d_identita_in_allegato"),
     # cancello dell'invio automatico (spec dell'invio §6.1, §6.3; tappa I1a)
-    Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.auto_send_enabled(session):\n", "    if False:\n",
+    Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.auto_send_for(session, profile):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_with_a_missing_piece_nothing_is_prepared_or_sent"),
     Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.in_hours(limits):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_outside_allowed_hours_nothing_starts"),
@@ -613,8 +628,9 @@ GUARDS = [
     Guard("R10a", "searchjob/jobs/recipe_learn.py", '"html": strip_people(reduced)', '"html": reduced',
           "tests/jobs/test_site_learn.py::test_review_never_sends_third_party_people_to_the_cloud"),
     # C0: l'invio da solo resta spento finché manca un pezzo, anche con «Da solo» acceso (spec dell'invio §6.3)
-    Guard("C0", "searchjob/applications/gate.py", "return not missing_pieces() and get_settings(session).auto_apply",
-          "return get_settings(session).auto_apply",
+    Guard("C0", "searchjob/applications/gate.py",
+          "return not missing_pieces() and bool(live_settings(session).auto_apply)",
+          "return bool(live_settings(session).auto_apply)",
           "tests/applications/test_invio_contratti.py::test_auto_send_stays_off_while_a_piece_is_missing"),
     # C0: in «Da solo» vale solo una risposta con provenienza esatta e citata (spec dell'invio §4.5)
     Guard("C0", "searchjob/profiles/answers.py", "return found.source in AUTO_SOURCES and bool(found.ref)",
@@ -688,7 +704,7 @@ GUARDS = [
           "tests/applications/test_form_run_replay.py::test_pace_per_site_defers_before_opening_the_browser"),
     Guard("I4b", "searchjob/applications/forms/run.py", "if auto and submit and gate.auto_send_enabled(session) else",
           "if auto and submit else",
-          "tests/applications/test_form_run_replay.py::test_replay_runs_only_with_the_switch_on"),
+          "tests/applications/test_form_run_replay.py::test_switched_off_while_checking_the_pace_never_replays"),
     Guard("I4b", "searchjob/applications/forms/run.py", 'lane="interactive", max_attempts=1)', 'lane="interactive")',
           "tests/core/test_tasks.py::test_the_form_task_has_a_single_attempt"),
     Guard("I4b", "searchjob/applications/forms/run.py",
@@ -856,6 +872,36 @@ GUARDS = [
     Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
           '    if False:\n        return "Ha chiesto',
           "tests/contacts/test_linkedin_network.py::test_do_not_contact_blocks_a_contact_without_email"),
+    # accensione (tappa I11): l'interruttore vale fino al clic, solo per i profili dell'amministratore; profilo vuoto
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and not auto_send_enabled(session):",
+          "    if False:", "tests/applications/test_auto_send_switch.py::"
+          "test_final_stops_the_click_when_the_boss_switches_off_after_queueing"),
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and not owner_is_admin(session, profile):",
+          "    if False:", "tests/applications/test_auto_send_switch.py::"
+          "test_final_never_clicks_by_itself_for_a_profile_of_another_user"),
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and empty_profile(profile):", "    if False:",
+          "tests/applications/test_invio_contratti.py::test_final_lets_a_profile_with_data_through_the_empty_profile_rule"),
+    Guard("I11-1", "searchjob/applications/gate.py", "    if empty_profile(profile):  # profilo vuoto",
+          "    if False:  # profilo vuoto",
+          "tests/applications/test_auto_send_switch.py::test_pre_stops_an_empty_profile_before_the_selector"),
+    Guard("I11-1", "searchjob/applications/gate.py",
+          "return owner is not None and owner.is_active and owner.is_superuser", "return owner is not None",
+          "tests/applications/test_auto_send_switch.py::test_send_due_skips_the_profiles_of_other_users"),
+    Guard("I11-1", "searchjob/applications/forms/run.py",
+          "    if auto and submit and not gate.auto_send_for(session, profile):", "    if False:",
+          "tests/applications/test_auto_send_switch.py::test_queued_form_task_switched_off_never_opens_the_browser"),
+    Guard("I11-1", "searchjob/applications/auto_apply.py", "            if gate.owner_is_admin(session, profile):",
+          "            if True:",
+          "tests/applications/test_auto_send_switch.py::test_the_hourly_round_queues_only_the_admin_profiles"),
+    Guard("I11-1", "searchjob/applications/followup.py",
+          "if profile is None or not gate.owner_is_admin(session, profile):", "if profile is None:",
+          "tests/applications/test_auto_send_switch.py::test_automatic_followups_skip_the_profiles_of_other_users"),
+    # I11-7: la ricetta spunta il consenso obbligatorio con la regola fissa della prima corsa, solo se obbligatorio
+    Guard("I11-7", "searchjob/applications/forms/replay.py", 'if _kind(rule) == "privacy_consenso":', "if False:",
+          "tests/applications/test_form_fields.py::test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule"),
+    Guard("I11-7", "searchjob/applications/forms/replay.py",
+          "consent_choice(rule.kind, rule.options) if rule.required else None", "consent_choice(rule.kind, rule.options)",
+          "tests/applications/test_form_fields.py::test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule"),
 ]
 
 
