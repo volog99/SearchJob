@@ -1,5 +1,6 @@
 """Dati ESCO scaricati dall'app (T3b): solo server finto (httpx.MockTransport), mai la rete vera né `data/` vero."""
 
+import contextlib
 import json
 import threading
 import time
@@ -290,15 +291,33 @@ def test_occupation_pages_go_in_parallel_and_a_429_brakes_them(server: FakeEsco,
     server.calls.clear()
     server.peaks.clear()
     (esco.ESCO_DIR / esco_install.STATE).unlink()
-    marks: list[int] = []
+    brake_at: list[int] = []  # richieste partite fin qui, quando arriva il 429
+    alone_from: list[int] = []  # richieste partite fin qui, quando entra il primo posto preso a freno già scattato
+
+    class Watched(esco_fetch.Pace):
+        def __init__(self, parallel: int = 1) -> None:
+            super().__init__(parallel)
+            self.shared = parallel > 1  # le prove delle versioni hanno un freno loro, già a limite 1
+
+        @contextlib.contextmanager
+        def slot(self) -> Iterator[None]:
+            with super().slot():
+                with server._lock:
+                    if self.shared and self.limit == 1 and not alone_from:  # a limite 1 il posto è preso solo da chi è solo
+                        alone_from.append(len(server.calls))
+                yield
+
+    monkeypatch.setattr(esco_fetch, "Pace", Watched)
 
     def brake() -> httpx.Response:
-        marks.append(len(server.calls))  # richieste partite fin qui, quando arriva il 429
+        brake_at.append(len(server.calls))
         return httpx.Response(429, headers={"Retry-After": "5"})
 
-    server.always = lambda r: brake() if r.url.params["offset"] == "2" and not marks else None
+    server.always = lambda r: brake() if r.url.params["offset"] == "2" and not brake_at else None
     assert esco_install.run({})["occupations"] == 11
-    assert marks and max(server.peaks[marks[0]:]) == 1  # dopo il 429 una richiesta alla volta
+    # Le richieste già ammesse prima del freno finiscono insieme alle altre: si conta da quando il freno comanda.
+    assert brake_at and alone_from and len(server.calls) > alone_from[0]
+    assert max(server.peaks[alone_from[0]:]) == 1  # dopo il 429 una richiesta alla volta
 
 
 def test_pace_holds_every_request_and_drops_to_one(monkeypatch: pytest.MonkeyPatch) -> None:
