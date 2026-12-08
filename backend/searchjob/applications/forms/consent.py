@@ -9,8 +9,11 @@ Il consenso al solo trattamento per la candidatura resta automatico (`fields.con
 
 Scelte, documentate dai test (`tests/applications/test_form_consents.py`):
 - una frase dell'informativa che *nega* la cessione («i dati non saranno comunicati a terzi», «we never sell your
-  data») non è una richiesta: è il falso positivo tipico delle informative. Una frase con un verbo di consenso non
-  vale mai come negazione, e «non solo» non nega: nel dubbio si ferma;
+  data») non è una richiesta: è il falso positivo tipico delle informative. La negazione copre solo il verbo di
+  cessione che segue «non/not/never» e il resto della frase; «tranne», «salvo» ed «except» aprono una frase nuova.
+  Una frase con un verbo di consenso non vale mai come negazione, e «non solo» non nega: nel dubbio si ferma;
+- nel testo vicino (l'informativa art. 13 elenca i destinatari) conta solo una frase che chiede un consenso, salvo
+  che la casella da sola non dica a cosa («Consenso *», «I agree»): allora conta tutto il testo vicino;
 - una scelta (radio, menu) conta come consenso solo con parole di consenso nella domanda o nelle opzioni («Hai
   esperienza nel marketing?» è una domanda di selezione); una casella di spunta vale sempre come assenso;
 - «commerciale» conta solo come fine («comunicazioni commerciali»), non come ruolo («Commerciale Estero»).
@@ -39,6 +42,10 @@ _PURPOSE = re.compile("|".join((
     r"\bterz[ie]\b", r"\bterza parte", r"\bthird[\s-]?part", r"\bpartner", r"\bclient[ie]\b", r"\bclients?\b",
     r"\b(societa|aziende) del gruppo", r"\bgroup compan", r"\baffiliat",
     r"\baltr[ie] (aziend|societ|soggett|enti\b|datori)", r"\bother (compan|organi[sz]ation|employer)",
+    r"\b(societa|aziende) (controllate|collegate|consociate)", r"\bsubsidiar",
+    r"\bagenzi\w* (per il lavoro|di (ricerca e )?selezione|interinal)", r"\brecruitment agenc",
+    r"\b(prospective|potential|potenziali|external|other|future) (employers?|recruiters?|datori)", r"\bemployers\b",
+    r"\bvisibil\w* (a|ai|alle|agli|to)\s+(?:\w+\s+){0,2}?(aziend|societ|employer|compan|recruiter|selezionator|datori)",
     # cessione e vendita dei dati
     r"\bcession", r"\bceder", r"\bcedut", r"\bvend\w*\s+(?:\w+\s+){0,2}?dati", r"\bdati\s+(?:\w+\s+){0,3}?vendut",
     r"\bsell\w*\s+(?:\w+\s+){0,2}?(data|information)", r"\bsold\b",
@@ -46,23 +53,33 @@ _PURPOSE = re.compile("|".join((
     r"marketing", r"promozional", r"pubblicitar", r"advertis", r"\bpromotional",
     r"\b(comunicazion|finalita|offert|messagg|iniziativ|scop|contatt|e-?mail|informazion)\w*\s+(?:\w+\s+){0,2}?"
     r"commercial",
-    r"\bcommercial\s+(?:\w+\s+)?(communicat|purpos|offer|messag|e-?mail|contact|information)",
+    r"\b(fin[ie]|us[io]) commercial", r"\battivita commerciali\b",  # «attività commerciale» al singolare è un ruolo
+    r"\bcommercial\s+(?:\w+\s+)?(communicat|purpos|offer|messag|e-?mail|contact|information|use)",
     r"ricerch\w* di mercato", r"market research",
     # newsletter e profilazione
     r"newsletter", r"mailing list", r"profilazion", r"\bprofiling", r"\bprofilat",
     # il CV tenuto per altre selezioni: oltre questa candidatura
     r"\b(future|altre|prossime|successive) (selezion|posizion|offert|opportunit|ricerch)", r"talent (pool|community)",
+    r"\b(selezion|posizion|offert|opportunit|ricerch)\w*\s+(future|successive|prossime)\b",
+    r"\bnuove (offert|opportunit|posizion|selezion)",
     r"\b(future|other) (job|opportunit|vacanc|position|role|recruit|opening)",
 )))
-# frasi: punteggiatura, «ma» e ogni verbo di consenso aprono una frase nuova
-_SPLIT = re.compile(r"[.;:!?\n()\[\]]|\s(?=(?:ma|pero|tuttavia|but|however)\b)|"
+# frasi: punteggiatura, «ma», «tranne» e ogni verbo di consenso aprono una frase nuova
+_SPLIT = re.compile(r"[.;:!?\n()\[\]]|\s(?=(?:ma|pero|tuttavia|but|however|tranne|salvo|eccetto|fuorche|"
+                    r"ad eccezione|except|unless|other than|apart from)\b)|"
                     r"(?=\b(?:acconsent|consent|autorizz|authori[sz]|accett|accept|agree|desider|iscriv|subscri))")
 _CONSENT_VERB = re.compile(r"\b(acconsent|consent|autorizz|authori[sz]|accett|accept|agree|desider|iscriv|subscri)")
-_NOT_A_DENIAL = re.compile(r"\bnon (appena|solo|soltanto)\b|\bnot only\b")
-_DENIAL = re.compile(r"\b(non|mai|not|never|nor|ne)\b|n't\b")
-_DISCLOSED = re.compile(r"\b(comunicat|cedut|condivis|diffus|vendut|trasferit|utilizzat|usat|trattat|impiegat)[ioae]\b|"
-                        r"\b(shared?|sold|sell|disclosed?|transferred|transfer|passed|pass|given|give|rented|rent|"
-                        r"used|use)\b")
+_NOT_A_DENIAL = re.compile(r"\bnon (appena|solo|soltanto)\b|\bnot (only|just|merely)\b")
+_FILLER = re.compile(r"\b(in (alcun|nessun) (modo|caso)|in any (way|case)|under any circumstances)\b")
+# la negazione vale solo per il verbo di cessione che la segue (0-2 parole dopo): «non saranno comunicati»
+_DENIAL = re.compile(r"(?:\b(?:non|not|never)\b|n't)\s+(?:[\w']+\s+){0,2}?(?:"
+                     r"\b(comunicat|cedut|condivis|diffus|vendut|trasferit|utilizzat|usat|trattat|impiegat)[ioae]\b|"
+                     r"\b(shared?|sold|sell|disclosed?|transferred|transfer|passed|pass|given|give|rented|rent|"
+                     r"used|use)\b)")
+# una casella che da sola non dice a cosa acconsente («Consenso *», «I agree»): vale lo scopo del testo vicino
+_BARE = re.compile(r"(?:[\W_]|\b(?:i|io|do|give|my|il|mio|lo|presto|si|yes|ok|voglio|want|consenso|consent|"
+                   r"acconsento|consento|accetto|accept|agree|autorizzo|authori[sz]e|dichiaro|confermo|confirm|"
+                   r"obbligatori\w*|facoltativ\w*|required|optional)\b)*")
 
 
 def _fold(text: str) -> str:
@@ -70,15 +87,21 @@ def _fold(text: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
-def _denies(sentence: str) -> bool:
-    """«I dati non saranno comunicati a terzi»: una frase che nega la cessione, senza verbi di consenso."""
+def _claimed(sentence: str) -> str:
+    """La parte della frase che non è negata: «i dati non saranno comunicati a terzi» → «i dati ». Una frase con un
+    verbo di consenso non è mai negata; «non solo» non nega."""
     if _CONSENT_VERB.search(sentence):
-        return False
-    return bool(_DENIAL.search(_NOT_A_DENIAL.sub(" ", sentence)) and _DISCLOSED.search(sentence))
+        return sentence
+    text = _NOT_A_DENIAL.sub(" ", _FILLER.sub(" ", sentence))
+    denial = _DENIAL.search(text)
+    return text[:denial.start()] if denial else text
 
 
-def _asks(text: str) -> bool:
-    return any(_PURPOSE.search(s) for s in _SPLIT.split(text) if s.strip() and not _denies(s))
+def _asks(text: str, *, requests_only: bool = False) -> bool:
+    """Una frase di `text` chiede uno scopo oltre la candidatura; `requests_only`: solo le frasi con un verbo di
+    consenso (il testo vicino: l'informativa elenca i destinatari ma non chiede nulla)."""
+    return any(_PURPOSE.search(_claimed(s)) for s in _SPLIT.split(text)
+               if s.strip() and (not requests_only or _CONSENT_VERB.search(s)))
 
 
 def beyond_application(kind: str, label: str, options: Sequence[str] = (), near: str = "") -> bool:
@@ -86,12 +109,12 @@ def beyond_application(kind: str, label: str, options: Sequence[str] = (), near:
     testo vicino alla casella sulla pagina (`FormField.near`). Un campo di testo non è mai un consenso."""
     if kind not in CHOICES:
         return False
-    head, opts = _fold(f"{label}\n{near}"), _fold("\n".join(options))
-    if kind == "checkbox":
-        return _asks(head)
-    if not (_ASSENT.search(head) or _OPTION_ASSENT.search(opts)):
+    own, around, opts = _fold(label), _fold(near), _fold("\n".join(options))
+    if kind != "checkbox" and not (_ASSENT.search(f"{own}\n{around}") or _OPTION_ASSENT.search(opts)):
         return False  # una domanda di selezione («Hai esperienza nel marketing?»), non un consenso
-    return _asks(head) or _asks(opts)
+    # nel testo vicino conta solo una richiesta, salvo che la casella da sola non dica a cosa: nel dubbio ci si ferma
+    return (_asks(own) or _asks(opts)
+            or _asks(around, requests_only=not _BARE.fullmatch(own)))
 
 
 _YES = re.compile(r"^(si|yes)\b")

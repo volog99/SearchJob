@@ -278,6 +278,11 @@ def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files:
                 return end(number, DRIFT.format(n=number), "altro")
             refs = {entry(Element(f.role, f.label, f.kind, f.required), known): f.ref for f in snap.fields}
             live = {f.ref: f for f in snap.fields}
+            # un consenso oltre la candidatura già spuntato dal sito, anche fuori ricetta (la ricetta salta i facoltativi
+            # e la sua impronta non dice «spuntato»): non parte mai così, decide il capo
+            if preset := next((f for f in snap.fields if f.checked
+                               and consent.beyond_application(f.kind, f.label, f.options, f.near)), None):
+                return end(number, consent.stop_reason(preset.label, preset=True), "altro")
             if stopped := _fill_step(page, step, refs, values, files, answer, filled, until, live):
                 return end(number, stopped.reason, stopped.code, unanswered=stopped.unanswered)
             shots.append(page.screenshot(full_page=True))

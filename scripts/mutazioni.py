@@ -902,6 +902,16 @@ GUARDS = [
     Guard("I11-7", "searchjob/applications/forms/replay.py",
           "consent_choice(rule.kind, rule.options) if rule.required else None", "consent_choice(rule.kind, rule.options)",
           "tests/applications/test_form_fields.py::test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule"),
+    # Consensi: terzi, marketing e newsletter mai spuntati da soli; obbligatorio o già spuntato → «altro», decide il capo
+    Guard("Consensi", "searchjob/applications/forms/agent.py", "        if plan.consents:", "        if False:",
+          "tests/applications/test_form_consents.py::test_the_form_stops_with_altro_and_leaves_the_consents_alone"),
+    Guard("Consensi", "searchjob/applications/forms/fields.py",
+          "if consent.beyond_application(f.kind, f.label, f.options, f.near):", "if False:",
+          "tests/applications/test_form_consents.py::test_plan_stops_on_a_required_consent_beyond_the_application"),
+    Guard("Consensi", "searchjob/applications/forms/replay.py", "        if _beyond(rule, now):", "        if False:",
+          "tests/applications/test_form_consents.py::test_replay_stops_with_altro_on_a_required_consent_of_an_old_recipe"),
+    Guard("Consensi", "searchjob/applications/forms/replay.py", "if preset := next(", "if preset := None and next(",
+          "tests/applications/test_form_consents.py::test_replay_stops_on_a_box_ticked_by_the_site_outside_the_recipe"),
 ]
 
 

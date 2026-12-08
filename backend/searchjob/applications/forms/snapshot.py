@@ -22,7 +22,7 @@ _INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLow
 # `filled` e `files` dicono solo SE un campo è già scritto o caricato (`FormField.prefilled`), mai il valore
 # Casella o gruppo di scelte: il testo vicino (aria-describedby, il contenitore più largo senza altri campi e il
 # paragrafo subito sopra), dove spesso sta il consenso vero (`forms/consent.py`), e lo stato già spuntato dal sito
-# (per un gruppo: il testo dell'opzione scelta)
+# (per un gruppo o un menu: il testo dell'opzione scelta)
 _NEAR_JS = """el => {
   const controls = 'input:not([type=hidden]), select, textarea, button, [role=checkbox], [role=radio], '
                    + '[role=combobox], [role=textbox]';
@@ -41,7 +41,9 @@ _NEAR_JS = """el => {
   return {near: parts.filter(Boolean).join(' ').slice(0, 4000),
           checked: el.getAttribute('aria-checked') === 'true' || picked.some(i => i.type === 'checkbox'),
           picked: picked.filter(i => i.type === 'radio').map(i => text(i.labels && i.labels[0]) || i.value)
-            .concat([...el.querySelectorAll('[role=radio][aria-checked=true]')].map(text))};
+            .concat([...el.querySelectorAll('[role=radio][aria-checked=true]')].map(text))
+            .concat(el.tagName === 'SELECT' ? [...el.selectedOptions].map(o => (o.text || o.value).trim())
+                    : el.matches('input[role=combobox]') ? [el.value] : [])};
 }"""
 NEXT = re.compile(r"^(avanti|continua|prosegui|next|continue|successivo)\b", re.I)
 SUBMIT = re.compile(r"(invia|candidati|candidatura|submit|apply|conferma|send)", re.I)
@@ -117,8 +119,10 @@ def read_fields(page: Any) -> Snapshot:
             continue
         if role == "combobox":
             options = [c["name"] for c in children if c["role"] == "option"]
+            near = page.get_by_ref(ref).evaluate(_NEAR_JS)  # un «Sì» già scelto a un consenso conta come spuntato
             snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"],
-                                         options=options, kind="select", prefilled=bool(info.get("filled"))))
+                                         options=options, kind="select", prefilled=bool(info.get("filled")),
+                                         near=near["near"], checked=any(consent.assents(p) for p in near["picked"])))
             continue
         kind = "checkbox" if role == "checkbox" else (
             "textarea" if info["tag"] == "textarea" else info["type"] if info["type"] in ("email", "tel") else "text")

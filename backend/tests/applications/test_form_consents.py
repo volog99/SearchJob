@@ -45,6 +45,36 @@ BEYOND = [
     "I agree that my data may be shared with partner companies even if I am not selected",
     # «non solo» non nega
     "I dati saranno comunicati non solo all'azienda, anche alle società partner",
+    "I dati verranno non soltanto comunicati all'azienda, anche ai partner",
+    "Your data will be not just shared with the employer, also with partner companies",
+    "Your data will be not merely shared with the employer, also with partner companies",
+    # la negazione vale solo per il verbo di cessione che la segue, non per tutta la frase («ne» è un pronome)
+    "Privacy: il CV sarà condiviso con le società del gruppo anche se non selezionato",
+    "Privacy: i dati saranno comunicati ai partner, che ne faranno uso per marketing",
+    "We do not share your data except with our partners",
+    "I dati non saranno comunicati a nessuno, salvo alle società partner",
+    "I dati saranno condivisi con i partner e non saranno venduti",  # lo scopo prima della negazione resta
+    "Acconsento che i miei dati, se non usati per la selezione, siano comunicati a terzi",  # con il consenso: tutta
+    # altri destinatari
+    "Acconsento alla comunicazione dei dati alle società controllate e collegate",
+    "Acconsento alla comunicazione dei dati alle società consociate",
+    "I agree to share my data with our subsidiaries",
+    "Acconsento alla trasmissione del CV ad agenzie per il lavoro",
+    "I consent to my CV being forwarded to recruitment agencies",
+    "Make my CV visible to prospective employers and recruiters",
+    "I agree to share my profile with potential employers",
+    "Rendi il mio CV visibile alle aziende",
+    # altri fini commerciali
+    "Acconsento al trattamento per fini commerciali",
+    "Acconsento all'uso dei dati per usi commerciali",
+    "I agree to the commercial use of my data",
+    "Acconsento al trattamento dei dati per attività commerciali",
+    # l'aggettivo dopo il nome
+    "Acconsento alla conservazione del CV per selezioni future",
+    "Tienimi in considerazione per posizioni future",
+    "Desidero ricevere offerte future",
+    "Desidero ricevere offerte successive",
+    "Avvisami delle nuove offerte",
 ]
 
 ONLY_APPLICATION = [
@@ -61,6 +91,11 @@ ONLY_APPLICATION = [
     "Acconsento al trattamento dei dati del mio profilo per la candidatura",  # «profilo» non è profilazione
     "Acconsento al trattamento dei dati per la candidatura a Commerciale Estero",  # il ruolo non è un fine commerciale
     "Ho letto l'informativa privacy di Gruppo Finto S.p.A.",
+    # falsi positivi delle parole nuove
+    "I agree that the employer may process my data for this application",
+    "I consent to the processing of my data by the recruiters of this company",
+    "Acconsento al trattamento dei dati per questa selezione e per le fasi successive",
+    "Acconsento al trattamento dei dati per la posizione di Addetto alle vendite",
 ]
 
 
@@ -82,6 +117,22 @@ def test_the_text_can_be_in_the_options_or_near_the_field() -> None:
     assert consent.beyond_application("checkbox", "Accetto",
                                       near="Autorizzo la comunicazione dei miei dati a società partner")
     assert consent.beyond_application("checkbox", "I agree", near="Marketing emails from our partners")
+    # la richiesta è ambigua («Consenso *») e la cessione sta nel paragrafo sopra: ci si ferma
+    assert consent.beyond_application("checkbox", "Consenso *", near="Cessione dei dati a società terze. Consenso *")
+
+
+ARTICLE_13 = ("Informativa ai sensi dell'art. 13 del GDPR: i dati saranno trattati per la selezione e potranno essere "
+              "comunicati a società del gruppo e a partner tecnologici che gestiscono il servizio. "
+              "Ho letto e accetto l'informativa privacy")
+
+
+def test_the_notice_near_the_box_is_not_a_request() -> None:
+    """L'informativa vicina elenca i destinatari, ma la casella chiede solo di averla letta: nel testo vicino conta
+    uno scopo solo se la sua frase chiede un consenso, o se la casella da sola non dice a cosa (vedi sopra)."""
+    assert not consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy", near=ARTICLE_13)
+    assert consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy",
+                                      near=ARTICLE_13 + ". Acconsento inoltre alla comunicazione dei dati ai partner")
+    assert not consent.beyond_application("radio", "Privacy", ["Accetto", "Non accetto"], near=ARTICLE_13)
 
 
 def test_a_choice_question_without_consent_words_is_not_a_consent() -> None:
@@ -235,7 +286,11 @@ _PAGE = """<!doctype html><html><head><meta charset="utf-8"></head><body><form><
 <label><input type=checkbox name=news checked> Tienimi aggiornato con la newsletter</label>
 <fieldset><legend>Comunicazioni commerciali</legend>
 <label><input type=radio name=com value=si> Acconsento</label>
-<label><input type=radio name=com value=no checked> Non acconsento</label></fieldset></div>
+<label><input type=radio name=com value=no checked> Non acconsento</label></fieldset>
+<label for=cm>Desideri ricevere offerte commerciali?</label>
+<select id=cm name=cm><option>Seleziona</option><option selected>Sì</option><option>No</option></select>
+<div><p>Autorizzo la cessione del CV ad agenzie per il lavoro.</p><label for=ag>Consenso</label>
+<select id=ag name=ag><option>No</option><option>Sì</option></select></div></div>
 <button type=submit>Invia candidatura</button></form></body></html>"""
 
 
@@ -255,6 +310,11 @@ def test_the_snapshot_reads_the_text_near_the_box_and_the_ticked_state(browser: 
         assert not group.checked  # «Non acconsento» già scelto non è un sì
         page.check("input[name=com][value=si]")
         assert next(f for f in read_fields(page).fields if f.label == "Comunicazioni commerciali").checked
+        assert by_label["Desideri ricevere offerte commerciali?"].checked  # menu con «Sì» già scelto
+        assert "agenzie per il lavoro" in by_label["Consenso"].near and not by_label["Consenso"].checked
+        page.set_content('<label for=nl>Iscrizione alla newsletter</label>'  # menu fatto a mano: conta il valore
+                         '<input id=nl role=combobox aria-expanded=false value="Sì">')
+        assert read_fields(page).fields[0].checked
     finally:
         page.close()
 
@@ -270,7 +330,47 @@ def test_the_form_stops_with_altro_and_leaves_the_consents_alone(browser: object
         result = fill_form(page, lambda fields: plan_fill(db, profile, fields), files={}, submit=False)
         assert result.status == "serve_intervento" and result.code == "altro"
         assert "«Accetto»" in (result.reason or "") and "spuntato" in (result.reason or "")
+        assert "e altri 1" in (result.reason or "")  # il menu con «Sì» già scelto
         assert not page.is_checked("input[name=mkt]") and not page.is_checked("input[name=gdpr]")
         assert page.is_checked("input[name=com][value=no]")  # nulla toccato prima della decisione del capo
+    finally:
+        page.close()
+
+
+_SHORT = """<!doctype html><html><head><meta charset="utf-8"></head><body><form>
+<label for=fn>Nome *</label><input id=fn name=nome required>
+<label><input type=checkbox name=news checked> Iscriviti alla newsletter</label>
+<button type=submit>Invia candidatura</button></form></body></html>"""
+
+
+@pytest.mark.browser
+def test_replay_stops_on_a_box_ticked_by_the_site_outside_the_recipe(browser: object) -> None:
+    """La prima ricetta salta i facoltativi non scritti (`first_recipe._step`) e l'impronta non vede lo stato spuntato:
+    una newsletter già spuntata dal sito non è nella ricetta, ma la riesecuzione la vede e si ferma."""
+    from searchjob.applications.forms import locators
+    from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
+    from searchjob.applications.forms.snapshot import read_fields
+
+    page = browser.new_page()  # type: ignore[attr-defined]
+    try:
+        page.set_content(_SHORT)
+        snap = read_fields(page)
+        name = next(f for f in snap.fields if f.label == "Nome *")
+        fp_strict, fp_seq = fingerprint(elements(snap))
+        step = RecipeStep(fields=[FieldRule(key=entry(Element(name.role, name.label, name.kind, name.required)),
+                                            canonical="nome", role=name.role, name=name.label, kind=name.kind,
+                                            required=True, locators=locators.locators_for(page, name),
+                                            mapped_by="regole")],
+                          advance=Locator(by="role", value="button", name="Invia candidatura"), end_signal="",
+                          fp_strict=fp_strict, fp_seq=fp_seq)
+        asked: list[object] = []
+
+        class _Recipe:
+            ats, tenant, version, steps = "sito", "127.0.0.1", 1, [step.model_dump()]
+
+        result = replay.replay(page, _Recipe(), {"nome": Resolved("Lucia", "profilo", "profilo.nome")}, {},
+                               before_submit=lambda filled: asked.append(filled), answer=_never)
+        assert not result.submitted and result.code == "altro" and "spuntato" in (result.reason or "")
+        assert asked == [] and page.is_checked("input[name=news]")
     finally:
         page.close()
