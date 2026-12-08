@@ -316,4 +316,14 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
 ### Invio automatico: decisione e domanda aperta (08/12/2026)
 - Carlo: «Da solo» vale solo per i profili dell'amministratore; l'interruttore per utente (~2 h) dopo il collaudo.
 - Aperta: le caselle di consenso obbligatorie si spuntano tutte, anche cessione a terzi o dichiarazioni sostanziali.
-  Quali lasciare al capo, e in quale tappa? Dettagli in `../roadmap.md`.
+  Quali lasciare al capo, e in quale tappa? Dettagli in `../roadmap.md`. Risolta con la tappa «Consensi» (#293).
+
+### Decisioni dell'08/12/2026
+- 08/12/2026: SearchJob vivo, spec approvata; fase 1 (~59 h) e fase 2 (~74 h) dopo il collaudo.
+- 08/12/2026: eccezione al controllo delle unioni per la #284, che correggeva il controllo stesso dopo la #282.
+- 08/12/2026: esportazione automatica in chiaro nella cartella dei dati (decisione del capo del 07/12), con la rilevazione vera delle cartelle sincronizzate, non dal solo nome.
+- 08/12/2026: regola P-4, una tappa con codice dell'app va a una regia oppure al `revisore-pr`.
+- 08/12/2026: invio I11 prudente, «Da solo» spento di serie.
+- 08/12/2026: hook pre-push con controlli da secondi prima di ogni push (#290).
+- 08/12/2026: la tappa «Consensi» viene prima di ogni accensione di «Da solo» (unita con #293).
+- 08/12/2026: Carlo avviato su Ryzhuk OS in una sessione separata.
