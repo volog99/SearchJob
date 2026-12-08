@@ -285,6 +285,45 @@ def _gh_status(sha: str) -> str | None:
         return None
 
 
+def _gh_check_runs(sha: str) -> list[dict] | None:
+    """Tutti i check-run del commit (anche di altri eventi, es. un lancio a mano); None se `gh api` fallisce."""
+    jq = ("[.check_runs[] | {id, name, status, conclusion, details_url, head_sha, started_at, "
+          "app: (.app.slug // \"\")}]")
+    try:
+        out = subprocess.run([*shlex.split(os.environ.get("CONTROLLI_PR_GH", "gh")), "api",
+                              f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100", "--paginate",
+                              "--jq", jq], capture_output=True, text=True, check=True, timeout=120).stdout
+        found: list[dict] = []
+        dec = json.JSONDecoder()
+        pos = 0
+        while True:  # con --paginate le pagine arrivano una dopo l'altra: un array per pagina
+            while pos < len(out) and out[pos].isspace():
+                pos += 1
+            if pos >= len(out):
+                return found
+            page, pos = dec.raw_decode(out, pos)
+            found.extend(page)
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
+        return None
+
+
+def commit_checks(check_runs: list[dict] | None, sha: str) -> list[dict]:
+    """I check-run del commit di testa che il rollup della PR non mostra (lancio a mano): solo GitHub Actions, solo lo
+    stesso `sha`, solo i controlli pesanti già conclusi (non saltati) e per ogni nome la corsa più recente. Nel formato
+    del rollup: `verdict` li somma e vale lo stato peggiore, quindi possono solo aggiungere verdi mancanti o rossi."""
+    latest: dict[str, dict] = {}
+    for c in check_runs or []:
+        name = c.get("name") or ""
+        if (c.get("head_sha") != sha or c.get("app") != "github-actions" or not name.startswith(HEAVY)
+                or c.get("status") != "completed" or (c.get("conclusion") or "") == "skipped"):
+            continue
+        prev = latest.get(name)
+        if prev is None or (c.get("started_at") or "", c.get("id") or 0) > (prev.get("started_at") or "", prev.get("id") or 0):
+            latest[name] = c
+    return [{"__typename": "CheckRun", "name": n, "status": "COMPLETED", "conclusion": (c.get("conclusion") or "").upper(),
+             "detailsUrl": c.get("details_url") or ""} for n, c in latest.items()]
+
+
 def _out(text: str) -> None:
     sys.stdout.write(text + "\n")
 
@@ -301,6 +340,9 @@ def main(argv: list[str]) -> int:
         try:
             data = json.loads(sys.stdin.read() or "{}")
             rollup, draft = data.get("statusCheckRollup") or [], data.get("isDraft") is True
+            sha = data.get("headRefOid")
+            if cmd == "esito" and rollup and isinstance(sha, str) and sha:  # senza rollup resta «nessun controllo»
+                rollup = rollup + commit_checks(_gh_check_runs(sha), sha)
         except (ValueError, AttributeError):
             rollup, draft = [], False
         _out(verdict(rollup, docs=argv[1] == "documenti", draft=draft) if cmd == "esito" else "\n".join(runs(rollup)))
