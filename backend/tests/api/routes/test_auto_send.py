@@ -180,7 +180,7 @@ def test_privacy_note_text(client: TestClient, superuser_token_headers: Headers,
 def test_learned_forms_show_the_company_name(client: TestClient, superuser_token_headers: Headers,
                                              db: Session) -> None:
     profile = _profile(db)
-    tenant = f"sito-{uuid.uuid4().hex[:8]}.example"
+    tenant = f"sito-{uuid.uuid4().hex[:12]}.example"
     app = _app(db, profile, status="inviata")
     job = db.get(Job, app.job_id)
     assert job is not None

@@ -45,7 +45,7 @@ def _clean(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Gene
 
 def _app(db: Session, **fields: object) -> Application:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    profile = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:8]}", sheet={})
+    profile = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}", sheet={})
     db.add(profile)
     db.flush()
     job = Job(profile_id=profile.id, data={})
