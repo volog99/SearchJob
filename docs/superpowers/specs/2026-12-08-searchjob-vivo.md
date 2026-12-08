@@ -154,6 +154,9 @@ Restano `--ease`, `--d-fast` 160, `--d-mid` 200, `--d-slow` 240. Si aggiungono:
   all'avvio) e i moduli pigri. Scrive i numeri nel riepilogo del job e in un commento della PR; l'artefatto JSON resta
   30 giorni. Tempo previsto: 6–8 min, in parallelo agli E2E (che oggi durano 16–24 min per parte con 3 giri: esecuzione
   47951403371 su `main`, 08/12/2026), quindi la durata totale della CI non cresce.
+- **Obiettivo e soglia verificata.** L'obiettivo di progetto sono **60 fps sui PC veri**. La CI non ha GPU, quindi lì non si
+  può verificare: la soglia verificata in CI è una sola, sotto. I 60 fps veri li conferma la prova del capo al collaudo
+  degli effetti (voce 6 sotto).
 - **Una sola soglia: p95 dell'intervallo tra fotogrammi ≤ 25 ms (almeno 40 fps al 95° percentile), sul runner
   `ubuntu-latest` senza rallentamento della CPU.** Perché 25 e non 16,7: il runner GitHub ha 4 vCPU condivise e nessuna
   GPU, quindi Chromium disegna in software; anche una pagina ferma a 60 Hz ha un p95 sopra 16,7 ms per il tremolio del
@@ -165,7 +168,7 @@ Restano `--ease`, `--d-fast` 160, `--d-mid` 200, `--d-slow` 240. Si aggiungono:
   `scripts/controlli_pr.py::_mergeable` non unisce con un solo controllo rosso. **Diventa bloccante nella PR di V6b**
   (il job esce rosso sopra soglia) solo se le ultime 10 esecuzioni valide su `main` hanno tutte ogni effetto ≤ 25 ms;
   il conteggio si scrive nella PR di V6b. Altrimenti resta avviso e lo si scrive nella roadmap con il numero misurato.
-- **La sola prova su un PC vero è quella del capo, al collaudo degli effetti** (dopo V6b): cinque voci nuove in
+- **La sola prova su un PC vero è quella del capo, al collaudo degli effetti** (dopo V6b): sei voci nuove in
   `docs/collaudo/voci.json` (gruppo «Movimento», aggiunte da V6b), ognuna con passi e atteso:
   1. sulla Board, una scheda portata a «Colloquio»: festa fluida, senza scatti, e la scheda al suo posto alla fine;
   2. in Annunci, con l'aura accesa, scorrere un elenco lungo e aprire un dialogo: scorrimento fluido, il dialogo si
@@ -174,7 +177,10 @@ Restano `--ease`, `--d-fast` 160, `--d-mid` 200, `--d-slow` 240. Si aggiungono:
   4. dashboard ferma per 2 minuti con i flussi in vista: ventole tranquille, CPU del browser sotto il 15 % in Gestione
      attività dopo i 60 s senza input (aura in pausa);
   5. Impostazioni → Animazioni: «Ridotte» e poi «Spente» calmano tutto subito; in «Spente» gli indicatori mostrano
-     «In corso…».
+     «In corso…»;
+  6. fluidità: sulla Board, in Annunci e sulla dashboard con gli effetti in «Piene», niente scatti visibili e, se il
+     browser lo mostra (Chrome: Strumenti per sviluppatori, Prestazioni, contatore FPS), 60 fps durante la festa, lo
+     scorrimento e l'inclinazione. È la conferma dell'obiettivo di 60 fps, che la CI non può dare.
 - **Degrado automatico (proposta, mai un cambio da solo; coerente con la scelta B del capo):** `lib/motionGuard.ts`
   (caricato con `import()`) osserva i fotogrammi **solo mentre un effetto è attivo** (non il carico normale di React o
   della mappa). Se 3 finestre di 60 fotogrammi hanno p95 > 33 ms, in **almeno 2 sessioni diverse** e **mai alla prima
@@ -229,7 +235,9 @@ Il tipo della notifica **non basta**: `kind == "colloquio"` lo usano sia la risp
 (`mail/replies.py::_apply`) sia il promemoria del giorno prima (`notifications/reminders.py::interview_reminders`), e
 `kind == "risposta"` comprende i rifiuti. Contratto piccolo, esplicito:
 - `notifications/models.py::Notification` guadagna `festa: str | None = Field(default=None, max_length=12)`, valori
-  `"colloquio"` | `"positiva"`; migrazione nuova con `scripts/mig.sh` (una colonna annullabile, nessun dato da spostare);
+  `"colloquio"` | `"positiva"`; migrazione alembic `0131_notifica_festa.py` (prossimo numero libero dopo `0130_indagine_online.py`), creata con
+  `scripts/mig.sh`: aggiunge la colonna annullabile `festa` a `notification`, nessun dato da spostare, `downgrade` che la
+  toglie; test di upgrade e downgrade (la colonna compare e sparisce, le righe esistenti restano con `festa` nulla);
 - `notifications/service.py::notify(..., *, to_system=True, festa: str | None = None)` la salva; il doppione delle
   24 ore (`DEDUP`) restituisce la notifica esistente com'è;
 - `mail/replies.py::_apply` passa `festa="colloquio"` per la categoria `colloquio` (notifica `colloquio`) e
@@ -647,6 +655,23 @@ che si ripete cento volte al giorno (Raycast, E. Kowalski), la variante ridotta 
 - **Feste in ritardo:** la fonte globale (§3.8) legge gli avvisi ogni 60 s, quindi una risposta positiva si festeggia
   fino a un minuto dopo l'arrivo. Accettato; se il capo lo vuole immediato serve un canale a spinta (oggi non c'è).
 
+## Fasi (proposta di Carlo)
+
+Le tappe restano le stesse (§9); qui si dice solo a quale fase appartiene ognuna (colonna «Tappa» della tabella). Il
+capo usa la fase 1 e dà il suo parere prima che parta la fase 2.
+
+- **Fase 1: la base e i 3 effetti più forti.** V0a e V0b (la base), poi la **ricerca viva** (V1, E1), il **flusso delle
+  candidature** (V4a il dato, V4b le bande) e il **segno di SearchJob con la festa** (V3, E4 ed E5, con il primo
+  avvio). Gli **scheletri vivi non stanno in V3 ma in V2** (E3, insieme a voto ed elenco): restano alla fase 2. V4b è
+  incluso perché V4a da sola è solo il dato e non si vede nulla. Ore: 11 + 11 + 6 + 9 + 7 + 5 = **49 h, con il margine
+  del 20 % circa 59 h**.
+- **Fase 2: tutto il resto**, dopo il parere del capo sulla fase 1: V2 (elenco, voto, scheletri), V4c (puntini dei
+  flussi), V5a e V5b (andamento), V6a e V6b (profondità, aura, vetro, tempo, misura fps bloccante e collaudo con le sei
+  voci) e V7 (mappa e suoni). Ore: 10 + 10 + 5 + 7 + 11 + 9 + 7 = **59 h, con il margine (30 % su V4c, V6a, V6b; 20 %
+  sulle altre) circa 74 h**.
+- Le due fasi sommano circa 133 h, come il totale di §9. La misura fps in CI (V0b) parte con la fase 1 come avviso; la
+  conferma dei 60 fps sul PC vero resta alla prova del capo dopo V6b, quindi in fase 2.
+
 ## 9. Tappe
 
 Una PR per tappa. Ore rifatte dopo tre critici: V0 e V6 divise in due (circa 20 h ciascuna), V4a con il passaggio unico
@@ -670,32 +695,33 @@ comprendono i test dei tre modi, la CI e le ripetizioni piccole.
 
 | Tappa | Effetti | File che tocca | Ore |
 |---|---|---|---|
-| V0a Movimento, base | §3.1–3.3, `canvasLayer` (3.5), `Busy`, animatori esterni, test del CSS, chiave del modo negli E2E | `lib/motion.ts`, `lib/motionCatalog.ts`, `lib/animate.ts`, `lib/canvasLayer.ts`, `Common/Busy.tsx` e i 10 file con `animate-spin` (`AgentErrors/AgentErrorCard.tsx`, `Applications/SendPreviewDialog.tsx`, `Common/Phases.tsx`, `Jobs/AddJobDialog.tsx`, `Monitor/EventRow.tsx`, `Profile/ProfileLetter.tsx`, `Sources/Learn/LearnDialog.tsx`, `ui/button.tsx`, `ui/progress.tsx`, `ui/sonner.tsx`), `Common/CountUp.tsx` (solo la lettura del modo), `Profile/DocumentReading.tsx`, `Collaudo/tema.css`, `tokens.css`, `index.css`, `styles/vivo-v*.css`, `Settings/GeneralSection.tsx`, `fields/generale.ts`, `lib/pageTransition.ts`, `Jobs/JobsMap.tsx` (solo opzioni Leaflet), `tests/auth.setup.ts`, `tests/utils/motion.ts` | 11 |
-| V0b Feste, attività e misure | 3.4 (`motionGuard`, job delle misure in CI, JS iniziale), 3.6, 3.7, 3.8, `LiveText` | `lib/celebrate.ts`, `lib/activity.ts`, `lib/motionGuard.ts`, `Common/CelebrationLayer.tsx`, `Common/CelebrationFeed.tsx`, `Common/LiveText.tsx`, `Common/VivoLayers.tsx`, `Common/Logo.tsx` (solo lo stub `data-st`), `Notices/noticesQuery.ts`, `Notices/NoticesButton.tsx` (solo l'uso di `noticesQuery`), `routes/_layout.tsx` (monta `VivoLayers`); backend `notifications/models.py`, `notifications/service.py`, `mail/replies.py`, `dashboard/avvisi.py`, migrazione nuova, `backend/tests/notifications/*`; `frontend/openapi.json`, `frontend/src/client/*`; `.github/workflows/vivo-misure.yml`, `tests/vivo-misure.spec.ts`, `playwright.config.ts` (`grepInvert`) | 10 |
-| V1 Ricerca | E1, E9 nella ricerca e nell'indagine | `Jobs/SearchStatus.tsx`, `SearchDetails.tsx`, `useSearchRun.ts`, `Jobs/Inquiry/*`, `Common/Phases.tsx`, `styles/vivo-v1.css`, `tests/utils/vivo-v1.ts` | 6 |
-| V2 Elenco, voto e attese | E2, E3, E14 | `Jobs/JobsView.tsx`, `JobRow.tsx`, `Vote/*`, `Common/SkeletonShapes.tsx`, `ui/skeleton.tsx`, `Applications/ApplicationsPage.tsx`, `Dashboard/DashboardView.tsx`, `styles/vivo-v2.css`, `tests/utils/vivo-v2.ts` | 10 |
-| V3 Segno, festa, primo avvio | E4, E5, E13 | `Common/Logo.tsx`, `Common/FirstRun.tsx`, `lib/firstRun.ts`, `Common/VivoLayers.tsx`, `Sidebar/*`, `Common/GlobalProgress.tsx`, `Applications/Board.tsx`, `ApplicationDetail.tsx`, `styles/vivo-v3.css`, `tests/utils/vivo-v3.ts` | 9 |
-| V4a Dato dei flussi | E6, backend (scelta A) e client | `backend/searchjob/insights/metrics.py`, `dashboard/service.py`, `backend/tests/dashboard/*`, `backend/tests/insights/*`, `frontend/openapi.json`, `frontend/src/client/*` | 7 |
-| V4b Flussi, bande | E6, SVG e tabella | `Dashboard/Funnel.tsx`, `Dashboard/FlowChart.tsx`, `styles/vivo-v4.css`, `tests/utils/vivo-v4.ts` | 5 |
-| V4c Flussi, puntini | E6, canvas | `Dashboard/FlowChart.tsx`, `Dashboard/FlowDots.ts` | 10 |
-| V5a Andamento, base | E7 (viste senza animazione), E8 | `Dashboard/Trend.tsx`, `Dashboard/Totals.tsx`, `Common/CountUp.tsx`, `styles/vivo-v5.css`, `tests/utils/vivo-v5.ts` | 5 |
-| V5b Andamento, trasformazione | E7 animato | `Dashboard/Trend.tsx`, `Dashboard/trendGeometry.ts` | 7 |
-| V6a Profondità, aura e vetro | E10, E11, prova del vetro finto (3.4) | `components/Box/Box.tsx`, `lib/useTilt.ts`, `Common/Aura.tsx`, `Common/VivoLayers.tsx`, `ui/dialog.tsx`, `Common/AppToaster.tsx`, `Common/StatusBar.tsx`, `Sidebar/AppSidebar.tsx` (solo lo sfondo), `routes/_layout.tsx` (solo l'intestazione), `styles/vivo-v6.css`, `tests/utils/vivo-v6.ts` | 11 |
-| V6b Tempo, impostazioni e collaudo | E12, «Tempo per annullare», misura fps bloccante (se il criterio di 3.4 è rispettato), 5 voci del collaudo | `Dashboard/Agenda.tsx`, `Obligations/*`, `Jobs/saveUndo.ts`, `Common/AppToaster.tsx`, `Settings/GeneralSection.tsx`, `fields/generale.ts`, `.github/workflows/vivo-misure.yml`, `docs/collaudo/voci.json`, `docs/collaudo/gruppi.json`, `styles/vivo-v6.css` | 9 |
-| V7 Mappa e suoni | D1, D2 | `Jobs/JobsMap.tsx`, `lib/sound.ts`, `Settings/GeneralSection.tsx`, `styles/vivo-v7.css`, `tests/utils/vivo-v7.ts` | 7 |
+| V0a Movimento, base (fase 1) | §3.1–3.3, `canvasLayer` (3.5), `Busy`, animatori esterni, test del CSS, chiave del modo negli E2E | `lib/motion.ts`, `lib/motionCatalog.ts`, `lib/animate.ts`, `lib/canvasLayer.ts`, `Common/Busy.tsx` e i 10 file con `animate-spin` (`AgentErrors/AgentErrorCard.tsx`, `Applications/SendPreviewDialog.tsx`, `Common/Phases.tsx`, `Jobs/AddJobDialog.tsx`, `Monitor/EventRow.tsx`, `Profile/ProfileLetter.tsx`, `Sources/Learn/LearnDialog.tsx`, `ui/button.tsx`, `ui/progress.tsx`, `ui/sonner.tsx`), `Common/CountUp.tsx` (solo la lettura del modo), `Profile/DocumentReading.tsx`, `Collaudo/tema.css`, `tokens.css`, `index.css`, `styles/vivo-v*.css`, `Settings/GeneralSection.tsx`, `fields/generale.ts`, `lib/pageTransition.ts`, `Jobs/JobsMap.tsx` (solo opzioni Leaflet), `tests/auth.setup.ts`, `tests/utils/motion.ts` | 11 |
+| V0b Feste, attività e misure (fase 1) | 3.4 (`motionGuard`, job delle misure in CI, JS iniziale), 3.6, 3.7, 3.8, `LiveText` | `lib/celebrate.ts`, `lib/activity.ts`, `lib/motionGuard.ts`, `Common/CelebrationLayer.tsx`, `Common/CelebrationFeed.tsx`, `Common/LiveText.tsx`, `Common/VivoLayers.tsx`, `Common/Logo.tsx` (solo lo stub `data-st`), `Notices/noticesQuery.ts`, `Notices/NoticesButton.tsx` (solo l'uso di `noticesQuery`), `routes/_layout.tsx` (monta `VivoLayers`); backend `notifications/models.py`, `notifications/service.py`, `mail/replies.py`, `dashboard/avvisi.py`, migrazione `0131_notifica_festa.py`, test della migrazione, `backend/tests/notifications/*`; `frontend/openapi.json`, `frontend/src/client/*`; `.github/workflows/vivo-misure.yml`, `tests/vivo-misure.spec.ts`, `playwright.config.ts` (`grepInvert`) | 11 |
+| V1 Ricerca (fase 1) | E1, E9 nella ricerca e nell'indagine | `Jobs/SearchStatus.tsx`, `SearchDetails.tsx`, `useSearchRun.ts`, `Jobs/Inquiry/*`, `Common/Phases.tsx`, `styles/vivo-v1.css`, `tests/utils/vivo-v1.ts` | 6 |
+| V2 Elenco, voto e attese (fase 2) | E2, E3, E14 | `Jobs/JobsView.tsx`, `JobRow.tsx`, `Vote/*`, `Common/SkeletonShapes.tsx`, `ui/skeleton.tsx`, `Applications/ApplicationsPage.tsx`, `Dashboard/DashboardView.tsx`, `styles/vivo-v2.css`, `tests/utils/vivo-v2.ts` | 10 |
+| V3 Segno, festa, primo avvio (fase 1) | E4, E5, E13 | `Common/Logo.tsx`, `Common/FirstRun.tsx`, `lib/firstRun.ts`, `Common/VivoLayers.tsx`, `Sidebar/*`, `Common/GlobalProgress.tsx`, `Applications/Board.tsx`, `ApplicationDetail.tsx`, `styles/vivo-v3.css`, `tests/utils/vivo-v3.ts` | 9 |
+| V4a Dato dei flussi (fase 1) | E6, backend (scelta A) e client | `backend/searchjob/insights/metrics.py`, `dashboard/service.py`, `backend/tests/dashboard/*`, `backend/tests/insights/*`, `frontend/openapi.json`, `frontend/src/client/*` | 7 |
+| V4b Flussi, bande (fase 1) | E6, SVG e tabella | `Dashboard/Funnel.tsx`, `Dashboard/FlowChart.tsx`, `styles/vivo-v4.css`, `tests/utils/vivo-v4.ts` | 5 |
+| V4c Flussi, puntini (fase 2) | E6, canvas | `Dashboard/FlowChart.tsx`, `Dashboard/FlowDots.ts` | 10 |
+| V5a Andamento, base (fase 2) | E7 (viste senza animazione), E8 | `Dashboard/Trend.tsx`, `Dashboard/Totals.tsx`, `Common/CountUp.tsx`, `styles/vivo-v5.css`, `tests/utils/vivo-v5.ts` | 5 |
+| V5b Andamento, trasformazione (fase 2) | E7 animato | `Dashboard/Trend.tsx`, `Dashboard/trendGeometry.ts` | 7 |
+| V6a Profondità, aura e vetro (fase 2) | E10, E11, prova del vetro finto (3.4) | `components/Box/Box.tsx`, `lib/useTilt.ts`, `Common/Aura.tsx`, `Common/VivoLayers.tsx`, `ui/dialog.tsx`, `Common/AppToaster.tsx`, `Common/StatusBar.tsx`, `Sidebar/AppSidebar.tsx` (solo lo sfondo), `routes/_layout.tsx` (solo l'intestazione), `styles/vivo-v6.css`, `tests/utils/vivo-v6.ts` | 11 |
+| V6b Tempo, impostazioni e collaudo (fase 2) | E12, «Tempo per annullare», misura fps bloccante (se il criterio di 3.4 è rispettato), 6 voci del collaudo | `Dashboard/Agenda.tsx`, `Obligations/*`, `Jobs/saveUndo.ts`, `Common/AppToaster.tsx`, `Settings/GeneralSection.tsx`, `fields/generale.ts`, `.github/workflows/vivo-misure.yml`, `docs/collaudo/voci.json`, `docs/collaudo/gruppi.json`, `styles/vivo-v6.css` | 9 |
+| V7 Mappa e suoni (fase 2) | D1, D2 | `Jobs/JobsMap.tsx`, `lib/sound.ts`, `Settings/GeneralSection.tsx`, `styles/vivo-v7.css`, `tests/utils/vivo-v7.ts` | 7 |
 
 **Perché V0 e V6 valgono circa 20 h ciascuna.** V0a: cinque moduli nuovi con i loro test, le regole CSS dei tre modi
 con il catalogo e il suo test, 10 file di spinner, due lettori diretti del sistema, Leaflet, l'interruttore e gli
-E2E di mappa e dialogo nei tre modi (11 h). V0b: un contratto backend con migrazione, sei test e client rigenerato, la
+E2E di mappa e dialogo nei tre modi (11 h). V0b: un contratto backend con la migrazione 0131 e il suo test di upgrade e downgrade, sei test e client rigenerato, la
 fonte delle feste con coda e lucchetto, `activity` con i timeout, `motionGuard` e un workflow CI nuovo con il suo
-spec di misura (10 h). V6a: inclinazione e luce su 3–4 riquadri, aura con le sue pause, vetro in cinque punti e la
+spec di misura (11 h). V6a: inclinazione e luce su 3–4 riquadri, aura con le sue pause, vetro in cinque punti e la
 prova del contrasto (11 h). V6b: conto alla rovescia accessibile con pausa, impostazione nuova, passaggio a bloccante
-con il conteggio delle 10 esecuzioni e le voci del collaudo (9 h).
+con il conteggio delle 10 esecuzioni e le sei voci del collaudo (9 h).
 
-**Somma Subito (V0a–V6b): 11 + 10 + 6 + 10 + 9 + 7 + 5 + 10 + 5 + 7 + 11 + 9 = 100 h. Con il margine: 30 % su V4c,
-V6a e V6b (30 h → 39 h) e 20 % sulle altre (70 h → 84 h) fa 123 h.** Dopo (V7, D1 4 h + D2 3 h): 7 h, con il 20 %
-8,4 h. **Totale con V7: circa 131 h.** Intervallo realistico del Subito: 110–135 h. D3 (5 h se si riprende) e D4 sono
-fuori dai totali. Storia della stima: 39,5 h prima del primo critico, 87 h dopo il secondo.
+**Somma Subito (V0a–V6b): 11 + 11 + 6 + 10 + 9 + 7 + 5 + 10 + 5 + 7 + 11 + 9 = 101 h. Con il margine: 30 % su V4c,
+V6a e V6b (30 h → 39 h) e 20 % sulle altre (71 h → 85,2 h) fa 124 h.** Dopo (V7, D1 4 h + D2 3 h): 7 h, con il 20 %
+8,4 h. **Totale con V7: circa 133 h.** Intervallo realistico del Subito: 110–135 h. D3 (5 h se si riprende) e D4 sono
+fuori dai totali. Storia della stima: 39,5 h prima del primo critico, 87 h dopo il secondo; 100 h prima della
+migrazione 0131 e del suo test (+1 h in V0b).
 
 **Ordine e dipendenze.** V0a per prima, da sola; poi V0b, da sola (usa `lib/motion.ts` e rigenera il client). Poi
 **V1, V2, V3, V4a e V5a in parallelo**: i file propri sono disgiunti (tabella sopra) e V4a è l'unica che tocca backend e
@@ -743,8 +769,8 @@ client. V4b dopo V4a (usa il tipo nuovo), V4c dopo V4b (stesso file), V5b dopo V
   **+1,5–2,5 min per parte con 3 giri**, +0,5–1 min in bozza (1 giro, solo Linux). **Tetto:** ogni PR del blocco scrive
   la durata della parte E2E più lenta contro l'ultima esecuzione su `main`; se la crescita sommata supera +4 min per
   parte, i test «piene» passano al job delle misure (Linux, un giro) ed escono dai 3 giri.
-- **60 fps:** solo in CI, una soglia (p95 ≤ 25 ms), avviso fino a V6b; la sola prova su un PC vero è il collaudo del
-  capo (3.4).
+- **60 fps:** solo in CI, una soglia (p95 ≤ 25 ms), avviso fino a V6b; la sola prova su un PC vero, e la conferma dei 60 fps, è il
+  collaudo del capo (3.4, voce 6).
 - **Primo avvio vero:** un E2E con `page.addInitScript` che toglie la chiave `searchjob:movimento:<utente>` verifica
   che il modo sia «piene» e che `readMotion` legga la chiave; un altro con la chiave `ridotte` e `spente` verifica che
   l'app la rispetti. `withMotion` scrive la chiave nel `localStorage` (non solo `data-motion`) prima del caricamento,
