@@ -81,14 +81,14 @@ Da R1 la curva è `--ease` = `cubic-bezier(.2,0,0,1)` e le durate `--d-fast` 160
 `tab-indicator` 200, cambio pagina 150.
 
 **SearchJob vivo (scelta del capo, 07/12/2026; spec `2026-12-08-searchjob-vivo.md`).** Tre modi su
-`html[data-motion]`: «piene», «ridotte» (solo dissolvenze), «spente» (stato finale subito); `prefers-reduced-motion`
-sceglie solo il modo di partenza, poi decide l'interruttore in Impostazioni → Generale. Ogni animazione da script passa
+`html[data-motion]`: «piene», «ridotte» (solo dissolvenze), «spente» (stato finale subito); di partenza sempre «piene»
+(scelta del capo, 08/12/2026); `prefers-reduced-motion` produce solo un avviso una tantum, poi decide l'interruttore in Impostazioni → Generale. Ogni animazione da script passa
 da `lib/animate.ts`; durate dai token (`--d-enter` 280, `--d-data` 640, `--d-reward` 1000, `--d-ambient` 28 s).
 Ogni effetto ha un motivo: cambiamento, avanzamento, premio o gerarchia. Allentamenti «con misura»:
-- sfondo animato solo come aura lentissima (≥ 24 s), ferma con «ridotte» e fuori vista;
+- sfondo animato solo come aura lentissima (≥ 24 s), ferma con «ridotte», fuori vista, a scheda nascosta e dopo 60 s senza input; il vetro vero solo con l'aura ferma;
 - particelle e bagliori solo nei **4 momenti**: risposta positiva, colloquio, prima ricerca del giorno, voto 9–10
-  (un momento nuovo chiede l'ok del capo);
-- parallasse solo come inclinazione (≤ 7°) e luce al puntatore o al tocco sui riquadri cliccabili, mai da sola;
+  (un momento nuovo chiede l'ok del capo; ogni effetto dichiara nella PR il suo motivo: cambiamento, avanzamento, premio o gerarchia);
+- parallasse solo come luce al puntatore e, con il mouse (mai al tocco), inclinazione (≤ 6°) su 3–4 riquadri; mai da sola;
 - niente animazioni sulle azioni da tastiera ripetute (palette, scorciatoie, filtri).
 
 ## Regole contro l'«effetto AI» (spec §7)
