@@ -11,7 +11,7 @@ from sqlmodel import Session, delete, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
-from searchjob.applications import selector
+from searchjob.applications import privacy_note, selector
 from searchjob.models import User
 from searchjob.privacy import Data
 from searchjob.profiles.models import Profile
@@ -101,28 +101,27 @@ def test_signature_is_split_from_the_letter() -> None:
     known = Known.from_sheet({"basics": {"name": "Mario Bianchi", "phone": "333 123 4567"}},
                              contacts={"email": "mario@esempio.it"})
     body = "Gentili responsabili,\n\nmi candido.\n\nMario Bianchi\n333 123 4567\nmario@esempio.it"
-    letter, signature = selector.split_signature(body, known)
+    letter, signature = selector.split_signature(body, known, privacy_note.LINE)
     assert letter == "Gentili responsabili,\n\nmi candido."
     assert signature == "\n\nMario Bianchi\n333 123 4567\nmario@esempio.it"
-    assert selector.split_signature("Solo testo.", known) == ("Solo testo.", "")
-    assert selector.split_signature("Testo.", Known()) == ("Testo.", "")  # profilo vuoto: nessuna firma
+    assert selector.split_signature("Solo testo.", known, privacy_note.LINE) == ("Solo testo.", "")
+    assert selector.split_signature("Testo.", Known(), privacy_note.LINE) == ("Testo.", "")  # profilo vuoto: nessuna firma
     # la riga dell'informativa del primo contatto (I3) sta dopo la firma e resta nella coda, anche senza firma
     from searchjob.applications.privacy_note import LINE
 
-    assert selector.split_signature(f"{body}\n\n{LINE}", known) == (letter, f"{signature}\n\n{LINE}")
-    assert selector.split_signature(f"Testo.\n\n{LINE}", Known()) == ("Testo.", f"\n\n{LINE}")
+    assert selector.split_signature(f"{body}\n\n{LINE}", known, privacy_note.LINE) == (letter, f"{signature}\n\n{LINE}")
+    assert selector.split_signature(f"Testo.\n\n{LINE}", Known(), privacy_note.LINE) == ("Testo.", f"\n\n{LINE}")
     # falso positivo: una lettera che parla di trattamento dei dati senza la riga intera resta lettera
-    assert selector.split_signature("Testo sul trattamento dei dati.", Known())[1] == ""
+    assert selector.split_signature("Testo sul trattamento dei dati.", Known(), privacy_note.LINE)[1] == ""
 
 
 def test_privacy_note_stays_with_the_signature_not_with_the_facts() -> None:
     """La riga dell'informativa (I3) non passa dalla verifica dei fatti (I1b) e resta dopo la lettera rifatta."""
     from types import SimpleNamespace
 
-    from searchjob.applications import privacy_note
     from searchjob.applications.redact import Known
 
     known = Known.of(SimpleNamespace(sheet={"basics": {"name": "Mario Finto"}}, contacts={}, name="Mario Finto"))
     for body in ("Vi scrivo.\n\nMario Finto", "Vi scrivo."):
-        letter, tail = selector.split_signature(f"{body}\n\n{privacy_note.LINE}", known)
+        letter, tail = selector.split_signature(f"{body}\n\n{privacy_note.LINE}", known, privacy_note.LINE)
         assert letter == "Vi scrivo." and tail.endswith(privacy_note.LINE)

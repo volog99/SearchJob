@@ -13,7 +13,7 @@ from searchjob.ai.models import ProviderConnection
 from searchjob.applications import gate
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.claims import SendClaim
-from searchjob.applications.models import Application
+from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.preview import Preview
 from searchjob.cv import Cited
 from searchjob.jobs.models import Job, JobMatch
@@ -201,3 +201,12 @@ def test_preferred_company_is_judged_first_then_waits(db: Session, monkeypatch: 
     p, app = _case(db)
     v = gate.pre(db, p, app, _shown())
     assert (v.ok, v.needs_confirmation, v.code) == (True, True, "azienda_preferita") and len(fake.calls) == 1
+
+
+def test_the_selector_vote_and_reasons_are_written_in_the_log(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake(db, monkeypatch, {"voto": 5, "debolezze": ["Troppo generica"], "blocca": False})
+    p, app = _case(db)
+    assert not gate.pre(db, p, app, _shown()).ok
+    detail = db.exec(select(ApplicationEvent.detail).where(ApplicationEvent.application_id == app.id,
+                                                          ApplicationEvent.kind == "selezionatore")).one()
+    assert detail == "voto 5/10 · Troppo generica"

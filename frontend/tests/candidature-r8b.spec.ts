@@ -72,6 +72,7 @@ test("due colonne: linguette con contatore, riga scelta con le frecce, la pagina
     "Da fare entro domani 1",
     "In attesa di risposta 7",
     "Chiuse 1",
+    "Inviate da solo 0",
   ])
   // la prima è già scelta a destra; a 1366×768 la pagina intera non scorre e si vedono almeno 7 righe
   const detail = page.getByTestId("dettaglio-candidatura")

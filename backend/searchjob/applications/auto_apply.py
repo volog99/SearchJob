@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import automatic
-from searchjob.applications import auto_cap_reached, claims, gate, selector
+from searchjob.applications import auto_cap_reached, claims, export, gate, selector
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import IN_PROGRESS, _maybe_sent, quick_apply
@@ -211,6 +211,7 @@ def run_prepare(payload: dict[str, Any]) -> dict[str, Any]:
         if profile is None:
             return {"saltata": "profilo eliminato"}
         done = send_due(session, profile)
+        export.after_run(session, profile.id)  # con le candidature appena trattate
         return {"inviate": sum(a.status == "inviata" for a in done), "trattate": len(done),
                 "ora": datetime.now(UTC).isoformat()}
 

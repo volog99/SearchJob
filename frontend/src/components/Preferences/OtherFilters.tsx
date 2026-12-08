@@ -1,7 +1,9 @@
 // Preferenze: «Altri filtri» (settori, aziende, agenzie, data, requisiti, categorie protette).
+
 import { Link } from "@tanstack/react-router"
 import type { Preferences } from "@/client"
 import PresetInput from "@/components/Common/PresetInput"
+import PreferredCompanies from "@/components/Companies/PreferredCompanies"
 import { ListField, listOf } from "@/components/Preferences/PrefsFields"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { typedNumber } from "@/components/Settings/numberInput"
@@ -41,6 +43,7 @@ export default function OtherFilters({
           value={listOf(prefs, "companies_excluded")}
           onChange={(v) => set({ companies_excluded: v })}
         />
+        <PreferredCompanies profileId={profileId} />
         <ListField
           id="ax"
           label="Agenzie escluse"
