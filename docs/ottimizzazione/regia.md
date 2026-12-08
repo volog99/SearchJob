@@ -33,6 +33,8 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
   (SendMessage) il solo elenco di `scripts/rossi-ci.sh <n>`, non i log.
 - Meno push: l'esecutore fa push solo a fine giro di lavoro (test del file toccato verde, lint pulito), mai a ogni
   commit: ogni push annulla i lavori in corso (55% dei minuti di CI persi in lavori annullati, 07/12/2026).
+- Prima del push scatta l'hook `.githooks/pre-push` (registro errori, mappa, ruff e biome sui file cambiati, meno di
+  20 s): si installa con `scripts/installa-hook.sh` in ogni clone e non si salta con `--no-verify`.
 - `scripts/stato-lavori.sh` mostra la coda della CI: prima di lanciare altre tappe o PR controllala, con run in coda da molti minuti non lanciare altro.
 - Con tutti i controlli finiti e verdi (`scripts/pr-stato.sh <n>`: 10 per una PR di codice, 4 con 2 saltati per una
   di soli documenti; con meno controlli la CI non è finita, si rilancia il watch): `scripts/unisci-tappa.sh <n>` dal

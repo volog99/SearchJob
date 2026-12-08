@@ -50,7 +50,9 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
    pronta = Linux con E2E a 3 giri, poi Windows con 1 giro; bozza e push su main solo Linux a 1 giro; mutazioni solo
    su Linux e non in bozza; ogni notte tutta la matrice su main; repo pubblico, minuti gratis). Niente suite né E2E in locale.
 4. Commit piccoli e descrittivi; push e verifica in CI (`scripts/attendi-ci.sh <n>`). `mypy.sh`: gli errori di
-   tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E.
+   tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E. Prima del push gira l'hook
+   `.githooks/pre-push` (controlli da secondi): si installa con `scripts/installa-hook.sh` e non si salta mai con
+   `--no-verify`.
 5. Con 8 controlli verdi su 8 la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
    branch o worktree rimasto; `main` resta sempre funzionante e pulito.
 6. Aggiorna `docs/roadmap.md` (e `docs/architettura.md` se cambia la struttura); in un blocco in parallelo la riga
