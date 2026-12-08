@@ -180,6 +180,20 @@ def test_replay_runs_only_with_the_switch_on(env: dict[str, Any], monkeypatch: p
     assert fake.replays == 0 and fake.fills == 1
 
 
+def test_switched_off_while_checking_the_pace_never_replays(env: dict[str, Any],
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Da solo» spento dopo la prima fermata e prima di scegliere la ricetta: la ricetta non si riesegue."""
+    db, fake = env["db"], env["fake"]
+    fake.replay_does = _sends
+
+    def switch_off(*_args: Any, **_kwargs: Any) -> None:
+        update_settings(db, {"auto_apply": False})
+
+    monkeypatch.setattr(claims, "pace_wait", switch_off)
+    form_run.run_form(db, _app(env), True, auto=True)
+    assert fake.replays == 0 and fake.fills == 1
+
+
 def test_replay_sends_once_and_marks_the_started_path(env: dict[str, Any]) -> None:
     db, fake = env["db"], env["fake"]
     fake.replay_does = _sends

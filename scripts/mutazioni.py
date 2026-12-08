@@ -704,7 +704,7 @@ GUARDS = [
           "tests/applications/test_form_run_replay.py::test_pace_per_site_defers_before_opening_the_browser"),
     Guard("I4b", "searchjob/applications/forms/run.py", "if auto and submit and gate.auto_send_enabled(session) else",
           "if auto and submit else",
-          "tests/applications/test_form_run_replay.py::test_replay_runs_only_with_the_switch_on"),
+          "tests/applications/test_form_run_replay.py::test_switched_off_while_checking_the_pace_never_replays"),
     Guard("I4b", "searchjob/applications/forms/run.py", 'lane="interactive", max_attempts=1)', 'lane="interactive")',
           "tests/core/test_tasks.py::test_the_form_task_has_a_single_attempt"),
     Guard("I4b", "searchjob/applications/forms/run.py",
