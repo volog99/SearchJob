@@ -34,7 +34,8 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "repo"
     path.mkdir()
     _git(path, "init", "-q")
-    _commit(path, "Inizio")
+    _commit(path, "Inizio: come la #14 (#15) ma diverso")  # falsi positivi: numero non in fondo, niente «Merge»
+    _commit(path, "Revert Merge pull request #16")
     base = _commit(path, "Correzione del pannello (#12)")
     other = _git(path, "commit-tree", f"{base}^{{tree}}", "-p", base, "-m", "Merge pull request #13 from x/y")
     _git(path, "update-ref", "refs/remotes/origin/main", other)
