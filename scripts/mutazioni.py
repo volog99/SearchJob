@@ -23,6 +23,25 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # «Andamento» (funzioni T10b): lista consentita verso l'AI e testo che non cambia i fatti
+    Guard("T10b", 'searchjob/insights/advice.py', '"consigli": [c.text for c in consigli],',
+          '"consigli": [fill(c.text, report) for c in consigli],',
+          'tests/insights/test_andamento.py::test_restricted_numbers_never_leave_and_are_filled_locally'),
+    Guard("T10b", 'searchjob/insights/advice.py', 'return key if key.removeprefix("spontanea · ") in FINDERS else "spontanea"',
+          'return key', 'tests/insights/test_andamento.py::test_restricted_numbers_never_leave_and_are_filled_locally'),
+    Guard("T10b", 'searchjob/insights/advice.py', ' or not all(map(_faithful, templates, lines, strict=True)):', ':',
+          'tests/insights/test_andamento.py::test_ai_text_that_changes_facts_is_dropped'),
+    Guard("T10b", 'searchjob/insights/advice.py', 'and NAME.findall(source) == NAME.findall(written)', 'and True',
+          'tests/insights/test_andamento.py::test_ai_text_that_changes_facts_is_dropped'),
+    Guard("T10b", 'searchjob/insights/weekly.py', ' if c.key not in PAGE_ONLY]', ']',
+          'tests/insights/test_weekly.py::test_page_only_advice_stays_out_of_the_digest'),
+    # tempo del capo: proprietà della candidatura e tetti (funzioni T10a)
+    Guard("T10a", 'searchjob/api/routes/applications.py', '    if app.profile_id != body.profile_id:\n',
+          '    if False:\n', 'tests/applications/test_active_time.py::test_route_404_for_another_profile'),
+    Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
+          'min(seconds, MAX_PER_DAY - done)', 'tests/applications/test_active_time.py::test_two_hours_per_request'),
+    Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
+          'min(seconds, MAX_PER_REQUEST)', 'tests/applications/test_active_time.py::test_eight_hours_per_day'),
     # sollecito unico, tetto e informativa (tappa I9)
     Guard("I9", 'searchjob/applications/followup.py', '    if not gate.auto_send_enabled(session) or not gate.in_hours(',
           '    if not gate.in_hours(', 'tests/applications/test_followup_auto.py::test_switch_off_sends_nothing'),
@@ -788,6 +807,27 @@ GUARDS = [
           "        if result.evidence is not None and result.evidence.page:  # confermato",
           "        if True:  # confermato",
           "tests/applications/test_form_run_replay.py::test_a_click_not_confirmed_by_the_page_saves_no_recipe"),
+    # aggancio dell'invio: la risposta dalla lettera solo in «Da solo», i dati riservati mai nella banca né compilati
+    Guard("aggancio", "searchjob/applications/forms/run.py",
+          'if auto and isinstance(found, Missing) and kind == "aperta"', 'if isinstance(found, Missing) and kind == "aperta"',
+          "tests/applications/test_form_answers.py::test_with_the_boss_confirming_an_open_question_stays_to_the_boss"),
+    Guard("aggancio", "searchjob/applications/forms/replay.py", "in BANK and not reserved else None",
+          "in BANK else None", "tests/applications/test_form_answers.py::test_a_reserved_question_never_goes_to_the_bank_queue"),
+    Guard("aggancio", "searchjob/applications/forms/replay.py", "if (kind := _kind(rule)) in NEVER:",
+          "if (kind := _kind(rule)) in ():",
+          "tests/applications/test_form_answers.py::test_a_reserved_question_in_the_replay_is_left_to_the_boss_and_never_asked"),
+    # aggancio: il cancello controlla l'opzione riletta dalla pagina, mai una diversa dal piano
+    Guard("aggancio", "searchjob/applications/forms/agent.py", "(None, shown) if same_choice(value, shown) else",
+          "(None, shown) if True else",
+          "tests/applications/test_before_submit.py::test_an_option_other_than_the_plan_stops_before_the_click"),
+    Guard("aggancio", "searchjob/applications/forms/replay.py", "                if not same_choice(text, shown",
+          "                if False and not same_choice(text, shown",
+          "tests/applications/test_form_answers.py::test_replay_stops_when_the_page_shows_another_option"),
+    # aggancio: un nome di campo riservato vince sul `canonical` noto
+    Guard("aggancio", "searchjob/applications/forms/replay.py", "named := classify(FormField(ref=\"\", role=rule.role, "
+          "label=rule.name))) in RESERVED:", "named := classify(FormField(ref=\"\", role=rule.role, "
+          "label=rule.name))) in ():",
+          "tests/applications/test_form_answers.py::test_a_reserved_name_stops_as_sensitive_even_with_a_known_canonical"),
     # T1: recapiti e rete LinkedIn al client MCP solo con il sì dell'utente; nomi dei contatti sempre mascherati
     Guard("T1-1", "searchjob/api/mcp_server/read_tools.py", "if (con_recapiti or rete_linkedin) and not confirm:",
           "if False:", "tests/mcp_server/test_mcp_tools.py::test_contact_details_only_after_the_user_says_yes"),

@@ -111,6 +111,34 @@ def test_unknown_required_field_stops(browser: Any, server: str, cv: dict[str, s
     page.close()
 
 
+WIDGETS = {"Città *": "Milano", "Regione": "Lombardia", "Disponibile dal": "15/01/2027", "Turno preferito": "Pomeriggio"}
+
+
+def test_widgets_are_filled_and_read_back_without_a_recipe(browser: Any, server: str, cv: dict[str, str]) -> None:
+    """Compilazione senza ricetta con i widget (spec dell'invio §5): menu a tendina che scrive in un campo nascosto,
+    select nativo, data nel formato del campo, radio, file e casella, ognuno riletto dalla pagina."""
+    result, page = _run(browser, f"{server}/widget_misti.html", cv, submit=False,
+                        plan_builder=lambda f: builder(f, WIDGETS))
+    assert result.status == "pronta", result.reason
+    assert page.locator("#city-value").input_value() == "Milano" and page.locator("#reg").input_value() == "1"
+    assert page.locator("#day").input_value() == "2027-01-15"
+    assert page.locator("input[value=p]").is_checked() and page.locator("input[name=gdpr]").is_checked()
+    assert page.locator("#cv").evaluate("e => e.files[0].name") == "CV_Verdi.pdf"
+    assert result.filled["Città *"] == "Milano" and result.filled["Turno preferito"] == "Pomeriggio"
+    page.close()
+
+
+def test_a_widget_that_does_not_take_the_value_stops_on_that_field(browser: Any, server: str,
+                                                                   cv: dict[str, str]) -> None:
+    """Nessuna opzione per «Napoli»: ci si ferma con il nome del campo, mai un testo scritto e preso per buono."""
+    result, page = _run(browser, f"{server}/widget_misti.html", cv,
+                        plan_builder=lambda f: builder(f, WIDGETS | {"Città *": "Napoli"}))
+    assert result.status == "serve_intervento" and not result.clicked
+    assert "«Città *»" in (result.reason or "") and "Città *" not in result.filled
+    assert "Grazie" not in page.locator("body").inner_text()
+    page.close()
+
+
 def test_action_limit_stops(browser: Any, server: str, cv: dict[str, str]) -> None:
     result, page = _run(browser, f"{server}/loop.html", cv, max_actions=5)
     assert result.status == "serve_intervento" and "troppi passaggi" in (result.reason or "").lower()

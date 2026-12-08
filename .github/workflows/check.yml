@@ -4,12 +4,17 @@
 # «codice» (lint, tipi, frontend, avvio), «test» (pytest e mutazioni in 3 parti: PYTEST_PARTE, MUTAZIONI_PARTE) ed
 # «e2e» (3 parti, `playwright test --shard=i/3`, senza ripetizioni automatiche: un test instabile si vede subito).
 # Ogni parte E2E fa i giri uno dopo l'altro nello stesso job, ognuno con un backend e dati nuovi. Il job «giri» decide
-# quanti e su quali sistemi (07/12/2026): PR in bozza 1 giro e solo Linux (7 controlli; Windows parte quando la PR è
-# pronta: «ready_for_review» rilancia tutto); PR pronta e push su main 3 giri su Linux e Windows (14 controlli); PR
-# pronta che è l'aggiornamento pulito di main di una head già passata dai 3 giri: 1 giro («1 giro, aggiornamento
-# pulito»), calcolato da `scripts/controlli_pr.py giri` (unione di git senza conflitti né modifiche a mano, esito
-# dei 3 giri letto da GitHub), mai da un'etichetta. `scripts/controlli_pr.py` accetta come gate «3 giri» e
-# «aggiornamento pulito», e `unisci-tappa.sh` rifà il calcolo prima di unire. Una bozza non si unisce mai.
+# quanti e su quali sistemi (07/12/2026, decisioni del capo): PR in bozza 1 giro, solo Linux, senza mutazioni (7
+# controlli; «ready_for_review» rilancia tutto); PR pronta 3 giri su Linux e 1 su Windows (14 controlli); push su
+# main solo Linux a 1 giro; ogni notte (03:17) e a mano tutta la matrice su main, 3 giri anche su Windows. PR pronta
+# che è l'aggiornamento pulito di main di una head già passata dai 3 giri: 1 giro anche su Linux («1 giro,
+# aggiornamento pulito»), calcolato da `scripts/controlli_pr.py giri` (unione di git senza conflitti né modifiche a
+# mano, esito dei 3 giri letto da GitHub), mai da un'etichetta. `scripts/controlli_pr.py` accetta come gate «3 giri»,
+# «aggiornamento pulito» e, solo su Windows, «1 giro»; `unisci-tappa.sh` rifà il calcolo prima di unire. Una bozza non
+# si unisce mai.
+# Ordine dei job (stessi nomi dei controlli): «codice» Linux è il cancello economico; «test» ed «e2e» Linux partono
+# dopo; i job Windows (`*-win`) partono solo con tutti e tre i Linux verdi, senza i controlli identici su ogni sistema
+# (ruff, mypy, schemi, colori, contrasti, lint e tipi del frontend, mutazioni: `SOLO_WINDOWS=1` in check.sh).
 name: Verifica
 
 on:
@@ -18,10 +23,13 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  schedule:
+    - cron: "17 3 * * *"  # ogni notte, su main: tutta la matrice con 3 giri anche su Windows
   workflow_dispatch:
 
 concurrency:
-  group: verifica-${{ github.ref }}
+  # la notturna ha un gruppo suo: non annulla le corse di main e non è annullata da loro
+  group: verifica-${{ github.ref }}-${{ github.event_name == 'schedule' && 'notte' || 'corsa' }}
   cancel-in-progress: true
 
 defaults:
@@ -41,7 +49,10 @@ jobs:
     outputs:
       giri: ${{ steps.giri.outputs.giri }}
       etichetta: ${{ steps.giri.outputs.etichetta }}
-      sistemi: ${{ steps.giri.outputs.sistemi }}
+      giri_win: ${{ steps.giri.outputs.giri_win }}
+      etichetta_win: ${{ steps.giri.outputs.etichetta_win }}
+      windows: ${{ steps.giri.outputs.windows }}
+      mutazioni: ${{ steps.giri.outputs.mutazioni }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -55,16 +66,20 @@ jobs:
           BOZZA: ${{ github.event.pull_request.draft }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          giri=3; etichetta="3 giri"; sistemi='["ubuntu-latest","windows-latest"]'
+          giri=3; etichetta="3 giri"; giri_win=3; etichetta_win="3 giri"; windows=si; mutazioni=si
           if [ "$EVENTO" = pull_request ]; then
+            giri_win=1; etichetta_win="1 giro"
             if [ "$BOZZA" = true ]; then
-              giri=1; etichetta="1 giro"; sistemi='["ubuntu-latest"]'
+              giri=1; etichetta="1 giro"; windows=no; mutazioni=no
             elif [ "$(python3 -I scripts/controlli_pr.py giri origin/main "$HEAD_SHA" || echo 3)" = 1 ]; then
               giri=1; etichetta="1 giro, aggiornamento pulito"
             fi
+          elif [ "$EVENTO" = push ]; then
+            giri=1; etichetta="1 giro"; windows=no
           fi
-          echo "Giri: $giri ($etichetta), sistemi: $sistemi"
-          { echo "giri=$giri"; echo "etichetta=$etichetta"; echo "sistemi=$sistemi"; } >> "$GITHUB_OUTPUT"
+          echo "Giri: $giri ($etichetta), Windows: $windows ($giri_win), mutazioni: $mutazioni"
+          { echo "giri=$giri"; echo "etichetta=$etichetta"; echo "giri_win=$giri_win"; echo "etichetta_win=$etichetta_win"
+            echo "windows=$windows"; echo "mutazioni=$mutazioni"; } >> "$GITHUB_OUTPUT"
 
   # PR di soli documenti (docs/**, .claude/**, .md fuori da roles/, backend/, frontend/…: scripts/controlli_pr.py):
   # niente job pesanti, solo i controlli dei documenti. Il diff è quello del commit di merge della PR (HEAD^1 = main),
@@ -109,6 +124,7 @@ jobs:
       - name: Test che leggono i documenti
         run: cd backend && uv run pytest -q tests/scripts tests/test_error_rules_repo.py
 
+  # Linux: «codice» è il cancello economico (lint, tipi, test rapidi, build: circa 2 minuti) prima dei job pesanti.
   codice:
     name: Backend, tipi, lint e build (${{ matrix.os }})
     needs: [tipo, giri]
@@ -119,7 +135,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.giri.outputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -144,7 +160,7 @@ jobs:
       - name: Browser del backend
         run: cd backend && uv sync --quiet && uv run playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - name: check.sh senza E2E, pytest e mutazioni (sono nel job «test»)
-        run: SKIP_E2E=1 SKIP_PYTEST=1 SKIP_MUTAZIONI=1 scripts/check.sh
+        run: SOLO_WINDOWS=${{ runner.os == 'Windows' && '1' || '' }} SKIP_E2E=1 SKIP_PYTEST=1 SKIP_MUTAZIONI=1 scripts/check.sh
       # Avvio con doppio clic vero (avvia.ps1 -Misura: niente browser, server spento appena risponde), tre volte:
       # primo avvio, avvio con tutti i passi come prima di T8 (AVVIO_COMPLETO=1) e avvio senza modifiche.
       # Stampa i tempi di ogni passo (docs/avvio.md, «Tempi dell'avvio») e fallisce se SearchJob non risponde.
@@ -170,14 +186,15 @@ jobs:
 
   test:
     name: Backend, test e mutazioni (${{ matrix.os }}, parte ${{ matrix.parte }}/3)
-    needs: [tipo, giri]
-    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
+    needs: [tipo, giri, codice]
+    # dopo il cancello «codice»: un lint rosso non brucia i job pesanti
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' && needs.codice.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.giri.outputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
+        os: [ubuntu-latest]
         parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
@@ -204,22 +221,24 @@ jobs:
         env:
           PYTEST_PARTE: ${{ matrix.parte }}/3
         run: cd backend && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120
-      # Guardie di sicurezza tolte apposta (scripts/mutazioni.py): le guardie a turno, senza PYTEST_PARTE
+      # Guardie di sicurezza tolte apposta (scripts/mutazioni.py): le guardie a turno, senza PYTEST_PARTE. Solo su
+      # Linux (non dipendono dal sistema) e non nelle bozze: l'uscita da bozza rilancia tutto (decisione del capo, 07/12).
       - name: Mutazioni (parte ${{ matrix.parte }}/3)
+        if: ${{ needs.giri.outputs.mutazioni != 'no' }}
         env:
           MUTAZIONI_PARTE: ${{ matrix.parte }}/3
         run: cd backend && uv run python ../scripts/mutazioni.py
 
   e2e:
     name: E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, ${{ needs.giri.outputs.etichetta || '3 giri' }})
-    needs: [tipo, giri]
-    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
+    needs: [tipo, giri, codice]
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' && needs.codice.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.giri.outputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
+        os: [ubuntu-latest]
         parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
@@ -240,7 +259,7 @@ jobs:
         run: |
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
-      # Giri uno dopo l'altro, ognuno con backend e dati nuovi (scripts/e2e.sh): il job «giri» decide (bozza 1 su Linux, pronta e push su main 3, aggiornamento pulito 1).
+      # Giri uno dopo l'altro, ognuno con backend e dati nuovi (scripts/e2e.sh): il job «giri» decide (vedi la testa del file).
       # Si fanno tutti anche dopo un rosso; le schermate e le tracce di ogni giro restano in una cartella sua.
       - name: E2E isolati
         run: |
@@ -262,3 +281,151 @@ jobs:
           name: e2e-${{ matrix.os }}-parte-${{ matrix.parte }}
           path: frontend/giri/
           retention-days: 7
+
+  # Windows (PC dell'utente): stessi job, solo dopo il verde di codice, test ed e2e di Linux; solo PR pronte, nottata e a mano.
+  codice-win:
+    name: Backend, tipi, lint e build (${{ matrix.os }})
+    needs: [tipo, giri, codice, test, e2e]
+    # solo dopo il verde dei tre job Linux (decisione del capo, 07/12/2026); senza Windows in bozza e su main
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' && needs.giri.outputs.windows != 'no' && needs.codice.result == 'success' && needs.test.result == 'success' && needs.e2e.result == 'success' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # prepr.sh confronta con origin/main
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      # Cache: uv la salva già setup-uv@v6, il binario di bun setup-bun; la cache dei pacchetti bun non serve (su Windows ripristinarla costa più di installarli). Qui i browser Playwright. Su Windows `--with-deps` installa Media Foundation (~160 s) e non serve a Chromium headless.
+      - name: Versione di Playwright (chiave della cache dei browser)
+        id: pw
+        run: |
+          echo "v=$(grep -o '"@playwright/test": "[^"]*"' frontend/package.json | grep -o '[0-9][0-9.]*')-$(grep -m1 -A1 '^name = "playwright"$' backend/uv.lock | grep -o '[0-9][0-9.]*')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Dipendenze del frontend
+        run: cd frontend && bun install --frozen-lockfile
+      # PDF di CV e lettere, compilazione dei form: il backend usa Playwright per Python con il suo Chromium.
+      # Sta nella cache di ms-playwright, non nel .venv: il uv sync di check.sh non lo perde (errore 314)
+      - name: Browser del backend
+        run: cd backend && uv sync --quiet && uv run playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      - name: check.sh senza E2E, pytest e mutazioni (sono nel job «test»)
+        run: SOLO_WINDOWS=${{ runner.os == 'Windows' && '1' || '' }} SKIP_E2E=1 SKIP_PYTEST=1 SKIP_MUTAZIONI=1 scripts/check.sh
+      # Avvio con doppio clic vero (avvia.ps1 -Misura: niente browser, server spento appena risponde), tre volte:
+      # primo avvio, avvio con tutti i passi come prima di T8 (AVVIO_COMPLETO=1) e avvio senza modifiche.
+      # Stampa i tempi di ogni passo (docs/avvio.md, «Tempi dell'avvio») e fallisce se SearchJob non risponde.
+      - name: Misura dell'avvio (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          foreach ($giro in "primo", "completo", "rapido") {
+            Write-Host "::group::Avvio $giro"
+            $env:AVVIO_COMPLETO = if ($giro -eq "completo") { "1" } else { "" }
+            powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/windows/avvia.ps1 -Misura
+            Write-Host "::endgroup::"
+          }
+          $tempi = @(Select-String -Path data/logs/avvio.log -Pattern '^\[tempo\]' | ForEach-Object Line)
+          $tempi
+          if (@($tempi -match '^\[tempo\] pronto:').Count -ne 3) { throw "SearchJob non ha risposto in tutti e tre gli avvii" }
+
+  test-win:
+    name: Backend, test e mutazioni (${{ matrix.os }}, parte ${{ matrix.parte }}/3)
+    needs: [tipo, giri, codice, test, e2e]
+    # come «codice-win»; il nome resta quello dei controlli di prima (le mutazioni girano solo su Linux)
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' && needs.giri.outputs.windows != 'no' && needs.codice.result == 'success' && needs.test.result == 'success' && needs.e2e.result == 'success' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # i test degli script leggono la storia
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Versione di Playwright (chiave della cache dei browser)
+        id: pw
+        run: |
+          echo "v=$(grep -o '"@playwright/test": "[^"]*"' frontend/package.json | grep -o '[0-9][0-9.]*')-$(grep -m1 -A1 '^name = "playwright"$' backend/uv.lock | grep -o '[0-9][0-9.]*')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Dipendenze del frontend
+        run: cd frontend && bun install --frozen-lockfile
+      - name: Browser del backend
+        run: cd backend && uv sync --quiet && uv run playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      # La parte i di 3 della suite (backend/tests/shard.py): ogni test in una sola parte, i file interi
+      - name: pytest (parte ${{ matrix.parte }}/3)
+        env:
+          PYTEST_PARTE: ${{ matrix.parte }}/3
+        run: cd backend && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120
+
+  e2e-win:
+    name: E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, ${{ needs.giri.outputs.etichetta_win || '3 giri' }})
+    needs: [tipo, giri, codice, test, e2e]
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' && needs.giri.outputs.windows != 'no' && needs.codice.result == 'success' && needs.test.result == 'success' && needs.e2e.result == 'success' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      # Cache: uv la salva già setup-uv@v6, il binario di bun setup-bun; la cache dei pacchetti bun non serve (su Windows ripristinarla costa più di installarli). Qui i browser Playwright. Su Windows `--with-deps` installa Media Foundation (~160 s) e non serve a Chromium headless.
+      - name: Versione di Playwright (chiave della cache dei browser)
+        id: pw
+        run: |
+          echo "v=$(grep -o '"@playwright/test": "[^"]*"' frontend/package.json | grep -o '[0-9][0-9.]*')-$(grep -m1 -A1 '^name = "playwright"$' backend/uv.lock | grep -o '[0-9][0-9.]*')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Dipendenze
+        run: |
+          cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+          cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
+      # Giri uno dopo l'altro, ognuno con backend e dati nuovi (scripts/e2e.sh): il job «giri» decide (vedi la testa del file).
+      # Si fanno tutti anche dopo un rosso; le schermate e le tracce di ogni giro restano in una cartella sua.
+      - name: E2E isolati
+        run: |
+          giri=${{ needs.giri.outputs.giri_win || 3 }}
+          rosso=0
+          for giro in $(seq 1 "$giri"); do
+            echo "::group::Giro $giro di $giri"
+            scripts/e2e.sh --retries=0 --workers=4 --shard=${{ matrix.parte }}/3 || rosso=1
+            echo "::endgroup::"
+            for d in test-results blob-report; do
+              if [ -e "frontend/$d" ]; then mkdir -p "frontend/giri/giro-$giro" && mv "frontend/$d" "frontend/giri/giro-$giro/$d"; fi
+            done
+          done
+          exit $rosso
+      - name: Pagine dei test falliti
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.os }}-parte-${{ matrix.parte }}
+          path: frontend/giri/
+          retention-days: 7
+
+  # Windows (PC dell'utente): stessi job, solo dopo il verde di codice, test ed e2e di Linux; solo PR pronte, nottata e a mano.

@@ -353,6 +353,10 @@ comportarsi come le altre.
   quella candidatura (`gate.pre`, `gate.final`, `run_form` prima del browser). Una sfida aperta dal clic, un crash
   dopo `invio_in_corso` e ogni `stops.stop(…, "esito_incerto", …)` (anche il canale email di I3) segnano `incerto`.
   Il pezzo `outcome` non è registrato (lo fa I11).
+- **Andamento (funzioni T10a e T10b):** `insights/report.py` (numeri, in locale), `insights/compare.py` (14 giorni
+  contro 14, avviso `andamento`), `insights/advice.py` (consigli a regole, soglie in `insights/data/soglie.yaml`;
+  all'AI solo `funnel`, `groups`, `consigli`; RAL, competenze e concorsi riempiti sul PC). Rotte
+  `/profiles/{id}/andamento` e `/andamento/testo` (solo al clic); scheda in `/statistiche`.
 - **Apprendimento ed esportazione (tappa I9):** `insights/learning.tune_min_vote` (dal periodico di «Da solo») sposta il
   voto minimo di 1, tra 7 e 9, dopo 30 esiti chiusi successivi all'ultimo cambio, con il motivo nel registro
   (`setting_change.reason`, migrazione 0132); il tetto resta al massimo 5. Esperimenti: 30 invii per variante (tetto
@@ -571,6 +575,7 @@ comportarsi come le altre.
 
 - `backend/searchjob/applications/__init__.py` — Candidature: l'interfaccia per gli altri moduli.
 - `backend/searchjob/applications/accounts.py` — Quale casella email usa un profilo
+- `backend/searchjob/applications/active_time.py` — Tempo attivo per candidatura (secondi con la scheda aperta), per «Andamento»
 - `backend/searchjob/applications/calendar_feed.py` — Feed ICS del profilo (T6): colloqui con la durata, scadenze degli annunci salvati e dei concorsi seguiti, solleciti; UID stabili (il colloquio come il suo .ics, la scadenza come «Aggiungi al calendario»). Solo titolo, azienda, luogo e link interno.
 - `backend/searchjob/applications/calendar_token.py` — Token del feed ICS, uno per profilo: 256 bit casuali, nel database solo l'impronta; «Rigenera» revoca il vecchio, utente disattivato = 404.
 - `backend/searchjob/applications/followup.py` — Solleciti: dopo N giorni senza risposta si prepara una bozza
@@ -837,6 +842,9 @@ comportarsi come le altre.
 #### `backend/searchjob/insights/`
 
 - `backend/searchjob/insights/__init__.py` — Analisi dei risultati delle candidature
+- `backend/searchjob/insights/advice.py` — Consigli a regole dall'andamento (soglie in `data/soglie.yaml`), senza AI
+- `backend/searchjob/insights/compare.py` — Confronto 14 giorni contro 14 e avviso `andamento`
+- `backend/searchjob/insights/report.py` — Numeri di «Andamento» (imbuto, gruppi, tempo, costo AI), in locale
 - `backend/searchjob/insights/experiments.py` — Esperimenti A/B: un solo esperimento attivo, variante 50/50 assegnata in modo ripetibile
 - `backend/searchjob/insights/metrics.py` — Misure per gruppo, in locale e senza token.
 - `backend/searchjob/insights/models.py` — Esperimenti A/B sulle candidature.

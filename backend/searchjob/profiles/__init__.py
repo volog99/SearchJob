@@ -5,6 +5,7 @@ from typing import Any
 from searchjob.privacy import Consent
 from searchjob.profiles.answers import (
     AUTO_SOURCES,
+    RESERVED,
     AnswerSource,
     Missing,
     Resolved,
@@ -63,6 +64,6 @@ def written_by_user(session: Any, profile_id: Any, answer_id: str) -> bool:
     return answer_origin(session, profile_id, answer_id) == "utente"
 
 
-__all__ = ["AUTO_SOURCES", "AnswerSource", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
+__all__ = ["AUTO_SOURCES", "RESERVED", "AnswerSource", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
            "Support", "analyze_confirmed", "answer_origin", "confirm_alias", "normalize_name", "pending_proposals",
            "resolve", "split_name", "suggest_alias", "usable_in_auto", "written_by_user"]

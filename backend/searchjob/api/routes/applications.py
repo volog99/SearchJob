@@ -8,7 +8,13 @@ from pydantic import AwareDatetime, BaseModel, EmailStr, Field, field_validator
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.applications import followup, mail_accounts, mail_check, outside
+from searchjob.applications import (
+    active_time,
+    followup,
+    mail_accounts,
+    mail_check,
+    outside,
+)
 from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
@@ -340,6 +346,8 @@ def set_status(application_id: uuid.UUID, body: StatusIn, session: SessionDep, u
     app.status, app.status_manual, app.updated_at = body.status, True, datetime.now(UTC)
     if body.status == "inviata" and app.sent_at is None:  # inviata a mano (es. dal portale): valgono sollecito e risposte
         app.sent_at = app.updated_at
+    if body.status == "inviata" and app.sent_by is None:  # segnata inviata a mano: l'ha mandata il capo
+        app.sent_by = "capo"
     session.add(ApplicationEvent(application_id=app.id, kind="stato_manuale", detail=body.status))
     session.add(app)
     session.commit()
@@ -441,6 +449,19 @@ def _owned_app(session: SessionDep, user: CurrentUser, application_id: uuid.UUID
     return app
 
 
+class ActiveTimeIn(BaseModel):
+    profile_id: uuid.UUID  # il profilo attivo in pagina
+    seconds: int = Field(ge=0)
+
+
+@router.post("/applications/{application_id}/active-time", status_code=204)
+def add_active_time(application_id: uuid.UUID, body: ActiveTimeIn, session: SessionDep, user: CurrentUser) -> None:
+    app = _owned_app(session, user, application_id)
+    if app.profile_id != body.profile_id:
+        raise HTTPException(404, "Candidatura non trovata")
+    active_time.add(session, app, body.seconds)
+
+
 @router.post("/applications/{application_id}/interview/prep", response_model=tasks.Task)
 def request_interview_prep(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
     app = _owned_app(session, user, application_id)
@@ -464,7 +485,8 @@ class EventOut(BaseModel):
 @router.get("/applications/{application_id}/events", response_model=list[EventOut])
 def list_events(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[EventOut]:
     app = _owned_app(session, user, application_id)
-    events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
+    events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                         ApplicationEvent.kind != active_time.EVENT)
                           .order_by(ApplicationEvent.created_at)).all()  # type: ignore[arg-type]
     return [EventOut(id=e.id, kind=e.kind, detail=None if e.kind == preview_mod.EVENT else e.detail,  # JSON interno
                      screenshot=bool(e.screenshot), created_at=e.created_at)

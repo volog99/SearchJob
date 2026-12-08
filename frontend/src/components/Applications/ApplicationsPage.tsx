@@ -83,6 +83,7 @@ export default function ApplicationsPage({
       key={app.id}
       app={app}
       profileId={profileId}
+      measure={app.id === open}
       onPreview={(a) => {
         onOpen(null)
         setPreview(a)

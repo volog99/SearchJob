@@ -27,6 +27,7 @@ import { downloadDocument } from "@/lib/download"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import LetterEditor from "./LetterEditor"
+import useActiveTime from "./useActiveTime"
 
 const ROLES: Record<string, string> = {
   cv: "CV",
@@ -273,6 +274,7 @@ export default function SendPreviewDialog({
   const { showSuccessToast } = useCustomToast()
   const [after, setAfter] = useState<ApplicationOut | null>(null) // esito di «Conferma» rimasto nella finestra
   const current = after ?? app
+  useActiveTime(current?.id ?? null, profileId)
   const sending = useRef(false) // doppio clic: «disabled» arriva solo al render successivo
   const preview = current?.status === "anteprima" ? current.preview : null
   const [editing, setEditing] = useState(false) // titolo e lettera in modifica: «Conferma» aspetta il salvataggio

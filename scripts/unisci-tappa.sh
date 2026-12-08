@@ -2,7 +2,7 @@
 # Unisce una PR solo con i controlli verdi, poi riallinea main e pulisce branch e worktree uniti.
 # Uso: scripts/unisci-tappa.sh <n>      (-h per l'aiuto). Da lanciare dal checkout principale (main).
 # Non tocca mai worktree con modifiche non committate né branch non uniti in main.
-# Verdi: 14 controlli pesanti su 14 (backend ed E2E, questi con 3 giri) oppure, per una PR di soli documenti, job pesanti saltati dalla CI
+# Verdi: 14 controlli pesanti su 14 (backend ed E2E: 3 giri su Linux, 1 su Windows) oppure, per una PR di soli documenti, job pesanti saltati dalla CI
 # e «Documenti» verde. «Soli documenti» deve dirlo anche questo script (scripts/controlli_pr.py di main, sulla head
 # dei controlli): una PR di codice con job saltati per errore non si unisce. Mai con controlli mancanti o in corso.
 # Un solo controllo rosso e tutti gli altri verdi: un solo rilancio del job fallito (solo al tentativo 1 del run,

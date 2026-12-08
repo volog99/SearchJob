@@ -1,0 +1,8 @@
+# Soglie di «Andamento» e delle proposte: unica fonte (spec funzioni prima del collaudo §2.9).
+min_n: 15  # invii conclusi per lato prima di confrontare due gruppi
+canale_punti: 10  # un gruppo è indietro se il suo tasso di risposta è almeno tanti punti sotto gli altri
+benchmark_min_invii: 20
+# Riferimento estero, mai un voto. Cifre lette sulla pagina il 07/12/2026.
+benchmark: >-
+  Per confronto (utenti Huntr, 3º trimestre 2026, non Italia): arriva al colloquio il 6,0% delle candidature
+  dai siti delle aziende e il 3,4% di quelle dai portali. Fonte: https://huntr.co/research/job-search-trends-q3-2026
