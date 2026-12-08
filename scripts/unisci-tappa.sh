@@ -32,7 +32,7 @@ fi
 # Il JSON dei controlli si legge una volta per giro e serve sia a `esito` sia al ricontrollo degli E2E «aggiornamento
 # pulito»: se la lettura fallisce il file resta vuoto e `esito` dà «no», quindi non si unisce.
 roll=$(mktemp); trap 'rm -f "$roll"' EXIT
-esito() { gh pr view "$n" --json statusCheckRollup,isDraft > "$roll" 2>/dev/null || : > "$roll"; "${py[@]}" -I "$cpr" esito "$tipo" < "$roll"; }
+esito() { gh pr view "$n" --json statusCheckRollup,isDraft,headRefOid > "$roll" 2>/dev/null || : > "$roll"; "${py[@]}" -I "$cpr" esito "$tipo" < "$roll"; }
 v=$(esito)
 if [ "${v%% *}" = rilancia ]; then
   rest=${v#rilancia }; run=${rest%% *}; rosso=${rest#* }
