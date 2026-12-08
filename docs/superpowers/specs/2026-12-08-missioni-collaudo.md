@@ -6,8 +6,8 @@ sorgente `2026-12-08-missioni-collaudo-mockup.html`). Grafica e disposizione son
 `docs/riuso/2026-12-08-ricerca-missioni-collaudo.md`.
 
 **Da decidere: scelte di Carlo, da confermare.** Prima del piano il capo risponde, e qui si scrive la risposta con la data.
-1. **PR unita su GitHub ma non ancora nel codice che gira.** Il difetto diventa «da riprovare» con il badge «Carlo aggiorna, poi riavvia» (Carlo aggiorna, il capo riavvia) e la missione va a «Tocca a Carlo»; «Riprova» resta spento finché la PR non è `qui` (sezione Git).
-2. **Passi e verdetto di Carlo.** Si fanno a turno sulla 8010, come dice la guida: Carlo li segna quando è acceso il suo server (sezione «Un server alla volta»). Scartata l'alternativa di un server di Carlo sulla 8011 acceso insieme: si vedrebbe tutto dal vivo, ma con due server in memoria e la guida da cambiare.
+1. **PR unita su GitHub ma non ancora nel codice che gira.** Il difetto diventa «da riprovare» con il badge «Carlo aggiorna, poi riavvia» («Aggiornato: riavvia» se la PR è già nell'`HEAD` della cartella ma non in quello di avvio) e la missione va a «Tocca a Carlo»; «Riprova» resta spento finché la PR non è `qui` (sezione Git).
+2. **Passi e verdetto di Carlo.** Si fanno a turno sulla 8010, come dice la guida, dalla stessa cartella del programma (decisione di regia): Carlo li segna quando è acceso il suo server (sezione «Un server alla volta»). Scartata l'alternativa di un server di Carlo sulla 8011 acceso insieme: si vedrebbe tutto dal vivo, ma con due server in memoria e la guida da cambiare.
 
 **Esito sbagliato:** si salva subito; si corregge con una prova nuova (`motivo` `correzione`, schemas.py:68). Niente «Annulla» a tempo: l'invio ritardato creava casi (finestra chiusa, cambio di passo, orologi) senza valore.
 
@@ -24,7 +24,7 @@ guadagno no: Kiwi TCMS, TestLink, Qase e Gitoza hanno già scenari, run e assegn
 missioni nuove appena entrano nel repo) senza riavviare né ricaricare; anteprima e poi spec.
 
 **Di Carlo (08/12):** verdetto finale uno per tester («È andata così» / «No»); voci e missioni nuove entrano nel giro
-aperto quando cambiano i file nella cartella di quel server, nessun pull automatico; avviso «ci sono novità su
+aperto quando cambiano i file nella cartella del programma, nessun pull automatico; avviso «ci sono novità su
 GitHub» (senza rete niente avviso e nessun errore), il pull lo fa Carlo; «PR unita» letta dal git locale e il difetto
 diventa «da riprovare»; la finestra si apre su «Missioni», con «Tutte le voci» accanto; elenco largo 560, missione
 aperta ~960 (passi a sinistra, passo di turno a destra); con la finestra sotto 880 px i passi vanno a fisarmonica.
@@ -84,7 +84,8 @@ Il passo usa gli esiti delle voci di oggi (ultima prova per voce e colonna): nie
   `passi.jsonl` la riga `voce`, `prova`, `missione`. `missione` deve esistere e contenere la voce con `chi` uguale alla
   colonna del server, altrimenti 422. Un passo conta solo le prove della **sua** colonna (`passi[].chi`). Per le voci
   condivise conta solo le prove collegate alla sua missione (altrimenti il controllo di M07 risulterebbe già fatto);
-  per le altre ogni prova, anche da «Tutte le voci».
+  per le altre ogni prova, anche da «Tutte le voci». La scheda della voce aperta da un passo (anche «Riprova» e
+  «Correggi») manda sempre la `missione` del passo; aperta da «Tutte le voci» non la manda.
   Non un campo nella riga: un server vecchio la salterebbe (schemas.py:24-25, store.py:217-221), riuserebbe il numero
   di prova (store.py:279) e sovrascriverebbe il Monitor (store.py:283); il file a parte lo ignora senza perdite.
 - **Da riprovare:** ultima prova `difetto`, con una PR unita (sezione Git) e `dopo_pr` diverso da quella PR. Una
@@ -95,28 +96,32 @@ Il passo usa gli esiti delle voci di oggi (ultima prova per voce e colonna): nie
 - **Voce non presente** nel giro: testi della guida, esiti spenti, «Voce non presente in questa versione»; non conta.
 - **Passo di turno** di una colonna, tra i suoi passi: il primo da riprovare con la PR `qui`, altrimenti il primo
   senza prova. Un passo da riprovare con la PR solo `github` non è di turno (scelta 1).
-- L'esito si scrive al clic, come oggi (store.py:280 dà la `fine`). `POST /collaudo/inizio` parte solo per il passo di
-  turno della missione **aperta**, una volta per (missione, passo) finché non arriva l'esito: mai dall'elenco né a una
-  rilettura di `/missioni` (gli inizi sono per colonna e voce, evidence.py:24), perché `mark_start` sovrascrive l'inizio e accorcerebbe il Monitor (evidence.py:32-37). Screenshot con
+- L'esito si scrive al clic, come oggi (store.py:280 dà la `fine`). `POST /collaudo/inizio` riceve `se_manca` (di
+  serie `false`, come oggi): con `true` un inizio già segnato per (colonna, voce) (evidence.py:23-37, tolto
+  all'esito) non si sovrascrive. Lo mandano, sempre con `true`, la missione **aperta** per il suo passo di turno e la
+  scheda aperta da un passo; mai l'elenco. Così riaperture e ricariche non accorciano il Monitor. Screenshot con
   Ctrl+V nella finestra; un clic sul passo apre la scheda completa della voce (screenshot, righe del Monitor, storia).
 
 ## Un server alla volta sulla 8010
 La guida accende un solo server: capo e Carlo usano la stessa porta 8010 e lo stesso registro (collaudo-capo.md:47 e
-blocco di avvio). Il server del capo scrive solo la colonna `capo` (routes/collaudo.py:132-134) e la chiave di Carlo
+blocco di avvio). **I due turni partono dalla stessa cartella del programma**, quella del capo (collaudo-capo.md:62-65),
+con lo stesso blocco: cambia solo `SEARCHJOB_COLLAUDO_COLONNA` (`capo` o `carlo`). Così `HEAD`, novità, «PR unita» e
+file del repo sono gli stessi nei due turni; le worktree di sviluppo di Carlo non accendono mai il collaudo. Il server del capo scrive solo la colonna `capo` (routes/collaudo.py:132-134) e la chiave di Carlo
 vale solo sul server di Carlo (key.py:55): mentre lavora il capo, né Carlo né lo script scrivono o leggono.
 - Sessione del capo: segna i suoi passi e dà il suo verdetto. Le missioni che aspettano Carlo (suoi passi, suo
   verdetto, «Carlo aggiorna, poi riavvia») stanno in «Tocca a Carlo»: è atteso, non un blocco.
 - Sessione di Carlo (il capo ha spento il suo): legge lo stesso registro, segna i suoi passi e il verdetto, collega
-  le PR, aggiorna `main`. Al riavvio il server del capo mostra tutto, con le PR `qui`.
-- «Dal vivo» vale dentro una sessione: azioni del tester, file del repo di quel server, fetch. Fra le due colonne le
+  le PR, aggiorna `main` nella cartella del programma e riavvia. Al suo avvio il server del capo mostra tutto, con
+  le PR `qui`.
+- «Dal vivo» vale dentro una sessione: azioni del tester, file del repo, fetch. Fra le due colonne le
   novità arrivano all'accensione dell'altro server.
 
 ## Stati della missione
 Si calcolano solo nel backend (`mission_states(r)`) e arrivano già pronti da `GET /collaudo/missioni`: nessuna copia
 in TypeScript né nello script. Ogni passo si guarda nella sua colonna; i verdetti sono uno per tester in `chi` (senza
-`chi` tutte e due). Un **verdetto vale** solo se è successivo all'ultima prova (`fine`) sui passi della missione, di
-qualunque colonna (per le voci condivise solo le prove collegate alla missione in `passi.jsonl`): dopo una riprova o una correzione si richiede di nuovo. Il server accetta «È andata così» solo con
-tutti i passi fatti e nessun difetto aperto (422); «No» sempre. Vince la **prima** riga vera.
+`chi` tutte e due). Un **verdetto vale** solo se è successivo all'ultima prova (`fine`) che conta per un passo della
+missione (colonna del passo; per le voci condivise solo le prove collegate in `passi.jsonl`): dopo una riprova o una
+correzione si richiede di nuovo. Il server accetta «È andata così» solo con tutti i passi fatti e nessun difetto aperto (422); «No» sempre. Vince la **prima** riga vera.
 
 | # | Stato | Regola |
 |---|---|---|
@@ -135,7 +140,7 @@ tutti i passi fatti e nessun difetto aperto (422); «No» sempre. Vince la **pri
 |---|---|
 | Riuscite / Fallite | stato Riuscita / Fallita |
 | Tocca a te | la mia colonna ha un passo di turno, oppure un verdetto da dare (stato «Manca il verdetto», mio verdetto mancante o superato); sul server di Carlo anche un passo da riprovare con PR solo `github` |
-| Tocca a Carlo (o «al capo») | come sopra, per l'altra colonna; sul server del capo anche un passo da riprovare con PR solo `github` (badge «Carlo aggiorna, poi riavvia») |
+| Tocca a Carlo (o «al capo») | come sopra, per l'altra colonna; sul server del capo anche un passo da riprovare con PR solo `github` (badge della scelta 1) |
 | Ferme | il resto (attese, bloccate, difetti aperti senza PR unita; con un difetto aperto si può dare solo «No») |
 
 Ordine: Tocca a te, Tocca all'altro, Ferme, Fallite, Riuscite. Lo stato è nel badge, con forma e parola; Ferma, Con
@@ -146,13 +151,14 @@ difetti e Manca il verdetto usano la stessa famiglia di badge. Sostituisce `act(
 (store.py:186-188, 250-252), quindi una voce nuova non compare fino al giro dopo.
 
 **Dopo** (stessa regola per voci e missioni):
-- vista del giro corrente = copia del giro + `giri/<n>/aggiunte.jsonl` + file del repo di quel server, riletti
+- vista del giro corrente = copia del giro + `giri/<n>/aggiunte.jsonl` + file del repo, riletti
   quando cambiano (`mtime_ns` e dimensione). Per un id che il repo ha vince il repo (la missione intera, passi
   compresi); copia e aggiunte valgono per gli id che il repo non ha. «Tolta» solo con `tolta: true` (schemas.py:40);
   una missione tolta dalla guida resta nel suo giro e sparisce dal giro dopo;
 - `aggiunte.jsonl` (`tipo`: `voce` | `missione`, `dati`): quando il file del repo cambia, il server aggiunge sotto il
   blocco, con `fsync` come `record` (store.py:268-293), ogni id nuovo **o diverso** dall'ultima versione registrata
-  (copia o ultima riga per id, che vale). Mai riscritture
+  (copia o ultima riga per id, che vale); il confronto è sul contenuto, quindi riaccendere il server non aggiunge
+  righe. Mai riscritture
   (`os.replace` su Windows fallisce con il file aperto): un esito su una voce nuova resta leggibile nei giri passati;
 - giri passati: copia + aggiunte, sola lettura; «Questo giro non aveva missioni» se né la copia né le aggiunte ne hanno;
 - file del repo non valido: resta l'ultima versione buona; mai avuta: «Missioni» vuota (schermata E), voci normali;
@@ -169,11 +175,13 @@ difetti e Manca il verdetto usano la stessa famiglia di badge. Sostituisce `act(
   scollega un numero sbagliato. Oggi la PR sta solo in `difetto.pr` (schemas.py:56) e Carlo non scrive la colonna del
   capo; `pr.jsonl` collega una PR a un difetto di qualunque colonna e vale al posto di `difetto.pr`. `GET /stato` e
   `/missioni` danno `difetto.pr` già corretto: `pubblica` legge `/stato` (`_prs`, scripts/collaudo.py:215-222).
+  `POST /collaudo/pr`: 422 se (voce, prova) non c'è nel giro corrente o l'esito non è `difetto`, 409 sul giro
+  passato; i messaggi citano solo id.
 
 ## Git: «PR unita» e novità
 `collaudo/git.py`, solo comandi di lettura e `fetch`, mai pull né checkout:
 - `merged_prs()` → `{N: "qui" | "github"}`: numeri dai titoli (`git log --format=%s`, al massimo 2000 commit di `HEAD`
-  e di `origin/main`, riletti solo quando cambia lo SHA), con `\(#(\d+)\)$` (squash) e
+  e di `origin/main`), con `\(#(\d+)\)$` (squash) e
   `^Merge pull request #(\d+)`. `qui` = nel commit da cui è partito il server: SHA di `HEAD` letto nel lifespan
   dell'app e tenuto in memoria (nuovo: `_version()` lo legge a ogni apertura di giro, store.py:131-138 e 148);
   `github` = solo in `origin/main` o in un `HEAD` non ancora riavviato. Tutte e due rendono il difetto «da riprovare»;
@@ -184,6 +192,9 @@ difetti e Manca il verdetto usano la stessa famiglia di badge. Sostituisce `act(
   massimo ogni 5 minuti e solo con almeno un `/collaudo/stream` collegato (contatore nella rotta), con
   `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never` e limite di 20 s. Un fallimento è silenzioso. Le worktree di Carlo
   condividono `.git`: un suo `fetch` nello stesso istante può fallire con «cannot lock ref»; è atteso e si ripete.
+  Se git rifiuta `--no-write-fetch-head` (prima della 2.29, errore d'uso), si riprova senza.
+- Lo stato git (SHA attuale, `unite`, `novita`) si ricalcola solo nel thread, dopo ogni fetch riuscito o fallito, e a
+  `GET /collaudo/git`; `revisions()` legge l'hash in memoria, senza processi.
 - Senza git o senza repo: nessun avviso, nessun errore; le PR si mostrano come «PR #N» senza stato e nulla passa da
   solo a «da riprovare» (si può sempre riprovare a mano).
 
@@ -209,7 +220,7 @@ jsonl; per git un hash breve di unite e novità. Si manda a ogni collegamento e 
 `/missioni` a ogni `esito` o `cambiato` nuovo (una richiesta alla volta); `useLiveStream` guadagna un gestore
 facoltativo. Esiti, verdetti e file del repo entro 2 s; PR unite e novità al fetch successivo.
 
-**Script** (`scripts/collaudo.py`): `verdetto M01 si|no [--nota]`, `collega-pr CV-05 303 [--prova N]` (`-` scollega),
+**Script** (`scripts/collaudo.py`): `verdetto M01 si|no [--nota]`, `collega-pr CV-05 303 [--prova N]` (`-` scollega; di serie l'ultima prova `difetto` della voce, se manca errore),
 `esito … [--missione M07]`, `stato --missioni` (solo id, stato, conteggi, PR, letti da `/missioni`). Funzionano solo
 col server di Carlo acceso (la chiave, key.py:55). `copia` include già i file nuovi; `pubblica` cambia solo nei dati
 (PR da `/stato`, sopra).
@@ -270,22 +281,26 @@ Apache-2.0), run che ricorda il testo (Gitoza, Apache-2.0); dal progetto registr
 - Generatore: guida vera (8 missioni, 51 passi), riordino senza cambio di id, id doppio o ritirato, `**Chi:** carlo`
   su un passo con rischio o fuori dal `chi` della missione, errori con riga; «M07: nessun passo di turno per Carlo».
 - Stati e gruppi: tabella di casi in `backend/tests/collaudo/`, con precedenza, voce condivisa, passo di Carlo
-  contato solo nella sua colonna, verdetto superato da una riprova, «sì» rifiutato con un difetto aperto, PR solo
+  contato solo nella sua colonna, verdetto superato da una riprova ma non da una prova di Carlo su una voce di un
+  passo del capo, «sì» rifiutato con un difetto aperto, PR solo
   `github` → «Tocca a Carlo» dal capo e «Tocca a te» da Carlo, voce non presente, tutto vuoto, missione solo del capo ferma (gruppo «Ferme»).
 - Registro: due processi su verdetti, PR, passi e aggiunte; colonna sbagliata; `missione` senza la voce o con il passo
   dell'altra colonna (422); righe rotte; `pr.jsonl` ultima riga e `pr: null` (anche in `/stato`); vista unita con voce
-  nuova o tolta; passo aggiunto a M05 durante il giro che resta nel giro passato; server vecchio che ignora i file nuovi; giro passato fermo; `/inizio` non ripetuto alla rilettura.
-- Git: repo di prova con squash e merge, `qui` e `github`; `HEAD` letto una volta; senza `git`; fetch fallito o senza stream.
-- E2E: apertura su «Missioni», passi fino al verdetto, correzione con una prova nuova, evento dal vivo da script
+  nuova o tolta; passo aggiunto a M05 durante il giro che resta nel giro passato; server vecchio che ignora i file nuovi; riavvio senza righe nuove in `aggiunte.jsonl`; giro passato fermo;
+  `/inizio` con `se_manca` non sposta l'inizio; `/pr` su prova inesistente, non difetto, giro passato.
+- Git: repo di prova con squash e merge, `qui`, `github` e «Aggiornato: riavvia»; `HEAD` letto una volta; nessun
+  processo git nel flusso; senza `git`; git finto che rifiuta `--no-write-fetch-head`; fetch fallito o senza stream.
+- E2E: apertura su «Missioni», passi fino al verdetto, correzione con una prova nuova, riprova di CAND-44 dalla
+  scheda di M07, riapertura della missione che non sposta l'inizio, evento dal vivo da script
   (esito, PR, missione nuova), finestra a 879 e 880 px, nessun `missioni.json`.
 - Prova reale a turno sulla 8010 (capo, Carlo, riavvio del capo) su Windows; screenshot dei requisiti 2, 6, 9.
 
 ## Tappe (proposta; stime in tempo di agente)
 | Tappa | File | Dopo | Stima |
 |---|---|---|---|
-| T1 contratto: `**Id:**` e `**Id ritirati:**` nella guida, testo di M06, «Per chiudere» in M08, collaudo-capo.md:45 diventa «chiedi a Carlo se ha aggiornato SearchJob», generatore, `missioni.json`, test (CI già coperta da check.yml:125) | `docs/prove/`, `docs/collaudo/missioni.json`, `scripts/collaudo_missioni.py`, `backend/tests/scripts/test_collaudo_missioni.py` | — | 1,5 h |
+| T1 contratto: `**Id:**` e `**Id ritirati:**` nella guida, testo di M06, «Per chiudere» in M08, collaudo-capo.md:45 diventa «chiedi a Carlo se ha aggiornato SearchJob», riga per il turno di Carlo (stessa cartella e blocco, colonna `carlo`), generatore, `missioni.json`, test (CI già coperta da check.yml:125) | `docs/prove/`, `docs/collaudo/missioni.json`, `scripts/collaudo_missioni.py`, `backend/tests/scripts/test_collaudo_missioni.py` | — | 1,5 h |
 | T2 backend: schemi, vista unita e aggiunte, passi, verdetti, PR, stati e gruppi, git, rotte, flusso (Opus: concorrenza e privacy) | `backend/searchjob/collaudo/`, `api/routes/collaudo.py`, `backend/tests/collaudo/`, client generato | — | 4,5 h |
 | T3 finestra: elenco, missione, verdetto, requisiti 1–15, E2E | `frontend/src/components/Collaudo/`, `routes/collaudo.tsx`, `useLiveStream.ts`, `frontend/tests/collaudo.spec.ts` | T1, T2 | 5,5 h |
-| T4 script, prova reale a turno, documenti | `scripts/collaudo.py`, `test_collaudo_cli.py`, `docs/` | T2 | 1,5 h |
+| T4 script, prova reale a turno, documenti (collaudo-capo.md:84-104 riscritte per la vista Missioni) | `scripts/collaudo.py`, `test_collaudo_cli.py`, `docs/` | T2 | 1,5 h |
 
 T1 e T2 in parallelo (il formato è la tabella del contratto); T4 in parallelo a T3.
