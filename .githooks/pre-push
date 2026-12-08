@@ -24,7 +24,7 @@ testa=${testa:-HEAD}
 base=origin/main
 git rev-parse -q --verify "$base" >/dev/null || base=$testa
 mb=$(git merge-base "$base" "$testa" 2>/dev/null || echo "$testa")
-mapfile -t cambiati < <(git diff --name-only --diff-filter=ACMR "$mb" "$testa")
+mapfile -t cambiati < <(git -c core.quotePath=false diff --name-only --diff-filter=ACMR "$mb" "$testa")
 falliti=0
 rosso() { echo "  ROSSO: $1"; echo "  Per correggere: $2"; falliti=$((falliti + 1)); }
 
@@ -44,6 +44,24 @@ done
 if [ "${#py_files[@]}" -gt 0 ]; then
   # shellcheck disable=SC2086
   (cd backend && $ruff check --force-exclude "${py_files[@]}") || rosso "ruff sui file Python cambiati" "cd backend && uv run ruff check --fix <file>"
+fi
+
+# regola 305: la stessa funzione che la CI esegue con pytest, solo sui file di test cambiati
+test_files=()
+for f in "${cambiati[@]}"; do
+  case "$f" in backend/tests/*.py) test_files+=("$f") ;; esac
+done
+if [ "${#test_files[@]}" -gt 0 ]; then
+  # si legge il commit che parte, non la working tree: i file si estraggono in una cartella temporanea
+  controllo="$PWD/backend/tests/test_error_rules_tests.py"
+  (
+    tmp=$(mktemp -d) || exit 1
+    trap 'rm -rf "$tmp"' EXIT
+    for f in "${test_files[@]}"; do
+      mkdir -p "$tmp/$(dirname "$f")" && git show "$testa:$f" > "$tmp/$f" || exit 1
+    done
+    cd "$tmp" && $py -I "$controllo" "${test_files[@]}"
+  ) || rosso "suffissi casuali nei test (regola 305)" "usa uuid4().hex[:12] nelle righe indicate sopra"
 fi
 
 ts_files=()
