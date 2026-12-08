@@ -131,7 +131,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .ghd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;white-space:nowrap;padding:12px 10px 6px;font:600 13px/1.3 Inter,sans-serif;color:var(--tx2)}
 .ghd span{font-weight:400;color:var(--txd);font-variant-numeric:tabular-nums}
 .ghd.me{color:var(--tx)}
-.mrow{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 164px;grid-template-rows:auto auto;column-gap:12px;row-gap:1px;align-items:center;padding:10px 12px 10px 10px;border-radius:8px;transition:background-color var(--d1) var(--ease)}
+.mrow{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 190px;grid-template-rows:auto auto;column-gap:12px;row-gap:1px;align-items:center;padding:10px 12px 10px 10px;border-radius:8px;transition:background-color var(--d1) var(--ease)}
 .mrow[role="button"]{cursor:pointer}
 .mrow[role="button"]:hover{background:var(--s2)}
 .mrow.sel,.mrow.sel:hover{background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -144,7 +144,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .mm .pr{flex:none;height:20px;padding:0 7px;font-size:11.5px}
 .mm .id{font-size:11.5px}
 .lanes{grid-column:3;grid-row:1/3;display:grid;gap:6px;align-self:center}
-.lane{display:grid;grid-template-columns:36px 64px 50px;justify-content:end;align-items:center;gap:7px}
+.lane{display:grid;grid-template-columns:36px 64px 34px 28px;justify-content:end;align-items:center;gap:7px}
 .lx{color:var(--er);font-weight:500}
 .ln{font-size:12px;color:var(--tx3)}
 .segs{display:flex;width:64px;height:6px;border-radius:3px;overflow:hidden;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -220,7 +220,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .lg i{width:10px;height:6px;border-radius:2px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
 .lg i.s-ok{background:var(--ok);box-shadow:none}.lg i.s-difetto{background:var(--er);box-shadow:none}.lg i.s-riprovare{background:var(--wa);box-shadow:none}.lg i.s-attesa{background:var(--info);box-shadow:none}.lg i.s-bloccata{background:var(--zx);box-shadow:none}
 .mh1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:7px 0 2px}
-.mhd>.mtitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mhd>.mtitle{display:block;text-wrap:balance}
 .badges{display:flex;flex-wrap:wrap;gap:6px}
 .bd{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 7px;border-radius:999px;border:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--tx)}
 .bd .i{width:14px;height:14px;color:var(--c)}
@@ -483,6 +483,52 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .rise{animation:rise 200ms var(--ease),flash 1000ms var(--ease)}
 .in{animation:rise var(--d2) var(--ease) both;animation-delay:calc(var(--i) * 70ms)}
 .sg.flash{animation:grow var(--d-data) var(--ease)}
+/* finestra larga: missione aperta */
+.col.span{grid-column:1/-1;width:min(960px,100%);justify-self:center}
+.col.span.wide{width:100%}
+@media (max-width:1099px){.col.span:not(.wide){width:min(560px,100%)}}
+.stack.two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.mcols{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr)}
+.mcols>.wb{container-type:inline-size;border-right:1px solid var(--line)}
+.wr{display:flex;flex-direction:column;min-height:0;min-width:0}
+.wrb{flex:1;min-height:0;overflow:auto;padding:2px 24px 16px;scrollbar-width:thin;scrollbar-color:var(--s4) transparent}
+.wrb>.cur-card:first-child,.wrb>.ntc+.cur-card{border-top:0}
+.wrb>.cur-card:first-child{margin-top:0}
+.nar .mcols{display:flex;flex-direction:column}
+.nar .mcols>.wb{border-right:0}
+.nar .wrb{display:none}
+.nar .wr{flex:none}
+.mhd .na{margin-top:8px}
+.mhd .na b{font-weight:500;color:var(--wa)}
+.cc-v{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-size:13px;line-height:1.4;color:var(--tx2)}
+.cc-v .id{flex:none}
+.you.cb{background:var(--s3);color:var(--tx2)}
+.roc .cc-h{color:var(--tx2)}
+.ro{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;color:var(--txd)}
+.ro .i{width:14px;height:14px;color:var(--txd)}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ps{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--cols),26px);gap:8px;align-items:start;padding:7px 6px;border-radius:7px}
+.ps.hd{padding-top:0;padding-bottom:2px;font-size:11.5px;color:var(--txd);align-items:end}
+.ps.hd>span:nth-child(n+3){text-align:center}
+.ps.on{background:var(--s3)}
+.ps.op{border-radius:7px 7px 0 0}
+.ps.df{background:color-mix(in srgb,var(--er) 9%,transparent);box-shadow:inset 2px 0 0 var(--er)}
+.ps .num{font-size:12px;color:var(--txd);text-align:right;line-height:19px}
+.pv{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;font-size:13px;line-height:19px;color:var(--tx2)}
+.pv .pn{min-width:0}
+.ps.on .pv{color:var(--tx)}
+.pc{display:grid;place-items:center;height:19px;color:var(--c)}
+.pc .i{width:14px;height:14px;stroke-width:2;color:var(--c)}
+.pc.cur{color:var(--tx)}
+.pc.cur .i{color:var(--tx)}
+.pc.c-fa .i{color:var(--txd)}
+.pdf{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px;font:500 12px/1.4 Inter,sans-serif;color:var(--er)}
+.pdf .i{width:12px;height:12px;stroke-width:2.4}
+.pdf .dot2{font-style:normal;color:var(--txd)}
+.pr2{color:var(--tx2)}.pr2.merged{color:var(--ok)}
+.pacc{margin:0 0 6px;padding:0 12px 14px;background:var(--s3);border-radius:0 0 7px 7px}
+.pacc .cur-card{margin-top:0;padding-top:10px;border-top:1px solid var(--line2)}
+@media (max-width:960px){.stack.two{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:960px){.grid{grid-template-columns:minmax(0,560px)}.band{margin-top:48px}}
 </style>
@@ -552,10 +598,10 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
   </header>
 
   <section class="grid band" aria-labelledby="b1">
-    <div class="bh"><h2 id="b1"><span>1</span>Al lavoro</h2><p>A sinistra l'elenco, a destra la missione aperta. Un clic (o i tasti 1–5) segna l'esito; per qualche secondo c'è «Annulla».</p></div>
+    <div class="bh"><h2 id="b1"><span>1</span>Al lavoro</h2><p>La finestra si apre stretta sull'elenco. Aperta una missione si allarga: a sinistra la missione e i suoi passi, a destra il passo di turno con gli esiti in basso. Un clic (o i tasti 1–5) segna l'esito; per qualche secondo c'è «Annulla».</p></div>
     <div class="col">
-      <div class="cap"><b>A · Missioni</b><span>Si apre qui. Gruppi per stato, avanzamento di Capo e Carlo voce per voce.</span></div>
-      <div class="win" aria-label="Finestra del collaudo: elenco delle missioni">
+      <div class="cap"><b>A · Missioni</b><span>Si apre qui, larga 560. Gruppi per stato, avanzamento di Capo e Carlo voce per voce, difetti in colonna.</span></div>
+      <div class="win" data-shot="A" aria-label="Finestra del collaudo: elenco delle missioni">
         <div class="tb" data-tb></div>
         <div id="hA"></div>
         <div class="wb" id="bA"></div>
@@ -563,55 +609,63 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
       </div>
     </div>
     <div class="col">
-      <div class="cap"><b>B · Missione aperta</b><span>M01: tu al passo 7 di 12.</span></div>
-      <div class="win" aria-label="Finestra del collaudo: missione aperta">
-        <div class="tb" data-tb></div>
-        <div class="mnav" id="nB"></div>
-        <div class="wb" id="bB"><div></div></div>
-        <div class="dock" id="kB"></div>
-        <div class="sb"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="grid band" aria-labelledby="b2">
-    <div class="bh"><h2 id="b2"><span>2</span>Gli stati</h2><p>Sei stati, ognuno con la sua forma e la sua parola: il colore non è mai l'unico segnale.</p></div>
-    <div class="col">
-      <div class="cap"><b>Vuoto</b><span>Nessuna missione nel giro: dice cosa succede e dove andare intanto.</span></div>
-      <div class="win fit" aria-label="Finestra del collaudo senza missioni">
-        <div class="tb" data-tb></div>
-        <div id="hE"></div>
-        <div class="wb" id="bE"></div>
-        <div class="sb"></div>
-      </div>
-    </div>
-    <div class="col">
-      <div class="cap"><b>Stati di una missione</b><span>Come appare nell'elenco e quando ci arriva.</span></div>
-      <div class="stack" id="states"></div>
-    </div>
-  </section>
-
-  <section class="grid band" aria-labelledby="b3">
-    <div class="bh"><h2 id="b3"><span>3</span>Fine missione e voci</h2><p>Il verdetto si dà dopo l'ultimo passo, uno per tester. Accanto, la scheda «Tutte le voci».</p></div>
-    <div class="col">
-      <div class="cap"><b>C · Fine della missione</b><span>M02: tutti i passi segnati, ora il tuo verdetto.</span></div>
-      <div class="win" aria-label="Finestra del collaudo: verdetto di fine missione">
-        <div class="tb" data-tb></div>
-        <div class="mnav" id="nC"></div>
-        <div class="wb" id="bC"><div></div></div>
-        <div class="dock" id="kC"></div>
-        <div class="sb"></div>
-      </div>
-    </div>
-    <div class="col">
-      <div class="cap"><b>D · Tutte le voci</b><span>Le 886 voci per gruppo, con gli esiti dal vivo.</span></div>
-      <div class="win" aria-label="Finestra del collaudo: tutte le voci">
+      <div class="cap"><b>D · Tutte le voci</b><span>Le 886 voci per gruppo, con gli esiti dal vivo. Larga 560 anche lei.</span></div>
+      <div class="win" data-shot="D" aria-label="Finestra del collaudo: tutte le voci">
         <div class="tb" data-tb></div>
         <div id="hD"></div>
         <div class="wb" id="bD"></div>
         <div class="sb"></div>
       </div>
     </div>
+    <div class="col span">
+      <div class="cap"><b>B · Missione aperta</b><span>La finestra passa a 960 × 820. M01: tu al passo 7 di 12. Il passo di turno si legge tutto senza scorrere.</span></div>
+      <div class="win mwin" id="wB" data-shot="B" aria-label="Finestra del collaudo: missione aperta">
+        <div class="tb" data-tb></div>
+        <div class="mnav" id="nB"></div>
+        <div class="mcols"><div class="wb" id="bB"><div></div></div><div class="wr"><div class="wrb" id="rB"></div><div class="dock" id="kB"></div></div></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid band" aria-labelledby="b2">
+    <div class="bh"><h2 id="b2"><span>2</span>Fine della missione</h2><p>Il verdetto si dà dopo l'ultimo passo, uno per tester, nella colonna di destra al posto del passo.</p></div>
+    <div class="col span">
+      <div class="cap"><b>C · Verdetto</b><span>M02: tutti i passi segnati, ora il tuo verdetto.</span></div>
+      <div class="win mwin" id="wC" data-shot="C" aria-label="Finestra del collaudo: verdetto di fine missione">
+        <div class="tb" data-tb></div>
+        <div class="mnav" id="nC"></div>
+        <div class="mcols"><div class="wb" id="bC"><div></div></div><div class="wr"><div class="wrb" id="rC"></div><div class="dock" id="kC"></div></div></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid band" aria-labelledby="b3">
+    <div class="bh"><h2 id="b3"><span>3</span>Schermo piccolo e casi vuoti</h2><p>Sotto 1100 px la missione resta nella finestra stretta: i passi diventano una fisarmonica e si apre solo quello di turno.</p></div>
+    <div class="col">
+      <div class="cap"><b>F · Sotto 1100 px</b><span>Stessa missione di B, larga 560: il passo di turno si apre al suo posto nell'elenco.</span></div>
+      <div class="win mwin nar" id="wF" data-shot="F" aria-label="Finestra del collaudo stretta: missione aperta">
+        <div class="tb" data-tb></div>
+        <div class="mnav" id="nF"></div>
+        <div class="mcols"><div class="wb" id="bF"><div></div></div><div class="wr"><div class="wrb" id="rF"></div><div class="dock" id="kF"></div></div></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cap"><b>E · Vuoto</b><span>Nessuna missione nel giro: dice cosa succede e dove andare intanto.</span></div>
+      <div class="win fit" data-shot="E" aria-label="Finestra del collaudo senza missioni">
+        <div class="tb" data-tb></div>
+        <div id="hE"></div>
+        <div class="wb" id="bE"></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid band" aria-labelledby="b4">
+    <div class="bh"><h2 id="b4"><span>4</span>Gli stati</h2><p>Sei stati, ognuno con la sua forma e la sua parola: il colore non è mai l'unico segnale. Così appaiono nell'elenco.</p></div>
+    <div class="col span wide"><div class="stack two" id="states"></div></div>
   </section>
 </main>
 
@@ -656,8 +710,11 @@ function seedMissions(){return [
  mkM('M06',{e:{capo:Object.assign(okN('M06',3,17,20,9,'ieri '),{'ANN-83':{k:'saltata',at:'ieri 17:29',note:'Nessun sito ha chiesto il controllo.'}}),carlo:{}},v:{capo:{k:'si',at:'ieri 17:45'},carlo:null},fin:'ieri alle 17:45'}),
  mkM('M07'),
  mkM('M08')
-]}
-const seed=()=>({clock:32,net:true,gh:true,ghN:2,cs:0,ps:0,nm:false,open:'M01',openC:'M02',tabA:'m',q:'',fv:'all',pend:{B:null,C:null},vp:{B:null,C:null},undo:{B:null,C:null},draft:{B:'',C:''},flash:new Set(),moved:new Set(),prevSt:{},prevC:null,first:true,log:'Carlo ha segnato ANN-01 «Ok» in M05 alle 14:28',missions:seedMissions()});
+].map(m=>{if(m.id!=='M01'||location.hash!=='#lungo')return m;
+ const L=a=>a.reduce((x,y)=>String(y).length>String(x).length?y:x);
+ ['t','ob','desc','fine','cc'].forEach(k=>m[k]=L(MS.map(x=>x[k])));m.na=L(MS.map(x=>x.na).filter(real));
+ m.p=m.p.slice();m.p[6]=[0,1,2,3,4].map(j=>L(MS.flatMap(x=>x.p).map(p=>p[j])));m.voci[6]='IMP-02';return m})}
+const seed=()=>({clock:32,net:true,gh:true,ghN:2,cs:0,ps:0,nm:false,open:'M01',openC:'M02',tabA:'m',q:'',fv:'all',pend:{B:null,C:null,F:null},vp:{B:null,C:null,F:null},undo:{B:null,C:null,F:null},draft:{B:'',C:'',F:''},flash:new Set(),moved:new Set(),prevSt:{},prevC:null,first:true,log:'Carlo ha segnato ANN-01 «Ok» in M05 alle 14:28',missions:seedMissions()});
 let S=seed();
 const now=()=>`14:${String(S.clock).padStart(2,'0')}`;
 const tick=()=>{S.clock++;return now()};
@@ -705,7 +762,7 @@ const tbar=()=>`<span class="app" aria-hidden="true">S</span><span class="tt">Co
 function lhead(tab,on,mc){const a=t=>on?`data-act="tab" data-t="${t}"`:'';
  return `<div class="lh"><div class="lh-top"><div class="lt" aria-hidden="true">Collaudo</div><div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab==='m'}" ${a('m')}>Missioni <span class="n"${mc===undefined?' data-bind="mc"':''}>${mc===undefined?S.missions.length:mc}</span></button><button class="tab" role="tab" aria-selected="${tab==='v'}" ${a('v')}>Tutte le voci <span class="n">${NV}</span></button></div></div></div>`}
 function lane(m,w){const n=m.voci.length,d=done(m,w),x=m.voci.filter(id=>ost(m.e[w][id])==='difetto').length;
- return `<span class="lane" aria-label="${WHO[w]}: ${d} di ${n} voci segnate${x?', '+x+(x===1?' difetto':' difetti'):''}"><span class="ln">${WHO[w]}</span><span class="segs">${m.voci.map((id,i)=>{const k=ost(m.e[w][id]);return `<i class="sg s-${k}" data-k="seg:${m.id}:${id}:${w}" data-tip="${id}|Passo ${i+1} · ${WHO[w]}: ${OUT[k].w}"></i>`}).join('')}</span><span class="lc">${d}/${n}${x?` · <span class="lx">✕${x}</span>`:''}</span></span>`}
+ return `<span class="lane" aria-label="${WHO[w]}: ${d} di ${n} voci segnate${x?', '+x+(x===1?' difetto':' difetti'):''}"><span class="ln">${WHO[w]}</span><span class="segs">${m.voci.map((id,i)=>{const k=ost(m.e[w][id]);return `<i class="sg s-${k}" data-k="seg:${m.id}:${id}:${w}" data-tip="${id}|Passo ${i+1} · ${WHO[w]}: ${OUT[k].w}"></i>`}).join('')}</span><span class="lc">${d}/${n}</span><span class="lx">${x?'✕'+x:''}</span></span>`}
 function row(m,o={}){const s=mstate(m),sel=o.click&&m.id===S.open;
  const att=o.click?`data-act="open" data-id="${m.id}" role="button" tabindex="0"`:'';
  const an=o.click&&S.first?` in" style="--i:${o.i}`:'';
@@ -752,21 +809,22 @@ function extra(w,p){if(!p)return '';const bad=p.err?' bad':'',er=t=>p.err?`<span
  if(p.k==='saltata')return `<div class="xf"><label class="fl">Motivo<input class="fld${bad}" data-f="why" data-w="${w}" value="${h(p.why)}" placeholder="Perché la salti">${er('Scrivi il motivo: resta nel registro del giro.')}</label></div>`;
  if(p.k==='attesa')return `<p class="xh">${ic('i-info')}La voce resta aperta e passi alla successiva; la riprendi quando arriva ciò che aspetti.</p>`;
  return ''}
-function card(m,w,i){const id=m.voci[i],v=V[id],n=m.voci.length,p=S.pend[w],ki=curIdx(m,'carlo');
+function card(m,w,i,who){who=who||'capo';const id=m.voci[i],v=V[id],n=m.voci.length,me=who==='capo',ow=me?'carlo':'capo';
  let other='';
- if(m.chi.includes('carlo')){const en=m.e.carlo[id];
-  if(en){const k=ost(en);other=`<div class="other c-${OUT[k].c}">${ic(OUT[k].i)}<p><b>Carlo</b> ha segnato «${OUT[k].w}» alle ${en.at}${en.note?` · «${h(en.note)}»`:''}</p></div>`}
-  else other=`<div class="other c-fa">${ic('i-dash')}<p><b>Carlo</b> non ha ancora segnato questo passo. I vostri esiti restano separati.</p></div>`}
+ if(m.chi.includes(ow)){const en=m.e[ow][id],nm=me?'Carlo':'Tu';
+  if(en){const k=ost(en);other=`<div class="other c-${OUT[k].c}">${ic(OUT[k].i)}<p><b>${nm}</b> ${me?'ha':'hai'} segnato «${OUT[k].w}» alle ${en.at}${en.note?` · «${h(en.note)}»`:''}</p></div>`}
+  else other=`<div class="other c-fa">${ic('i-dash')}<p><b>${nm}</b> ${me?'non ha':'non hai'} ancora segnato questo passo. I vostri esiti restano separati.</p></div>`}
  const P=m.p[i],ext=EXT[v[3]]?`<span class="flag">${ic(EXT[v[3]][0])}${EXT[v[3]][1]}</span>`:'',na=real(P[3]);
  const pp=v[1].split(' ')[0],pg=v[1].startsWith('/')?`<a class="pg" href="#" data-act="page" title="Apre ${h(pp)} nell'app, in un'altra scheda">Apri ${PGN[pp]||h(pp)} ↗</a>`:'';
  const sp=String(P[0]).match(/[.!?]»?\s+(?=[A-ZÀ-Ü«*`])/),first=sp?P[0].slice(0,sp.index+sp[0].trimEnd().length):P[0],rest=sp?P[0].slice(sp.index+sp[0].length):'';
- return `<section class="cur-card" aria-label="Passo di turno">
- <div class="cc-m"><span class="you">Tocca a te</span><span class="cc-p">Passo ${i+1} di ${n}</span><i class="sep"></i>${idS(id)}<span class="cc-n">${h(v[2])}</span>${ext}</div>
+ return `<section class="cur-card${me?'':' roc'}" aria-label="${me?'Passo di turno':'Passo di turno di Carlo, in sola lettura'}">
+ <div class="cc-m"><span class="you${me?'':' cb'}">${me?'Tocca a te':'Tocca a Carlo'}</span><span class="cc-p">Passo ${i+1} di ${n}</span>${ext}</div>
+ <p class="cc-v">${idS(id)}<span>${h(v[2])}</span></p>
  <h4 class="cc-h">${md(first)}</h4>
  ${rest||pg||na?`<div class="cc-r">${rest?`<p class="txt">${md(rest)}</p>`:''}${na?`<p class="na">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(P[3])}</span></p>`:''}${pg?`<p class="cc-pg">${pg}</p>`:''}</div>`:''}
  <div class="exp"><div class="lbl"><span>${ic('i-check')}Risposta attesa del passo</span></div><p class="txt">${md(P[1])}</p>
  <div class="qt">${real(P[2])?`<p>${ic('i-search')}<span><b>Dove guardare (Monitor):</b> ${md(P[2])}</span></p>`:''}<p class="cc">${ic('i-users')}<span><b>Fermati e chiama Carlo se:</b> ${md(P[4])}</span></p></div></div>
- ${other}
+ ${other}${me?'':`<p class="ro">${ic('i-lock')}Sola lettura: l'esito lo segna Carlo e arriva qui da solo.</p>`}
  </section>`}
 function dock(m,w){const i=m&&m.chi.includes('capo')?curIdx(m,'capo'):-1;if(i<0)return '';
  const p=S.pend[w],nk=`nt:${m.id}:${w}`,no=isEx(nk)||!!S.draft[w];
@@ -778,7 +836,7 @@ function dock(m,w){const i=m&&m.chi.includes('capo')?curIdx(m,'capo'):-1;if(i<0)
 function vcard(m,w){const p=S.vp[w],k=m.v.carlo;
  const other=m.chi.includes('carlo')?(k?`<div class="other c-${k.k==='si'?'ok':'er'}">${ic(k.k==='si'?'i-check':'i-x')}<p><b>Carlo</b> ha risposto «${k.k==='si'?'È andata così':'No'}» alle ${k.at}${k.note?` · «${h(k.note)}»`:''}</p></div>`:`<div class="other c-fa">${ic('i-dash')}<p><b>Carlo</b> non ha ancora risposto.</p></div>`):'';
  return `<section class="cur-card vc" data-k="vc:${m.id}" aria-label="Verdetto"><div class="cc-top"><span class="you">Tocca a te</span><b>Il tuo verdetto</b><i class="sep"></i><span>tutti i passi segnati</span></div>
- <h4 class="vq">È andata così?</h4><p class="vh">Confronta con «Alla fine deve succedere» qui sopra e rispondi per quello che hai visto tu.</p>${other}
+ <h4 class="vq">È andata così?</h4><p class="vh">Confronta con «Alla fine deve succedere» e rispondi per quello che hai visto tu.</p>${other}
  <div class="vch"><button class="vb c-ok" data-act="vsi" data-w="${w}">${ic('i-check')}È andata così</button><button class="vb c-er" data-act="vpick" data-w="${w}" data-v="no" aria-pressed="${!!p&&p.k==='no'}" aria-expanded="${!!p}">${ic('i-x')}No</button></div>
  ${p?`<label class="fl">Cosa non è andato? <span style="color:var(--txd);font-weight:400">facoltativo</span><textarea class="fld ta" data-vn="${w}" rows="2" placeholder="Carlo lo trasforma in un difetto con la sua PR">${h(p.note)}</textarea></label>
  <div class="act end"><button class="btn ghost" data-act="vun" data-w="${w}">Lascia stare</button><button class="btn pri" data-act="vok" data-w="${w}">Conferma «No»</button></div>`:''}</section>`}
@@ -786,36 +844,37 @@ function vstat(m){return m.chi.map(w=>{const v=m.v[w];
  if(v)return `<p class="c-${v.k==='si'?'ok':'er'}">${ic(v.k==='si'?'i-check':'i-x')}<span><b>${WHO[w]}</b> «${v.k==='si'?'È andata così':'No'}» · ${v.at}</span></p>`;
  const l=m.voci.length-done(m,w);
  return `<p class="c-fa">${ic('i-lock')}<span><b>${WHO[w]}</b> non ancora · ${l?(l===1?'manca 1 passo':`mancano ${l} passi`):`tocca a ${w==='capo'?'te':'Carlo'}`}</span></p>`}).join('')}
-function missionHTML(m,w){const s=mstate(m),n=m.voci.length,hasC=m.chi.includes('capo'),ci=hasC?curIdx(m,'capo'):-1,d=defs(m);
- const na=real(m.na),rk=na?`<span class="rk" data-tip="|${h(m.na.replace(/[*`]/g,''))}">${ic('i-alert')}Non si annulla</span>`:'';
- let o=`<div class="mb"><div class="mcb" aria-hidden="true"><div class="mcb-in">${idS(m.id)}<span class="mcb-t">${h(m.t)}</span>${badge(s)}${rk}</div></div><div class="mhd" data-k="hd:${m.id}"><h3 class="mtitle">${h(m.t)}</h3><div class="mh1">${badge(s)}<span class="who-c">${ic('i-user')}${chiT(m)}</span>${rk}</div>
+function tk(m){const hasC=m.chi.includes('capo'),ci=hasC?curIdx(m,'capo'):-1,ki=m.chi.includes('carlo')&&!m.v.carlo?curIdx(m,'carlo'):-1;
+ if(ci>=0)return {k:'capo',i:ci,ki};if(hasC&&!m.v.capo)return {k:'vc',i:-1,ki};if(ki>=0)return {k:'carlo',i:ki,ki};return {k:'end',i:-1,ki}}
+function body(m,w,t){if(t.k==='capo'||t.k==='carlo')return card(m,w,t.i,t.k);if(t.k==='vc')return vcard(m,w);
+ let o='';const v=m.v.capo||m.v.carlo;
+ if(mstate(m)==='riuscita')o+=`<div class="won${S.flash.has('won:'+m.id)?' anim':''}"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15.5 24.5 6 6 11-12"/></svg><div><p class="vt">Missione riuscita</p><p class="vh">${m.chi.length>1?'Tutti e due avete detto «È andata così»':m.chi[0]==='capo'?'Hai detto «È andata così»':'Carlo ha detto «È andata così»'}${v?' · '+v.at:''}</p></div></div>`;
+ return o+`<div class="sech"><h4>Verdetto</h4></div><div class="vs">${vstat(m)}</div>`}
+function pcell(m,id,i,x,t){const k=ost(m.e[x][id]),cur=t.k===x&&i===t.i,doing=x==='carlo'&&i===t.ki&&!cur,W=WHO[x];
+ const lab=cur?(x==='capo'?'tocca a te':'tocca a Carlo'):doing?'di turno':OUT[k].w.toLowerCase();
+ return `<span class="pc c-${cur||doing?'info':OUT[k].c}${cur?' cur':''}" data-k="sc:${m.id}:${id}:${x}" role="img" aria-label="${W}: ${lab}" title="${W}: ${lab}">${cur?ic('i-chev-r'):doing?'<span class="pd i"></span>':ic(OUT[k].i)}</span>`}
+function missionHTML(m,w,N){const s=mstate(m),n=m.voci.length,na=real(m.na),t=tk(m),d=defs(m),tn=x=>x==='capo'?'Tu':'Carlo';
+ let o=`<div class="mb"><div class="mcb" aria-hidden="true"><div class="mcb-in">${idS(m.id)}<span class="mcb-t">${h(m.t)}</span>${badge(s)}</div></div><div class="mhd" data-k="hd:${m.id}"><h3 class="mtitle">${h(m.t)}</h3><div class="mh1">${badge(s)}<span class="who-c">${ic('i-user')}${chiT(m)}</span></div>
  <p class="mdesc">${h(cap(m.ob))}</p>
- <div class="fine">${ic('i-target')}<p><b>Alla fine deve succedere:</b> ${md(m.fine)}</p></div></div>`;
- const bk=`br:${m.id}:${w}`,set=S.ex&&bk in S.ex,bo=set&&!!S.ex[bk],bc=!set&&na&&s==='fare';
+ <div class="fine">${ic('i-target')}<p><b>Alla fine deve succedere:</b> ${md(m.fine)}</p></div>${na?`<p class="na">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p>`:''}</div>`;
+ const bk=`br:${m.id}:${w}`,set=S.ex&&bk in S.ex,bo=set&&!!S.ex[bk],bc=!set&&s==='fare';
  o+=`<div class="brf"><button class="brh" data-act="ex" data-x="${bk}" aria-expanded="${bo||bc}">${ic(bo||bc?'i-chev-d':'i-chev-r')}<b>Prima di iniziare</b></button>
- ${bc?`<div class="brb"><p class="brc">${md(m.desc)}</p><button class="brm" data-act="ex" data-x="${bk}" aria-expanded="false">Leggi tutto</button></div>`:''}${bo?`<div class="brb"><p>${md(m.desc)}</p><p class="${na?'na':'na0'}">${ic(na?'i-alert':'i-check')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p><p class="cc">${ic('i-users')}<span><b>Chiama Carlo se:</b> ${md(m.cc)}</span></p></div>`:''}</div>`;
- o+=dstrip(m,w)+matrix(m,ci,w)+notes(m,w);
- let vtop=false;
- if(!hasC)o+=`<div class="ntc info">${ic('i-info')}<p>Questa missione la fa <b>Carlo</b>. I suoi esiti arrivano qui da soli; tu guardi e basta.</p></div>`;
- else if(ci>=0)o+=card(m,w,ci);
- else if(!m.v.capo){o+=vcard(m,w);vtop=true}
- else{vtop=true;if(s==='riuscita')o+=`<div class="won${S.flash.has('won:'+m.id)?' anim':''}"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15.5 24.5 6 6 11-12"/></svg><div><p class="vt">Missione riuscita</p><p class="vh">${m.chi.length>1?'Tutti e due avete detto «È andata così»':'Hai detto «È andata così»'} · ${m.v.capo.at}</p></div></div>`;
-  o+=`<div class="sech"><h4>Verdetto</h4></div><div class="vs">${vstat(m)}</div>`}
- o+=`<div class="sech" id="st${w}"><h4>Tutti i passi</h4><span>${n} voci</span></div><div class="steps" style="--cols:${m.chi.length};--cw:${d.length?'132px':'92px'}"><div class="srow hd"><span></span><span>Voce</span>${m.chi.map(x=>`<span>${WHO[x]}</span>`).join('')}</div>`;
- const ki=m.chi.includes('carlo')&&!m.v.carlo?curIdx(m,'carlo'):-1;
- m.voci.forEach((id,i)=>{const df=d.some(x=>x.id===id);
-  o+=`<div class="srow${i===ci?' on':''}${df?' df':''}"><span class="num">${i+1}</span><span class="st"><span>${idS(id)}${h(V[id][2])}</span></span>${m.chi.map(x=>{const k=ost(m.e[x][id]),cur=x==='capo'&&i===ci,doing=x==='carlo'&&i===ki,f=k==='difetto'&&m.e[x][id].def;
-  if(f)return `<span class="occ c-er" data-k="sc:${m.id}:${id}:${x}" data-tip="|${h(f.tit)}">${ic(OUT[k].i)}${OUT[k].w}<i class="dot2">·</i><span class="prl${f.merged?' merged':''}">${f.pr?`PR #${f.pr}`:'PR da aprire'}</span></span>`;
-  return cur?`<span class="occ cur" data-k="sc:${m.id}:${id}:${x}">${ic('i-chev-r')}Tocca a te</span>`:`<span class="occ c-${doing?'info':OUT[k].c}" data-k="sc:${m.id}:${id}:${x}">${doing?'<span class="pd i"></span>Di turno':ic(OUT[k].i)+OUT[k].w}</span>`}).join('')}</div>`});
- o+='</div>';
- if(!vtop)o+=`<div class="sech"><h4>Verdetto</h4><span>dopo l'ultimo passo</span></div><div class="vs">${vstat(m)}</div>`;
+ ${bc?`<div class="brb"><p class="brc">${md(m.desc)}</p><button class="brm" data-act="ex" data-x="${bk}" aria-expanded="false">Leggi tutto</button></div>`:''}${bo?`<div class="brb"><p>${md(m.desc)}</p>${na?'':`<p class="na0">${ic('i-check')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p>`}<p class="cc">${ic('i-users')}<span><b>Chiama Carlo se:</b> ${md(m.cc)}</span></p></div>`:''}</div>`;
+ if(N)o+=notes(m,w);
+ o+=`<div class="sech" id="st${w}"><h4>Passi</h4><span>${m.chi.map(x=>`${tn(x)} ${done(m,x)}/${n}`).join(' · ')}</span></div><ol class="pl" style="--cols:${m.chi.length}"><li class="ps hd" aria-hidden="true"><span></span><span>Voce</span>${m.chi.map(x=>`<span>${tn(x)}</span>`).join('')}</li>`;
+ m.voci.forEach((id,i)=>{const dd=d.filter(x=>x.id===id),on=i===t.i,op=on&&N;
+  o+=`<li class="ps${on?' on':''}${op?' op':''}${dd.length?' df':''}"${on?' aria-current="step"':''}><span class="num">${i+1}</span><span class="pv">${idS(id)}<span class="pn">${h(V[id][2])}</span>${dd.map(x=>{const f=x.en.def;return `<span class="pdf" data-k="def:${m.id}:${id}" data-tip="|${h(f.tit)}">${ic('i-x')}Difetto${m.chi.length>1?(x.w==='capo'?' tuo':' di Carlo'):''}<i class="dot2">·</i><span class="pr2${f.merged?' merged':''}">${prW(f)}</span></span>`}).join('')}</span>${m.chi.map(x=>pcell(m,id,i,x,t)).join('')}</li>`;
+  if(op)o+=`<li class="pacc">${card(m,w,i,t.k)}</li>`});
+ o+='</ol>';
+ if(t.k==='end'||t.k==='vc'){if(N)o+=body(m,w,t)}
+ if(t.k!=='end')o+=`<div class="sech"><h4>Verdetto</h4><span>dopo l'ultimo passo</span></div><div class="vs">${vstat(m)}</div>`;
  return o+'</div>'}
 
 /* tutte le voci */
 function pb(l,mine,base,n,w){const c=k=>mine.filter(id=>vst(id,w)===k).length,parts=[['ok',base+c('ok')],['difetto',c('difetto')],['riprovare',c('riprovare')],['attesa',c('attesa')],['bloccata',c('bloccata')+c('saltata')]],a=parts.reduce((s,p)=>s+p[1],0);
  return `<span class="pb${a>=n?' full':''}" aria-label="${l}: ${a} di ${n} voci segnate"><span class="bar">${parts.filter(p=>p[1]).map(([k,v])=>`<i class="c-${OUT[k].c}" style="width:${(v/n*100).toFixed(1)}%" data-tip="|${l} · ${k==='bloccata'?'Bloccata o saltata':OUT[k].w}: ${v} ${v===1?'voce':'voci'}"></i>`).join('')}</span><span><b>${a}</b>/${n}</span></span>`}
 function vrow(id,flat){const v=V[id],ms=vmis(id),gn=G.find(g=>g[0]===v[0])[1];
- return `<div class="vrow${flat?' flat':''}" data-k="v:${id}">${flat?'':'<span></span>'}<span class="vm"><span class="v1">${idS(id)}${h(v[2])}</span><span class="v2">${h(v[1])}${flat?' · '+h(gn):''}${ms.length?' · in '+ms.join(', '):''}</span></span>${['capo','carlo'].map(w=>{const k=vst(id,w);return `<span class="occ c-${OUT[k].c}">${ic(OUT[k].i)}${OUT[k].w}</span>`}).join('')}${flat?'':'<span></span>'}</div>`}
+ return `<div class="vrow${flat?' flat':''}" data-k="v:${id}">${flat?'':'<span></span>'}<span class="vm"><span class="v1">${idS(id)}${h(v[2])}</span><span class="v2">${h(v[1])}${flat?' · '+h(gn):''}${ms.length?' · in '+ms.join(', '):''}</span></span>${['capo','carlo'].map(w=>{const k=vst(id,w),l=`${WHO[w]}: ${OUT[k].w.toLowerCase()}`;return flat?`<span class="occ c-${OUT[k].c}">${ic(OUT[k].i)}${OUT[k].w}</span>`:`<span class="occ c-${OUT[k].c}" role="img" aria-label="${l}" title="${l}">${ic(OUT[k].i)}</span>`}).join('')}${flat?'':'<span></span>'}</div>`}
 const vhead=flat=>`<div class="vrow hd${flat?' flat':''}">${flat?'':'<span></span>'}<span>Voce</span><span>Capo</span><span>Carlo</span>${flat?'':'<span></span>'}</div>`;
 function vociList(full){const q=full?S.q.trim().toLowerCase():'',fv=full?S.fv:'all';
  if(q||fv!=='all'){const ids=Object.keys(V).filter(id=>{const v=V[id],s=[vst(id,'capo'),vst(id,'carlo')];
@@ -824,7 +883,7 @@ function vociList(full){const q=full?S.q.trim().toLowerCase():'',fv=full?S.fv:'a
  return `<div class="vl"><div class="grh" aria-hidden="true"><span></span><span>Gruppo</span><span>Capo</span><span>Carlo</span><span style="text-align:right">Difetti</span></div>${G.map(([gid,nome,n,irr,bc,bk])=>{const mine=Object.keys(V).filter(id=>V[id][0]===gid);
   const nd=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('difetto')).length,nr=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('riprovare')).length;
   const open=gid===GO;
-  return `<div class="gr${open?' open':''}" data-k="g:${gid}">${ic(open?'i-chev-d':'i-chev-r','chev')}<span class="g1">${idS(gid)}<span class="gn">${nome}</span>${irr?`<span class="lk" data-tip="|Contiene voci che non si annullano" aria-label="Contiene voci che non si annullano">${ic('i-lock')}</span>`:''}</span>${pb('Capo',mine,bc,n,'capo')}${pb('Carlo',mine,bk,n,'carlo')}<span class="gd">${nd?`<span class="c-er" title="${nd===1?'1 voce con difetto':nd+' voci con difetto'}">${ic('i-x')}${nd}</span>`:''}${nr?`<span class="c-wa" title="${nr} da riprovare">${ic('i-rot')}${nr}</span>`:''}</span></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
+  return `<div class="gr${open?' open':''}" data-k="g:${gid}">${ic(open?'i-chev-d':'i-chev-r','chev')}<span class="g1">${idS(gid)}<span class="gn">${nome}</span>${irr?`<span class="lk" data-tip="|Contiene voci che non si annullano" aria-label="Contiene voci che non si annullano">${ic('i-lock')}</span>`:''}</span>${pb('Capo',mine,bc,n,'capo')}${pb('Carlo',mine,bk,n,'carlo')}<span class="gd">${nd?`<span class="c-er" title="${nd===1?'1 voce con difetto':nd+' voci con difetto'}">${ic('i-x')}${nd}</span>`:''}</span></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
 function chipsD(){const all=Object.keys(V),has=(id,k)=>[vst(id,'capo'),vst(id,'carlo')].includes(k);
  const C=[['all','Tutte',NV],['dif','Con difetto',all.filter(id=>has(id,'difetto')).length],['rip','Da riprovare',all.filter(id=>has(id,'riprovare')).length],['mis','Nelle missioni',new Set(S.missions.flatMap(m=>m.voci)).size]];
  return C.map(([k,l,n])=>`<button class="chip" data-act="fv" data-v="${k}" aria-pressed="${S.fv===k}">${l}<span>${n}</span></button>`).join('')}
@@ -835,9 +894,9 @@ function render(){const st={},cnt={};
  if(S.prevC)ORDER.forEach(s=>{if((S.prevC[s]||0)!==(cnt[s]||0))S.flash.add('sum:'+s)});S.prevSt=st;S.prevC=cnt;
  $('#hA').innerHTML=lhead(S.tabA,true)+(S.tabA==='m'?ghNote():'');
  $('#bA').innerHTML=S.tabA==='m'?listA():vociList(false);
- $('#nB').innerHTML=nav('B');$('#bB').firstElementChild.innerHTML=missionHTML(mis(S.open),'B');
- $('#nC').innerHTML=nav('C');$('#bC').firstElementChild.innerHTML=missionHTML(mis(S.openC),'C');
- ['B','C'].forEach(w=>{const m=mw(w),k=$('#k'+w),d=dock(m,w),u=S.undo[w]&&S.undo[w].mid===m.id?`<div class="undo" role="status">${ic('i-check')}<p>Segnato ${h(S.undo[w].msg)}</p><button data-act="undo" data-w="${w}">Annulla</button></div>`:'';
+ ['B','C','F'].forEach(w=>{const m=mw(w),N=w==='F'||NW.matches,k=$('#k'+w);$('#w'+w).classList.toggle('nar',N);
+  $('#n'+w).innerHTML=nav(w);$('#b'+w).firstElementChild.innerHTML=missionHTML(m,w,N);$('#r'+w).innerHTML=N?'':notes(m,w)+body(m,w,tk(m));
+  const d=dock(m,w),u=S.undo[w]&&S.undo[w].mid===m.id?`<div class="undo" role="status">${ic('i-check')}<p>Segnato ${h(S.undo[w].msg)}</p><button data-act="undo" data-w="${w}">Annulla</button></div>`:'';
   k.className='dock'+(d?'':' bare');k.innerHTML=u+d});
  $('#cD').innerHTML=chipsD();$('#bD').innerHTML=vociList(true);
  document.querySelectorAll('.sb').forEach(x=>x.innerHTML=sbar());
@@ -852,11 +911,13 @@ function render(){const st={},cnt={};
  document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
   if(S.flash.has(k)){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
   if(k.startsWith('row:')&&S.moved.has(k.slice(4))){el.classList.remove('flash');el.classList.add('rise')}});
- S.flash.clear();S.moved.clear();S.first=false;['B','C'].forEach(w=>cmp($('#b'+w)))}
+ S.flash.clear();S.moved.clear();S.first=false;['B','C','F'].forEach(w=>cmp($('#b'+w)))}
+const NW=matchMedia('(max-width:1099px)');
 const HB=42,cmp=b=>{const hd=b.querySelector('.mhd');b.classList.toggle('cmp',!!hd&&b.scrollTop>hd.offsetTop+hd.offsetHeight-HB)};
 const goTo=(b,el,pad)=>b.scrollTo({top:Math.max(0,el.offsetTop-HB-pad),behavior:RM.matches?'auto':'smooth'});
-function scrollCur(w,smooth){const b=$('#b'+w);if(!smooth){b.scrollTop=0;cmp(b);return}
- const c=b.querySelector('.cur-card');if(!c)return;const y=c.offsetTop-b.scrollTop;
+function scrollCur(w,smooth){const b=$('#b'+w),r=$('#r'+w);if(r)r.scrollTop=0;
+ const c=b.querySelector('.pacc')||b.querySelector('.ps.on');if(!smooth){b.scrollTop=0;if(c&&c.offsetTop+c.offsetHeight>b.clientHeight-40)b.scrollTop=Math.max(0,c.offsetTop-HB-60);cmp(b);return}
+ if(!c)return;const y=c.offsetTop-b.scrollTop;
  if(y<HB||y>b.clientHeight-60)goTo(b,c,8)}
 
 /* azioni */
@@ -871,7 +932,7 @@ function segna(w){const p=S.pend[w];if(!p)return;const m=mw(w),i=curIdx(m,'capo'
  if(p.k==='saltata')en.note=p.why.trim()+(en.note?' · '+en.note:'');
  m.e.capo[id]=en;S.pend[w]=null;S.draft[w]='';if(S.ex)delete S.ex[`nt:${m.id}:${w}`];mark(m,id,'capo');
  S.log=`Hai segnato ${id} «${OUT[p.k].w}» alle ${at}`;setUndo(w,{mid:m.id,id,msg:`${id} «${OUT[p.k].w}»`});render();scrollCur(w,true);
- const f=document.querySelector(`#k${w} .ob, #b${w} .vb`);if(f)f.focus({preventScroll:true})}
+ const f=document.querySelector(`#k${w} .ob, #b${w} .vb, #r${w} .vb`);if(f)f.focus({preventScroll:true})}
 const UT={};
 function setUndo(w,u){S.undo[w]=u;clearTimeout(UT[w]);UT[w]=setTimeout(()=>{S.undo[w]=null;document.querySelectorAll(`#k${w} .undo`).forEach(x=>x.remove())},5000)}
 function undo(w){const u=S.undo[w];if(!u)return;const m=mis(u.mid);clearTimeout(UT[w]);S.undo[w]=null;
@@ -967,8 +1028,9 @@ $('#bE').innerHTML=`<div class="empty"><svg class="ill" viewBox="0 0 232 128" fi
   R.map(([s,id,t])=>`<div class="stc"><div class="stc-h">${badge(s)}<p>${t}</p></div>${row(pick(id))}</div>`).join('');
  S.missions=keep}
 render();
-document.querySelectorAll('#bB,#bC').forEach(b=>b.addEventListener('scroll',()=>cmp(b),{passive:true}));
-const go=()=>{scrollCur('B');scrollCur('C')};
+document.querySelectorAll('#bB,#bC,#bF').forEach(b=>b.addEventListener('scroll',()=>cmp(b),{passive:true}));
+NW.addEventListener('change',()=>{render();scrollCur('B')});
+const go=()=>{scrollCur('B');scrollCur('C');scrollCur('F')};
 document.fonts&&document.fonts.ready?document.fonts.ready.then(go):go();
 }
 </script>
