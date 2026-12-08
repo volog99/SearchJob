@@ -94,3 +94,5 @@ def test_weekly_comment_skips_page_only_readings(db: Session, profile: Profile, 
     seen: list[object] = []
     monkeypatch.setattr(advice, "write", lambda s, p, data, found: (seen.append(data) or ["ok"], True))
     assert weekly.weekly_comment(db, profile) == ["ok"]
+    data = seen[0]
+    assert not data.skills.items and not data.pay.items and not data.concorsi.items  # type: ignore[attr-defined]

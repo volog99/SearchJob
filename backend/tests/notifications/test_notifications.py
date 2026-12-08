@@ -179,3 +179,25 @@ def test_weekly_summary_error_on_one_profile_does_not_stop_others(db: Session, m
     summary.send_weekly_summaries(db)
     got = {n.profile_id for n in db.exec(select(Notification).where(Notification.kind == "riepilogo"))}
     assert made[1] in got and made[0] not in got
+
+
+def test_weekly_comment_error_keeps_summary_and_is_not_retried(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications import summary
+
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    p = Profile(owner_id=owner.id, name=f"Commento {uuid.uuid4().hex[:10]}", sheet={})
+    db.add(p)
+    db.commit()
+    calls: list[object] = []
+
+    def boom(session: Session, profile: Profile) -> list[str]:
+        calls.append(profile.id)
+        raise RuntimeError("commento rotto")
+
+    monkeypatch.setattr(summary, "weekly_comment", boom)
+    summary.send_weekly_summaries(db)
+    summary.send_weekly_summaries(db)
+    mine = db.exec(select(Notification).where(Notification.profile_id == p.id, Notification.kind == "riepilogo")).all()
+    assert len(mine) == 1 and "Osservazioni" not in mine[0].body
+    assert calls.count(p.id) == 1

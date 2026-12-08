@@ -78,7 +78,13 @@ def send_weekly_summaries(session: Session) -> int:
             continue
         try:
             text = _text(weekly_summary(session, profile, now - WEEK))
-            if comment := weekly_comment(session, profile):  # 2–3 osservazioni dell'Assistente, solo aggregati
+            try:
+                comment = weekly_comment(session, profile)  # 2–3 osservazioni dell'Assistente, solo aggregati
+            except Exception:  # noqa: BLE001 - il riepilogo in app parte comunque, senza «Osservazioni»
+                session.rollback()
+                log.exception("Commento settimanale non riuscito per il profilo %s", profile.id)
+                comment = None
+            if comment:
                 text += "\n\nOsservazioni:\n" + "\n".join(f"- {line}" for line in comment)
             notify(session, profile.id, "riepilogo", "Riepilogo della settimana", text, link="/candidature")
         except Exception:  # noqa: BLE001 - un profilo rotto non ferma il riepilogo degli altri (regola 8)
