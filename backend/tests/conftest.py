@@ -14,6 +14,7 @@ os.environ["ROUTING_ENABLED"] = "false"  # nessuna richiesta OSRM vera nei test 
 os.environ["SOURCES_ONLINE"] = "false"  # le fonti accese di serie (EURES, Jobicy…) leggono da un client senza rete
 os.environ["SERVER_LOG"] = "false"  # nessun file in data/logs durante i test
 os.environ["SYSTEM_NOTICES"] = "false"  # nessun avviso vero sul PC (notifications/system.py), anche da notify()
+os.environ["SEARCHJOB_COLLAUDO_FETCH"] = "false"  # nessun `git fetch` vero da uno stream del collaudo nei test
 # valori finti: i test girano anche senza .env (clone nuovo, worktree)
 os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-per-i-test-0123456789")
 os.environ.setdefault("FIRST_SUPERUSER", "admin@example.com")
