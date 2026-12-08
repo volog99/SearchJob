@@ -387,7 +387,29 @@ def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
     if (url := basics.get("url")) and isinstance(url, str):  # gli altri profili li riconosce la forma (recognizers)
         known["url"] = url
         known["url_breve"] = _URL_HEAD.sub("", url).rstrip("/")  # «linkedin.com/in/…» scritto senza https
+    known |= _albo_forms((profile.sheet or {}).get("albi"))
     return known
+
+
+def _albo_forms(albi: Any) -> dict[str, str]:
+    """Seconda difesa per gli albi (T9; la prima è `CLOUD_EXCLUDED_BASICS`): il numero d'iscrizione e il nome con la
+    provincia. Il nome da solo no («iscrizione all'Albo dei …» è anche il testo dei bandi), né la cittadinanza."""
+    forms: dict[str, str] = {}
+    for i, albo in enumerate(a for a in albi or [] if isinstance(a, dict)):
+        nome, provincia, numero = (str(albo.get(k) or "").strip() for k in ("nome", "provincia", "numero"))
+        if numero and (len(numero) >= 4 or any(c.isalpha() for c in numero)):
+            forms[f"albo_numero_{i}"] = numero
+        elif numero:  # «412» da solo è una cifra qualunque: solo scritto come numero d'iscrizione
+            forms[f"albo_numero_{i}"] = f"n. {numero}"
+            forms[f"albo_numero_unito_{i}"] = f"n.{numero}"
+            for j, mark in enumerate(("n°", "nº", "nr.", "numero")):  # le altre sigle di «numero» nei testi
+                forms[f"albo_numero_{j}_{i}"] = f"{mark} {numero}"
+                forms[f"albo_numero_unito_{j}_{i}"] = f"{mark}{numero}"
+        if nome and provincia:
+            forms[f"albo_provincia_{i}"] = f"{nome} di {provincia}"
+            forms[f"albo_provincia_della_{i}"] = f"{nome} della provincia di {provincia}"
+            forms[f"albo_provincia_parentesi_{i}"] = f"{nome} ({provincia})"
+    return forms
 
 
 _MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",

@@ -26,6 +26,14 @@ SHEET = {"basics": {"name": "Mario Finto", "email": "mario.finto@example.com", "
 PREFS = {"roles_wanted": ["Carrellista", "Addetto spedizioni", "Magazziniere", "Autista"]}
 
 
+@pytest.fixture(autouse=True)
+def _clean_registry(db: Session) -> None:
+    """Il registro degli errori AI è del database di sessione: un altro file (es. i percorsi verso il cloud, che
+    fanno girare ogni ruolo con risposte finte non valide) vi lascia righe dello stesso ruolo."""
+    db.exec(delete(AgentError).where(AgentError.role == "revisore_linkedin"))  # type: ignore[call-overload]
+    db.commit()
+
+
 @pytest.fixture
 def owner(db: Session) -> User:
     user = db.exec(select(User)).first()

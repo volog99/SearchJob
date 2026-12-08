@@ -637,3 +637,25 @@ def test_stale_says_when_pasted_text_waits_for_a_new_judgement(db: Session, worl
     _drop_tasks(db)
     _run(db, job)
     assert (done := service.latest(db, job.id)) is not None and not done.stale and done.saved
+
+
+def test_captcha_waiting_notifies_the_boss_wherever_he_is(db: Session, world: dict[str, Any]) -> None:
+    """Il capo può essere in qualunque pagina: l'avviso passa dalle notifiche, una volta sola per sito."""
+    from searchjob.notifications.models import Notification
+
+    job = _job(db, world["profile"])
+    job_id, profile_id = job.id, world["profile"].id
+
+    def hook(subject: Subject, ctx: CollectContext) -> None:
+        for _ in range(2):  # lo stesso sito che si ripete non fa due avvisi
+            ctx.on_status(SourceStatus(site="glassdoor.it", status="attesa_capo", detail="CAPTCHA"))
+
+    world["collector"].hook = hook
+    service.start(db, job.id)
+    _drop_tasks(db)
+    _run(db, job)
+    db.expire_all()
+    notes = db.exec(select(Notification).where(Notification.profile_id == profile_id,
+                                               Notification.kind == "verifica_sito")).all()
+    assert [n.title for n in notes] == ["Serve il tuo aiuto: risolvi la verifica su glassdoor.it nella finestra aperta"]
+    assert notes[0].link == f"/annunci?annuncio={job_id}"

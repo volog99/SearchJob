@@ -4,6 +4,7 @@ import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { AutoSendNotice } from "./AutoSendNotice"
+import CalendarFeedCard from "./CalendarFeedCard"
 import MovedToLinks from "./MovedToLinks"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
@@ -76,6 +77,9 @@ export default function ApplicationsSection({ admin }: { admin: boolean }) {
         after={<AutoSendNotice autoApply={data?.auto_apply} />}
       />
       <SettingsGroup {...group("Sollecito")} />
+      <SettingsGroup {...group("Calendario")}>
+        <CalendarFeedCard />
+      </SettingsGroup>
       <SettingsGroup {...group("Candidature spontanee")} />
       <SettingsGroup {...group("CV e lettere")} />
       <SettingsGroup {...group("Esperimenti A/B")} />

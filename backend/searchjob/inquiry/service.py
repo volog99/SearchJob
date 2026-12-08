@@ -334,12 +334,31 @@ class _Live:
     """Stato delle fonti mentre il lavoro gira, salvato con una sessione propria (il lavoro non tiene scritture
     aperte durante la raccolta)."""
 
-    def __init__(self, inquiry_id: uuid.UUID) -> None:
-        self.inquiry_id = inquiry_id
+    def __init__(self, inquiry_id: uuid.UUID, profile_id: uuid.UUID | None = None,
+                 job_id: uuid.UUID | None = None) -> None:
+        self.inquiry_id, self.profile_id, self.job_id = inquiry_id, profile_id, job_id
         self._lock = threading.Lock()
         self._sources: dict[str, dict[str, Any]] = {}
+        self._asked: set[str] = set()
+
+    def _ask_the_boss(self, site: str) -> None:
+        """«Serve il tuo aiuto»: una notifica per sito, così il capo lo vede ovunque sia nell'app (T5)."""
+        if self.profile_id is None or site in self._asked:
+            return
+        self._asked.add(site)
+        try:
+            from searchjob.notifications.service import notify
+
+            with Session(_engine()) as s:
+                notify(s, self.profile_id, "verifica_sito",
+                       f"Serve il tuo aiuto: risolvi la verifica su {site} nella finestra aperta",
+                       link=f"/annunci?annuncio={self.job_id}" if self.job_id else None)
+        except Exception:  # noqa: BLE001 - l'avviso non deve fermare la raccolta
+            log.debug("Indagine %s: avviso del controllo non creato", self.inquiry_id, exc_info=True)
 
     def __call__(self, status: SourceStatus) -> None:
+        if status.status == "attesa_capo":
+            self._ask_the_boss(status.site)
         with self._lock:
             self._sources[status.site] = status.model_dump(mode="json")
             live = list(self._sources.values())
@@ -524,7 +543,7 @@ def _run(session: Session, inquiry_id: uuid.UUID, refresh: bool, make_context: C
     sources: list[SourceStatus] = []
     collected_at = _now()
     try:
-        collected = _collect(stale, make_context, _Live(inquiry_id)) if stale else {}
+        collected = _collect(stale, make_context, _Live(inquiry_id, profile_id, job.id)) if stale else {}
         if not _save(session, inquiry_id, profile_id, stale, collected):
             return {"saltata": True}
         found, sources = _gather(session, profile_id, chosen)

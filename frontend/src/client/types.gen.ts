@@ -1730,6 +1730,16 @@ export type Body_collaudo_collaudo_screenshot = {
 };
 
 /**
+ * Body_concorsi-upload_bando
+ */
+export type Body_concorsi_upload_bando = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_cv-upload_photo
  */
 export type Body_cv_upload_photo = {
@@ -1790,6 +1800,16 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Body_offers-upload_contract
+ */
+export type Body_offers_upload_contract = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_plugins-install_plugin
  */
 export type Body_plugins_install_plugin = {
@@ -1821,6 +1841,20 @@ export type Body_profiles_preview_import = {
      * File
      */
     file: Blob | File;
+};
+
+/**
+ * CalendarFeedOut
+ */
+export type CalendarFeedOut = {
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Path
+     */
+    path?: string | null;
 };
 
 /**
@@ -2112,6 +2146,48 @@ export type CheckItem = {
      * Ok
      */
     ok: boolean;
+};
+
+/**
+ * ClauseCheck
+ */
+export type ClauseCheck = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Found
+     */
+    found: boolean;
+    /**
+     * Value
+     */
+    value?: string | null;
+    /**
+     * Quote
+     */
+    quote?: string | null;
+    /**
+     * Status
+     */
+    status: 'ok' | 'attenzione' | 'manca' | 'non_verificabile';
+    /**
+     * Rule
+     */
+    rule: string;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
 };
 
 /**
@@ -2704,6 +2780,29 @@ export type CompanyBlockIn = {
 };
 
 /**
+ * CompanyCheckOut
+ */
+export type CompanyCheckOut = {
+    /**
+     * Vat
+     */
+    vat?: string | null;
+    /**
+     * Agency
+     */
+    agency?: string | null;
+    /**
+     * Albo Url
+     */
+    albo_url?: string;
+    check?: VatCheck | null;
+    /**
+     * Name Differs
+     */
+    name_differs?: boolean;
+};
+
+/**
  * CompanyContact
  *
  * Contatto pubblicato dall'azienda (stesso schema di JobContact): dato locale, mai al provider AI.
@@ -2972,6 +3071,86 @@ export type Comparison = {
     best: {
         [key: string]: string;
     };
+};
+
+/**
+ * ConcorsoRequisito
+ */
+export type ConcorsoRequisito = {
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Valore
+     */
+    valore: string;
+    /**
+     * Stato
+     */
+    stato: 'ok' | 'missing' | 'unknown';
+    /**
+     * Fonte
+     */
+    fonte: 'pagina' | 'pdf' | 'ai';
+};
+
+/**
+ * ConcorsoRow
+ */
+export type ConcorsoRow = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Ente
+     */
+    ente: string | null;
+    /**
+     * Titolo
+     */
+    titolo: string | null;
+    /**
+     * Scadenza
+     */
+    scadenza: string | null;
+    /**
+     * Url
+     */
+    url: string | null;
+    /**
+     * Fonte
+     */
+    fonte: string;
+    /**
+     * Requisiti
+     */
+    requisiti: Array<ConcorsoRequisito>;
+    /**
+     * Esito
+     */
+    esito: 'ok' | 'missing' | 'unknown';
+    /**
+     * Seguito
+     */
+    seguito: boolean;
+    /**
+     * Valutato
+     */
+    valutato: boolean;
+    /**
+     * Pdf
+     */
+    pdf: boolean;
+    /**
+     * Ai Letto
+     */
+    ai_letto: boolean;
+    /**
+     * Ai Possibile
+     */
+    ai_possibile: boolean;
 };
 
 /**
@@ -3669,6 +3848,98 @@ export type Contacts = {
 };
 
 /**
+ * ContractConsentAsk
+ */
+export type ContractConsentAsk = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Ask
+     */
+    ask: string;
+    /**
+     * Provider
+     */
+    provider: string;
+};
+
+/**
+ * ContractDocument
+ */
+export type ContractDocument = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Doc Type
+     */
+    doc_type?: string | null;
+    /**
+     * Ready
+     */
+    ready: boolean;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * ContractIn
+ */
+export type ContractIn = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Consent
+     */
+    consent?: boolean;
+};
+
+/**
+ * ContractReview
+ */
+export type ContractReview = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Name
+     */
+    document_name: string;
+    /**
+     * Items
+     */
+    items: Array<ClauseCheck>;
+    /**
+     * Analyzed On
+     */
+    analyzed_on?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Truncated
+     */
+    truncated?: boolean;
+    /**
+     * Advice
+     */
+    advice: string;
+};
+
+/**
  * ConversationIn
  */
 export type ConversationIn = {
@@ -3764,6 +4035,40 @@ export type CourseItem = {
     summary?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Price Eur
+     */
+    price_eur?: number | null;
+    /**
+     * Hours
+     */
+    hours?: number | null;
+    /**
+     * Mode
+     */
+    mode?: string | null;
+    /**
+     * Place
+     */
+    place?: string | null;
+    /**
+     * Certificate
+     */
+    certificate?: string | null;
+    /**
+     * Kind
+     */
+    kind?: string;
+    /**
+     * Score
+     */
+    score?: number;
+    /**
+     * Parts
+     */
+    parts?: {
+        [key: string]: number;
+    };
 };
 
 /**
@@ -3838,6 +4143,14 @@ export type CoursesOut = {
      * Summary Tokens
      */
     summary_tokens?: number;
+    /**
+     * Links
+     */
+    links?: Array<SearchLink>;
+    /**
+     * Hidden
+     */
+    hidden?: number;
 };
 
 /**
@@ -4260,7 +4573,7 @@ export type DocumentEvent = {
     /**
      * Document Type
      */
-    document_type?: 'Curriculum vitae' | 'Cedolino paga' | 'Certificazione Unica' | 'Estratto conto contributivo INPS' | 'Scheda anagrafica professionale (SAP)' | 'Dichiarazione di immediata disponibilità (DID)' | 'Patto di servizio' | 'Contratto di lavoro (UNILAV)' | 'Attestato sicurezza sul lavoro' | 'Attestato HACCP' | 'Attestato carrelli elevatori' | 'Diploma o titolo di studio' | 'Verbale di invalidità / L. 68/99' | 'Certificato medico o di malattia' | 'Idoneità alla mansione' | 'Referto o cartella clinica' | 'Prescrizione medica' | 'Esenzione ticket' | 'Certificato di gravidanza' | 'Certificato di infortunio INAIL' | 'Certificato vaccinale' | 'Carta d\'identità' | 'Passaporto' | 'Patente' | 'Permesso di soggiorno' | 'Tessera sanitaria' | 'Codice fiscale' | 'Documento d\'identità' | 'CV' | 'Documento';
+    document_type?: 'Curriculum vitae' | 'Cedolino paga' | 'Certificazione Unica' | 'Estratto conto contributivo INPS' | 'Scheda anagrafica professionale (SAP)' | 'Dichiarazione di immediata disponibilità (DID)' | 'Patto di servizio' | 'Contratto di lavoro (UNILAV)' | 'Lettera d\'offerta / proposta di assunzione' | 'Attestato sicurezza sul lavoro' | 'Attestato HACCP' | 'Attestato carrelli elevatori' | 'Diploma o titolo di studio' | 'Verbale di invalidità / L. 68/99' | 'Certificato medico o di malattia' | 'Idoneità alla mansione' | 'Referto o cartella clinica' | 'Prescrizione medica' | 'Esenzione ticket' | 'Certificato di gravidanza' | 'Certificato di infortunio INAIL' | 'Certificato vaccinale' | 'Carta d\'identità' | 'Passaporto' | 'Patente' | 'Permesso di soggiorno' | 'Tessera sanitaria' | 'Codice fiscale' | 'Documento d\'identità' | 'CV' | 'Documento';
 };
 
 /**
@@ -4449,6 +4762,32 @@ export type EnsureIn = {
      * Name
      */
     name: string;
+};
+
+/**
+ * EscoStatus
+ */
+export type EscoStatus = {
+    /**
+     * State
+     */
+    state: 'missing' | 'downloading' | 'ready' | 'error';
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Message
+     */
+    message?: string;
+    /**
+     * Detail
+     */
+    detail?: string;
+    /**
+     * Updating
+     */
+    updating?: boolean;
 };
 
 /**
@@ -8307,6 +8646,18 @@ export type Preferences = {
      */
     fx_date?: string | null;
     /**
+     * Courses Free Only
+     */
+    courses_free_only?: boolean | null;
+    /**
+     * Courses Budget Eur
+     */
+    courses_budget_eur?: number | null;
+    /**
+     * Courses Weekly
+     */
+    courses_weekly?: boolean | null;
+    /**
      * Sostegni
      */
     sostegni?: Array<Support>;
@@ -9495,6 +9846,26 @@ export type SearchEventOut = {
 };
 
 /**
+ * SearchLink
+ *
+ * Portale che non si legge in automatico: solo un link già compilato.
+ */
+export type SearchLink = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Gap
+     */
+    gap?: string;
+};
+
+/**
  * SearchRun
  *
  * Riepilogo di una ricerca: raccolti → nuovi → esclusi → valutati → sopra soglia.
@@ -10291,6 +10662,32 @@ export type SubjectOut = {
      * Updated At
      */
     updated_at?: string | null;
+};
+
+/**
+ * SuggestOut
+ */
+export type SuggestOut = {
+    /**
+     * Items
+     */
+    items?: Array<CourseItem>;
+    /**
+     * Notice
+     */
+    notice?: string | null;
+    /**
+     * Links
+     */
+    links?: Array<SearchLink>;
+    /**
+     * Summary Tokens
+     */
+    summary_tokens?: number;
+    /**
+     * Hidden
+     */
+    hidden?: number;
 };
 
 /**
@@ -11144,6 +11541,32 @@ export type ValidationError = {
     ctx?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * VatCheck
+ */
+export type VatCheck = {
+    /**
+     * Status
+     */
+    status: 'iscritta_vies' | 'non_iscritta_vies' | 'occupato';
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Checked At
+     */
+    checked_at: string;
+    /**
+     * Stale
+     */
+    stale?: boolean;
 };
 
 /**
@@ -15183,6 +15606,74 @@ export type jobsComputeCommuteResponses = {
 
 export type jobsComputeCommuteResponse = jobsComputeCommuteResponses[keyof jobsComputeCommuteResponses];
 
+export type jobsJobCompanyData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/company';
+};
+
+export type jobsJobCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsJobCompanyError = jobsJobCompanyErrors[keyof jobsJobCompanyErrors];
+
+export type jobsJobCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: CompanyCheckOut;
+};
+
+export type jobsJobCompanyResponse = jobsJobCompanyResponses[keyof jobsJobCompanyResponses];
+
+export type jobsCheckCompanyData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/company';
+};
+
+export type jobsCheckCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsCheckCompanyError = jobsCheckCompanyErrors[keyof jobsCheckCompanyErrors];
+
+export type jobsCheckCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: CompanyCheckOut;
+};
+
+export type jobsCheckCompanyResponse = jobsCheckCompanyResponses[keyof jobsCheckCompanyResponses];
+
 export type jobsExportJobsFileData = {
     body?: never;
     path: {
@@ -18914,6 +19405,66 @@ export type coursesSearchCoursesResponses = {
 
 export type coursesSearchCoursesResponse = coursesSearchCoursesResponses[keyof coursesSearchCoursesResponses];
 
+export type coursesSavedSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/suggestions';
+};
+
+export type coursesSavedSuggestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesSavedSuggestionsError = coursesSavedSuggestionsErrors[keyof coursesSavedSuggestionsErrors];
+
+export type coursesSavedSuggestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestOut;
+};
+
+export type coursesSavedSuggestionsResponse = coursesSavedSuggestionsResponses[keyof coursesSavedSuggestionsResponses];
+
+export type coursesSuggestCoursesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/suggest';
+};
+
+export type coursesSuggestCoursesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesSuggestCoursesError = coursesSuggestCoursesErrors[keyof coursesSuggestCoursesErrors];
+
+export type coursesSuggestCoursesResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestOut;
+};
+
+export type coursesSuggestCoursesResponse = coursesSuggestCoursesResponses[keyof coursesSuggestCoursesResponses];
+
 export type coursesListTakenData = {
     body?: never;
     path: {
@@ -19635,6 +20186,134 @@ export type offersOfferMarketResponses = {
 };
 
 export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
+
+export type offersContractReadingData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract';
+};
+
+export type offersContractReadingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersContractReadingError = offersContractReadingErrors[keyof offersContractReadingErrors];
+
+export type offersContractReadingResponses = {
+    /**
+     * Response Offers-Contract Reading
+     *
+     * Successful Response
+     */
+    200: ContractReview | null;
+};
+
+export type offersContractReadingResponse = offersContractReadingResponses[keyof offersContractReadingResponses];
+
+export type offersReadContractData = {
+    body: ContractIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract';
+};
+
+export type offersReadContractErrors = {
+    /**
+     * Conflict
+     */
+    409: ContractConsentAsk;
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersReadContractError = offersReadContractErrors[keyof offersReadContractErrors];
+
+export type offersReadContractResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContractReview;
+};
+
+export type offersReadContractResponse = offersReadContractResponses[keyof offersReadContractResponses];
+
+export type offersContractDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract/documents';
+};
+
+export type offersContractDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersContractDocumentsError = offersContractDocumentsErrors[keyof offersContractDocumentsErrors];
+
+export type offersContractDocumentsResponses = {
+    /**
+     * Response Offers-Contract Documents
+     *
+     * Successful Response
+     */
+    200: Array<ContractDocument>;
+};
+
+export type offersContractDocumentsResponse = offersContractDocumentsResponses[keyof offersContractDocumentsResponses];
+
+export type offersUploadContractData = {
+    body: Body_offers_upload_contract;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contract/file';
+};
+
+export type offersUploadContractErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersUploadContractError = offersUploadContractErrors[keyof offersUploadContractErrors];
+
+export type offersUploadContractResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContractDocument;
+};
+
+export type offersUploadContractResponse = offersUploadContractResponses[keyof offersUploadContractResponses];
 
 export type offersOfferReferenceData = {
     body?: never;
@@ -21012,6 +21691,38 @@ export type affinityAffinityDownloadResponses = {
 };
 
 export type affinityAffinityDownloadResponse = affinityAffinityDownloadResponses[keyof affinityAffinityDownloadResponses];
+
+export type affinityEscoStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/esco/status';
+};
+
+export type affinityEscoStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: EscoStatus;
+};
+
+export type affinityEscoStatusResponse = affinityEscoStatusResponses[keyof affinityEscoStatusResponses];
+
+export type affinityEscoDownloadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/esco/download';
+};
+
+export type affinityEscoDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: EscoStatus;
+};
+
+export type affinityEscoDownloadResponse = affinityEscoDownloadResponses[keyof affinityEscoDownloadResponses];
 
 export type affinitySimilarJobsData = {
     body?: never;
@@ -22840,6 +23551,265 @@ export type useractionsUndoSavedJobResponses = {
 };
 
 export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
+
+export type calendarFeedOffData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar-feed';
+};
+
+export type calendarFeedOffErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedOffError = calendarFeedOffErrors[keyof calendarFeedOffErrors];
+
+export type calendarFeedOffResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type calendarFeedOffResponse = calendarFeedOffResponses[keyof calendarFeedOffResponses];
+
+export type calendarFeedStatusData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar-feed';
+};
+
+export type calendarFeedStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedStatusError = calendarFeedStatusErrors[keyof calendarFeedStatusErrors];
+
+export type calendarFeedStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedOut;
+};
+
+export type calendarFeedStatusResponse = calendarFeedStatusResponses[keyof calendarFeedStatusResponses];
+
+export type calendarFeedCreateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar-feed';
+};
+
+export type calendarFeedCreateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedCreateError = calendarFeedCreateErrors[keyof calendarFeedCreateErrors];
+
+export type calendarFeedCreateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedOut;
+};
+
+export type calendarFeedCreateResponse = calendarFeedCreateResponses[keyof calendarFeedCreateResponses];
+
+export type calendarFeedDownloadData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/calendar.ics';
+};
+
+export type calendarFeedDownloadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarFeedDownloadError = calendarFeedDownloadErrors[keyof calendarFeedDownloadErrors];
+
+export type calendarFeedDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type calendarDeadlineDownloadData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/scadenza.ics';
+};
+
+export type calendarDeadlineDownloadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type calendarDeadlineDownloadError = calendarDeadlineDownloadErrors[keyof calendarDeadlineDownloadErrors];
+
+export type calendarDeadlineDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type concorsiListConcorsiData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Scadenza
+         */
+        scadenza?: 'aperte' | '7' | '30' | 'tutte';
+        /**
+         * Esito
+         */
+        esito?: 'ok' | 'missing' | 'unknown' | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/concorsi';
+};
+
+export type concorsiListConcorsiErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type concorsiListConcorsiError = concorsiListConcorsiErrors[keyof concorsiListConcorsiErrors];
+
+export type concorsiListConcorsiResponses = {
+    /**
+     * Response Concorsi-List Concorsi
+     *
+     * Successful Response
+     */
+    200: Array<ConcorsoRow>;
+};
+
+export type concorsiListConcorsiResponse = concorsiListConcorsiResponses[keyof concorsiListConcorsiResponses];
+
+export type concorsiUploadBandoData = {
+    body: Body_concorsi_upload_bando;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/concorsi/{job_id}/bando';
+};
+
+export type concorsiUploadBandoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type concorsiUploadBandoError = concorsiUploadBandoErrors[keyof concorsiUploadBandoErrors];
+
+export type concorsiUploadBandoResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConcorsoRow;
+};
+
+export type concorsiUploadBandoResponse = concorsiUploadBandoResponses[keyof concorsiUploadBandoResponses];
+
+export type concorsiReadRequirementsWithAiData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/concorsi/{job_id}/requisiti-ai';
+};
+
+export type concorsiReadRequirementsWithAiErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type concorsiReadRequirementsWithAiError = concorsiReadRequirementsWithAiErrors[keyof concorsiReadRequirementsWithAiErrors];
+
+export type concorsiReadRequirementsWithAiResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConcorsoRow;
+};
+
+export type concorsiReadRequirementsWithAiResponse = concorsiReadRequirementsWithAiResponses[keyof concorsiReadRequirementsWithAiResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

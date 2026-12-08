@@ -38,6 +38,15 @@ from searchjob.jobs.photo import (
     photo_text,
 )
 from searchjob.jobs.score import home_score
+from searchjob.jobs.vat import (
+    ALBO_URL,
+    VatCheck,
+    agency_name,
+    cached_check,
+    check_vat,
+    find_vat,
+    name_differs,
+)
 from searchjob.profiles.models import get_owned_profile
 from searchjob.useractions.service import record as record_action
 
@@ -144,6 +153,49 @@ def _commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: Session, user: C
     if job is None or job.profile_id != profile.id:
         raise HTTPException(404, "Annuncio non trovato")
     return commute_for(session, profile, JobPosting.model_validate(job.data or {}), read_only=read_only)
+
+
+class CompanyCheckOut(BaseModel):
+    vat: str | None = None  # partita IVA scritta nell'annuncio, con la cifra di controllo giusta
+    agency: str | None = None  # nome da cercare nell'Albo («» se non scritto); None = non è un'agenzia
+    albo_url: str = ALBO_URL
+    check: VatCheck | None = None  # ultimo esito di VIES ancora valido
+    name_differs: bool = False  # solo informativo
+
+
+@router.get("/profiles/{profile_id}/jobs/{job_id}/company", response_model=CompanyCheckOut)
+def job_company(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CompanyCheckOut:
+    """Cosa si può controllare dell'azienda: regole locali ed esito già salvato, nessuna chiamata di rete."""
+    posting, out = _company(profile_id, job_id, session, user)
+    return _with_check(posting, out, cached_check(out.vat) if out.vat else None)
+
+
+@router.post("/profiles/{profile_id}/jobs/{job_id}/company", response_model=CompanyCheckOut)
+def check_company(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CompanyCheckOut:
+    """«Controlla la partita IVA»: a VIES va solo il numero trovato nell'annuncio, mai uno scritto dal client."""
+    posting, out = _company(profile_id, job_id, session, user)
+    if not out.vat:
+        raise HTTPException(422, "Nell'annuncio non c'è una partita IVA da controllare")
+    session.close()  # la chiamata a VIES può durare: non si tiene aperta la transazione
+    return _with_check(posting, out, check_vat(out.vat))
+
+
+def _with_check(posting: JobPosting, out: CompanyCheckOut, check: VatCheck | None) -> CompanyCheckOut:
+    # il nome si confronta solo con un'azienda iscritta, e non per le agenzie (il datore è un altro)
+    differs = bool(check and out.agency is None and name_differs(posting.company, check.name))
+    return out.model_copy(update={"check": check, "name_differs": differs})
+
+
+def _company(profile_id: uuid.UUID, job_id: uuid.UUID, session: Session,
+             user: CurrentUser) -> tuple[JobPosting, CompanyCheckOut]:
+    profile = get_owned_profile(session, user, profile_id)
+    job = session.get(Job, job_id)
+    if job is None or job.profile_id != profile.id:
+        raise HTTPException(404, "Annuncio non trovato")
+    posting = JobPosting.model_validate(job.data or {})
+    # il testo intero (`raw_text`) serve: la partita IVA sta spesso in fondo, oltre la descrizione salvata
+    text = f"{posting.title or ''} {posting.description or ''} {job.raw_text or ''}"
+    return posting, CompanyCheckOut(vat=find_vat(text), agency=agency_name(posting))
 
 
 @router.get("/profiles/{profile_id}/jobs/export", response_class=Response,

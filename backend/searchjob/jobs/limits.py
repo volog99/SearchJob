@@ -192,4 +192,6 @@ def blocked_domains(lim: Limits | None = None) -> tuple[str, ...]:
     """Domini da non leggere: i portali delicati non accesi dall'utente, più la lista dei termini d'uso se è accesa."""
     opened = lim.open_portals if lim else ()
     delicate = tuple(d for d in blocked_portals()["delicati"] if d not in opened)
-    return delicate + listed_domains() if lim is None or lim.blocked_list else delicate
+    # `solo_link` (cataloghi di corsi): mai letti, qualunque sia la scelta dell'utente sui limiti
+    links = tuple(p["dominio"] for p in blocked_portals()["solo_link"])
+    return delicate + links + (listed_domains() if lim is None or lim.blocked_list else ())

@@ -231,3 +231,24 @@ def test_merge_with_a_manual_contact_makes_it_visible(env: dict[str, Any]) -> No
     manual = upsert_contact(db, p.id, ContactIn(name="G. Verdi", phone="333 1112233"), LinkIn(origin="manuale"))
     kept = merge(db, giulia, manual)
     assert kept.origin == "manuale" and kept.phone == "+393331112233"
+
+
+def test_network_contact_found_elsewhere_stays_manual_after_remove_without_linkedin_only_fields(
+        env: dict[str, Any]) -> None:
+    from searchjob.contacts.models import ContactLink
+
+    db, p = env["db"], env["p"]
+    _import(env)
+    paolo = next(c for c in _network(env) if c.name == "Paolo Neri")
+    found = upsert_contact(db, p.id, ContactIn(email="paolo@finto.it", phone="333 1112233"), LinkIn(origin="annuncio"))
+    assert found.id == paolo.id and found.origin == "manuale" and found.role == "Autista"
+    r = env["client"].delete(f"{API}/profiles/{p.id}/address-book/linkedin", headers=env["h"])
+    assert r.status_code == 200
+    db.expire_all()
+    kept = db.get(Contact, paolo.id)
+    assert kept is not None and kept.origin == "manuale" and kept.phone == "+393331112233"
+    assert kept.email == "paolo@finto.it" and kept.name == "Paolo Neri"
+    assert kept.role is None and kept.linkedin_url is None and kept.company_name is None  # solo della rete: via
+    origins = {link.origin for link in db.exec(select(ContactLink).where(ContactLink.contact_id == paolo.id))}
+    assert origins == {"annuncio", "linkedin"}  # la provenienza resta visibile
+    assert len(_network(env)) == 0

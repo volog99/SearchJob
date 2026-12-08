@@ -45,3 +45,7 @@ Proposta in 3 righe:
 1. (b) Una spec `frontend/tests/visual/` con `toHaveScreenshot` a 1366×768 scuro per le pagine R-ridisegnate, eseguita solo sul giro Linux, con baseline costruite dalla build di `main` nello stesso job («due giri», niente PNG nel repo); differenze negli artefatti.
 2. (a) `scripts/design/confronta-prototipo.mjs`: scatta prototipo e app con le stesse impostazioni, pixelmatch copiato (ISC), una riga con % di differenza per pagina e un PNG di differenza; soglia per pagina, solo indicatore.
 3. Prima di costruire: provare 1 pagina (es. Annunci) per misurare il rumore Linux/Windows e il costo in minuti della CI; se il rumore supera la soglia utile, passare a `ssim-cie94` e, solo allora, fermarsi al punto (a) in locale.
+
+## Applicato in R10 (07/12/2026)
+Copiato `pixelmatch` v8.0.0 (ISC, `third_party/pixelmatch/SOURCE.md`) in `scripts/design/pixelmatch.mjs`; lo usa
+`scripts/design/confronta.mjs` (indicatore app contro prototipo). Il confronto «due giri» in CI non è stato fatto.

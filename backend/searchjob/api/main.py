@@ -13,11 +13,13 @@ from searchjob.api.routes import (
     applications,
     assistant,
     backup,
+    calendar_feed,
     career,
     catalog,
     catalog_setup,
     collaudo,
     companies,
+    concorsi,
     connectors,
     contacts,
     contacts_crm,
@@ -79,8 +81,9 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, inquiry, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
                job_attachments, sources_raw, sources_learn, sources_learn_ctl, agencies,
-               jobmap, maintenance, updates, mcp_config, career, monitor, collaudo, useractions):
+               jobmap, maintenance, updates, mcp_config, career, monitor, collaudo, useractions, calendar_feed):
     api_router.include_router(module.router)
+api_router.include_router(concorsi.router)  # T9, riga a parte: le PR in parallelo toccano l'elenco qui sopra
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)
