@@ -419,6 +419,14 @@ def _merged(check_runs: list[dict] | None, sha: str = SHA) -> str:
     return cpr.verdict(_pr_one_round() + cpr.commit_checks(check_runs, sha), docs=False)
 
 
+def test_check_run_already_in_the_rollup_is_not_counted_twice() -> None:
+    """#261: le stesse corse del rollup tornano dai check-run del commit; contate due volte davano «14 su 24»."""
+    rollup = _code()
+    again = [dict(_cr(n), details_url=RUN.format(11)) for n in HEAVY]
+    assert cpr.commit_checks(again, SHA, rollup) == []
+    assert cpr.verdict(rollup + cpr.commit_checks(again, SHA, rollup), docs=False) == "unisci 14/14"
+
+
 def _esito_cli(tmp_path: Path, fake_source: str) -> str:
     fake = tmp_path / "gh.py"
     fake.write_text(fake_source, encoding="utf-8")
