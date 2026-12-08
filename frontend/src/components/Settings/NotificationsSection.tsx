@@ -31,6 +31,7 @@ export const EVENTS: [string, string][] = [
   ["modello_muto", "Il modello AI sul PC non risponde"],
   ["ricerca_errori", "Ricerca finita con errori"],
   ["fonte_non_risponde", "Una fonte non risponde"],
+  ["verifica_sito", "Verifica da risolvere su un sito (indagine online)"],
   ["tetto_spesa", "Budget AI del mese all'80% o esaurito"],
   ["manutenzione", "Manutenzione del database (problemi o spazio da liberare)"],
 ]

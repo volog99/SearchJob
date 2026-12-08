@@ -57,11 +57,12 @@ def resume_after_unlock(session: Session) -> int:
 
 def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
                   batch: uuid.UUID | None = None, *, category: str | None = None,
-                  job_id: uuid.UUID | None = None) -> Document:
+                  job_id: uuid.UUID | None = None, purpose: str | None = None) -> Document:
     """`batch`: il caricamento di cui fa parte (finestra «Dati trovati»); un file già in archivio resta del suo.
     `job_id` e `category`: allegato salvato dal dettaglio di un annuncio (categoria `annuncio`, mai analizzato per il
     profilo); un file già in archivio prende solo il legame con l'annuncio, se non ne ha già uno e non ha una
-    categoria sua (un documento d'identità non diventa mai allegato di un annuncio)."""
+    categoria sua (un documento d'identità non diventa mai allegato di un annuncio). `purpose`: caricato per una
+    lettura dedicata («contratto»): si legge il testo, ma il Lettore di documenti non lo analizza per la scheda."""
     digest = hashlib.sha256(data).hexdigest()
     existing = session.exec(select(Document).where(Document.profile_id == profile.id,
                                                    Document.sha256 == digest)).first()
@@ -78,7 +79,7 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
     path = save_file(f"{profile.id}/{doc_id}.{ext}", data, encrypted=True)
     doc = Document(id=doc_id, profile_id=profile.id, sha256=digest, original_name=filename,
                    storage_path=path, mime=mimetypes.guess_type(filename)[0], upload_batch=batch,
-                   category=category, job_id=job_id)
+                   category=category, job_id=job_id, purpose=purpose)
     session.add(doc)
     session.commit()
     session.refresh(doc)
@@ -169,7 +170,12 @@ def run_extract(payload: dict) -> dict:
         if doc.status == "testo_estratto" and not job_file and unread and not (doc.text or "").strip():
             doc.status, doc.phase = "da_verificare", "da verificare"  # un testo vuoto non va a nessuna analisi
             doc.status_message, doc.progress = consent.NEEDS_IMAGE, 100
-        analyze = doc.status == "testo_estratto" and not job_file
+        # caricato per una lettura dedicata: niente Analista, tranne per l'identità, che passa da lì per essere
+        # archiviata (testo tolto, nessuna AI senza conferma)
+        dedicated = bool(doc.purpose) and consent.identity_type(doc) is None
+        if dedicated and doc.status == "testo_estratto":
+            doc.phase, doc.progress = "fatto", 100
+        analyze = doc.status == "testo_estratto" and not job_file and not dedicated
         confirmed = any(c.kind == "identita" for c in consents)
         if not confirmed and not job_file and (provider := _waits_for_consent(session, doc, result)):
             return _stop_for_consent(session, doc, "identita", provider)  # nel dubbio: niente invio automatico
@@ -198,7 +204,8 @@ def _waits_for_consent(session: Session, doc: Document, result: Extraction | Non
     """Il provider a cui chiedere la conferma se il passo dopo andrebbe solo al cloud: l'Analista per un testo nel
     dubbio, il Lettore di foto per una foto o una scansione d'identità o nel dubbio rimaste senza testo."""
     kind = consent.sensitivity(doc)
-    if doc.status == "testo_estratto" and kind and kind[0] == "dubbio":
+    # una lettura dedicata (`purpose`, es. «Leggi il contratto») chiede la sua conferma quando parte
+    if doc.status == "testo_estratto" and kind and kind[0] == "dubbio" and not doc.purpose:
         return cloud_only(session, doc.profile_id, ANALYST)
     unread = _is_image(doc.original_name) or bool(result and result.scanned)
     if doc.status == "da_verificare" and kind and unread:

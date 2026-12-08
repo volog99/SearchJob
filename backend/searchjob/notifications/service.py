@@ -24,7 +24,7 @@ OUTSIDE_LABELS = {
     "azione_fallita": "Un'azione non è riuscita", "riepilogo": "Il riepilogo della settimana",
     "sfl": "Un promemoria da confermare", "scelta_ai": "Scegli con quale AI leggere foto e siti",
     "chiave": "Una chiave API non è valida", "modello_muto": "Il modello AI sul PC non risponde",
-    "ricerca_errori": "Ricerca finita con errori", "fonte_non_risponde": "Una fonte non risponde",
+    "ricerca_errori": "Ricerca finita con errori", "fonte_non_risponde": "Una fonte non risponde", "verifica_sito": "Serve il tuo aiuto su un sito",
     "tetto_spesa": "Budget AI del mese quasi finito", "manutenzione": "Manutenzione del database",
 }
 

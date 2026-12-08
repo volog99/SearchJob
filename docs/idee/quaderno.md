@@ -276,3 +276,31 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
 - **Carlo** dà consigli sul progetto mentre i lavori girano.
 - **File per il capo:** `docs/capo/errori-e-soluzioni.md`, generato da `scripts/errori_capo.py` a ogni chiusura di
   blocco (`riunisci_errori.py`); gli agenti non lo leggono.
+
+## Decisioni del 07/12/2026 (pomeriggio)
+
+### Decisioni del capo
+- 07/12/2026, capo: indagine online, le recensioni di Google Places si salvano 30 giorni, come da spec (scelta B), con un'etichetta di rischio visibile nelle impostazioni.
+- 07/12/2026, capo: concorsi (T9) con scadenza evidente (gialla da 7 giorni, rossa da 2), «Aggiungi al calendario» tramite T6, etichette «Serve il PDF» e «Da leggere con l'AI».
+- 07/12/2026, capo: dopo il collaudo, una tappa nuova che estrae dal bando posti, tassa, prove con le date e modo di candidatura.
+- 07/12/2026, capo: forfettario (§6.1 di «annunci affidabili») collegato alla scheda dell'annuncio dopo il collaudo.
+- 07/12/2026, capo: lo spazio liberato stasera va prima all'invio; RyzhukOSv parte dopo la fine dell'invio.
+- 07/12/2026, capo: Sonnet dove conviene per risparmiare; opus solo per privacy, sicurezza e contratti.
+- 07/12/2026, capo: Carlo punta sempre alla lode; ogni rimprovero diventa un controllo automatico.
+
+### Decisioni di Carlo
+- 07/12/2026, Carlo: unioni a gruppi per invio e indagine, con tappe rivedute una per una e un solo giro completo sul gruppo.
+- 07/12/2026, Carlo: invio I2, la lettera ha un riferimento alla voce del profilo per ogni frase e la verifica locale.
+- 07/12/2026, Carlo: invio I5b «prima ricetta», la ricetta non salva mai i valori del profilo.
+- 07/12/2026, Carlo: le aziende preferite restano in «anteprima» fino alla conferma del capo.
+- 07/12/2026, Carlo: pulizia, la tappa 7 (spostamento in SearchJob-sviluppo) e la tappa 8 sono rinviate a sessioni ferme dopo il collaudo.
+- 07/12/2026, Carlo: una tappa dopo il collaudo per i 3 errori ripetuti senza controllo nel codice (795, 917, 935).
+- 07/12/2026, Carlo: regola sulla CI, `gh pr ready` prima dell'ultimo push.
+
+### Idee aperte
+- Un «treno» di unioni in `unisci-tappa.sh`, cioè più PR pronte provate insieme, da progettare dopo il collaudo (idea di Carlo, 07/12/2026).
+
+### Indagine online: unita, cosa resta (07/12/2026, sera)
+- N0–N4 su `main` con #250 (22:04). Non ancora provata dal vivo: serve il capo al PC per 3 datori e per la finestra
+  con Chromium vero.
+- Cose da fare: elenco in `../superpowers/plans/2026-12-07-indagine-online.md` («Da fare»).

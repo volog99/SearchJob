@@ -20,6 +20,11 @@ if [ -n "$left" ]; then
   exit 1
 fi
 git add -A "${paths[@]}" 2>/dev/null || true
+# registro degli errori: una voce senza controllo si ferma qui, non nella CI «Documenti»
+if [ -f scripts/controlla_errori.py ] && ! git diff --cached --quiet -- 'docs/ottimizzazione/errori*'; then
+  if python3 -c '' 2>/dev/null; then py=(python3 -I); else py=(py -3 -I); fi
+  "${py[@]}" scripts/controlla_errori.py || { echo "commit.sh: registro degli errori da sistemare" >&2; exit 1; }
+fi
 git commit -q -m "$msg" ${trailer:+-m "$trailer"}
 branch=$(git branch --show-current)
 # dopo un'unione con squash il branch remoto ha la storia vecchia: si unisce tenendo il nostro albero (niente force)

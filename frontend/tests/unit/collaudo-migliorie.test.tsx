@@ -1,6 +1,8 @@
 // Secondo giro del critico (06/12/2026): tasti 1-5 e Ctrl+Invio nel modulo, difetto nella riga, chip rapidi,
 // controlli dei gruppi con memoria, frase dei filtri attivi.
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { act } from "react"
 
 import {
@@ -345,4 +347,17 @@ describe("gruppi", () => {
     expect(heads(view.container)).toEqual(["true", "false", "false"])
     view.unmount()
   })
+})
+
+test("tema del collaudo: raggi per ruolo, testo da 12 px, badge R3, colori solo del progetto", () => {
+  const css = readFileSync(
+    join(import.meta.dir, "../../src/components/Collaudo/tema.css"),
+    "utf-8",
+  )
+  expect(css).not.toMatch(/border-radius: (7|14)px/)
+  expect(css).not.toMatch(/font-size: (\d|1[01])px/)
+  expect(css).not.toContain("--foreground:")
+  expect(css).toMatch(
+    /\.collaudo \.out \{[^}]*height: 22px;[^}]*border-radius: 4px;/,
+  )
 })

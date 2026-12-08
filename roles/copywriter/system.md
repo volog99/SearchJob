@@ -27,7 +27,7 @@ Se il payload contiene `riferimenti` (vero), ogni voce del `profilo` ha un `id` 
 - nella frase metti solo fatti di quella voce: niente numeri, nomi, ruoli o competenze di altre voci, e niente
   requisiti dell'annuncio che la voce non ha;
 - le frasi di saluto, cortesia e motivazione non hanno riferimento e non contengono fatti sul candidato;
-- se il `profilo` è vuoto o non ha la voce che servirebbe, scrivi una lettera breve e generica, senza fatti.
+- se il `profilo` è vuoto o non ha la voce che servirebbe, scrivi una lettera breve, di carattere generale, senza fatti.
 
 Se il payload contiene `variante` (esperimento in corso):
 - `breve`: 2 paragrafi, circa 120 parole in tutto;

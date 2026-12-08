@@ -83,7 +83,8 @@ _CITIZENSHIP_RE = re.compile(
     rf"|(?:[ \t]+ed?)?[ \t]+(?!{_NOT_NATIONALITY}){_NAT_WORD}){{0,3}})")
 # Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «nascita_iso»
 _KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL",
-               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP"}
+               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP",
+               "albo": "ALBO"}  # T9: `albo_numero_0`, `albo_provincia_0` (nome dell'albo con la provincia)
 # Un luogo che è anche una parola («Grado», «Fondi», «Marche») vale solo con l'iniziale maiuscola o tutto in
 # maiuscolo; una sigla o un comune corto («MI», «Ne») solo scritto così o in maiuscolo («mi chiamo» resta)
 _PLACE_KINDS = {"LUOGO"}
@@ -139,7 +140,7 @@ def _iban_spans(text: str) -> list[Span]:
     return spans
 
 
-def _piva_valid(digits: str) -> bool:
+def piva_valid(digits: str) -> bool:
     """Cifra di controllo della partita IVA (11 cifre, algoritmo di Luhn)."""
     total = sum(int(c) if i % 2 == 0 else (2 * int(c) - 9 if int(c) > 4 else 2 * int(c))
                 for i, c in enumerate(digits[:10]))
@@ -153,7 +154,7 @@ def _not_a_phone(text: str, m: re.Match[str]) -> bool:
         return True
     # i cellulari (3xx) non hanno 11 cifre, salvo 39 + uno di 9 (393…); un fisso di 11 cifre attaccate passa il
     # controllo 1 volta su 10
-    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and _piva_valid(raw):
+    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and piva_valid(raw):
         return True
     return bool(_THOUSANDS_RE.fullmatch(raw)) and bool(
         _CURRENCY_AFTER_RE.match(text, m.end()) or _CURRENCY_BEFORE_RE.search(text, 0, m.start()))

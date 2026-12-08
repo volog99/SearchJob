@@ -15,7 +15,7 @@ from searchjob.profiles.sheet import _LISTS, Patch, Sheet, Source, apply_patch
 LIST_SECTIONS = tuple(_LISTS)
 SHORT, LONG, MAX_POINTS = 200, 2000, 30
 LONG_FIELDS = {"summary"}  # descrizione dell'esperienza e presentazione breve
-BASICS_FIELDS = ("name", "label", "email", "phone", "url", "summary", "birthDate")
+BASICS_FIELDS = ("name", "label", "email", "phone", "url", "summary", "birthDate", "citizenship")
 LOCATION_FIELDS = ("address", "postalCode", "city", "region", "countryCode")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 

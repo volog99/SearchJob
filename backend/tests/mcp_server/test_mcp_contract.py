@@ -43,7 +43,7 @@ def test_annotations_follow_the_kind() -> None:
 def test_send_tools_ask_confirm_false_by_default() -> None:
     for tool in _tools():
         props, required = tool.input_schema["properties"], tool.input_schema.get("required", [])
-        if tool.name in SEND or tool.name == "appunti":
+        if tool.name in SEND or tool.name in ("appunti", "contatti"):
             assert props["confirm"]["default"] is False and "confirm" not in required
             assert "confirm: true" in (tool.description or "")
         else:

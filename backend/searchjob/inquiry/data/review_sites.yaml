@@ -1,0 +1,24 @@
+# Siti di recensioni dell'indagine online (spec 2026-12-07-indagine-online.md §4.3, §5, §10).
+# Vale SOLO per l'indagine: le regole delle fonti di annunci (jobs/data/blocked_portals.yaml) non cambiano.
+# mode: pagina = estratti dei motori e lettura diretta (scelta 2B: sempre, anche se le condizioni d'uso la vietano);
+#       motore = solo estratti dei motori e link, mai letto in pagina (LinkedIn, scelta 1A).
+# Ritmo comune: una pagina ogni `interval` secondi per sito, al massimo `max_pages` pagine per sito per indagine.
+interval: 5.0
+max_pages: 3
+sites:
+  glassdoor:
+    hosts: [glassdoor.it, glassdoor.com]
+    mode: pagina
+    category: dipendenti
+  indeed:
+    hosts: [it.indeed.com, indeed.com]
+    mode: pagina
+    category: dipendenti
+  trustpilot:
+    hosts: [it.trustpilot.com, trustpilot.com]
+    mode: pagina
+    category: clienti
+  linkedin:
+    hosts: [linkedin.com]
+    mode: motore
+    category: community

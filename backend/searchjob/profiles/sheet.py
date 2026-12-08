@@ -37,6 +37,7 @@ class Basics(BaseModel):
     url: str | None = None
     summary: str | None = None
     birthDate: str | None = None
+    citizenship: str | None = None  # solo locale, per i requisiti dei concorsi: mai al cloud (CLOUD_EXCLUDED_BASICS)
     location: Location = Field(default_factory=Location)
     manual_fields: list[str] = []  # campi scritti a mano («inserito da te»); `location.city` per il comune
 
@@ -94,6 +95,13 @@ class Attestato(_Item):
     numero: str | None = None  # numero dell'attestato
 
 
+class Albo(_Item):
+    """Iscrizione a un ordine o albo professionale (concorsi, spec funzioni §2.8): solo locale, mai al cloud."""
+    nome: str | None = None
+    provincia: str | None = None
+    numero: str | None = None
+
+
 class Sheet(BaseModel):
     model_config = ConfigDict(extra="ignore")
     basics: Basics = Field(default_factory=Basics)
@@ -104,13 +112,16 @@ class Sheet(BaseModel):
     certificates: list[Certificate] = []
     patenti: list[Patente] = []
     attestati: list[Attestato] = []
+    albi: list[Albo] = []
     disponibilita: str | None = None
 
 
 _LISTS = {"work": WorkItem, "education": EducationItem, "skills": Skill, "languages": Language,
-          "certificates": Certificate, "patenti": Patente, "attestati": Attestato}
+          "certificates": Certificate, "patenti": Patente, "attestati": Attestato,
+          "albi": Albo}
 _KEY_FIELDS = {"work": "name", "education": "institution", "skills": "name", "languages": "language",
-               "certificates": "name", "patenti": None, "attestati": "nome"}
+               "certificates": "name", "patenti": None, "attestati": "nome",
+               "albi": "nome"}
 
 
 class Patch(BaseModel):

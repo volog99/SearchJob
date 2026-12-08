@@ -32,16 +32,16 @@ class FindCompaniesResult:
     attribution: str = osm.ATTRIBUTION
 
 
-def find_companies(session: Session, profile: Any, radius_km: float | None = None, *, sector: str | None = None,
-                   comune: str | None = None, client: httpx.Client | None = None) -> FindCompaniesResult:
+def find_companies(session: Session, profile: Any, radius_km: float | None = None, *,  # noqa: ARG001
+                   sector: str | None = None, comune: str | None = None, client: httpx.Client | None = None) -> FindCompaniesResult:
     """Nel monitor solo quante aziende e l'esito: mai nomi, comune o testo degli avvisi."""
     with monitor.track(CompaniesEvent) as row:
-        result = _find_companies(session, profile, radius_km, sector=sector, comune=comune, client=client)
+        result = _find_companies(profile, radius_km, sector=sector, comune=comune, client=client)
         row.update(found=len(result.candidates), outcome="parziale" if result.warnings else "ok")
     return result
 
 
-def _find_companies(session: Session, profile: Any, radius_km: float | None, *, sector: str | None,
+def _find_companies(profile: Any, radius_km: float | None, *, sector: str | None,
                     comune: str | None, client: httpx.Client | None) -> FindCompaniesResult:
     prefs = Preferences.model_validate(profile.preferences or {})
     chosen = [s for s in [get_sector(sector)] if s] if sector else sectors_for(profile)
@@ -65,7 +65,7 @@ def _find_companies(session: Session, profile: Any, radius_km: float | None, *, 
         warnings.append("Ricerca web non disponibile")
     if key := places.api_key():
         try:
-            found += places.find(session, chosen, town, client, key)
+            found += places.find(chosen, town, client, key)
         except places.QuotaExhausted:
             warnings.append("Quota gratuita di Google Places esaurita: riprende il mese prossimo")
         except (httpx.HTTPError, ValueError):

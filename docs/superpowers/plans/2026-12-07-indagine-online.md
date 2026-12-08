@@ -46,11 +46,39 @@ Ipotesi: agenti in parallelo, un giro di revisione per tappa, CI senza code lung
 Le ore della spec (48) sono la stima del lavoro, non il tempo a orologio. La prova reale di N4 e i controlli
 CAPTCHA richiedono il capo al PC.
 
+## Decisioni
+- **07/12/2026, capo, Google Places: scelta B.** Come da spec: i testi delle recensioni si salvano 30 giorni con
+  l'indagine. Rischio noto (le condizioni di Google vietano di conservarle: rischio sulla chiave del capo), scritto
+  nelle impostazioni accanto alla chiave Google Places.
+- **07/12/2026, Carlo:** tutta l'indagine in una sola unione (#250), con le tappe rivedute una per una e le bozze
+  #245, #248 e #254 come riferimento (sostituisce «unioni in ordine N1 → N4»).
+- **Deviazioni dallo spec accettate** (testo completo nelle descrizioni di #245, #248, #254 e #250):
+  - N0/N1: segnali dell'annuncio fuori da `COLLECTORS`; «probabile» solo con nome e città (persona: nome ed
+    `employer`); dominio aziendale più severo; filtro della vita privata solo per la persona; al massimo 2
+    selezionatori; Reddit non guarda l'interruttore `reviews_reddit`; `inquiry_id` solo per la persona; anche il 401 è
+    un blocco.
+  - N3: `Inquiry.subject_ids` contiene chiavi; il resoconto è una fotografia `{report, evidence, sources}`;
+    `InquiryEstimate`; il backend di ricerca lo passa la rotta; «Incolla» fuori stato dà 400.
+  - N2: Chromium visibile dallo stesso `browser_type`; una prova per pagina di recensioni; dopo il passaggio il sito
+    resta bloccato per quell'indagine; nessuna seconda pagina; struttura delle pagine vere non ancora misurata.
+    Resta da controllare la soglia gratuita dello SKU Places nella console Google.
+  - N4: casella solo per il selezionatore; il primo clic manda subito il `POST`; allarmi sopra il giudizio; toast e
+    «Aspetta te» solo col dettaglio aperto.
+
 ## Registro di avanzamento
 | Tappa | Stato | PR | Note |
 |---|---|---|---|
-| N0 | in corso (12:07) | — | |
-| N1 | da fare | | |
-| N2 | da fare | | |
-| N3 | da fare | | |
-| N4 | da fare | | |
+| N0+N1 | fatta (07/12) | #250 (bozza #245) | contratti, soggetti, omonimi e vita privata, raccoglitori motori/persona/Reddit/GDELT/HN, segnali locali |
+| N3 | fatta (07/12) | #250 (bozza #248) | ruolo, sintesi con `<PERSONA_1>`, fedeltà, servizio, 4 rotte, client |
+| N2 | fatta (07/12) | #250 (bozza #254) | pagine dirette, passaggio al capo, Places, GLEIF e link ufficiali |
+| N4 | fatta (07/12) | #250 | «Indaga su chi assume» e finestra; la prova reale è tra le cose da fare |
+
+Blocco unito il 07/12/2026 alle 22:04; retrospettiva in `../../ottimizzazione/indagine-online.md`.
+
+## Da fare
+- [ ] Prova reale su 3 datori con il capo al PC, compresa la finestra con Chromium vero per il passaggio al capo
+  (mai provata).
+- [ ] Riga dell'indagine nel mockup, variante F (Carlo).
+- [ ] L'avviso del CAPTCHA si vede solo con il dettaglio dell'annuncio aperto.
+- [ ] La quota di Places non è condivisa sotto lo stesso lucchetto con `companies/finders/places.py`.
+- [ ] Test instabile `frontend/tests/user-settings.spec.ts:190` (annotato in `ottimizzazione/instabili.md`).
