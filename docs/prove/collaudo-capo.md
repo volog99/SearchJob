@@ -305,11 +305,11 @@ non la stai usando.
 **Quando chiamare Carlo:** Il documento d'identità risulta inviato all'AI. È un problema grave.
 
 ### Passo 1 — DOC-14
-- **Cosa fare:** Carica la **foto o la scansione** di un attestato. Se è letta male compare «Leggi con l'AI»: premilo e scegli «Solo il testo (consigliato)». Questa scelta c'è solo per foto e scansioni lette male; se non compare, segna «Saltata».
-- **Cosa deve succedere:** Va all'AI solo il testo, senza nome e recapiti.
+- **Cosa fare:** Carica solo la **foto** di un attestato senza nulla di riservato (non un PDF). Se compare «Leggi con l'AI», premilo: **può partire subito, senza chiederti nulla**. Se invece chiede, scegli «Solo il testo (consigliato)». Se il pulsante non compare, segna «Saltata».
+- **Cosa deve succedere:** Se ti chiede e scegli «Solo il testo», va all'AI solo il testo, senza nome e recapiti.
 - **Monitor:** Filtro «AI»: le chiamate partono e finiscono.
-- **Non si annulla:** Il testo mandato.
-- **Fermati e chiama Carlo:** Parte senza chiederti nulla e invia l'immagine.
+- **Non si annulla:** Ciò che è stato mandato.
+- **Fermati e chiama Carlo:** Hai scelto «Solo il testo» e risulta inviata l'immagine.
 
 ### Passo 2 — DOC-13
 - **Cosa fare:** Carica un tuo documento d'identità e guarda cosa succede.
@@ -384,11 +384,11 @@ non la stai usando.
 - **Fermati e chiama Carlo:** Fallisce.
 
 ### Passo 4 — IMP-04
-- **Cosa fare:** Premi «Invia prova». Controlla che il destinatario sia **la tua** casella.
+- **Cosa fare:** La prova va alla casella che hai collegato: controlla di aver collegato la tua. Poi premi «Invia prova» (parte subito).
 - **Cosa deve succedere:** L'email arriva a te entro pochi minuti.
 - **Monitor:** Nessuna riga in «Errori».
 - **Non si annulla:** L'email spedita.
-- **Fermati e chiama Carlo:** Il destinatario non è il tuo: non premere.
+- **Fermati e chiama Carlo:** La casella collegata non è la tua: non premere.
 
 ## Missione 5 — Cercare lavoro e preparare il CV
 
