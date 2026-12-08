@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useFocusReturn } from "@/hooks/useFocusReturn"
 import { serverDate } from "@/lib/dates"
-import { K } from "@/lib/queryKeys"
+import { K, refetchAfterWrite } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const FIELDS: [string, string][] = [
@@ -66,7 +66,9 @@ export default function AddContactDialog({
     onSuccess: ({ data }) => {
       setOpen(false)
       setValues({})
-      queryClient.invalidateQueries({ queryKey: [K.contacts, profileId] })
+      // la prima lettura dell'elenco può essere ancora in corso: `invalidateQueries` da solo si accoderebbe a
+      // quella e mostrerebbe l'elenco di prima del contatto (errore 317)
+      void refetchAfterWrite(queryClient, [K.contacts, profileId])
       // stessa email o telefono: il server restituisce il contatto che c'era già (G9)
       const existed =
         serverDate(data.created_at ?? "").getTime() < started.current - 5000

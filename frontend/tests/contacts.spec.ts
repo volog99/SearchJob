@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { gate } from "./utils/held"
 
 const uniquePhone = () =>
   `333 ${String(Date.now() % 10_000_000).padStart(7, "0")}`
@@ -142,4 +143,30 @@ test("contatti: proposta di unione scartata con «Non sono la stessa persona»",
     .first()
     .click()
   await expect(card.getByText(name)).toHaveCount(0)
+})
+
+test("contatti: il nuovo contatto compare anche se la prima lettura dell'elenco è ancora in corso", async ({
+  page,
+}) => {
+  // la risposta della prima lettura parte dal server ma arriva alla pagina solo dopo il salvataggio (errore 317)
+  const first = gate()
+  let held = false
+  await page.route(/\/address-book(\?|$)/, async (route) => {
+    if (route.request().method() !== "GET" || held) return route.continue()
+    held = true
+    const response = await route.fetch()
+    await first.wait()
+    return route.fulfill({ response })
+  })
+  await page.goto("/contatti")
+  await first.requested
+  const ts = Date.now()
+  const name = `Elena Lenta ${ts}`
+  await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+  await page.getByLabel("Nome").fill(name)
+  await page.getByLabel("Email").fill(`elena.${ts}@ditta-lenta.it`)
+  await page.getByRole("button", { name: "Salva" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  first.release()
+  await expect(page.getByRole("button", { name })).toBeVisible()
 })
