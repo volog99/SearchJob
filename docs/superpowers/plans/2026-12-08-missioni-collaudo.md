@@ -101,15 +101,20 @@ controlla il test incrociato di T2.
 |---|---|
 | `frontend/src/components/Collaudo/*` | `scripts/collaudo.py` |
 | `frontend/src/routes/collaudo.tsx` | `backend/tests/scripts/test_collaudo_cli.py` |
-| `frontend/src/hooks/useLiveStream.ts` | `docs/prove/collaudo-capo.md`, solo le righe 84-104 |
-| `frontend/src/lib/queryKeys.ts` | `docs/collaudo/missioni.json`, se il generatore lo cambia |
+| `frontend/src/hooks/useLiveStream.ts` | `docs/prove/collaudo-capo.md`, solo le due sezioni sulla finestra (vedi T4) |
+| `frontend/src/lib/queryKeys.ts` | |
 | `frontend/tests/collaudo*.spec.ts` | |
+| `scripts/e2e.sh` (agganci di prova) | |
 
 - T4 parte appena T2 è unita.
 - T3 aspetta anche T1, perché gli E2E usano le missioni vere.
 
-**`MAPPA.md` è condiviso.** Ogni PR aggiunge le righe dei propri file nuovi. Sui conflitti si unisce `main` e si
-rilancia `py -3 -I scripts/genera_mappa.py`; le parti generate non si toccano a mano.
+**`MAPPA.md` è condiviso**, quindi in ogni onda lo tocca una sola tappa (il controllo è solo un avviso,
+check.yml:118-120):
+- onda 1: solo T2, che si unisce dopo T1 e aggiunge anche la riga di `scripts/collaudo_missioni.py`;
+- onda 2: solo T3. T4 non crea file nuovi.
+
+Le parti generate non si toccano a mano: si rilancia `py -3 -I scripts/genera_mappa.py`.
 
 **Ogni tappa:**
 - un esecutore `esecutore-tappa` nuovo, in un worktree;
@@ -133,7 +138,8 @@ in fase di esecuzione.
 - `scripts/collaudo_missioni.py`, solo libreria standard, nello stile di `scripts/collaudo_voci.py`:
   - `ROOT = Path(__file__).resolve().parents[1]`;
   - `say()`, mai `print` (regola 778);
-  - un'opzione `--verifica`, se `collaudo_voci.py` la usa, altrimenti la verifica la fa il test;
+  - niente `--verifica` (`collaudo_voci.py` non ce l'ha): la verifica la fa
+    `test_committed_json_is_the_generated_one`;
 - `docs/collaudo/missioni.json`, generato;
 - `backend/tests/scripts/test_collaudo_missioni.py`.
 
@@ -169,7 +175,7 @@ byte del json committato sono uguali all'uscita del generatore sulla guida vera.
 - `missioni.json` contiene M01…M08 con 51 passi;
 - la guida ha `**Id:**` per ogni missione e `**Id ritirati:**` in testa;
 - i testi delle righe :45 e :47, di M06 e di M08 sono quelli della spec;
-- in `MAPPA.md` c'è la riga di `scripts/collaudo_missioni.py`.
+- `MAPPA.md` non è toccato (la riga del generatore la aggiunge T2).
 
 ### T2 Backend — spec «Esiti di un passo», «Un server alla volta», «Stati della missione», «Voci e missioni nel giro aperto», «Registro», «Git», «Interfaccia e rotte», «Dati personali», «Prove» (punti 2–4)
 **Scopo:** tutto ciò che la finestra e lo script leggono e scrivono, con concorrenza e privacy verificate.
@@ -182,14 +188,34 @@ byte del json committato sono uguali all'uscita del generatore sulla guida vera.
 - `MissionId` vale `^M\d{2,3}$`.
 
 `backend/searchjob/collaudo/store.py`:
-- `open_round` (:141-166) copia anche `missioni.json`;
+- `DOCS_DIR` (:45) si legge da `SEARCHJOB_COLLAUDO_DOCS_DIR`, se è impostata;
+- `open_round` (:141-166) copia anche `missioni.json`. Se il file manca o non è valido, il giro si apre lo stesso,
+  senza copia (schermata E). Le voci restano obbligatorie come oggi (:143-147);
 - `_cached_items` (:169-182) diventa una cache per percorso;
 - `items` (:186-188) diventa la vista unita; lo stesso vale per `_check_item` (:250-252);
 - `record` (:264-293) riceve `missione` e aggiunge la riga a `passi.jsonl` sotto lo stesso blocco;
+- `begin` (:255-261) riceve `se_manca` e lo passa;
 - `_version` (:131-138) non serve più per lo SHA di avvio, che viene dal lifespan;
-- la gestione delle righe rotte riusa `_warn` e `_parse` (:199-226).
+- le righe rotte: `_warn` (:199) si riusa; `_parse` (:208-222, oggi solo `CollaudoAttempt`) diventa generico sul
+  modello passato, senza cambiare il comportamento su `esiti.jsonl`.
+
+**Blocco e vista unita** (spec «Voci e missioni nel giro aperto»; lock.py:3-5):
+- `items(r)` e `missions(r)` sono letture pure (repo in memoria, copia e aggiunte) e non prendono mai il blocco.
+- La riga in `aggiunte.jsonl` la scrive una sola funzione, `sync_additions(r)`, che prende il blocco da sé. Si chiama
+  fuori da ogni altro blocco: dalle GET `/voci` e `/missioni`, dal flusso quando cambia `revisions`, e da `record`
+  **prima** di `lock.hold`.
+- Dentro `record` la vista si legge senza scrivere: il blocco non è rientrante, e chiamarlo di nuovo darebbe
+  `RegistryBusy` dopo 5 s.
 
 Altri file modificati:
+- `backend/searchjob/core/config.py` (:41-44). Tre agganci di prova, tutti spenti di serie (spec «Prove», E2E):
+
+  | Impostazione | Di serie | Effetto |
+  |---|---|---|
+  | `COLLAUDO_DOCS_DIR` | `docs/collaudo` | cartella da cui si leggono voci e missioni |
+  | `COLLAUDO_GIT_FINTO` | nessuno | percorso di un json `{"unite": {...}, "novita": N}` che sostituisce `merged_prs()` e `news()`, con il fetch spento |
+  | `COLLAUDO_FETCH` | vero | messa a falso in `backend/tests/conftest.py`, così nessun test fa un `git fetch` vero |
+
 - `backend/searchjob/collaudo/evidence.py` (`mark_start` :32-37): accetta `se_manca` e la regola dei 30 minuti.
 - `backend/searchjob/collaudo/__init__.py`: aggiungi le funzioni nuove a docstring (:3) e `__all__` (:43-49), con i
   nomi brevi.
@@ -198,14 +224,20 @@ Altri file modificati:
   - `CollaudoBeginIn` (:62) riceve `se_manca`;
   - si aggiungono le quattro rotte, che riusano `_admin_or_key` (:114), `_own_column` (:132-134), `_for` (:149) e
     `_without_text` (:175-179);
-  - in `GET /stato` (:182-192) `difetto.pr` arriva già corretto da `pr.jsonl`;
+  - in `GET /stato` (:182-192) e in `/missioni`, `difetto.pr` arriva già corretto da `pr.jsonl`. Se `difetto` è
+    `None`, la risposta dà `CollaudoDefect(pr=N)`;
   - in `GET /stream` (:311-336) si aggiungono l'evento `cambiato` e il contatore delle connessioni per il fetch.
 - `backend/searchjob/main.py`, `lifespan` (:56, vicino a `write_key` :76-78): lo SHA di `HEAD` si legge una volta,
   poi si calcola lo stato git senza fetch.
 - `frontend/src/client/*`: si rigenera con `scripts/client.sh` e si legge solo con `grep -o` o `cut -c1-200`
   (regole 228 e 830).
-- `backend/tests/api/test_get_routes_do_not_write.py` (`_seed_collaudo` :149): aggiungi le due GET nuove (regola 776).
-- `MAPPA.md`: le righe dei file nuovi nella sezione `#### backend/searchjob/collaudo/` (:683-690) e le rotte.
+- `backend/tests/api/test_get_routes_do_not_write.py`. Il test trova già da solo tutte le GET (:191). In
+  `_seed_collaudo` (:149) scrivi anche un `missioni.json` finto nella cartella temporanea delle voci, così `/missioni`
+  passa dal percorso vero (regola 776).
+- `backend/tests/conftest.py`: `COLLAUDO_FETCH` falso.
+- `MAPPA.md`:
+  - le righe dei file nuovi nella sezione `#### backend/searchjob/collaudo/` (:683-690) e le rotte;
+  - la riga di `scripts/collaudo_missioni.py` (T1).
 
 **Nuovi** (cartella `backend/searchjob/collaudo/`). Nomi consigliati, il criterio è un file breve per
 responsabilità:
@@ -228,9 +260,18 @@ dalla colonna `capo` e dalla colonna `carlo`.
    - voce nuova o tolta;
    - passo aggiunto a M05 che resta nel giro passato;
    - riavvio senza righe nuove;
-   - file non valido: resta l'ultima versione buona; se non c'è mai stata, la lista resta vuota.
-3. File in aggiunta e `record(missione)`. Risposta 422 per una missione senza la voce o con il passo dell'altra
-   colonna. Righe rotte con la stringa-spia assente dal log.
+   - file non valido: resta l'ultima versione buona; se non c'è mai stata, la lista resta vuota;
+   - `missioni.json` mancante all'apertura del giro: il giro si apre lo stesso;
+   - `test_record_after_repo_change_no_busy`: si cambia `missioni.json`, poi un `record` entro 1 s non dà
+     `RegistryBusy`;
+   - le GET non prendono il blocco.
+3. File in aggiunta e `record(missione)`:
+   - 422 per una missione senza la voce o con il passo dell'altra colonna;
+   - righe rotte con la stringa-spia assente dal log;
+   - due processi (`multiprocessing`) che scrivono insieme in verdetti, PR, passi e aggiunte, senza righe perse né
+     mescolate;
+   - il `store` di oggi (`_all` e `state`) legge senza errori un giro che ha i file nuovi (server vecchio);
+   - sul giro passato `/verdetti` e `/esiti` danno 409 (giro passato fermo).
 4. Verdetti e PR. Codici di risposta:
 
    | Caso | Codice |
@@ -246,6 +287,7 @@ dalla colonna `capo` e dalla colonna `carlo`.
    - voce condivisa CAND-44;
    - passo di Carlo contato solo nella sua colonna;
    - verdetto superato da una riprova;
+   - verdetto **non** superato da una prova di Carlo su una voce di un passo del capo;
    - PR solo `github`;
    - voce non presente;
    - tutto vuoto;
@@ -256,8 +298,12 @@ dalla colonna `capo` e dalla colonna `carlo`.
    - nessun processo git nel flusso;
    - senza git;
    - un git finto che rifiuta `--no-write-fetch-head`;
-   - fetch fallito, oppure senza stream collegati.
+   - fetch fallito, oppure senza stream collegati;
+   - `COLLAUDO_GIT_FINTO` sostituisce git e spegne il fetch;
+   - con `COLLAUDO_FETCH` falso, uno stream aperto nella suite non fa partire nessun `git fetch`.
    - Il fetch va con `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`, un timeout di 20 s e al massimo ogni 5 minuti.
+   - Un fallimento è silenzioso: lo stderr e l'URL di origin, che può contenere credenziali, non vanno mai nel log.
+     Si prova con uno stderr spia.
 7. Rotte e flusso:
    - `/missioni` appena acceso, prima di ogni fetch, ha già i passi da riprovare;
    - con la chiave, nota del verdetto e nota della prova sono `None`, e il titolo è `None`;
@@ -280,7 +326,8 @@ dalla colonna `capo` e dalla colonna `carlo`.
 **Modificati:**
 - `frontend/src/components/Collaudo/CollaudoWindow.tsx`:
   - `Main` :50 apre su «Missioni», con «Tutte le voci» accanto;
-  - le query :62/:73/:98 diventano `/missioni` e `/git`;
+  - le query di oggi (:62/:73/:98) **restano** per «Tutte le voci»; si **aggiungono** quelle su `/missioni` e `/git`,
+    con chiavi nuove sotto `K.collaudo`;
   - «Tutte le voci» mantiene ricerca, filtri e tastiera di oggi.
 - `frontend/src/components/Collaudo/ItemSheet.tsx`:
   - quando è aperta da un passo manda sempre la `missione`, anche per «Riprova» e «Correggi»;
@@ -291,6 +338,10 @@ dalla colonna `capo` e dalla colonna `carlo`.
 - `frontend/src/lib/queryKeys.ts` (:52, `K.collaudo`).
 - `frontend/src/routes/collaudo.tsx`: solo se serve.
 - `frontend/tests/collaudo.spec.ts`: i test esistenti restano verdi.
+- `scripts/e2e.sh` (vicino a :27, dove si esportano le variabili): accende gli agganci di prova di T2.
+  `COLLAUDO_DOCS_DIR` punta a una copia temporanea di `docs/collaudo/`, `COLLAUDO_GIT_FINTO` a un json scritto dal
+  test. Il motivo: in CI il checkout E2E è a profondità 1 (check.yml:244 e :390), quindi nessuna PR può risultare
+  `qui`; inoltre il `missioni.json` del repo non va mai scritto.
 
 **Nuovi** in `frontend/src/components/Collaudo/`. Nomi consigliati:
 - `MissionList.tsx` (gruppi e ordine);
@@ -341,8 +392,11 @@ laterale (`AppSidebar.tsx:143-148`, 560×820) mostra la vista «Missioni» con M
    - correzione con una prova nuova;
    - riprova di CAND-44 dalla scheda di M07;
    - una riapertura che non sposta l'inizio;
-   - eventi dal vivo per esito, PR e missione nuova, mandati via API con la chiave o il token, non con lo script
-     (lo script è di T4);
+   - eventi dal vivo per esito, PR e missione nuova, mandati via API come farebbe lo script, non con lo script
+     (lo script è di T4; spec «Prove», E2E). Il server E2E è `capo`, dove la chiave non vale (key.py:55), quindi si
+     usa il token. La PR diventa `qui` riscrivendo il json di `COLLAUDO_GIT_FINTO`; la missione nuova si scrive nella
+     copia temporanea di `COLLAUDO_DOCS_DIR`;
+   - una riprova spenta finché la PR non è `qui`;
    - 879 e 880 px;
    - nessun `missioni.json`, simulato con `page.route` su `/collaudo/missioni` vuoto, per la schermata E.
 9. Screenshot veri delle schermate «riuscita» e «da riprovare» (requisito 9), dei requisiti 2 e 6, del passo più
@@ -367,28 +421,37 @@ davvero.
 - `scripts/collaudo.py`:
   - `cmd_esito` (:138) riceve `--missione`;
   - `cmd_stato` (:166) riceve `--missioni`, che legge `/missioni` (solo id, stato, conteggi e PR);
-  - nuovi `verdetto M01 si|no [--nota]` e `collega-pr CV-05 303 [--prova N]` (`-` scollega; di serie si usa l'ultima
-    prova `difetto`, altrimenti errore) in `build_parser` (:252);
+  - nuovi `verdetto M01 si|no [--nota]` e `collega-pr CV-05 303 [--prova N]` in `build_parser` (:252). Con `-` si
+    scollega. Senza `--prova` lo script legge `GET /stato`: con la chiave vede solo l'ultima prova per colonna, perché
+    `/voci/{voce}/storia` è solo per l'amministratore (routes :196). Tra `capo` e `carlo` di quella voce sceglie
+    quella con `esito == "difetto"` e `prova` più alta. Se non ce n'è, esce con «Nessun difetto da collegare: usa
+    --prova N» e senza POST;
   - `copia` (:202, filtro :209) e `pubblica` (:225, `"nota": ""` a :241, `_prs` :215-222) restano invariate nel
     codice; si verificano con dei test.
 - `backend/tests/scripts/test_collaudo_cli.py`. Si estendono `test_names_match_backend` (:117) e
   `test_pubblica_schema_and_no_spy` (:201), in modo che la PR scollegata sia assente da `checklist.json`, e
   `test_copia_zip_without_key` (:218), in modo che lo zip contenga i file nuovi.
-- `docs/prove/collaudo-capo.md`, righe :84-104 («Come aprire la finestra» e «Come segnare un esito»), riscritte per
-  la vista Missioni. Se il generatore cambia `missioni.json`, lo si rigenera.
-- `docs/roadmap.md`: la riga va nella descrizione della PR, come da regia.md.
+- `docs/prove/collaudo-capo.md`: si riscrivono per la vista Missioni solo le sezioni `## Come aprire la finestra del
+  collaudo` e `## Come segnare un esito` (oggi :84-104, prima di T1; dopo T1 si cercano per titolo). Le etichette
+  vengono dal mockup e dai requisiti. Alla prova reale, o alla chiusura del blocco, si confrontano con la finestra
+  unita e si correggono. Il generatore non legge queste sezioni: `missioni.json` non cambia, ma il suo test si
+  rilancia lo stesso.
 
-**Test rosso di partenza:** `test_collaudo_cli.py::test_verdetto_and_collega_pr`. Con un server finto
-(`backend/tests/collaudo/fakes.py`) asserisce che:
+La riga della roadmap va nella descrizione della PR, come da regia.md: `docs/roadmap.md` non si tocca.
+
+**Test rosso di partenza:** `test_collaudo_cli.py::test_verdetto_and_collega_pr`. Si estende la fixture `server`
+(:60-61) con `POST /collaudo/verdetti`, `POST /collaudo/pr` e `GET /collaudo/missioni`; `fakes.py` ha solo le voci.
+Il test asserisce che:
 - `verdetto M01 si --nota X` manda `POST /collaudo/verdetti` con la chiave;
 - `collega-pr CV-05 -` manda `pr: null`;
-- senza una prova `difetto` lo script esce con errore e senza scrivere nulla.
+- senza `--prova` si collega la prova `difetto` più alta tra `capo` e `carlo`;
+- senza una prova `difetto` lo script esce con errore e senza POST.
 
 **Passi:**
 1. Scrivi il test rosso.
 2. Scrivi i comandi, sempre con `say()`.
 3. Aggiungi il test della stringa-spia su `stato --missioni`: la nota del verdetto deve essere assente.
-4. Riscrivi la guida (:84-104) e rilancia il generatore insieme al suo test.
+4. Riscrivi le due sezioni della guida e rilancia il test del generatore.
 5. Prova reale su Windows dopo l'unione di T3, con un server alla volta sulla 8010 e dalla stessa cartella del
    programma:
    - turno del capo con colonna `capo`;
@@ -425,7 +488,8 @@ davvero.
 | Prove: stati e gruppi | T2 | `test_states.py` |
 | Prove: registro | T2 | `test_journal.py`, `test_missions.py`, `test_api_missions.py` |
 | Prove: git | T2 | `test_git.py` |
-| Prove: E2E | T3 | `collaudo-missioni.spec.ts` |
+| Prove: E2E | T2 (agganci), T3 | `collaudo-missioni.spec.ts` con gli agganci di prova da `scripts/e2e.sh` |
+| Blocco non rientrante | T2 | `test_record_after_repo_change_no_busy` |
 | Prove: prova reale a turno | T4 | rapporto della PR o della chiusura |
 | Dati personali (tabella) | T2, T4, T1 | test con stringa-spia per riga |
 | Paragrafo «Finestra» (560/960, `resizeTo`) | T3 | E2E + screenshot |
@@ -436,12 +500,12 @@ Le missioni vanno finite **prima** della fase B. Cosa succede se si parte a met�
 | Punto raggiunto | Effetto sul collaudo del capo |
 |---|---|
 | **Prima di T1** | La guida non ha `**Id:**` e manca `missioni.json`. Il collaudo si fa per voci, come oggi. |
-| **Dopo T1, prima di T2** | Il server ignora `missioni.json`. Il giro aperto ora non ne avrà la copia e, dopo T2, mostrerà «Questo giro non aveva missioni»: è vuoto finché non arriva un file del repo. Gli esiti per voce restano validi. |
+| **Dopo T1, prima di T2** | Il server ignora `missioni.json` e il giro aperto ora non ne ha la copia. Il giro resta valido: dopo T2 la vista unita mostra le missioni del repo e le registra in `aggiunte.jsonl`. Solo un giro passato senza aggiunte mostra «Questo giro non aveva missioni». Gli esiti per voce restano validi. |
 | **Dopo T2, prima di T3** | Rotte e registro esistono, ma la finestra non ha la vista «Missioni»: verdetti e PR si danno solo via API. |
-| **Dopo T3, prima di T4** | La finestra è completa, ma la guida alle righe :84-104 descrive il flusso vecchio. Lo script di Carlo non ha ancora `verdetto`, `collega-pr` e `stato --missioni`: Carlo non può collegare le PR ai difetti del capo né dare il suo verdetto. |
+| **Dopo T3, prima di T4** | La finestra è completa, ma le due sezioni della guida sulla finestra descrivono il flusso vecchio. Lo script di Carlo non ha ancora `verdetto`, `collega-pr` e `stato --missioni`: Carlo non può collegare le PR ai difetti del capo né dare il suo verdetto. |
 
-**Regola:** il capo apre il giro della fase B solo dopo l'unione di T4 e la prova reale. Un giro aperto prima di T2
-si chiude con «giro nuovo».
+**Regola:** il capo usa le missioni nella fase B solo dopo l'unione di T4 e la prova reale. Un giro aperto prima di
+T2 non va chiuso: la vista unita gli aggiunge le missioni.
 
 ## Casi da non dimenticare
 - CAND-44 compare in M01 e in M07 con testi diversi: conta solo le prove collegate in `passi.jsonl`.
@@ -451,7 +515,8 @@ si chiude con «giro nuovo».
 - Le date dei dati finti sono precedenti alla chiusura della finestra (regola 777).
 - Gli E2E instabili seguono le regole 983, 948 e 1113.
 - L'inventario resta allineato con `voci.json` (regola 1114).
-- Nessun file `docs/collaudo/*.json` va scritto a mano.
+- Nessun file `docs/collaudo/*.json` va scritto a mano, né dagli E2E: si scrive solo la copia di `COLLAUDO_DOCS_DIR`.
+- `lock.hold` non è rientrante: nessuna scrittura dentro un altro blocco.
 
 ## Chiusura del blocco
 1. Esegui `py -3 -I scripts/riunisci_errori.py`.
