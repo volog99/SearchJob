@@ -82,8 +82,8 @@ def _profile_fields() -> list[Filled]:
 
 
 @pytest.fixture()
-def all_pieces(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
+def all_pieces(auto_send_on: None) -> None:
+    """Come dopo I11, con «Da solo» acceso (`conftest.auto_send_on`)."""
 
 
 @pytest.mark.parametrize("local", [False, True])

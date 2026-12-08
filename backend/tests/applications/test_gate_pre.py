@@ -37,6 +37,7 @@ def all_pieces(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _profile(db: Session, **fields: object) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    fields.setdefault("sheet", {"basics": {"name": "Lucia Finta"}})  # vuoto: fermato prima (test_auto_send_switch)
     p = Profile(owner_id=owner.id, name=f"Cancello {uuid.uuid4().hex[:12]}", **fields)
     db.add(p)
     db.commit()

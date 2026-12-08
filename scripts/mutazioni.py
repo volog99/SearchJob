@@ -149,7 +149,7 @@ GUARDS = [
     Guard("R10i", "searchjob/applications/gate.py", "    if _identity(job, shown):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_mai_documenti_d_identita_in_allegato"),
     # cancello dell'invio automatico (spec dell'invio §6.1, §6.3; tappa I1a)
-    Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.auto_send_enabled(session):\n", "    if False:\n",
+    Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.auto_send_for(session, profile):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_with_a_missing_piece_nothing_is_prepared_or_sent"),
     Guard("I1a", "searchjob/applications/auto_apply.py", "    if not gate.in_hours(limits):\n", "    if False:\n",
           "tests/applications/test_auto_apply.py::test_outside_allowed_hours_nothing_starts"),
@@ -837,6 +837,30 @@ GUARDS = [
     Guard("T1-3", "searchjob/contacts/service.py", '    if contact.status == "do_not_contact":\n        return "Ha chiesto',
           '    if False:\n        return "Ha chiesto',
           "tests/contacts/test_linkedin_network.py::test_do_not_contact_blocks_a_contact_without_email"),
+    # accensione (tappa I11): l'interruttore vale fino al clic, solo per i profili dell'amministratore; profilo vuoto
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and not auto_send_enabled(session):",
+          "    if False:", "tests/applications/test_auto_send_switch.py::"
+          "test_final_stops_the_click_when_the_boss_switches_off_after_queueing"),
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and not owner_is_admin(session, profile):",
+          "    if False:", "tests/applications/test_auto_send_switch.py::"
+          "test_final_never_clicks_by_itself_for_a_profile_of_another_user"),
+    Guard("I11-1", "searchjob/applications/gate.py", "    if auto and _blank(profile.sheet):", "    if False:",
+          "tests/applications/test_invio_contratti.py::test_final_lets_a_profile_with_data_through_the_empty_profile_rule"),
+    Guard("I11-1", "searchjob/applications/gate.py", "    if _blank(profile.sheet):  # profilo vuoto",
+          "    if False:  # profilo vuoto",
+          "tests/applications/test_auto_send_switch.py::test_pre_stops_an_empty_profile_before_the_selector"),
+    Guard("I11-1", "searchjob/applications/gate.py",
+          "return owner is not None and owner.is_active and owner.is_superuser", "return owner is not None",
+          "tests/applications/test_auto_send_switch.py::test_send_due_skips_the_profiles_of_other_users"),
+    Guard("I11-1", "searchjob/applications/forms/run.py",
+          "    if auto and submit and not gate.auto_send_for(session, profile):", "    if False:",
+          "tests/applications/test_auto_send_switch.py::test_queued_form_task_switched_off_never_opens_the_browser"),
+    Guard("I11-1", "searchjob/applications/auto_apply.py", "            if gate.owner_is_admin(session, profile):",
+          "            if True:",
+          "tests/applications/test_auto_send_switch.py::test_the_hourly_round_queues_only_the_admin_profiles"),
+    Guard("I11-1", "searchjob/applications/followup.py",
+          "if profile is None or not gate.owner_is_admin(session, profile):", "if profile is None:",
+          "tests/applications/test_auto_send_switch.py::test_automatic_followups_skip_the_profiles_of_other_users"),
 ]
 
 

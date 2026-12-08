@@ -2,7 +2,8 @@
 
 Contratto (tappa C0): tipi e firme. `pre` fa i punti 1–5 (tappa I1a) e 6–7 (fedeltà con la provenienza e
 Selezionatore, tappa I1b) prima del claim; `final` (I1b) controlla i campi compilati subito prima del clic
-(`final_check`). `auto_send_enabled` resta spento finché I11 non registra tutti i pezzi."""
+(`final_check`). `auto_send_enabled`: tutti i pezzi (registrati da I11) e «Da solo» acceso; `auto_send_for`: in più
+il profilo dell'amministratore, che è l'unico a cambiare l'interruttore."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -32,6 +33,7 @@ from searchjob.applications.stops import Block, StopCode
 from searchjob.companies.models import Company
 from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.models import User
 from searchjob.profiles import AnswerSource, Sheet
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
@@ -106,6 +108,9 @@ DEFAULT_LIMITS = SendLimits(min_vote=8, daily_cap=3, per_site_gap_min=20, compan
 
 _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
 EMPTY_PROFILE = "Profilo vuoto: «Da solo» non invia nulla, completa prima il profilo"
+# dopo I11: «Da solo» spento dal capo durante un giro o con un task già in coda, o un pezzo nuovo non registrato
+SWITCHED_OFF = "Invio automatico spento: la candidatura resta da inviare a mano"
+NOT_OWNER = "«Da solo» vale solo per i profili dell'amministratore: la candidatura resta da inviare a mano"
 ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
 SCAM_STOP = "Possibile truffa: «Da solo» non invia, decidi tu da «Conferma»"
 DEAD_STOP = "L'annuncio non è più raggiungibile: verifica che sia ancora attivo"
@@ -250,6 +255,8 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
         return _block("altro", NO_COMPANY)
     if missing_pieces():  # finché manca un pezzo mai un via libera, e il Selezionatore non spende token (§6.3)
         return _block("altro", _NOT_READY)
+    if _blank(profile.sheet):  # profilo vuoto (§13): su ogni canale, prima del Selezionatore che spende token
+        return _block("altro", EMPTY_PROFILE)
     if (verdict := _material(session, profile, app, job, shown)) is not None:
         return verdict
     if companies.preferred(session, profile, company):  # ricontrollo subito prima dell'invio (§6.6)
@@ -271,6 +278,10 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return Block(code="annuncio_sparito", reason="Annuncio o profilo non più disponibili")
+    if auto and not auto_send_enabled(session):  # spento dal capo dopo l'accodamento: il task non clicca
+        return Block(code="altro", reason=SWITCHED_OFF)
+    if auto and not owner_is_admin(session, profile):  # l'interruttore è dell'amministratore, non di tutti
+        return Block(code="altro", reason=NOT_OWNER)
     if auto and _blank(profile.sheet):  # profilo vuoto: «Da solo» non clicca mai (§13), nemmeno senza campi scritti
         return Block(code="altro", reason=EMPTY_PROFILE)
     if auto and (company := _company(session, profile, job)) is not None \
@@ -296,3 +307,15 @@ def auto_send_enabled(session: Session) -> bool:
     """Vero solo con tutti i pezzi registrati e «Da solo» acceso dal capo (§6.3). Ogni percorso che invia da
     solo lo controlla; gli invii manuali confermati dal capo no."""
     return not missing_pieces() and get_settings(session).auto_apply
+
+
+def owner_is_admin(session: Session, profile: Any) -> bool:
+    """«Da solo» è un interruttore unico, che cambia solo l'amministratore: vale solo per i profili suoi. Un
+    interruttore per utente è rimandato (I11)."""
+    owner = session.get(User, profile.owner_id)
+    return owner is not None and owner.is_active and owner.is_superuser
+
+
+def auto_send_for(session: Session, profile: Any) -> bool:
+    """`auto_send_enabled` per questo profilo: l'interruttore acceso e il profilo dell'amministratore."""
+    return auto_send_enabled(session) and owner_is_admin(session, profile)

@@ -500,6 +500,9 @@ def _run_form(session: Session, app: Application, submit: bool, url: str | None,
         return stop(session, app, "esito_incerto", INTERRUPTED)
     if auto and submit and sent_outcome.blocks_auto(app):  # prima del browser: mai un secondo tentativo da solo
         return stop(session, app, "esito_incerto", sent_outcome.BLOCKED)
+    if auto and submit and not gate.auto_send_for(session, profile):  # spento dopo l'accodamento: niente browser
+        return stop(session, app, "altro",
+                    gate.NOT_OWNER if not gate.owner_is_admin(session, profile) else gate.SWITCHED_OFF)
     shown_url = url
     url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
     if auto and submit and (wait := claims.pace_wait(session, app.profile_id, _site(url),

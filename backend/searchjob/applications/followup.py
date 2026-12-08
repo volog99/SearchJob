@@ -267,7 +267,7 @@ def send_due_followups(session: Session, now: datetime | None = None) -> int:
             break
         try:
             profile = session.get(Profile, profile_id)
-            if profile is None:
+            if profile is None or not gate.owner_is_admin(session, profile):  # interruttore dell'amministratore
                 continue
             if profile_id not in read:
                 read[profile_id] = False  # se la lettura fallisce, per questo profilo non parte nulla

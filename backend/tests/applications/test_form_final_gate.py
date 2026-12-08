@@ -25,6 +25,10 @@ from searchjob.profiles.models import Profile
 FILLED = [gate.Filled("telefono", "333 123 4567", "profilo", "profilo.telefono")]
 
 
+# «Da solo» acceso come dopo I11 (fixture in conftest): i casi con auto=True arrivano al cancello
+pytestmark = pytest.mark.usefixtures("auto_send_on")
+
+
 @pytest.fixture()
 def env(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(files, "FILES_DIR", tmp_path / "files")

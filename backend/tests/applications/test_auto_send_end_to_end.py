@@ -49,12 +49,14 @@ ANSWERS = {
 class RoleProvider(FakeProvider):
     """Provider cloud finto che risponde secondo il ruolo; un ruolo non previsto fa fallire il test."""
 
+    answers: dict[str, Any] = {}
+
     def complete(self, messages: list[dict], *, model: str, system: str | None = None,
                  json_schema: dict | None = None, max_tokens: int = 4096) -> Completion:
         self.calls.append({"messages": messages, "model": model, "system": system, "max_tokens": max_tokens})
-        role = next((k for k in ANSWERS if k in (system or "")), None)
+        role = next((k for k in self.answers if k in (system or "")), None)
         assert role is not None, f"ruolo AI non previsto: {(system or '')[:300]}"
-        return Completion(json.dumps(ANSWERS[role], ensure_ascii=False), Usage(100, 50), model)
+        return Completion(json.dumps(self.answers[role], ensure_ascii=False), Usage(100, 50), model)
 
 
 @pytest.fixture()
@@ -77,6 +79,7 @@ def env(db: Session, server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     db.commit()
     ai = RoleProvider([])
+    ai.answers = dict(ANSWERS)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: ai)
     mail = FakeMailer()
     monkeypatch.setattr(mailer_mod, "mailer", mail)
@@ -157,10 +160,15 @@ def test_switched_on_fills_and_sends_a_form_by_itself(env: Any) -> None:
 
 
 def test_switched_on_with_an_empty_profile_sends_nothing_and_says_why(env: Any) -> None:
+    """Il Copywriter scrive una lettera senza fatti, che passa la fedeltà anche con la scheda vuota: a fermare è la
+    regola del profilo vuoto del cancello, su entrambi i canali (§13), prima del Selezionatore."""
     db, profile = env["db"], env["profile"]
     profile.sheet, profile.contacts = {}, {}
     db.add(profile)
     db.commit()
+    env["ai"].answers["Sei il Copywriter"] = {"paragraphs": ["Gentili responsabili,",
+                                                             "mi candido per la posizione di carrellista."]}
+    env["ai"].answers["Sei il Redattore CV"] = {"label": "", "summary": "", "skills_order": [], "highlights": {}}
     url = f"{env['server']}/greenhouse.html"
     _job(env, "Ditta Vuota", apply_channel="form", apply_url=url)
     _job(env, "Ditta Vuota Posta", apply_channel="email", apply_email="hr@ditta-vuota.example")
@@ -169,6 +177,7 @@ def test_switched_on_with_an_empty_profile_sends_nothing_and_says_why(env: Any) 
     tasks.run_pending(ignore_schedule=True)
     db.expire_all()
     apps = db.exec(select(Application).where(Application.profile_id == profile.id)).all()
-    assert all(a.status != "inviata" and a.sent_at is None for a in apps)
-    assert all(a.reason for a in apps if a.status == "serve_intervento")  # fermata con il motivo, mai muta
+    assert len(apps) == 2 and all(a.status != "inviata" and a.sent_at is None for a in apps)
+    assert [a.reason for a in apps] == [gate.EMPTY_PROFILE] * 2, [a.reason for a in apps]  # con il motivo
     assert env["mail"].sent == []
+    assert not any("Sei il Selezionatore" in (c["system"] or "") for c in env["ai"].calls)  # nessun token speso

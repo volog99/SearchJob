@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.applications import gate
 from searchjob.applications.forms import outcome
 from searchjob.applications.forms import run as form_run
 from searchjob.applications.forms.agent import FormResult
@@ -96,7 +95,7 @@ def test_a_challenge_opened_by_the_click_is_uncertain(env: dict[str, Any], monke
     if path == "replay":
         fake.replay_does = _replays(NONE, code="captcha", reason=reason)
     else:
-        monkeypatch.setattr(gate, "auto_send_enabled", lambda _s: False)  # senza ricetta: modulo compilato
+        monkeypatch.setattr(form_run, "_recipe", lambda *a: None)  # senza ricetta: modulo compilato
         _fills(env, monkeypatch, FormResult("serve_intervento", reason, clicked=True, code="captcha", evidence=NONE))
     app = form_run.run_form(db, _app(env), True, auto=True)
     assert app.status == "serve_intervento" and app.outcome == "incerto" and (app.reason or "").startswith(reason)

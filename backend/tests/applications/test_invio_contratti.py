@@ -92,13 +92,17 @@ def test_final_lets_a_profile_with_data_through_the_empty_profile_rule(db: Sessi
     p.sheet = {"basics": {"name": "Lucia Verdi", "email": " "}, "work": []}
     db.add(p)
     db.commit()
-    block = gate.final(db, _app(db, p), [], auto=True)
-    assert block is None or block.reason != gate.EMPTY_PROFILE
-    p.sheet = {"basics": {"name": "  ", "email": ""}, "work": [], "skills": [{"name": ""}]}
-    db.add(p)
-    db.commit()
-    block = gate.final(db, _app(db, p), [], auto=True)
-    assert block is not None and block.reason == gate.EMPTY_PROFILE and block.code in STOP_CODES
+    _auto_apply(db, True)  # acceso: la regola del profilo vuoto è l'unica che può fermare
+    try:
+        block = gate.final(db, _app(db, p), [], auto=True)
+        assert block is None or block.reason != gate.EMPTY_PROFILE
+        p.sheet = {"basics": {"name": "  ", "email": ""}, "work": [], "skills": [{"name": ""}]}
+        db.add(p)
+        db.commit()
+        block = gate.final(db, _app(db, p), [], auto=True)
+        assert block is not None and block.reason == gate.EMPTY_PROFILE and block.code in STOP_CODES
+    finally:
+        _auto_apply(db, False)
 
 
 def test_block_needs_a_known_code_and_a_reason() -> None:

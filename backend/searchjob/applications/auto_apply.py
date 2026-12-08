@@ -131,8 +131,8 @@ def send_due(session: Session, profile: Any) -> list[Application]:
 
 
 def _send_due(session: Session, profile: Any) -> list[Application]:
-    if not gate.auto_send_enabled(session):
-        return []  # finché manca un pezzo (§6.3) «Da solo» non prepara e non invia: la coda resta com'è
+    if not gate.auto_send_for(session, profile):
+        return []  # spento, un pezzo mancante (§6.3) o un profilo non dell'amministratore: la coda resta com'è
     cfg = _live_settings(session)
     if not _allowed(cfg):
         return []  # spento, o voto minimo/tetto mancanti: non si invia nulla
@@ -254,8 +254,9 @@ def poll_send_due() -> None:
         if not gate.auto_send_enabled(session) or not gate.in_hours(gate.limits_for(session)):
             return
         _tune_daily(session)  # il voto minimo impara dagli esiti (§7), solo con «Da solo» attivo
-        for profile_id in session.exec(select(Profile.id)).all():
-            schedule(profile_id)
+        for profile in session.exec(select(Profile)).all():
+            if gate.owner_is_admin(session, profile):  # l'interruttore è dell'amministratore, non di tutti
+                schedule(profile.id)
 
 
 tasks.register("autoapply.prepare", run_prepare)
