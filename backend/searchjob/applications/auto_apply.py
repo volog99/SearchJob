@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
 WAITING = "attesa_preferita"  # il segno di una preferita finché il capo non conferma: non conta nel tetto
 ID_STOP = gate.ID_STOP
+EMPTY_TITLE = "«Da solo» è fermo: il profilo è vuoto"
 # Una passata alla volta: il tetto del giorno non si supera con lavori concorrenti. Vale dentro un solo processo: un
 # riavvio durante una passata (o un secondo processo) lo fa sbagliare per difetto: il conto si fa sui segni `EVENT`
 # già scritti, e quelli di una passata interrotta o parallela possono mancare.
@@ -126,6 +127,9 @@ def send_due(session: Session, profile: Any) -> list[Application]:
 def _send_due(session: Session, profile: Any) -> list[Application]:
     if not gate.auto_send_for(session, profile):
         return []  # spento, un pezzo mancante (§6.3) o un profilo non dell'amministratore: la coda resta com'è
+    if gate.empty_profile(profile):  # §13: nulla si prepara, ma il capo lo vede; `notify` non ripete entro 24 ore
+        notify(session, profile.id, "serve_intervento", EMPTY_TITLE, gate.EMPTY_PROFILE, link="/profilo")
+        return []
     cfg = _live_settings(session)
     if not _allowed(cfg):
         return []  # spento, o voto minimo/tetto mancanti: non si invia nulla

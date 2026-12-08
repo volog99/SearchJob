@@ -55,6 +55,8 @@ GUARDS = [
           'tests/applications/test_auto_send_switch.py::test_switch_off_from_another_request_is_read_fresh'),
     Guard("I11", 'searchjob/applications/gate.py', '    if empty_profile(profile):\n', '    if False:\n',
           'tests/applications/test_auto_send_switch.py::test_an_empty_profile_is_stopped_before_preparing'),
+    Guard("I11", 'searchjob/applications/auto_apply.py', '    if gate.empty_profile(profile):  #', '    if False:  #',
+          'tests/applications/test_auto_send_switch.py::test_an_empty_profile_is_stopped_before_preparing'),
     # sollecito unico, tetto e informativa (tappa I9)
     Guard("I9", 'searchjob/applications/followup.py', '    if not gate.auto_send_enabled(session) or not gate.in_hours(',
           '    if not gate.in_hours(', 'tests/applications/test_followup_auto.py::test_switch_off_sends_nothing'),

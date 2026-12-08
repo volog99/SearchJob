@@ -162,7 +162,7 @@ def test_switched_on_fills_and_sends_a_form_by_itself(env: Any) -> None:
 def test_switched_on_with_an_empty_profile_prepares_and_sends_nothing(env: Any) -> None:
     """Profilo vuoto (§13, nessun campo obbligatorio): nessun errore, e la regola del profilo vuoto del cancello
     ferma «Da solo» prima di preparare, su entrambi i canali: nessun token, nessuna candidatura nel tetto, nessuna
-    notifica a ogni giro (revisione I11). Anche se l'AI scrivesse una lettera senza fatti, non partirebbe nulla."""
+    notifica per annuncio: una sola notifica con il motivo (revisione I11). Anche se l'AI scrivesse una lettera senza fatti, non partirebbe nulla."""
     from searchjob.notifications.models import Notification
 
     db, profile = env["db"], env["profile"]
@@ -180,5 +180,6 @@ def test_switched_on_with_an_empty_profile_prepares_and_sends_nothing(env: Any) 
     tasks.run_pending(ignore_schedule=True)
     db.expire_all()
     assert db.exec(select(Application).where(Application.profile_id == profile.id)).all() == []
-    assert db.exec(select(Notification).where(Notification.profile_id == profile.id)).all() == []
+    notes = db.exec(select(Notification).where(Notification.profile_id == profile.id)).all()
+    assert [n.body for n in notes] == [gate.EMPTY_PROFILE]  # un esito visibile, uno solo (§13)
     assert env["mail"].sent == [] and env["ai"].calls == []  # nessun token speso

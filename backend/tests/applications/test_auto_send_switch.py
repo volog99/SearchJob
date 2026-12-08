@@ -147,7 +147,7 @@ def test_pre_stops_an_empty_profile_before_the_selector(db: Session, monkeypatch
 def test_an_empty_profile_is_stopped_before_preparing(db: Session, monkeypatch: pytest.MonkeyPatch,
                                                       sheet: dict) -> None:
     """Revisione I11 (§13): con il profilo vuoto «Da solo» non prepara nulla: niente `quick_apply` (token), niente
-    candidature nel tetto, niente notifiche a raffica a ogni giro."""
+    candidature nel tetto; una sola notifica con il motivo, non una per annuncio o per giro."""
     called: list[Any] = []
     monkeypatch.setattr(auto_apply, "quick_apply", lambda *a, **k: called.append(a))
     p = _profile(db, sheet=sheet)
@@ -160,9 +160,20 @@ def test_an_empty_profile_is_stopped_before_preparing(db: Session, monkeypatch: 
     verdict = gate.before_prepare(db, p, job)
     assert verdict is not None and verdict.reasons == (gate.EMPTY_PROFILE,) and verdict.code == "altro"
     assert auto_apply.send_due(db, p) == [] and called == []
+    assert auto_apply.send_due(db, p) == [] and called == []  # un secondo giro: nessuna notifica in più
     assert db.exec(select(Application).where(Application.profile_id == p.id)).all() == []
-    assert db.exec(select(Notification).where(Notification.profile_id == p.id)).all() == []
+    # §13: un esito visibile, una sola notifica con il motivo (al massimo una al giorno), non una per annuncio
+    notes = db.exec(select(Notification).where(Notification.profile_id == p.id)).all()
+    assert [(n.kind, n.body) for n in notes] == [("serve_intervento", gate.EMPTY_PROFILE)]
     assert gate.before_prepare(db, _profile(db), job) is None  # il falso positivo: un profilo con dati si prepara
+
+
+def test_a_profile_with_data_gets_no_empty_profile_notice(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il falso positivo dell'avviso: con il profilo compilato il giro non dice «profilo vuoto»."""
+    monkeypatch.setattr(auto_apply, "quick_apply", lambda *a, **k: None)
+    p = _profile(db)
+    assert auto_apply.send_due(db, p) == []
+    assert db.exec(select(Notification).where(Notification.profile_id == p.id)).all() == []
 
 
 def test_queued_form_task_switched_off_never_opens_the_browser(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
