@@ -77,3 +77,5 @@ Fonti delle regole 5 e 6: decisioni di Carlo del 07/12/2026, per la richiesta di
 13. Contesto della regia: verso 150k si propone `/compact` a Carlo (la regia non può farlo da sola); a fine tappa si compatta se il comando è disponibile. Lo stato sta già nel repo.
 14. `scripts/stato-lavori.sh` ha la riga «Coda CI»: si guarda prima di lanciare altro (errore 917).
 15. `gh pr ready` si lancia PRIMA dell'ultimo push, oppure solo quando il run del push è già partito: altrimenti il run del push (da bozza) può annullare per concurrency quello “pronta” e restano solo 7 controlli (decisione di Carlo, 07/12/2026).
+16. Un'anteprima va al capo solo con screenshot veri e un critico visivo fresco con voto ≥ 9 su qualità visiva e chiarezza (Carlo, 08/12/2026).
+17. Prima di disegnare si misura lo spazio con i testi veri più lunghi (Carlo, 08/12/2026).

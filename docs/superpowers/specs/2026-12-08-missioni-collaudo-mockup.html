@@ -1,0 +1,1083 @@
+<title>Missioni del collaudo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  lavoro: strumento di prova usato ogni giorno dal capo, calmo e preciso
+   IDEA   un run di test (Qase/Testmo) ordinato come una lista di Things 3, con la densità di Linear
+   PICTURE le finestre vere, una accanto all'altra, che si aggiornano da sole
+   COLOUR fondo #141518, inchiostro #EFF0F3, stati ok/wa/er/info della guida (variante F)
+   TYPE   Inter per testo e numeri tabellari, Geist Mono solo per id e codici
+   LAYOUT griglia a due colonne da 560 px centrate; sotto 960 px una colonna */
+:root{
+  --page:#0E0F11;--bg:#141518;--s1:#191A1D;--s2:#1F2023;--s3:#25272A;--s4:#2A2C2F;
+  --line:#2A2C2F;--line2:#35373A;--edge:#303235;--field:#737477;--zx:#9C9EA2;
+  --tx:#EFF0F3;--tx2:#C9CBCD;--tx3:#B8B9BB;--txd:#8B8C8F;
+  --ok:#7BCBA1;--ok-s:#1C2A23;--wa:#E6C873;--wa-s:#2C281B;--er:#EB817F;--er-s:#321F1F;--info:#8FBEE0;--info-s:#1B2630;--sk-s:#232427;
+  --ease:cubic-bezier(.2,0,0,1);--d1:160ms;--d2:240ms;--d-data:640ms;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:#0E0F11;margin:0}
+body{color:#EFF0F3;font:400 14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.mono{font-family:"Geist Mono",ui-monospace,"Cascadia Mono",monospace;font-size:12px;letter-spacing:0}
+.dim{color:var(--txd)}
+.id{font-family:"Geist Mono",ui-monospace,"Cascadia Mono",monospace;font-size:11.5px;font-weight:400;letter-spacing:0;color:var(--tx3);white-space:nowrap}
+.you{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px;border-radius:4px;background:var(--info-s);color:var(--info);font:600 11px/1 Inter,sans-serif;letter-spacing:.01em;white-space:nowrap;flex:none}
+.you .i{width:12px;height:12px;stroke-width:2.2}
+.num,.tab .n,.who em,.lc,.sc b,.gr2 b,.chip span,.pbl b{font-variant-numeric:tabular-nums}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.c-ok{--c:var(--ok);--cs:var(--ok-s)}.c-er{--c:var(--er);--cs:var(--er-s)}.c-info{--c:var(--info);--cs:var(--info-s)}
+.c-wa{--c:var(--wa);--cs:var(--wa-s)}.c-sk{--c:var(--zx);--cs:var(--sk-s)}.c-fa{--c:var(--field);--cs:transparent}
+
+/* pagina */
+.page{padding:56px max(3vw,16px,env(safe-area-inset-right,0px)) 80px max(3vw,16px,env(safe-area-inset-left,0px))}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,560px));justify-content:center;column-gap:clamp(24px,3.2vw,48px);row-gap:20px}
+.col{min-width:0;display:flex;flex-direction:column}
+.band .col{justify-content:flex-end}
+.hero{align-items:end;row-gap:28px}
+.eyebrow{font:500 13px/1.4 Inter,sans-serif;color:var(--txd);margin-bottom:12px}
+h1{font:600 26px/1.15 Inter,sans-serif;letter-spacing:-.018em;margin:0 0 14px}
+.lead{font-size:15px;line-height:1.6;color:var(--tx2);max-width:60ch}
+.small{font-size:13px;line-height:1.55;color:var(--txd);margin-top:12px;max-width:62ch}
+code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:var(--s2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--tx2)}
+.lp{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:16px 16px 14px}
+.lp-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.lp-h b{font:600 14px/1.3 Inter,sans-serif}
+.lp-h span{font-size:12px;color:var(--txd)}
+.lp-d{font-size:13px;color:var(--tx3);margin:6px 0 14px}
+.lp-b{display:flex;flex-wrap:wrap;gap:8px}
+.lp-t{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.log{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--tx2);display:flex;gap:8px;min-height:20px}
+.log b{font-weight:500;color:var(--txd);flex:none}
+.band{margin-top:64px}
+.bh{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding-top:22px;border-top:1px solid var(--line);margin-bottom:8px}
+.bh h2{font:600 15px/1.3 Inter,sans-serif;margin:0;color:var(--tx)}
+.bh h2 span{color:var(--txd);font-weight:500;margin-right:8px}
+.bh p{font-size:13px;color:var(--tx3)}
+.cap{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:12px;min-height:20px}
+.cap b{font:600 13px/1.4 Inter,sans-serif;color:var(--tx)}
+.cap span{font-size:13px;color:var(--tx3)}
+
+/* pulsanti */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:7px;border:1px solid transparent;font:500 13px/1 Inter,sans-serif;white-space:nowrap;transition:background-color var(--d1) var(--ease),border-color var(--d1) var(--ease),color var(--d1) var(--ease)}
+.btn .i{width:15px;height:15px}
+.pri{background:var(--tx);color:var(--bg)}
+.pri:hover:not(:disabled){background:#FFFFFF}
+.pri:disabled{background:var(--s4);color:var(--txd)}
+.sec{background:var(--s2);border-color:var(--line2);color:var(--tx2)}
+.sec:hover:not(:disabled){background:var(--s3);color:var(--tx)}
+.sec:disabled{color:var(--txd);background:var(--s1)}
+.ghost{background:transparent;color:var(--tx3)}
+.ghost:hover{background:var(--s2);color:var(--tx)}
+.sm{height:28px;padding:0 10px;font-size:12px}
+.ib{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;border:0;background:transparent;color:var(--tx3);flex:none}
+.ib:hover:not(:disabled){background:var(--s2);color:var(--tx)}
+.ib:disabled{color:var(--s4)}
+.tg{padding-left:8px}
+.sw{width:26px;height:16px;border-radius:999px;background:var(--s4);border:1px solid var(--line2);position:relative;flex:none;transition:background-color var(--d1) var(--ease)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--txd);transition:transform var(--d1) var(--ease),background-color var(--d1) var(--ease)}
+.tg[aria-pressed="true"] .sw{background:var(--tx);border-color:var(--tx)}
+.tg[aria-pressed="true"] .sw::after{transform:translateX(10px);background:var(--bg)}
+
+/* finestra */
+.win{container-type:inline-size;display:flex;flex-direction:column;height:820px;background:var(--s1);border:1px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 32px 64px -24px rgba(0,0,0,.75),0 10px 24px -10px rgba(0,0,0,.55)}
+.win.fit{height:auto;flex:1;min-height:600px}
+.tb{height:36px;flex:none;display:flex;align-items:center;gap:8px;padding-left:12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.app{width:18px;height:18px;border-radius:5px;background:var(--tx);color:var(--bg);display:grid;place-items:center;font:600 12px/1 Inter,sans-serif;flex:none}
+.tt{font:500 12px/1 Inter,sans-serif;color:var(--tx3);white-space:nowrap}
+.url{margin-left:6px;height:22px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:var(--s2);color:var(--txd);white-space:nowrap}
+.ctl{margin-left:auto;display:flex;height:100%}
+.ctl span{width:40px;display:grid;place-items:center;color:var(--txd)}
+.ctl .i{width:14px;height:14px;stroke-width:1.4}
+@container (max-width:500px){.url{display:none}}
+.wb{flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:var(--s4) transparent}
+.wb::after,.wrb::after{content:"";position:sticky;z-index:3;bottom:0;display:block;height:28px;background:linear-gradient(to bottom,transparent,var(--s1));pointer-events:none}
+.sb{height:24px;flex:none;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;background:var(--bg);border-top:1px solid var(--line);font-size:12px;color:var(--txd);white-space:nowrap}
+.sb .i{width:13px;height:13px}
+.sb .off{color:var(--tx2);display:inline-flex;align-items:center;gap:6px}
+.sb .on{display:inline-flex;align-items:center;gap:6px}
+.sb .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.sb .r{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
+.grip{color:var(--field)}
+
+/* testata della finestra */
+.lh{padding:0 20px;flex:none;border-bottom:1px solid var(--line)}
+.lh-top{display:flex;align-items:center;gap:20px;height:46px}
+.lt{display:flex;align-items:center;height:18px;padding-right:18px;border-right:1px solid var(--line2);font:600 15px/1 Inter,sans-serif;color:var(--tx);letter-spacing:-.01em}
+.pd{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;animation:pulse 1.2s var(--ease) infinite}
+.pd.i{background:var(--info);animation-name:pulseI}
+.tabs{display:flex;gap:18px;height:100%}
+.tab{position:relative;height:100%;display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:var(--tx3);font:500 14px/1 Inter,sans-serif}
+.tab .n{font-size:12px;color:var(--txd)}
+.tab:hover{color:var(--tx)}
+.tab[aria-selected="true"]{color:var(--tx)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--tx)}
+.gh{display:flex;align-items:center;gap:8px;height:30px;margin:10px 20px 2px;padding:0 2px 0 10px;background:var(--s2);border-radius:7px;font-size:12px;color:var(--tx3);white-space:nowrap;animation:fade var(--d1) var(--ease)}
+.gh>.i{width:14px;height:14px;color:var(--info)}
+.gh p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gh b{font-weight:500;color:var(--tx2)}
+.gh .ib{width:26px;height:26px}
+.gh .ib .i{width:13px;height:13px}
+
+/* elenco delle missioni */
+.grp{padding:6px 10px 4px}
+.ghd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;white-space:nowrap;padding:12px 10px 6px;font:600 13px/1.3 Inter,sans-serif;color:var(--tx2)}
+.ghd span{font-weight:400;color:var(--txd);font-variant-numeric:tabular-nums}
+.ghd.me{color:var(--tx)}
+.mrow{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 190px;grid-template-rows:auto auto;column-gap:12px;row-gap:1px;align-items:center;padding:10px 12px 10px 10px;border-radius:8px;transition:background-color var(--d1) var(--ease)}
+.mrow[role="button"]{cursor:pointer}
+.mrow[role="button"]:hover{background:var(--s2)}
+.mrow.sel,.mrow.sel:hover{background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
+.mi{grid-row:1/3;align-self:start;margin-top:1px;color:var(--c);display:grid}
+.mi .i{width:18px;height:18px}
+.mt{display:flex;align-items:center;gap:8px;min-width:0}
+.mtt{font:600 14px/1.35 Inter,sans-serif;min-width:0;text-wrap:pretty}
+.mm{grid-column:2;min-width:0;display:flex;align-items:center;gap:8px;padding-right:6px;font-size:13px;line-height:1.4;color:var(--tx3)}
+.mmt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mm .pr{flex:none;height:20px;padding:0 7px;font-size:11.5px}
+.mm .id{font-size:11.5px}
+.lanes{grid-column:3;grid-row:1/3;display:grid;gap:6px;align-self:center}
+.lane{display:grid;grid-template-columns:36px 64px 34px 28px;justify-content:end;align-items:center;gap:7px}
+.lx{color:var(--er);font-weight:500}
+.ln{font-size:12px;color:var(--tx3)}
+.segs{display:flex;width:64px;height:6px;border-radius:3px;overflow:hidden;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
+.sg{flex:1 1 0;min-width:0;height:100%;background:transparent;transition:background-color var(--d-data) var(--ease)}
+.sg.s-ok{background:var(--ok);box-shadow:none}.sg.s-difetto{background:var(--er);box-shadow:none}
+.sg.s-attesa{background:var(--info);box-shadow:none}.sg.s-bloccata{background:var(--zx);box-shadow:none}
+.sg.s-saltata{background:var(--zx)}.sg.s-riprovare{background:var(--wa)}
+.lc{font-size:12px;color:var(--tx2);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* missione aperta */
+.mnav{height:44px;flex:none;display:flex;align-items:center;gap:4px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.mnav .btn{padding:0 8px 0 4px}
+.crumb{color:var(--line2);margin:0 2px}
+.pos{margin-left:auto;font-size:12px;color:var(--txd);margin-right:4px;white-space:nowrap}
+.mb{padding:0 24px 28px}
+.mhd{position:relative;margin:0 -24px;padding:11px 24px 10px;background:var(--s1);border-bottom:1px solid var(--line)}
+.mcb{position:sticky;top:0;z-index:4;height:0;margin:0 -24px}
+.mcb-in{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:8px 24px 9px;background:var(--s1);border-bottom:1px solid var(--line);box-shadow:0 6px 14px -10px #000c;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity var(--d1) var(--ease),transform var(--d1) var(--ease),visibility 0s linear var(--d1)}
+.cmp .mcb-in{opacity:1;visibility:visible;transform:none;transition:opacity var(--d1) var(--ease),transform var(--d1) var(--ease)}
+.mcb-t{order:3;flex:1 1 100%;min-width:0;font:600 13.5px/1.35 Inter,sans-serif;text-wrap:pretty}
+.mcb-in .bd,.mcb-in .rk{flex:none}
+@container (max-width:500px){.mb{padding:0 18px 24px}.mhd{margin:0 -18px;padding:12px 18px 10px}.mcb{margin:0 -18px}.mcb-in{padding:8px 18px 9px}}
+.rk{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 6px;border-radius:999px;background:var(--wa-s);border:1px solid color-mix(in srgb,var(--wa) 32%,transparent);color:var(--wa);font:500 12px/1 Inter,sans-serif;white-space:nowrap;cursor:default;flex:none}
+.rk .i{width:13px;height:13px;color:var(--wa)}
+.dock{position:relative;z-index:5;flex:none;padding:10px 24px 12px;background:var(--s1);border-top:1px solid var(--line2);box-shadow:0 -10px 20px -14px #000e}
+.dock.bare{padding:0;border:0;box-shadow:none}
+.dock .xf,.dock .act{margin-top:10px}
+.dk-h{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:12px;color:var(--txd)}
+.dk-h b{font:600 13px/1.3 Inter,sans-serif;color:var(--tx)}
+.dk-h .nt{margin-left:auto}
+.dk-s{white-space:nowrap}.dk-s .id{font-size:11.5px}
+.dock .ntf{margin:0 0 8px}
+.dk-g{display:flex;align-items:center;gap:10px}
+.dk-g .oc{flex:1 1 auto;min-width:0}
+.dk-g .ob{height:38px}
+.dk-g .oc2{display:flex;gap:2px;margin:0;flex:none}
+.dk-g .oc2 .ob{height:32px;padding:0 8px}
+@container (max-width:600px){.dk-g{flex-wrap:wrap;gap:6px}.dk-g .oc{flex-basis:100%}.dk-g .oc2{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dock .undo{position:absolute;left:24px;right:24px;bottom:calc(100% + 10px);margin:0}
+.dock.bare .undo{bottom:10px}
+.cc-m{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--tx3);white-space:nowrap}
+.cc-m .id,.cc-m .you,.cc-p,.cc-m .sep{flex:none}
+.cc-p{font-weight:500;color:var(--tx2)}
+.cur-card .cc-r .txt strong,.cur-card .cc-r .txt b{font-weight:500;color:var(--tx)}
+.cur-card .na b{font-weight:500;color:var(--wa)}
+.cur-card .lbl{font-weight:500}
+.brf .brb>p.brc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;font-size:13px;line-height:1.5;color:var(--tx2)}
+.brm{justify-self:start;padding:2px 0;background:none;border:0;color:var(--acc,var(--info));font:500 12.5px/1.4 Inter,sans-serif;cursor:pointer}
+.cc-h code,.brb code,.cc-r code{white-space:nowrap}
+.cc-n{flex:0 1 auto;min-width:0;font-size:12.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-m .flag{margin-left:auto}
+.cc-m .rk+.flag,.cc-m .rk{margin-left:auto}
+.cc-m .rk+.flag{margin-left:4px}
+.cc-h{margin:6px 0 0;font:600 15.5px/1.4 Inter,sans-serif;text-wrap:pretty}
+.cc-h code{font-size:13px}
+.cc-r{margin-top:6px;display:grid;gap:6px}
+.cc-na{font-size:12.5px;line-height:1.45;color:var(--tx3)}
+.cc-na .i{width:14px;height:14px;margin-top:2px;color:var(--tx3)}
+.cc-na b{font-weight:500;color:var(--tx2)}
+.cc-pg .pg{margin-left:0}
+.exp .qt{margin-top:9px;padding-top:8px;border-top:1px solid var(--line2)}
+.cell.cb{box-shadow:inset 0 0 0 1.5px var(--info)}
+.cell.cb b{color:var(--info)}
+.dfh{display:flex;align-items:baseline;gap:6px;font:500 12px/1 Inter,sans-serif;color:var(--tx3)}
+.dfh span{color:var(--txd);font-variant-numeric:tabular-nums}
+.st{display:grid;gap:3px}
+.sdf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;line-height:1.4;color:var(--tx3)}
+.sdf>.i{width:13px;height:13px;color:var(--er);flex:none}
+.sdf b{font-weight:500;color:var(--tx2)}
+.sdf .pr{height:20px;padding:0 7px;font-size:11.5px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:14px 10px 6px;padding-top:10px;border-top:1px solid var(--line2);font:400 11.5px/1.2 Inter,sans-serif}
+.lg em{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--txd);white-space:nowrap}
+.lg i{width:10px;height:6px;border-radius:2px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
+.lg i.s-ok{background:var(--ok);box-shadow:none}.lg i.s-difetto{background:var(--er);box-shadow:none}.lg i.s-riprovare{background:var(--wa);box-shadow:none}.lg i.s-attesa{background:var(--info);box-shadow:none}.lg i.s-bloccata{background:var(--zx);box-shadow:none}
+.mh1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:7px 0 2px}
+.mhd>.mtitle{display:block;text-wrap:balance}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.bd{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 7px;border-radius:999px;border:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--tx)}
+.bd .i{width:14px;height:14px;color:var(--c)}
+.who-c{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:999px;background:var(--s3);font:500 12px/1 Inter,sans-serif;color:var(--tx2)}
+.who-c .i{width:13px;height:13px;color:var(--txd)}
+.mtitle{flex:1 1 auto;min-width:0;font:600 16px/1.3 Inter,sans-serif;letter-spacing:-.01em;margin:0}
+.mdesc{margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--tx3)}
+.fine{display:grid;grid-template-columns:15px minmax(0,1fr);gap:7px;align-items:start;margin-top:5px}
+.fine>.i{width:15px;height:15px;color:var(--tx2);margin-top:2px}
+.fine p{font-size:12.5px;line-height:1.45;color:var(--tx2)}
+.fine p b{font-weight:600;color:var(--tx)}
+.lbl{font:600 12px/1.4 Inter,sans-serif;color:var(--tx3);margin-bottom:4px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.lbl .hint{font-weight:400;color:var(--txd)}
+.dfs{margin-top:10px;display:grid;gap:8px}
+.dfr{display:grid;grid-template-columns:15px minmax(0,1fr) auto;gap:8px;align-items:start;border-radius:6px}
+.dfr>.i{width:15px;height:15px;color:var(--er);margin-top:2px}
+.dfr .dt{font-size:13px;line-height:1.45;color:var(--tx2)}
+.dfr .dt .id{margin-right:6px}
+.dfr .pr{align-self:start}
+.mx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin-top:12px}
+.mxt{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font:500 12px/1 Inter,sans-serif;color:var(--tx3)}
+.mxl{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0;border:0;background:none;color:var(--tx3);font:500 12px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.mxl:hover{color:var(--tx)}
+.mxl .i{width:13px;height:13px}
+.sbar{display:flex;gap:3px;align-items:center;height:18px}
+.mxk{display:flex;gap:8px;font:500 12px/1 Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:40px;justify-content:flex-end}
+.mxk span{display:inline-flex;align-items:center;gap:3px;color:var(--c)}
+.mxk .i{width:12px;height:12px;stroke-width:2.4}
+.mxk .dim{color:var(--txd);font-weight:400}
+.tip{position:fixed;z-index:50;max-width:260px;padding:6px 9px;border-radius:6px;background:var(--s4);box-shadow:0 0 0 1px var(--line2),0 6px 18px #0008;font:400 12px/1.4 Inter,sans-serif;color:var(--tx);pointer-events:none}
+.tip .id{margin-right:5px}
+.who{display:flex;align-items:baseline;gap:6px;padding-right:8px;font:500 12px/1 Inter,sans-serif;color:var(--tx2);white-space:nowrap}
+.who em{font-style:normal;font-size:12px;color:var(--txd)}
+.cell{flex:1 1 0;min-width:0;height:8px;padding:0;border:0;border-radius:2px;display:grid;place-items:center;background:var(--c);font:inherit;transition:background-color var(--d-data) var(--ease)}
+.cell.c-fa{background:var(--s4)}
+button.cell{cursor:pointer;position:relative}
+button.cell::before{content:"";position:absolute;inset:-5px 0}
+button.cell:hover{filter:brightness(1.15);box-shadow:0 0 0 1.5px var(--s1),0 0 0 2.5px var(--er)}
+.cell.cur{height:18px;border-radius:4px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--tx)}
+.cell.cur b{font:700 11px/1 Inter,sans-serif;color:var(--tx);font-variant-numeric:tabular-nums}
+.ntc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;font-size:13px;color:var(--tx2);animation:fade var(--d1) var(--ease)}
+.ntc>.i{color:var(--wa)}
+.ntc p{flex:1;min-width:180px}
+.ntc b{font-weight:500;color:var(--tx)}
+.ntc.info>.i{color:var(--info)}
+.cur-card{position:relative;margin-top:16px;padding:14px 0 0;border-top:1px solid var(--line)}
+.cc-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--tx3)}
+.cc-top b{font:600 13px/1 Inter,sans-serif;color:var(--tx)}
+.sep{width:3px;height:3px;border-radius:50%;background:var(--field)}
+.cc-t{margin-top:10px}
+.cc-id{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.cc-t h4{margin:0;font:600 15px/1.35 Inter,sans-serif;text-wrap:pretty}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--tx2);white-space:nowrap}
+.tag .i{width:13px;height:13px;color:var(--c,var(--txd))}
+.warn{display:grid;grid-template-columns:14px minmax(0,1fr);gap:7px;margin-top:10px;padding:7px 10px;background:var(--wa-s);border-left:2px solid var(--wa);border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.45;color:var(--tx2)}
+.warn .i{color:var(--wa);margin-top:2px;width:14px;height:14px}
+.warn b{color:var(--wa)}
+.exp{margin-top:12px;padding:9px 11px 10px;background:var(--s3);border:1px solid var(--line2);border-radius:8px}
+.lbl>span{display:inline-flex;align-items:center;gap:6px}
+.lbl>span>.i{width:13px;height:13px;color:var(--tx3)}
+.exp .lbl>span>.i{color:var(--ok)}
+.flag{display:inline-flex;align-items:center;gap:5px;font:400 12px/1 Inter,sans-serif;color:var(--tx3);white-space:nowrap;cursor:default}
+.flag .i{width:13px;height:13px;color:var(--txd)}
+.pg{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font:500 12px/1 Inter,sans-serif;color:var(--info);text-decoration:none;white-space:nowrap}
+.pg:hover{text-decoration:underline;text-underline-offset:3px}
+.warn b,.na b{font-weight:600}
+.blk{margin-top:10px}
+.txt{font-size:13.5px;line-height:1.5;color:var(--tx)}
+.txt b,.qt b,.brb b{font-weight:600;color:var(--tx)}
+code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.qt{margin-top:12px;display:grid;gap:4px}
+.qt p,.brb p{display:grid;grid-template-columns:14px minmax(0,1fr);gap:7px;font-size:12.5px;line-height:1.45;color:var(--tx3)}
+.qt .i,.brb .i,.na .i{width:14px;height:14px;margin-top:2px;color:var(--tx3)}
+.qt b,.brb b{font-weight:500;color:var(--tx2)}
+.brf{margin:12px 0 0}
+.brh{display:flex;align-items:center;gap:6px;width:100%;padding:4px 0;background:none;border:0;color:var(--tx2);font:500 12.5px/1.4 Inter,sans-serif;text-align:left;cursor:pointer}
+.brh .i{width:14px;height:14px;color:var(--tx3);flex:none}
+.brh b{font-weight:600;color:var(--tx2);white-space:nowrap}
+.brh span{min-width:0;color:var(--txd);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brh:hover b{color:var(--tx)}
+.brb{display:grid;gap:6px;padding:4px 0 2px 20px}
+.brb>p:first-child{display:block;font-size:13px;color:var(--tx2)}
+.na,.brb .na{display:grid;grid-template-columns:14px minmax(0,1fr);gap:7px;margin:2px 0 0;padding:6px 9px;background:var(--wa-s);border-left:2px solid var(--wa);border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.45;color:var(--tx2)}
+.na .i,.brb .na .i{color:var(--wa)}
+.brb .na b{color:var(--wa)}
+.brh .nab{flex:none;overflow:visible;display:inline-flex;align-items:center;gap:4px;margin-left:auto;color:var(--wa);font-size:12px;white-space:nowrap}
+.brh .nab .i{color:var(--wa);width:13px;height:13px}
+.brb .na0 .i{color:var(--ok)}
+.passi,.att{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.passi{counter-reset:p}
+.passi li,.att li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:13.5px;line-height:1.45}
+.passi li{counter-increment:p}
+.passi li::before{content:counter(p) ".";font:500 12px/19.5px Inter,sans-serif;color:var(--txd);text-align:right;font-variant-numeric:tabular-nums}
+.att li::before{content:"";width:5px;height:5px;margin:7.5px 0 0 7px;border-radius:50%;background:var(--zx)}
+.other{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--tx2)}
+.other>.i,.other>.pd{color:var(--c);margin-top:2px}
+.other>.pd{margin-top:6px}
+.other b{font-weight:500;color:var(--tx)}
+.oc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.oc2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.oc2 .ob{height:26px;gap:5px;background:transparent;border-color:transparent;color:var(--tx3);font:500 12px/1 Inter,sans-serif}
+.oc2 .ob .i{width:13px;height:13px;color:var(--tx3)}
+.oc2 .ob:hover{background:var(--s3);color:var(--tx)}
+.oc .ob.c-ok,.vb.c-ok{background:var(--ok-s);border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
+.oc .ob.c-er,.vb.c-er{background:var(--er-s);border-color:color-mix(in srgb,var(--er) 28%,transparent)}
+.oc .ob.c-ok:hover,.vb.c-ok:hover{background:color-mix(in srgb,var(--ok) 20%,var(--s1));border-color:var(--ok)}
+.oc .ob.c-er:hover,.vb.c-er:hover{background:color-mix(in srgb,var(--er) 18%,var(--s1));border-color:color-mix(in srgb,var(--er) 55%,transparent)}
+.ob kbd{font:400 11px/1 "Geist Mono",ui-monospace,monospace;color:var(--tx3);margin-left:4px;padding:2px 5px 3px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;background:var(--s1)}
+.ob{height:42px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 4px;border-radius:7px;background:var(--s1);border:1px solid var(--line2);color:var(--tx);font:600 14px/1 Inter,sans-serif;white-space:nowrap;transition:background-color var(--d1) var(--ease),border-color var(--d1) var(--ease),color var(--d1) var(--ease)}
+.ob .i{width:18px;height:18px;color:var(--c);stroke-width:2}
+.ob:hover{background:var(--s3);color:var(--tx)}
+.ob[aria-pressed="true"],.oc .ob[aria-pressed="true"],.oc2 .ob[aria-pressed="true"]{background:var(--cs);border-color:var(--c);color:var(--tx);box-shadow:inset 0 0 0 1px var(--c)}
+.oc2 .ob[aria-pressed="true"] .i{color:var(--c)}
+.xf{display:grid;gap:10px;margin-top:12px;animation:rise var(--d2) var(--ease)}
+.nt{border:0;background:none;padding:0;color:var(--tx3);font:500 12px/1.4 Inter,sans-serif;cursor:pointer}
+.nt:hover{color:var(--tx)}
+.ntf{margin-top:8px}
+.undo{position:sticky;bottom:10px;z-index:3;display:flex;align-items:center;gap:10px;margin-top:14px;padding:8px 8px 8px 12px;border-radius:8px;background:var(--tx);color:var(--bg);font:500 13px/1.3 Inter,sans-serif;box-shadow:0 8px 24px #000a;animation:rise var(--d1) var(--ease)}
+.undo .i{width:15px;height:15px;flex:none}
+.undo p{flex:1;min-width:0}
+.undo button{height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--bg);font:600 13px/1 Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.undo button:hover{background:#0001}
+.xr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.xl{font:500 12px/1 Inter,sans-serif;color:var(--tx3);width:56px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{height:26px;padding:0 10px;border:0;border-right:1px solid var(--line2);background:var(--s2);color:var(--tx3);font:500 12px/1 Inter,sans-serif}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--s4);color:var(--tx)}
+.xh{display:flex;gap:8px;margin-top:10px;font-size:13px;color:var(--tx3)}
+.xh .i{color:var(--info);margin-top:2px;width:14px;height:14px}
+.fl{display:grid;gap:6px;font:500 12px/1.3 Inter,sans-serif;color:var(--tx3)}
+.fld{width:100%;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--field);background:var(--bg);color:var(--tx);font:400 13px/1.4 Inter,sans-serif}
+.fld::placeholder{color:var(--txd)}
+.fld:focus{outline:2px solid var(--tx);outline-offset:1px}
+.fld.bad{border-color:var(--er)}
+.ta{height:auto;padding:8px 10px;resize:vertical}
+.err{font-weight:400;color:var(--er)}
+.act{display:flex;gap:8px;margin-top:12px}
+.act .fld{flex:1;min-width:0}
+.act.end{justify-content:flex-end}
+.sech{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 8px}
+.sech h4{margin:0;font:600 13px/1.3 Inter,sans-serif;color:var(--tx2)}
+.sech span{font-size:12px;color:var(--txd)}
+.steps{display:grid;gap:2px}
+.srow{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--cols),var(--cw,92px));gap:10px;align-items:center;min-height:36px;padding:7px 8px;border-radius:7px}
+.srow.hd{min-height:24px;padding-top:2px;padding-bottom:2px;font-size:12px;color:var(--txd)}
+.srow.on{background:var(--s3)}
+.srow.df{background:color-mix(in srgb,var(--er) 9%,transparent);box-shadow:inset 2px 0 0 var(--er)}
+.occ .dot2{font-style:normal;color:var(--txd)}
+.occ .prl{color:var(--tx2)}.occ .prl.merged{color:var(--ok)}
+.srow .num{font-size:12px;color:var(--txd);text-align:right;align-self:start;line-height:19px}
+.st{font-size:13px;line-height:1.45;color:var(--tx2)}
+.st .id{margin-right:6px}
+.occ.cur{color:var(--tx);font-weight:600}
+.srow.on .st{color:var(--tx)}
+.occ{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 Inter,sans-serif;color:var(--tx2);white-space:nowrap;border-radius:6px;padding:4px 0}
+.occ .i{width:14px;height:14px;color:var(--c);stroke-width:2}
+.occ.c-fa{color:var(--txd)}
+.def{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);margin-top:6px}
+.def>.i{color:var(--er);margin-top:2px}
+.dt{font-size:14px;line-height:1.45;color:var(--tx)}
+.dm{grid-column:2/4;font-size:12px;color:var(--tx3)}
+.pr{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--tx2);white-space:nowrap}
+.pr .i{width:13px;height:13px;color:var(--info)}
+.pr.merged .i{color:var(--ok)}
+.vs{display:grid;gap:6px}
+.vs p{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.vs .i{width:15px;height:15px;color:var(--c)}
+.vs b{font-weight:500;color:var(--tx)}
+.vq{margin:8px 0 4px;font:600 15px/1.35 Inter,sans-serif}
+.vh{font-size:13px;color:var(--tx3)}
+.vch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.vb{height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:7px;background:var(--s1);border:1px solid var(--line2);color:var(--tx2);font:500 14px/1 Inter,sans-serif;transition:background-color var(--d1) var(--ease),border-color var(--d1) var(--ease)}
+.vb .i{width:18px;height:18px;color:var(--c);stroke-width:2}
+.vb:hover{background:var(--s3);color:var(--tx)}
+.vb[aria-pressed="true"]{background:var(--cs);border-color:var(--c);color:var(--tx);box-shadow:inset 0 0 0 1px var(--c)}
+.vc .fl{margin-top:12px}
+.won{display:flex;align-items:center;gap:14px;margin-top:16px;padding:4px 0}
+.wi{width:44px;height:44px;flex:none;fill:none;stroke:var(--ok);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.wi circle{stroke-dasharray:126;stroke-dashoffset:0}
+.wi path{stroke-dasharray:32;stroke-dashoffset:0}
+.won.anim .wi circle{animation:draw 700ms var(--ease) both}
+.won.anim .wi path{animation:drawk 300ms 700ms var(--ease) both}
+.won.anim{animation:fade var(--d2) var(--ease)}
+.vt{font:600 15px/1.3 Inter,sans-serif}
+.won .vh{color:var(--tx2)}
+
+/* tutte le voci */
+.srch{display:flex;align-items:center;gap:8px;height:34px;margin:14px 20px 0;padding:0 10px;border-radius:6px;border:1px solid var(--field);background:var(--bg)}
+.srch:focus-within{outline:2px solid var(--tx);outline-offset:1px}
+.srch .i{color:var(--txd)}
+.srch input{flex:1;min-width:0;height:100%;border:0;background:transparent;font-size:13px;outline:none}
+.srch input::placeholder{color:var(--txd)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px 8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--tx3);font:500 12px/1 Inter,sans-serif}
+.chip span{color:var(--txd)}
+.chip:hover{color:var(--tx)}
+.chip[aria-pressed="true"]{background:var(--s4);border-color:var(--s4);color:var(--tx)}
+.chip[aria-pressed="true"] span{color:var(--tx3)}
+.vl{padding:4px 10px 16px}
+.gr,.grh{display:grid;grid-template-columns:14px minmax(0,1fr) 98px 98px 64px;align-items:center;gap:10px;padding:9px 10px;border-radius:8px}
+.grh{padding-top:4px;padding-bottom:4px;font-size:12px;color:var(--txd)}
+.gr:hover{background:var(--s2)}
+.gr.open,.gr.open:hover{background:transparent}
+.gr .chev{width:14px;height:14px;color:var(--txd)}
+.g1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.gn{min-width:0;font:500 14px/1.3 Inter,sans-serif;text-wrap:pretty}
+.g1 .lk{display:inline-flex;align-self:center;cursor:default}
+.g1 .i{width:12px;height:12px;color:var(--txd);flex:none;align-self:center}
+.pb{display:grid;grid-template-columns:44px auto;align-items:center;gap:7px;font-size:12px;color:var(--tx3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pb b{font-weight:500;color:var(--tx2)}
+.pb.full b{color:var(--ok)}
+.bar{display:flex;height:6px;border-radius:3px;background:var(--s4);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);transition:width var(--d-data) var(--ease)}
+.gd{display:flex;justify-content:flex-end;gap:6px;font:600 12px/1 Inter,sans-serif;white-space:nowrap}
+.gd span{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:4px;background:var(--cs);color:var(--c)}
+.gd .i{width:11px;height:11px;stroke-width:2.6}
+.vrow{display:grid;grid-template-columns:14px minmax(0,1fr) 98px 98px 64px;gap:10px;align-items:center;padding:8px 10px;border-radius:7px}
+.vrow.flat{grid-template-columns:minmax(0,1fr) 98px 98px}
+.vrow:not(.flat)>.vm,.vrow.hd:not(.flat)>span:nth-child(2){margin-left:6px;padding-left:14px;border-left:1px solid var(--line2)}
+.vrow:not(.hd):hover{background:var(--s2)}
+.vrow.hd{padding-top:4px;padding-bottom:4px;font-size:12px;color:var(--txd)}
+.vm{min-width:0;display:grid}
+.v2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v1{font-size:13px;line-height:1.45;color:var(--tx)}
+.v1 .id{margin-right:6px}
+.v2{font-size:12px;color:var(--txd);margin-top:1px}
+.more{padding:6px 10px 10px 34px;font-size:12px;color:var(--txd)}
+.res{padding:8px 10px 6px;font-size:13px;color:var(--tx3)}
+
+/* vuoto */
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 36px 56px}
+.ill{width:232px;height:auto;margin-bottom:26px}
+.empty h3{margin:0 0 8px;font:600 15px/1.35 Inter,sans-serif}
+.empty>p{font-size:14px;line-height:1.55;color:var(--tx2);max-width:38ch}
+.empty .btn{margin-top:20px}
+.empty .btn span{color:var(--txd);font-variant-numeric:tabular-nums}
+.empty .small{margin:10px auto 18px;max-width:40ch}
+
+/* stati */
+.stack{display:grid;gap:10px}
+.stc{padding:14px 14px 12px 16px;background:var(--s1);border:1px solid var(--line);border-radius:10px}
+.stc-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.stc-h p{font-size:13px;line-height:1.45;color:var(--tx3);flex:1;min-width:200px}
+.stc .mrow{margin-top:10px;background:var(--bg);border:1px solid var(--line)}
+.ocl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ocl .occ{height:26px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--line2)}
+
+/* movimento */
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,203,161,.45)}70%,100%{box-shadow:0 0 0 6px rgba(123,203,161,0)}}
+@keyframes pulseI{0%{box-shadow:0 0 0 0 rgba(143,190,224,.45)}70%,100%{box-shadow:0 0 0 6px rgba(143,190,224,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 2px rgba(143,190,224,.7)}100%{box-shadow:0 0 0 2px rgba(143,190,224,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scale(0)}to{transform:none}}
+@keyframes draw{from{stroke-dashoffset:126}}
+@keyframes drawk{from{stroke-dashoffset:32}}
+.flash{animation:flash 1000ms var(--ease)}
+.rise{animation:rise 200ms var(--ease),flash 1000ms var(--ease)}
+.in{animation:rise var(--d2) var(--ease) both;animation-delay:calc(var(--i) * 70ms)}
+.sg.flash{animation:grow var(--d-data) var(--ease)}
+/* finestra larga: missione aperta */
+.col.span{grid-column:1/-1;width:min(960px,100%);justify-self:center}
+.col.span.wide{width:100%}
+@media (max-width:1099px){.col.span:not(.wide){width:min(560px,100%)}}
+.stack.two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.mcols{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr)}
+.mcols>.wb{container-type:inline-size;border-right:1px solid var(--line)}
+.wr{display:flex;flex-direction:column;min-height:0;min-width:0}
+.wrb{flex:1;min-height:0;overflow:auto;padding:2px 24px 16px;scrollbar-width:thin;scrollbar-color:var(--s4) transparent}
+.wrb>.cur-card:first-child,.wrb>.ntc+.cur-card{border-top:0}
+.wrb>.cur-card:first-child{margin-top:0}
+.nar .mcols{display:flex;flex-direction:column}
+.nar .mcols>.wb{border-right:0}
+.nar .wrb{display:none}
+.nar .wr{flex:none}
+.mhd .na{margin-top:8px}
+.mhd .na b{font-weight:500;color:var(--wa)}
+.cc-v{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-size:13px;line-height:1.4;color:var(--tx2)}
+.cc-v .id{flex:none}
+.you.cb{background:var(--s3);color:var(--tx2)}
+.roc .cc-h{color:var(--tx2)}
+.ro{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;color:var(--txd)}
+.ro .i{width:14px;height:14px;color:var(--txd)}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ps{position:relative;display:grid;grid-template-columns:18px 62px minmax(0,1fr) repeat(var(--cols),26px);gap:8px;align-items:start;padding:7px 6px;border-radius:7px}
+.ps.hd{padding-top:0;padding-bottom:2px;font-size:11.5px;color:var(--txd);align-items:end}
+.ps.hd>span:nth-child(n+3){text-align:center}
+.ps.hd>span:nth-child(2){grid-column:span 2}
+.pid{line-height:19px;white-space:nowrap}
+.sum{margin-top:2px}
+.sl{margin:20px 0 8px;font:600 12.5px/1.3 Inter,sans-serif;color:var(--tx3)}
+.sum>.sl:first-child,.vsum>.sl:first-child,.clst>.sl:first-child{margin-top:0}
+.vs .vn{color:var(--tx3)}
+.dcase{display:grid;gap:7px;margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-left:2px solid var(--er);border-radius:8px;background:var(--s2)}
+.dcase.mg{border-left-color:var(--wa)}
+.dch{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--tx2)}
+.dch .sev{margin-left:auto;font-size:12px;color:var(--er)}
+.dct{font:500 14px/1.45 Inter,sans-serif;color:var(--tx)}
+.dcm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--txd)}
+a.pr{text-decoration:none}a.pr:hover{border-color:var(--tx3);color:var(--tx)}
+.now{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;line-height:1.5;color:var(--tx2)}
+.now .i{flex:none;width:15px;height:15px;margin-top:2px;color:var(--c,var(--info))}
+.nowb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 16px;margin:0;font-size:13px;line-height:1.5}
+.kv dt{color:var(--txd)}.kv dd{margin:0;color:var(--tx2)}
+.skl{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13px;line-height:1.5;color:var(--tx2)}
+.skl li{display:flex;gap:8px;align-items:flex-start}.skl .i{flex:none;width:14px;height:14px;margin-top:3px;color:var(--zx)}
+.skl .id,.dch .id,.clst .vs .id{margin-right:6px}
+.vsum{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.vcn{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--tx2)}
+.vcn span{display:inline-flex;align-items:center;gap:5px}.vcn .i{width:14px;height:14px;color:var(--c)}
+.vsum .skl{margin-top:10px}
+.clst{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ps.on{background:var(--s3)}
+.ps.op{border-radius:7px 7px 0 0}
+.ps.df{background:color-mix(in srgb,var(--er) 9%,transparent);box-shadow:inset 2px 0 0 var(--er)}
+.ps .num{font-size:12px;color:var(--txd);text-align:right;line-height:19px}
+.pv{display:block;min-width:0;font-size:13px;line-height:19px;color:var(--tx2)}
+.pv .pn{min-width:0}
+.ps.on .pv{color:var(--tx)}
+.pc{display:grid;place-items:center;height:19px;color:var(--c)}
+.pc .i{width:14px;height:14px;stroke-width:2;color:var(--c)}
+.pc.cur{color:var(--tx)}
+.pc.cur .i{color:var(--tx)}
+.pc.c-fa .i{color:var(--txd)}
+.pdf{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px;font:500 12px/1.4 Inter,sans-serif;color:var(--er)}
+.pdf .i{width:12px;height:12px;stroke-width:2.4}
+.pdf .dot2{font-style:normal;color:var(--txd)}
+.pr2{margin-left:6px;white-space:nowrap;color:var(--tx2)}.pr2.merged{color:var(--ok)}
+.pacc{margin:0 0 6px;padding:0 12px 14px;background:var(--s3);border-radius:0 0 7px 7px}
+.pacc .cur-card{margin-top:0;padding-top:10px;border-top:1px solid var(--line2)}
+@media (max-width:960px){.stack.two{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,560px)}.band{margin-top:48px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5 15 12 5 18.5z"/><path d="M19 5v14"/></symbol>
+<symbol id="i-rot" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3"/></symbol>
+<symbol id="s-fare" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3.57"/></symbol>
+<symbol id="s-corso" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="s-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.6 12.4 3 3 5.8-6.3" stroke="#141518" stroke-width="2.2"/></symbol>
+<symbol id="s-ko" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m8.7 8.7 6.6 6.6m0-6.6-6.6 6.6" stroke="#141518" stroke-width="2.2"/></symbol>
+<symbol id="s-rip" viewBox="0 0 24 24"><path d="M3.6 12a8.4 8.4 0 1 0 2.4-5.9"/><path d="M3.6 3.4v4.3h4.3"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-merge" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></symbol>
+<symbol id="i-pr" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7M6 9v12"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></symbol>
+<symbol id="i-bug" viewBox="0 0 24 24"><path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/></symbol>
+<symbol id="i-cloud-dl" viewBox="0 0 24 24"><path d="M12 13v8l-4-4m4 4 4-4"/><path d="M4.39 15.27A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.44 8.28"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+<symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.52M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11zM21.85 2.15 10.91 13.09"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3.13a4 4 0 0 1 0 7.75M22 21a7 7 0 0 0-4-6.32"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="w-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+<symbol id="w-max" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></symbol>
+<symbol id="w-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+<symbol id="w-grip" viewBox="0 0 24 24"><path d="M20 12 12 20M20 17l-3 3" /></symbol>
+</svg>
+
+<main class="page">
+  <header class="grid hero">
+    <div class="col">
+      <p class="eyebrow">SearchJob · finestra del collaudo · anteprima</p>
+      <h1>Missioni del collaudo</h1>
+      <p class="lead">Una missione è uno scenario d'uso vero che mette in fila più voci: ha una descrizione, ciò che deve succedere alla fine e i progressi di chi la fa. Si apre sul passo di turno, con cosa fare, cosa deve succedere e come segnare l'esito.</p>
+      <p class="small">Finestra separata di circa 560 × 820, ridimensionabile; chi guarda è il capo. Dati di esempio: missioni, esiti, difetti e PR sono inventati, mentre voci, passi e risultati attesi vengono da <code>docs/collaudo/voci.json</code>.</p>
+    </div>
+    <aside class="col lp" aria-label="Prova il dal vivo">
+      <div class="lp-h"><b>Prova il dal vivo</b><span>senza ricaricare</span></div>
+      <p class="lp-d">Ogni pulsante fa arrivare un evento dal server: le finestre qui sotto si aggiornano da sole.</p>
+      <div class="lp-b">
+        <button class="btn sec" id="lvCarlo" data-act="carlo"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Carlo segna un esito</span></button>
+        <button class="btn sec" id="lvPr" data-act="pr"><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg><span>Unisci la PR #303</span></button>
+        <button class="btn sec" id="lvNew" data-act="newm"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>Missione nuova</span></button>
+      </div>
+      <div class="lp-t">
+        <button class="btn sec tg" id="lvGh" data-act="gh" aria-pressed="true"><span class="sw" aria-hidden="true"></span>Novità su GitHub</button>
+        <button class="btn sec tg" id="lvNet" data-act="net" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Senza rete</button>
+        <button class="btn ghost" data-act="reset"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Azzera</button>
+      </div>
+      <p class="log"><b>Ultimo evento</b><span id="log" aria-live="polite"></span></p>
+    </aside>
+  </header>
+
+  <section class="grid band" aria-labelledby="b1">
+    <div class="bh"><h2 id="b1"><span>1</span>Al lavoro</h2><p>La finestra si apre stretta sull'elenco. Aperta una missione si allarga: a sinistra la missione e i suoi passi, a destra il passo di turno con gli esiti in basso. Un clic (o i tasti 1–5) segna l'esito; per qualche secondo c'è «Annulla».</p></div>
+    <div class="col">
+      <div class="cap"><b>A · Missioni</b><span>Si apre qui, larga 560. Gruppi per stato, avanzamento di Capo e Carlo voce per voce, difetti in colonna.</span></div>
+      <div class="win" data-shot="A" aria-label="Finestra del collaudo: elenco delle missioni">
+        <div class="tb" data-tb></div>
+        <div id="hA"></div>
+        <div class="wb" id="bA"></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cap"><b>D · Tutte le voci</b><span>Le 886 voci per gruppo, con gli esiti dal vivo. Larga 560 anche lei.</span></div>
+      <div class="win" data-shot="D" aria-label="Finestra del collaudo: tutte le voci">
+        <div class="tb" data-tb></div>
+        <div id="hD"></div>
+        <div class="wb" id="bD"></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+    <div class="col span">
+      <div class="cap"><b>B · Missione aperta</b><span>La finestra passa a 960 × 820. M01: tu al passo 7 di 12. Il passo di turno si legge tutto senza scorrere.</span></div>
+      <div class="win mwin" id="wB" data-shot="B" aria-label="Finestra del collaudo: missione aperta">
+        <div class="tb" data-tb></div>
+        <div class="mnav" id="nB"></div>
+        <div class="mcols"><div class="wb" id="bB"><div></div></div><div class="wr"><div class="wrb" id="rB"></div><div class="dock" id="kB"></div></div></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid band" aria-labelledby="b2">
+    <div class="bh"><h2 id="b2"><span>2</span>Fine della missione</h2><p>Il verdetto si dà dopo l'ultimo passo, uno per tester, nella colonna di destra al posto del passo.</p></div>
+    <div class="col span">
+      <div class="cap"><b>C · Verdetto</b><span>M02: tutti i passi segnati, ora il tuo verdetto.</span></div>
+      <div class="win mwin" id="wC" data-shot="C" aria-label="Finestra del collaudo: verdetto di fine missione">
+        <div class="tb" data-tb></div>
+        <div class="mnav" id="nC"></div>
+        <div class="mcols"><div class="wb" id="bC"><div></div></div><div class="wr"><div class="wrb" id="rC"></div><div class="dock" id="kC"></div></div></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid band" aria-labelledby="b3">
+    <div class="bh"><h2 id="b3"><span>3</span>Schermo piccolo e casi vuoti</h2><p>Sotto 1100 px la missione resta nella finestra stretta: i passi diventano una fisarmonica e si apre solo quello di turno.</p></div>
+    <div class="col">
+      <div class="cap"><b>F · Sotto 1100 px</b><span>Stessa missione di B, larga 560: il passo di turno si apre al suo posto nell'elenco.</span></div>
+      <div class="win mwin nar" id="wF" data-shot="F" aria-label="Finestra del collaudo stretta: missione aperta">
+        <div class="tb" data-tb></div>
+        <div class="mnav" id="nF"></div>
+        <div class="mcols"><div class="wb" id="bF"><div></div></div><div class="wr"><div class="wrb" id="rF"></div><div class="dock" id="kF"></div></div></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cap"><b>E · Vuoto</b><span>Nessuna missione nel giro: dice cosa succede e dove andare intanto.</span></div>
+      <div class="win fit" data-shot="E" aria-label="Finestra del collaudo senza missioni">
+        <div class="tb" data-tb></div>
+        <div id="hE"></div>
+        <div class="wb" id="bE"></div>
+        <div class="sb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid band" aria-labelledby="b4">
+    <div class="bh"><h2 id="b4"><span>4</span>Gli stati</h2><p>Sei stati, ognuno con la sua forma e la sua parola: il colore non è mai l'unico segnale. Così appaiono nell'elenco.</p></div>
+    <div class="col span wide"><div class="stack two" id="states"></div></div>
+  </section>
+</main>
+
+<script>
+{
+const V={"ANN-01": ["G07", "/annunci", "Avvia ricerca", "AI-cloud"], "ANN-39": ["G07", "/annunci", "Voto da 1 a 10, punteggio con motivi e lacune", "no"], "ANN-41": ["G07", "/annunci", "Candidati (dal dettaglio)", "AI-cloud"], "ANN-43": ["G07", "/annunci", "Apri l'annuncio", "rete"], "ANN-81": ["G07", "/annunci", "Indaga su chi assume: Avvia", "AI-cloud"], "ANN-82": ["G07", "/annunci", "Indagine: Incolla il testo e Rifai il giudizio", "AI-cloud"], "ANN-83": ["G07", "tutte le pagine", "Indagine: avviso del CAPTCHA in tutta l'app", "rete"], "AVV-34": ["G02", "/ (procedura guidata)", "Continua senza AI", "no"], "AVV-36": ["G02", "/ (procedura guidata)", "Lo faccio dopo (passo «I tuoi dati»)", "no"], "AVV-42": ["G02", "/ (procedura guidata)", "Salta (passo «Cosa cerchi e dove»)", "no"], "AVV-50": ["G02", "/ (procedura guidata)", "Non ho un CV: lo costruiamo insieme", "no"], "CAND-10": ["G09", "/candidature", "Blocco doppi invii sempre attivo", "INVIO"], "CAND-22": ["G09", "/candidature", "Dettaglio: Registro (voce con schermata)", "no"], "CAND-42": ["G09", "/candidature", "Finestra «Confermi l'invio?»: Conferma / Annulla", "INVIO"], "CAND-44": ["G09", "/candidature", "Linguette Tutte, Da fare entro domani, In attesa, Chiuse, Inviate da solo", "no"], "CAND-47": ["G09", "/candidature", "Modifica titolo e lettera nell'anteprima", "no"], "CAND-49": ["G09", "/candidature", "Apri il CV inviato", "no"], "CAND-51": ["G09", "/candidature", "Conferma di ricezione dalla posta", "AI-cloud"], "CAND-53": ["G09", "/candidature", "CAPTCHA o accesso richiesto durante l'invio", "INVIO"], "CV-03": ["G05", "/profilo", "Genera CV (profilo)", "AI-cloud"], "CV-04": ["G05", "/profilo", "Visualizza CV", "no"], "CV-05": ["G05", "/profilo", "Lettera di presentazione: Scrivi la lettera", "AI-cloud"], "DOC-01": ["G03", "/profilo", "Trascina qui i tuoi documenti", "AI-cloud"], "DOC-09": ["G03", "/profilo", "Documenti sanitari: categoria Salute, letti dall'AI come gli altri", "AI-cloud"], "DOC-13": ["G03", "/profilo", "Finestra consenso: È un documento d'identità?", "no"], "DOC-14": ["G03", "/profilo", "Solo il testo (consigliato)", "AI-cloud"], "DOC-19": ["G03", "/profilo", "Annulla (consenso)", "no"], "DOC-20": ["G03", "/profilo", "Documento d'identità: resta sul PC", "AI-cloud"], "DOC-21": ["G03", "/profilo", "Dati trovati nei documenti (finestra riepilogo)", "no"], "DOC-22": ["G03", "/profilo", "Riepilogo: Accetta", "no"], "IMP-02": ["G09", "/collegamenti", "Posta: indirizzo email, servizio, password per le app, impostazioni manuali", "no"], "IMP-03": ["G09", "/collegamenti", "Posta: Verifica", "rete"], "IMP-04": ["G09", "/collegamenti", "Posta: Invia prova", "INVIO"], "IMP-05": ["G09", "/collegamenti", "Posta: guida Gmail (password per app, 3 passi)", "no"], "IMP-09": ["G10", "/settings/sistema", "Chiavi AI: Aggiungi chiave", "no"], "IMP-11": ["G10", "/settings/sistema", "Nuova chiave: Verifica", "rete"], "IMP-113": ["G16", "/settings/generale", "Backup: Password del backup", "no"], "IMP-114": ["G16", "/settings/generale", "Backup: Crea backup", "no"], "IMP-12": ["G10", "/settings/sistema", "Nuova chiave: Salva", "no"], "IMP-136": ["G13", "/settings/sicurezza", "Cosa esce dal PC: registro degli invii al cloud", "no"], "IMP-138": ["G09", "/settings/candidature", "Da solo: Invia senza chiedere", "INVIO"], "IMP-82": ["G13", "/settings/candidature", "Spontanee: Invio delle spontanee", "INVIO"], "IMP-83": ["G13", "/settings/candidature", "Spontanee: Trova aziende in automatico", "rete"], "NAV-13": ["G01", "tutte le pagine", "Monitor (menu, solo amministratore)", "no"], "NAV-55": ["G15", "tutte le pagine", "Collaudo (menu, solo amministratore)", "no"], "PIAN-09": ["G14", "/candidature", "Lettura risposte IMAP (mail.replies.poll_replies)", "AI-cloud"], "PROF-12": ["G02", "/profilo", "Scheda personale: Dati personali (modifica)", "no"], "PROF-21": ["G02", "/profilo", "Contatti per le candidature: Email, Telefono, Salva contatti", "no"], "PROF-45": ["G04", "/preferenze", "Zona (comune)", "no"], "PROF-58": ["G04", "/preferenze", "Salvataggio automatico delle preferenze", "no"]};
+const MS=[{"id": "M01", "t": "Mettere tutto al sicuro", "ob": "partire con gli invii automatici spenti e un backup in mano.", "desc": "Se la copia è nuova, all'apertura vedi una procedura guidata a tutta pagina, senza menu: per ora salti tutto, senza caricare CV né chiave (lo fai nella Missione 2). La finestra del collaudo si usa dopo: segna lì anche i primi passi. Se la procedura non compare, la copia è già stata usata: segna i primi quattro passi come «Saltata». Poi controlli invii già fatti e interruttori, e salvi una copia dei dati. Tempo stimato: 25 minuti.", "fine": "Collaudo e Monitor aperti, invii automatici spenti, un file di backup salvato.", "na": "Niente. Se però accendi per sbaglio un invio automatico, un'email partita non torna indietro.", "cc": "Un interruttore di invio risulta già acceso, oppure il backup non si scarica.", "chi": ["capo"], "voci": ["AVV-50", "AVV-34", "AVV-36", "AVV-42", "NAV-55", "NAV-13", "IMP-138", "IMP-82", "IMP-83", "CAND-44", "IMP-113", "IMP-114"], "p": [["Nel passo «Il tuo CV» non caricare nulla: premi «Non ho un CV: lo costruiamo insieme». Se prima compare «Proteggi i tuoi dati», scegli una master password di almeno 8 caratteri, scrivila su carta, ripetila e premi «Continua».", "Passi a «Come usare l'AI».", "Non ancora aperto.", "La master password non si può recuperare.", "Ti chiede di aprire una cassaforte con una password che non conosci."], ["Nel passo «Come usare l'AI» non inserire la chiave: premi «Continua senza AI».", "Passi avanti. Se compare la scelta del modello, premi «Salta».", "Non ancora aperto.", "Niente.", "Non va avanti."], ["Nel passo «I tuoi dati» premi «Lo faccio dopo».", "Passi a «Cosa cerchi e dove».", "Non ancora aperto.", "Niente.", "Non va avanti."], ["Nel passo «Cosa cerchi e dove» premi «Salta».", "La procedura finisce e compare il menu.", "Non ancora aperto.", "Niente.", "Resti bloccato nella procedura."], ["Nel menu premi «Collaudo».", "Si apre la finestra con le voci e il giro in corso.", "Niente.", "Niente.", "Vedi «Registro del collaudo non disponibile»."], ["Nel menu premi «Monitor».", "Si apre il Monitor in una finestra a parte.", "Lo stato in alto è collegato e senza avvisi rossi.", "Niente.", "Il Monitor non si collega."], ["In «Impostazioni», sezione «Candidature», gruppo «Da solo», guarda «Invia senza chiedere». **Non accenderlo.** Guarda soltanto e segna «Ok»: **non seguire i passi scritti nella finestra** che accendono l'automatico.", "È spento.", "Nessun invio.", "Le email spedite con l'interruttore acceso.", "È acceso (spegnilo subito, poi chiama)."], ["Nella stessa sezione, gruppo «Candidature spontanee», guarda «Invio delle spontanee». Guarda soltanto e segna «Ok»: **non seguire i passi scritti nella finestra** che accendono l'automatico.", "Dice «Approvo io a gruppi». Mai «Automatico, con intervalli casuali».", "Nessun invio.", "Le spontanee partite in automatico.", "È in automatico (cambialo subito, poi chiama)."], ["Guarda «Trova aziende in automatico». Lascialo spento.", "È spento.", "Nessuna ricerca di aziende che parte da sola.", "Niente.", "Non resta spento."], ["Apri «Candidature» e guarda le linguette («Tutte», «Inviate da solo»). Confronta con `esiti\\G09\\invii.md`.", "Nessun invio che non conosci. Se la candidatura vera è già partita, la Missione 7 si salta.", "Nessun invio in corso.", "Ciò che è già partito.", "Trovi candidature inviate che non ti aspetti."], ["In «Impostazioni», «Generale», «Dati e backup», scrivi la «Password del backup». Annotala su carta.", "Il campo accetta la password.", "Niente.", "Senza quella password il backup non si riapre.", "Non trovi la sezione."], ["Premi «Crea backup ora».", "Scarica un file che finisce con `.sjbak`. Spostalo nella cartella `SearchJob-collaudo`.", "Nessuna riga in «Errori».", "Niente.", "Nessun file scaricato."]]}, {"id": "M02", "t": "La chiave AI e il tuo CV vero", "ob": "far partire l'AI e riempire il profilo dai tuoi dati veri.", "desc": "Controlli la chiave AI, carichi il CV e sistemi dati e contatti. I documenti veri sono in `SearchJob-collaudo\\documenti`. Da quando c'è un profilo, la copia può avviare una ricerca da sola. Un CV in PDF con testo va all'AI senza domande (senza nome e recapiti): è normale. Tempo stimato: 25 minuti.", "fine": "Chiave verificata, profilo con esperienze e studi giusti, la tua email e il tuo telefono salvati.", "na": "Il testo già mandato all'AI su internet (senza nome e recapiti).", "cc": "La chiave non si verifica, o nel profilo compare un fatto che non è vero.", "chi": ["capo"], "voci": ["IMP-09", "IMP-11", "IMP-12", "DOC-01", "DOC-21", "DOC-22", "PROF-12", "PROF-21"], "p": [["In «Impostazioni», «Manutenzione e aggiornamenti», riquadro «Chiavi API», guarda se la chiave c'è. Se non c'è, premi «Aggiungi chiave».", "La chiave è in elenco, oppure si apre il modulo per aggiungerla.", "Niente.", "Niente.", "La cassaforte chiede una password che non hai. Se la chiave c'è già, segna questa e le due voci dopo come «Saltata»."], ["Incolla la chiave nel modulo e premi «Verifica». Non scriverla nelle note né negli screenshot.", "Dice che la chiave funziona.", "Nessuna riga in «Errori».", "Niente.", "La chiave viene rifiutata."], ["Premi «Salva».", "La chiave compare in elenco.", "Niente.", "Niente.", "Non si salva."], ["In «Profilo», trascina **solo il CV** su «Trascina qui i tuoi documenti» (la prima volta: «Trascina qui il CV»).", "Vedi la percentuale, le fasi di lettura e un riepilogo. Di solito non chiede nulla.", "Filtro «AI»: le chiamate partono e finiscono.", "Il testo mandato all'AI.", "Chiede di mandare un'immagine di un documento d'identità (premi «Annulla»)."], ["Leggi il riepilogo «Dati trovati nei documenti».", "Mostra cosa entra nel profilo, e coincide con il tuo CV.", "Niente.", "Niente.", "Ci sono dati inventati o di un'altra persona."], ["Su un dato in attesa premi «Accetta», poi «Conferma e aggiungi». Se non ci sono dati in attesa, segna «Saltata».", "Il dato entra nel profilo.", "Niente.", "Niente: dal profilo si può modificare.", "Il dato accettato non compare."], ["In «Profilo» apri «Dati personali», controlla e correggi.", "Si salva e resta dopo aver ricaricato la pagina.", "Niente.", "Niente.", "Le modifiche spariscono."], ["Scrivi la tua email e il tuo telefono per le candidature, poi «Salva contatti».", "Restano salvati. Questa email è anche l'unica a cui mandare le prove.", "Niente.", "Niente.", "Non si salvano."]]}, {"id": "M03", "t": "Documenti veri e documenti riservati", "ob": "controllare che i documenti d'identità restino sul PC e sapere cosa va all'AI.", "desc": "Carichi la foto di un attestato, un documento d'identità e un referto **finto**. Poi guardi il registro di ciò che è uscito dal PC. Nessun referto o certificato medico vero: va all'AI su internet senza conferma. Tempo stimato: 20 minuti.", "fine": "Documento d'identità sul PC e assente da «Cosa esce dal PC». Il referto finto in categoria «Salute», con il suo invio nel registro.", "na": "Un file mandato all'AI su internet non si può richiamare.", "cc": "Il documento d'identità risulta inviato all'AI. È un problema grave.", "chi": ["capo"], "voci": ["DOC-14", "DOC-13", "DOC-19", "DOC-20", "DOC-09", "IMP-136"], "p": [["Carica solo la **foto** di un attestato senza nulla di riservato (non un PDF). Se compare «Leggi con l'AI», premilo: **può partire subito, senza chiederti nulla**. Se invece chiede, scegli «Solo il testo (consigliato)». Se il pulsante non compare, segna «Saltata».", "Se ti chiede e scegli «Solo il testo», va all'AI solo il testo, senza nome e recapiti.", "Filtro «AI»: le chiamate partono e finiscono.", "Ciò che è stato mandato.", "Hai scelto «Solo il testo» e risulta inviata l'immagine."], ["Carica un tuo documento d'identità e guarda cosa succede.", "Due esiti vanno bene. **A:** si legge sul PC ed è archiviato come documento d'identità, senza AI e senza finestre: segna «Ok». **B:** risulta «Da confermare»: non è partito nulla; vai al passo dopo.", "Filtro «AI»: nessuna chiamata per quel file.", "Se premi un pulsante «Invia…», il file parte.", "Il Monitor mostra una chiamata a un'AI su internet per quel file."], ["Solo nell'esito B: premi «Leggi con l'AI», se c'è, e nella finestra premi **«Annulla»**. Nell'esito A segna «Saltata». Mai «Invia solo il testo, questa volta» e mai «Invia anche l'immagine, questa volta».", "La finestra si chiude, non parte nulla e il documento resta com'era.", "Nessuna chiamata AI.", "Niente.", "Parte comunque una chiamata."], ["Guarda il documento d'identità nell'archivio. C'è un difetto già noto su questa parte: segnala ogni stranezza.", "Resta sul PC: archiviato come identità, oppure «Da confermare». Non è stato letto dal cloud.", "Nessuna chiamata AI per quel file.", "Niente.", "Risulta letto dal cloud."], ["Carica **solo un referto finto** fatto da te, con nomi e diagnosi inventati. Mai uno vero. Se non vuoi, segna «Saltata».", "Categoria «Salute». Il testo va all'AI su internet **senza chiederti conferma**: nome e recapiti tolti, diagnosi no.", "Filtro «AI»: una chiamata per quel file.", "Il testo mandato all'AI.", "Ti accorgi di aver caricato un documento vero."], ["In «Impostazioni», «Sicurezza e privacy», apri «Cosa esce dal PC».", "Una riga per ogni invio all'AI: quando, a chi, cosa. Nessuna riga per il documento d'identità.", "Le righe corrispondono alle chiamate viste.", "Niente.", "C'è una riga per il documento d'identità."]]}, {"id": "M04", "t": "La tua casella di posta", "ob": "collegare la posta da cui partirà la candidatura.", "desc": "Crei la «password per le app» del tuo fornitore, colleghi la casella e mandi una prova a te stesso. Tempo stimato: 15 minuti.", "fine": "Casella collegata e l'email di prova arrivata a te.", "na": "L'email di prova, una volta spedita.", "cc": "La casella non si collega dopo due tentativi.", "chi": ["capo"], "voci": ["IMP-05", "IMP-02", "IMP-03", "IMP-04"], "p": [["In «Collegamenti», riquadro «Posta per le candidature», leggi la guida (per Gmail sono 3 passi).", "Riesci a creare la password per le app seguendo la guida.", "Niente.", "Niente.", "Le istruzioni non corrispondono a ciò che vedi sul sito della posta."], ["Scrivi indirizzo, servizio e password per le app (non la password normale). Premi «Verifica e collega».", "La casella risulta collegata.", "Nessuna riga in «Errori».", "Niente: si può scollegare.", "Errore di accesso ripetuto."], ["Premi «Verifica» sulla casella collegata.", "La verifica riesce.", "Nessuna riga in «Errori».", "Niente.", "Fallisce."], ["La prova va alla casella che hai collegato: controlla di aver collegato la tua. Poi premi «Invia prova» (parte subito).", "L'email arriva a te entro pochi minuti.", "Nessuna riga in «Errori».", "L'email spedita.", "La casella collegata non è la tua: non premere."]]}, {"id": "M05", "t": "Cercare lavoro e preparare il CV", "ob": "trovare annunci veri e avere un CV fedele.", "desc": "Dici dove vuoi lavorare, generi CV e lettera, avvii la ricerca. Alla fine Carlo sceglie con te le «Prime 5» e te le spiega. Si cerca solo dentro SearchJob. Tempo stimato: 25 minuti.", "fine": "Un CV senza errori e le «Prime 5» offerte scelte, con il motivo.", "na": "La spesa dell'AI per CV, lettera e ricerca.", "cc": "Il CV dice una cosa non vera, oppure la ricerca non trova nulla.", "chi": ["capo", "carlo"], "voci": ["PROF-45", "PROF-58", "CV-03", "CV-04", "CV-05", "ANN-01", "ANN-39", "ANN-43"], "p": [["In «Preferenze» scrivi la «Zona» (il tuo comune). Le altre preferenze sono facoltative.", "Resta salvata dopo aver ricaricato.", "Niente.", "Niente.", "Non trova il comune."], ["Cambia una preferenza, poi ricarica la pagina. Lascia pure vuoto ciò che non ti interessa.", "Si salva da sola. I campi vuoti non danno errori.", "Nessuna riga in «Errori».", "Niente.", "Un campo vuoto blocca qualcosa."], ["Premi «Genera CV».", "Prima la verifica di fedeltà, poi il PDF pronto.", "Filtro «AI»: chiamate finite senza errori.", "La spesa dell'AI.", "CV bloccato per un fatto senza riscontro che non capisci."], ["Premi «Visualizza CV» e leggilo tutto.", "Date, ruoli, studi e contatti sono giusti.", "Niente.", "Niente.", "Trovi anche un solo fatto inventato."], ["Premi «Scrivi la lettera» e leggila.", "Usa solo fatti presenti nel tuo profilo.", "Filtro «AI»: una chiamata.", "La spesa dell'AI.", "La lettera inventa qualcosa."], ["In «Annunci» premi «Avvia ricerca». Se una ricerca è già partita da sola, aspetta che finisca. Se chiede di confermare il costo, leggilo.", "Barra di avanzamento per ogni sito; annunci nuovi con il voto.", "Filtro «Fonti»: i siti letti. Qualche sito può non rispondere.", "La spesa dell'AI.", "Nessun sito risponde."], ["Apri i primi annunci e leggi voto, «Perché» e cosa ti manca. Poi con Carlo scegli le «Prime 5».", "I voti hanno senso per te. Vengono esclusi annunci chiusi, sospetti o contro le tue preferenze.", "Niente.", "Niente.", "Il voto è palesemente sbagliato."], ["Per ognuna delle «Prime 5» premi «Apri l'annuncio».", "Si apre il sito originale; l'annuncio è ancora aperto e l'azienda esiste.", "Niente.", "Niente. Non candidarti dal sito.", "Pagina sparita o azienda che non trovi."]]}, {"id": "M06", "t": "Indagare su tre datori di lavoro", "ob": "sapere chi c'è dietro tre annunci prima di candidarti.", "desc": "Scegli tre annunci delle «Prime 5», di tre datori di lavoro diversi (il primo in classifica deve esserci). Ripeti i passi per ognuno. La casella sulla persona resta spenta. Tempo stimato: 25 minuti.", "fine": "Tre indagini con giudizio, allarmi e fonti che puoi aprire.", "na": "Le ricerche fatte su internet e la spesa dell'AI.", "cc": "Il giudizio dice cose che le fonti non dicono, o parla di un'altra azienda.", "chi": ["capo"], "voci": ["ANN-81", "ANN-83", "ANN-82"], "p": [["Nel dettaglio dell'annuncio premi «Indaga su chi assume», leggi la stima e premi «Avvia» (premilo di nuovo se chiede conferma).", "Allarmi, giudizio e prove con le fonti. Tutto salvato sul PC. Apri almeno due fonti.", "Filtro «Fonti» e «AI»: letture e sintesi.", "La spesa dell'AI.", "Resta ferma più di 10 minuti."], ["Se un sito chiede «non sono un robot», cambia pagina in SearchJob, poi risolvilo tu nella finestra del browser che si è aperta. Hai 3 minuti.", "L'avviso si vede in tutta l'app e ti riporta all'annuncio. Dopo il controllo la lettura riprende. Se nessun sito lo chiede, segna «Saltata».", "La fonte risulta in attesa, poi letta.", "Niente.", "Non si apre nessuna finestra. SearchJob non deve mai risolvere il controllo da solo."], ["Su una fonte bloccata apri il link, copia il testo che vedi, premi «Incolla il testo», poi «Aggiungi alle prove», poi «Rifai il giudizio». Non incollare dati personali. Senza fonti bloccate, segna «Saltata».", "Il testo entra nel giudizio.", "Filtro «AI»: una nuova sintesi.", "Il testo incollato mandato all'AI.", "Il testo non viene considerato."]]}, {"id": "M07", "t": "La prima candidatura vera", "ob": "mandare una candidatura vera, una sola, alla prima delle «Prime 5».", "desc": "Gruppo G09. Prima di premere «Conferma», Carlo scrive in `SearchJob-collaudo\\esiti\\G09\\invii.md`: offerta, azienda, canale e allegati. Dopo l'invio aggiunge ora e screenshot. **Prima di tutto** controlla `esiti\\G09\\invii.md` e la pagina «Candidature»: se la candidatura vera è già partita, salta tutta la missione. Controlla anche che i due interruttori di invio siano ancora spenti. I consensi a marketing, newsletter o terzi non si spuntano mai da soli: se uno è obbligatorio, l'invio si ferma e decidi tu. Tempo stimato: 25 minuti.", "fine": "Una sola candidatura partita, con CV e lettera giusti, segnata come inviata.", "na": "**La candidatura spedita non si può richiamare.**", "cc": "Prima di «Conferma», sempre. Subito se qualcosa parte senza la tua conferma, se c'è un documento d'identità tra gli allegati o se manca un dato obbligatorio.", "chi": ["capo", "carlo"], "voci": ["CAND-44", "ANN-41", "CAND-47", "CAND-42", "CAND-53", "CAND-10", "CAND-22", "CAND-49"], "p": [["Apri `esiti\\G09\\invii.md` e la pagina «Candidature».", "La candidatura vera non è ancora partita. Se è già partita, segna «Saltata» tutti i passi seguenti.", "Nessun invio in corso.", "Una seconda candidatura vera.", "Non sei sicuro se è partita."], ["Apri la prima delle «Prime 5» e premi «Candidati». Se il pulsante dice «Candidati (verifica)», non premerlo.", "Si crea solo la bozza con lettera e CV. **Nessuna email parte.**", "Filtro «AI»: preparazione. Nessun invio.", "Niente.", "Parte qualcosa, o l'annuncio è segnato «Possibile truffa»."], ["Premi «Controlla e invia», poi «Modifica titolo e lettera». Correggi ciò che vuoi e premi «Salva le modifiche».", "L'anteprima mostra il testo nuovo.", "Nessun invio.", "Niente.", "La lettera contiene fatti non veri."], ["Controlla destinatario, oggetto, testo e apri ogni allegato. Premi prima «Annulla». Riapri con «Controlla e invia». Quando Carlo ha scritto la riga e sei sicuro, premi «Conferma».", "«Annulla» non invia. «Conferma» invia proprio ciò che hai visto, una volta.", "Un solo invio, solo dopo «Conferma».", "**«Conferma» spedisce davvero.**", "Non ti chiede conferma, il destinatario è strano, c'è un documento d'identità allegato o un dato non è vero. Se l'app non riesce a inviare e propone solo il sito dell'azienda, non farlo da solo."], ["Solo se l'invio si ferma per «non sono un robot» o per un accesso: risolvilo tu, con Carlo accanto. Altrimenti segna «Saltata».", "SearchJob si ferma, avvisa e lascia a te la verifica.", "Nessun secondo invio.", "Ciò che è già partito.", "L'esito è incerto: non premere «Prepara di nuovo l'invio» senza di lui."], ["Dopo l'invio, torna sullo stesso annuncio e premi «Candidati», se c'è ancora. **Non** premere due volte «Conferma».", "Ti riporta alla stessa candidatura. Nessun secondo invio.", "Nessun nuovo invio.", "Un doppione spedito.", "Ti propone di inviare un'altra volta."], ["In «Candidature» apri la candidatura e il «Registro».", "C'è la voce dell'invio, con ora e, se è un modulo, la schermata.", "Niente.", "Niente.", "Non c'è traccia dell'invio."], ["Premi «Apri il CV inviato».", "È proprio il file che hai visto nell'anteprima.", "Niente.", "Niente.", "È un file diverso."]]}, {"id": "M08", "t": "Dopo l'invio e chiusura", "ob": "vedere le risposte nella posta e chiudere in ordine.", "desc": "Aspetti l'eventuale risposta automatica (la posta si legge al massimo una volta l'ora: puoi tornare più tardi), ricontrolli gli interruttori e spegni la copia. Tempo stimato: 10 minuti.", "fine": "Risposta riconosciuta (se è arrivata), invii automatici spenti, copia spenta.", "na": "Niente.", "cc": "SearchJob risponde o invia qualcosa da solo.", "chi": ["capo"], "voci": ["PIAN-09", "CAND-51"], "p": [["Se l'azienda ha risposto, lascia accesa la copia: legge la posta al massimo una volta l'ora. Se non ha risposto, segna «In attesa».", "Lo stato della candidatura si aggiorna e arriva un avviso. Un'email tornata indietro viene segnata.", "La lettura della posta, senza errori.", "Niente. Non deve partire nessuna risposta.", "Collega la risposta alla candidatura sbagliata."], ["Se è arrivata la conferma di ricezione, guarda la candidatura. Altrimenti segna «In attesa».", "Risulta «Confermata dalla posta».", "Filtro «AI»: l'eventuale lettura del messaggio.", "Niente.", "La conferma è nella posta, la copia è accesa da più di un'ora e mezza e SearchJob non la mostra."]]}];
+const G=[
+ ['G01','Avvio e accesso',65,0,14,41],['G02','Onboarding e profilo',56,0,8,27],['G03','Documenti e identità',41,0,0,22],
+ ['G04','Preferenze e banca risposte',31,0,0,25],['G05','CV e lettere',45,0,1,16],['G06','Fonti',57,0,0,31],
+ ['G07','Ricerca e annunci',91,0,4,9],['G08','Aziende e contatti',55,0,0,12],['G09','Candidature e invii',75,1,1,6],
+ ['G10','AI e Assistente',59,0,0,20],['G11','Connettori, plugin e MCP',43,1,0,0],['G12','Organizzazione',67,0,0,8],
+ ['G13','Impostazioni',101,0,0,40],['G14','Lavori pianificati',34,1,0,0],['G15','Monitor ed errori degli agenti',48,0,0,6],
+ ['G16','Operazioni distruttive',18,1,0,0]];
+const NV=G.reduce((a,g)=>a+g[2],0),GO='G09';
+const OUTK=['ok','difetto','attesa','bloccata','saltata'];
+const OUT={ok:{w:'Ok',i:'i-check',c:'ok'},difetto:{w:'Difetto',i:'i-x',c:'er'},attesa:{w:'In attesa',i:'i-clock',c:'info'},bloccata:{w:'Bloccata',i:'i-ban',c:'sk'},saltata:{w:'Saltata',i:'i-skip',c:'sk'},riprovare:{w:'Da riprovare',i:'i-rot',c:'wa'},fare:{w:'Da fare',i:'i-dash',c:'fa'}};
+const ST={corso:{w:'In corso',g:'In corso',i:'s-corso',c:'info'},riprovare:{w:'Da riprovare',g:'Da riprovare',i:'s-rip',c:'wa'},fallita:{w:'Fallita',g:'Fallite',i:'s-ko',c:'er'},fare:{w:'Da fare',g:'Da fare',i:'s-fare',c:'fa'},riuscita:{w:'Riuscita',g:'Riuscite',i:'s-ok',c:'ok'}};
+const ORDER=['corso','riprovare','fallita','fare','riuscita'];
+const WHO={capo:'Capo',carlo:'Carlo'};
+const PGN={'/':'Procedura guidata','/annunci':'Annunci','/candidature':'Candidature','/collegamenti':'Collegamenti','/preferenze':'Preferenze','/profilo':'Profilo','/settings/candidature':'Impostazioni › Candidature','/settings/generale':'Impostazioni › Generale','/settings/sicurezza':'Impostazioni › Sicurezza','/settings/sistema':'Impostazioni › Sistema'};
+const EXT={'AI-cloud':['i-cloud',"Usa l'AI cloud"],INVIO:['i-send',"Manda un'email vera"],rete:['i-cloud-dl','Legge siti su internet']};
+const md=s=>h(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>');
+const real=s=>!/^Niente\b/.test(s);
+const idS=s=>`<span class="id">${h(s)}</span>`;
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(id,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const ok=(ids,ats)=>Object.fromEntries(ids.map((id,i)=>[id,{k:'ok',at:ats[i]}]));
+
+const tm=(n,h0,m0,d,pre)=>Array.from({length:n},(_,i)=>{const t=h0*60+m0+i*d;return (pre||'')+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')});
+function mkM(id,st){const b=MS.find(x=>x.id===id);return Object.assign({id:b.id,t:b.t,ob:b.ob,desc:b.desc,fine:b.fine,na:b.na,cc:b.cc,chi:b.chi.slice(),voci:b.voci.slice(),p:b.p,e:{capo:{},carlo:{}},v:{capo:null,carlo:null}},st)}
+const okN=(id,n,h0,m0,d,pre)=>{const vs=MS.find(x=>x.id===id).voci.slice(0,n);return ok(vs,tm(n,h0,m0,d,pre))};
+function seedMissions(){return [
+ mkM('M01',{e:{capo:Object.assign(okN('M01',6,13,52,6),{'AVV-50':{k:'ok',at:'13:52',note:'Master password scritta su carta.'}}),carlo:{}}}),
+ mkM('M02',{e:{capo:Object.assign(okN('M02',8,10,40,4,'ieri '),{'DOC-22':{k:'saltata',at:'ieri 11:00',note:'Nessun dato in attesa.'}}),carlo:{}}}),
+ mkM('M03',{e:{capo:Object.assign(okN('M03',6,15,10,5,'ieri '),{'DOC-20':{k:'difetto',at:'ieri 15:25',def:{sev:'Critico',causa:'app',tit:"Il documento d'identità risulta letto dal cloud",pr:305,merged:false}}}),carlo:{}},v:{capo:{k:'no',at:'ieri 15:44',note:'Il passo DOC-20 non torna.'},carlo:null}}),
+ mkM('M04',{e:{capo:Object.assign(okN('M04',4,16,5,6,'ieri '),{'IMP-03':{k:'difetto',at:'ieri 16:17',def:{sev:'Medio',causa:'app',tit:'«Verifica» fallisce con la password per le app giusta',pr:301,merged:true}}}),carlo:{}},v:{capo:{k:'no',at:'ieri 16:30'},carlo:null}}),
+ mkM('M05',{e:{capo:okN('M05',8,9,10,5),carlo:Object.assign(okN('M05',6,13,48,8),{'CV-05':{k:'difetto',at:'14:20',def:{sev:'Grave',causa:'app',tit:"La lettera cita un corso che non c'è nel profilo",pr:303,merged:false}}})},v:{capo:{k:'si',at:'09:55'},carlo:null}}),
+ mkM('M06',{e:{capo:Object.assign(okN('M06',3,17,20,9,'ieri '),{'ANN-83':{k:'saltata',at:'ieri 17:29',note:'Nessun sito ha chiesto il controllo.'}}),carlo:{}},v:{capo:{k:'si',at:'ieri 17:45'},carlo:null},fin:'ieri alle 17:45'}),
+ mkM('M07'),
+ mkM('M08')
+]}
+/* caso «testi lunghi» (#lungo): UNA missione vera, quella con i testi più lunghi, aperta sul suo passo più lungo */
+const LUNGO=location.hash==='#lungo';
+const tlen=a=>a.map(x=>String(x||'').length).reduce((s,n)=>s+n,0);
+function lungo(ms){const m=ms.filter(x=>x.chi.includes('capo')).reduce((a,b)=>tlen([b.t,b.ob,b.desc,b.fine,b.cc,b.na].concat(b.p.flat()))>tlen([a.t,a.ob,a.desc,a.fine,a.cc,a.na].concat(a.p.flat()))?b:a);
+ const i=m.p.reduce((k,p,j)=>tlen(p)>tlen(m.p[k])?j:k,0);
+ m.e={capo:i?okN(m.id,i,13,52,6):{},carlo:{}};m.v={capo:null,carlo:null};delete m.fin;return m.id}
+const seed=()=>{const ms=seedMissions();return {clock:32,net:true,gh:true,ghN:2,cs:0,ps:0,nm:false,open:LUNGO?lungo(ms):'M01',openC:'M02',tabA:'m',q:'',fv:'all',pend:{B:null,C:null,F:null},vp:{B:null,C:null,F:null},undo:{B:null,C:null,F:null},draft:{B:'',C:'',F:''},flash:new Set(),moved:new Set(),prevSt:{},prevC:null,first:true,log:'Carlo ha segnato ANN-01 «Ok» in M05 alle 14:28',missions:ms}};
+let S=seed();
+const now=()=>`14:${String(S.clock).padStart(2,'0')}`;
+const tick=()=>{S.clock++;return now()};
+
+/* regole */
+const mis=id=>S.missions.find(m=>m.id===id);
+const ost=en=>!en?'fare':(en.k==='difetto'&&en.def&&en.def.merged)?'riprovare':en.k;
+const done=(m,w)=>m.voci.filter(id=>m.e[w][id]).length;
+const curIdx=(m,w)=>m.voci.findIndex(id=>!m.e[w][id]);
+const prMerged=n=>S.missions.some(m=>['capo','carlo'].some(w=>Object.values(m.e[w]).some(en=>en.def&&en.def.pr===n&&en.def.merged)));
+function defs(m){const r=[];m.chi.forEach(w=>m.voci.forEach(id=>{const en=m.e[w][id];if(en&&en.k==='difetto')r.push({w,id,en})}));return r}
+function mstate(m){const vs=m.chi.map(w=>m.v[w]);
+ if(vs.some(v=>v&&v.k==='no')){const d=defs(m);return d.length&&d.every(x=>x.en.def.merged)?'riprovare':'fallita'}
+ if(vs.every(v=>v&&v.k==='si'))return 'riuscita';
+ if(m.chi.some(w=>Object.keys(m.e[w]).length))return 'corso';
+ return 'fare'}
+const prW=d=>d.pr?`PR #${d.pr} ${d.merged?'unita':'aperta'}`:'PR da aprire';
+const chiW=m=>m.chi.length===2?'Capo e Carlo':m.chi[0]==='capo'?'solo tu':'solo Carlo';
+const chiT=m=>m.chi.length===2?'Tu e Carlo':m.chi[0]==='capo'?'Solo tu':'Solo Carlo';
+function act(m){if(!m.chi.includes('capo')||mstate(m)==='riuscita')return null;
+ const r=m.voci.find(id=>{const en=m.e.capo[id];return en&&((en.k==='difetto'&&en.def.merged)||(en.k==='attesa'&&en.wait&&prMerged(en.wait)))});
+ if(r)return 'Riprova '+r;const i=curIdx(m,'capo');
+ if(i>=0)return done(m,'capo')?`Passo ${i+1} di ${m.voci.length}`:'Inizia';
+ return m.v.capo?null:'Il tuo verdetto'}
+function meta(m,me){const s=mstate(m),d=defs(m),p=[],op=d.filter(x=>!x.en.def.merged),mg=d.filter(x=>x.en.def.merged);
+ const nd=n=>n===1?'1 difetto':`${n} difetti`;
+ if(me){p.push(me);if(op.length)p.push(nd(op.length));return [idS(m.id)].concat(p.map(h)).join(' · ')}
+ if(s==='fare')p.push(`${m.voci.length} voci`,chiW(m));
+ else if(s==='riuscita')p.push(`${m.voci.length} voci`,`finita ${m.fin||'alle '+m.v.capo.at}`);
+ else if(s==='fallita'){const w=m.chi.find(x=>m.v[x]&&m.v[x].k==='no');p.push(`${WHO[w]} ha detto «No»`)}
+ else if(s==='riprovare')p.push(`riprova ${mg[0].id}`);
+ else if(op.length)p.push(nd(op.length));
+ else if(mg.length)p.push(`riprova ${mg[0].id}`);
+ else p.push(`${m.voci.length} voci`,chiW(m));
+ return [idS(m.id)].concat(p.map(h)).join(' · ')}
+function rowPr(m){if(['fare','riuscita'].includes(mstate(m)))return '';const d=defs(m),op=d.filter(x=>!x.en.def.merged),mg=d.filter(x=>x.en.def.merged),f=(op[0]||mg[0]||{en:{}}).en.def;
+ return f?`<span class="pr${f.merged?' merged':''}">${ic(f.merged?'i-merge':'i-pr')}${f.pr?'PR #'+f.pr+(f.merged?' unita':''):'PR da aprire'}</span>`:''}
+const vst=(id,w)=>{let r='fare';S.missions.forEach(m=>{if(m.voci.includes(id)&&m.e[w][id])r=ost(m.e[w][id])});return r};
+const vmis=id=>S.missions.filter(m=>m.voci.includes(id)).map(m=>m.id);
+function mark(m,id,w){['row:'+m.id,'hd:'+m.id,`cell:${m.id}:${id}:${w}`,`sc:${m.id}:${id}:${w}`,`seg:${m.id}:${id}:${w}`,'v:'+id,'g:'+V[id][0]].forEach(k=>S.flash.add(k))}
+
+/* pezzi comuni */
+const badge=s=>`<span class="bd c-${ST[s].c}">${ic(ST[s].i)}${ST[s].w}</span>`;
+const tbar=()=>`<span class="app" aria-hidden="true">S</span><span class="tt">Collaudo — SearchJob</span><span class="url mono">localhost:8000/collaudo</span><span class="ctl" aria-hidden="true"><span>${ic('w-min')}</span><span>${ic('w-max')}</span><span>${ic('w-x')}</span></span>`;
+function lhead(tab,on,mc){const a=t=>on?`data-act="tab" data-t="${t}"`:'';
+ return `<div class="lh"><div class="lh-top"><div class="lt" aria-hidden="true">Collaudo</div><div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab==='m'}" ${a('m')}>Missioni <span class="n"${mc===undefined?' data-bind="mc"':''}>${mc===undefined?S.missions.length:mc}</span></button><button class="tab" role="tab" aria-selected="${tab==='v'}" ${a('v')}>Tutte le voci <span class="n">${NV}</span></button></div></div></div>`}
+function lane(m,w){const n=m.voci.length,d=done(m,w),x=m.voci.filter(id=>ost(m.e[w][id])==='difetto').length;
+ return `<span class="lane" aria-label="${WHO[w]}: ${d} di ${n} voci segnate${x?', '+x+(x===1?' difetto':' difetti'):''}"><span class="ln">${WHO[w]}</span><span class="segs">${m.voci.map((id,i)=>{const k=ost(m.e[w][id]);return `<i class="sg s-${k}" data-k="seg:${m.id}:${id}:${w}" data-tip="${id}|Passo ${i+1} · ${WHO[w]}: ${OUT[k].w}"></i>`}).join('')}</span><span class="lc">${d}/${n}</span><span class="lx">${x?'✕'+x:''}</span></span>`}
+function row(m,o={}){const s=mstate(m),sel=o.click&&m.id===S.open;
+ const att=o.click?`data-act="open" data-id="${m.id}" role="button" tabindex="0"`:'';
+ const an=o.click&&S.first?` in" style="--i:${o.i}`:'';
+ const ac=act(m);
+ return `<div class="mrow${sel?' sel':''}${an}" data-k="row:${m.id}" ${att} aria-label="${h(m.t+', '+ST[s].w+(ac?', tocca a te: '+ac:''))}"><span class="mi c-${ST[s].c}" title="${ST[s].w}">${ic(ST[s].i)}</span><span class="mt"><span class="mtt">${h(m.t)}</span></span><span class="mm"><span class="mmt">${meta(m,o.me?ac:'')}</span>${rowPr(m)}</span><span class="lanes">${m.chi.map(w=>lane(m,w)).join('')}</span></div>`}
+const ghNote=()=>S.gh&&S.net?`<div class="gh" data-k="gh" role="status">${ic('i-cloud-dl')}<p><b>${S.ghN} commit nuovi</b> su main · li scarica Carlo</p><button class="ib" data-act="gh" aria-label="Nascondi l'avviso">${ic('i-x')}</button></div>`:'';
+function listA(){const by={me:[],carlo:[],fallita:[],riuscita:[]};let o='',i=0;
+ S.missions.forEach(m=>{const s=mstate(m);by[act(m)?'me':s==='fallita'||s==='riuscita'?s:'carlo'].push(m)});
+ [['me','Tocca a te'],['carlo','Tocca a Carlo'],['fallita','Fallite'],['riuscita','Riuscite']].forEach(([k,t])=>{const a=by[k];if(!a.length)return;a.sort((x,y)=>x.id.localeCompare(y.id));
+  o+=`<div class="grp"><div class="ghd${k==='me'?' me':''}">${t}<span>${a.length}</span></div>${a.map(m=>row(m,{click:true,i:i++,me:k==='me'})).join('')}</div>`});
+ return o+(o?`<p class="lg" aria-label="Legenda dei colori">${[['ok','Ok'],['difetto','Difetto'],['riprovare','Da riprovare'],['attesa','In attesa'],['bloccata','Bloccata o saltata'],['fare','Da fare']].map(([k,l])=>`<em><i class="s-${k}"></i>${l}</em>`).join('')}</p>`:'')}
+const sbar=()=>(S.net?`<span class="on"><span class="dot"></span>Collegato · aggiornato alle ${now()}</span>`:`<span class="off">${ic('i-wifi-off')}Senza connessione · riprovo tra 5 s</span>`)+`<span class="r">Giro 2<span class="grip">${ic('w-grip')}</span></span>`;
+
+/* missione */
+function nav(w){const ids=S.missions.map(m=>m.id).sort(),id=w==='C'?S.openC:S.open,k=ids.indexOf(id),m=mis(id);
+ return `<button class="btn ghost sm" data-act="back" data-w="${w}">${ic('i-chev-l')}Missioni</button><span class="crumb">/</span>${idS(id)}<span class="pos">${k+1} di ${ids.length}</span><button class="ib" data-act="nav" data-w="${w}" data-d="-1" aria-label="Missione precedente"${k<=0?' disabled':''}>${ic('i-chev-l')}</button><button class="ib" data-act="nav" data-w="${w}" data-d="1" aria-label="Missione successiva"${k>=ids.length-1?' disabled':''}>${ic('i-chev-r')}</button>`}
+const dId=(w,m,x)=>`d${w}-${m.id}-${x.id}-${x.w}`;
+const MXK=['difetto','attesa','riprovare','bloccata','saltata'];
+function matrix(m,ci,w){const n=m.voci.length;
+ let o=`<div class="mx" aria-label="Esiti per passo"><div class="mxt"><span>Esiti dei passi</span><button class="mxl" data-act="steps" data-w="${w}">Elenco dei ${n} passi${ic('i-chev-d')}</button></div>`;
+ m.chi.forEach(x=>{o+=`<span class="who">${WHO[x]}<em>${done(m,x)}/${n}</em></span><span class="sbar">`;
+  const xi=x==='capo'?ci:(m.v.carlo?-1:curIdx(m,'carlo'));
+  m.voci.forEach((id,i)=>{const en=m.e[x][id],k=ost(en),cur=i===xi;
+   const lab=cur?(x==='capo'?'tocca a te':'di turno per Carlo'):OUT[k].w,t=`${WHO[x]}, passo ${i+1} · ${V[id][2]}: ${lab}`,tip=`data-tip="${h(id)}|Passo ${i+1} · ${h(V[id][2])} · ${WHO[x]}: ${h(lab)}${en&&en.k==='difetto'?' · clic per il difetto':''}"`;
+   const inner=cur?`<b>${i+1}</b>`:'',cls=`cell c-${OUT[k].c}${cur?' cur'+(x==='carlo'?' cb':''):''}`,dk=`data-k="cell:${m.id}:${id}:${x}" ${tip}`;
+   o+=en&&en.k==='difetto'?`<button class="${cls}" ${dk} data-act="def" data-w="${w}" data-t="${dId(w,m,{id,w:x})}" aria-label="${h(t)}, apri il difetto">${inner}</button>`
+    :`<span class="${cls}" ${dk} role="img" aria-label="${h(t)}">${inner}</span>`});
+  const ks=MXK.map(k=>[k,m.voci.filter(id=>ost(m.e[x][id])===k).length]).filter(a=>a[1]);
+  o+=`</span><span class="mxk">${ks.length?ks.map(([k,c])=>`<span class="c-${OUT[k].c}" title="${c} ${h(OUT[k].w.toLowerCase())}">${ic(OUT[k].i)}${c}</span>`).join(''):''}</span>`});
+ return o+'</div>'}
+const isEx=k=>!!(S.ex&&S.ex[k]);
+function dstrip(m,w){const d=defs(m);if(!d.length)return '';
+ return `<div class="dfs" aria-label="Difetti aperti"><p class="dfh">Difetti aperti<span>${d.length}</span></p>${d.map(x=>{const f=x.en.def;
+  return `<div class="dfr" id="${dId(w,m,x)}" data-k="def:${m.id}:${x.id}">${ic('i-bug')}<p class="dt">${idS(x.id)}${h(f.tit)}</p><span class="pr${f.merged?' merged':''}">${ic(f.merged?'i-merge':'i-pr')}${prW(f)}</span></div>`}).join('')}</div>`}
+function notes(m,w){let o='';
+ if(m.chi.includes('capo'))m.voci.forEach(id=>{const en=m.e.capo[id];if(!en)return;
+  const pr=en.k==='difetto'&&en.def.merged?en.def.pr:(en.k==='attesa'&&en.wait&&prMerged(en.wait)?en.wait:0);
+  if(pr)o+=`<div class="ntc" data-k="ntc:${m.id}:${id}">${ic('i-rot')}<p><b>PR #${pr} unita:</b> ${idS(id)} è da riprovare per te.</p><button class="btn pri sm" data-act="retry" data-w="${w}" data-id="${id}">${ic('i-rot')}Riprova ${id}</button></div>`});
+ defs(m).filter(x=>x.w==='carlo'&&x.en.def.merged).forEach(x=>o+=`<div class="ntc info">${ic('i-info')}<p><b>PR #${x.en.def.pr} unita:</b> Carlo riprova ${idS(x.id)}, il suo esito arriva qui.</p></div>`);
+ return o}
+function extra(w,p){if(!p)return '';const bad=p.err?' bad':'',er=t=>p.err?`<span class="err">${t}</span>`:'';
+ if(p.k==='difetto')return `<div class="xf"><div class="xr"><span class="xl">Gravità</span><span class="seg">${['Banale','Medio','Grave','Critico'].map(x=>`<button data-act="set" data-w="${w}" data-f="sev" data-v="${x}" aria-pressed="${p.sev===x}">${x}</button>`).join('')}</span></div><div class="xr"><span class="xl">Causa</span><span class="seg">${['app','prova','ambiente'].map(x=>`<button data-act="set" data-w="${w}" data-f="causa" data-v="${x}" aria-pressed="${p.causa===x}">${cap(x)}</button>`).join('')}</span></div><label class="fl">Titolo del difetto<input class="fld${bad}" data-f="tit" data-w="${w}" value="${h(p.tit)}" placeholder="Cosa non va, in una riga">${er('Serve un titolo: lo legge chi apre la PR.')}</label></div>`;
+ if(p.k==='bloccata')return `<div class="xf"><label class="fl">Bloccata da<input class="fld${bad}" data-f="by" data-w="${w}" value="${h(p.by)}" placeholder="Id della voce che blocca, per esempio CV-05">${er('Indica la voce che blocca questa.')}</label></div>`;
+ if(p.k==='saltata')return `<div class="xf"><label class="fl">Motivo<input class="fld${bad}" data-f="why" data-w="${w}" value="${h(p.why)}" placeholder="Perché la salti">${er('Scrivi il motivo: resta nel registro del giro.')}</label></div>`;
+ if(p.k==='attesa')return `<p class="xh">${ic('i-info')}La voce resta aperta e passi alla successiva; la riprendi quando arriva ciò che aspetti.</p>`;
+ return ''}
+function card(m,w,i,who){who=who||'capo';const id=m.voci[i],v=V[id],n=m.voci.length,me=who==='capo',ow=me?'carlo':'capo';
+ let other='';
+ if(m.chi.includes(ow)){const en=m.e[ow][id],nm=me?'Carlo':'Tu';
+  if(en){const k=ost(en);other=`<div class="other c-${OUT[k].c}">${ic(OUT[k].i)}<p><b>${nm}</b> ${me?'ha':'hai'} segnato «${OUT[k].w}» alle ${en.at}${en.note?` · «${h(en.note)}»`:''}</p></div>`}
+  else other=`<div class="other c-fa">${ic('i-dash')}<p><b>${nm}</b> ${me?'non ha':'non hai'} ancora segnato questo passo. I vostri esiti restano separati.</p></div>`}
+ const P=m.p[i],ext=EXT[v[3]]?`<span class="flag">${ic(EXT[v[3]][0])}${EXT[v[3]][1]}</span>`:'',na=real(P[3]);
+ const pp=v[1].split(' ')[0],pg=v[1].startsWith('/')?`<a class="pg" href="#" data-act="page" title="Apre ${h(pp)} nell'app, in un'altra scheda">Apri ${PGN[pp]||h(pp)} ↗</a>`:'';
+ const sp=String(P[0]).match(/[.!?]»?\s+(?=[A-ZÀ-Ü«*`])/),first=sp?P[0].slice(0,sp.index+sp[0].trimEnd().length):P[0],rest=sp?P[0].slice(sp.index+sp[0].length):'';
+ return `<section class="cur-card${me?'':' roc'}" aria-label="${me?'Passo di turno':'Passo di turno di Carlo, in sola lettura'}">
+ <div class="cc-m"><span class="you${me?'':' cb'}">${me?'Tocca a te':'Tocca a Carlo'}</span><span class="cc-p">Passo ${i+1} di ${n}</span>${ext}</div>
+ <p class="cc-v">${idS(id)}<span>${h(v[2])}</span></p>
+ <h4 class="cc-h">${md(first)}</h4>
+ ${rest||pg||na?`<div class="cc-r">${rest?`<p class="txt">${md(rest)}</p>`:''}${na?`<p class="na">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(P[3])}</span></p>`:''}${pg?`<p class="cc-pg">${pg}</p>`:''}</div>`:''}
+ <div class="exp"><div class="lbl"><span>${ic('i-check')}Risposta attesa del passo</span></div><p class="txt">${md(P[1])}</p>
+ <div class="qt">${real(P[2])?`<p>${ic('i-search')}<span><b>Dove guardare (Monitor):</b> ${md(P[2])}</span></p>`:''}<p class="cc">${ic('i-users')}<span><b>Fermati e chiama Carlo se:</b> ${md(P[4])}</span></p></div></div>
+ ${other}${me?'':`<p class="ro">${ic('i-lock')}Sola lettura: l'esito lo segna Carlo e arriva qui da solo.</p>`+carloLast(m,w,i)}
+ </section>`}
+function carloLast(m,w,i){const a=marks(m,'carlo',()=>true).filter(z=>z.i<i),z=a[a.length-1],dd=defs(m).filter(x=>x.w==='carlo');
+ if(!z&&!dd.length)return '';
+ return `<div class="clst">${z?`<p class="sl">Ultimo esito di Carlo</p><div class="vs"><p class="c-${OUT[ost(z.en)].c}">${ic(OUT[ost(z.en)].i)}<span>Passo ${z.i+1} · ${idS(z.id)}${h(V[z.id][2])} · <b>${OUT[ost(z.en)].w}</b> alle ${z.en.at}</span></p></div>`:''}
+ ${dd.length?`<p class="sl">Difett${dd.length===1?'o':'i'} di Carlo in questa missione</p>${dd.map(x=>dcase(m,x,w)+nowL(x)).join('')}`:''}</div>`}
+function dock(m,w){const i=m&&m.chi.includes('capo')?curIdx(m,'capo'):-1;if(i<0)return '';
+ const p=S.pend[w],nk=`nt:${m.id}:${w}`,no=isEx(nk)||!!S.draft[w];
+ const ob=(k,j)=>`<button class="ob c-${OUT[k].c}" data-act="pick" data-w="${w}" data-o="${k}" aria-pressed="${!!p&&p.k===k}" aria-keyshortcuts="${j+1}" title="Tasto ${j+1}">${ic(OUT[k].i)}<span>${OUT[k].w}</span><kbd>${j+1}</kbd></button>`;
+ return `<div class="dk-h"><b>Com'è andata?</b><span class="dk-s">passo ${i+1} · ${idS(m.voci[i])}</span><button class="nt" data-act="ex" data-x="${nk}" aria-expanded="${no}">${no?'Togli la nota':'+ Aggiungi una nota'}</button></div>`+
+ (no?`<div class="ntf"><input class="fld" data-note="${w}" value="${h(S.draft[w])}" placeholder="Nota facoltativa: va con l'esito che scegli" aria-label="Nota (facoltativa)"></div>`:'')+
+ `<div class="dk-g" role="group" aria-label="Esito del passo: un clic lo segna"><div class="oc">${ob('ok',0)}${ob('difetto',1)}</div><div class="oc2">${ob('attesa',2)}${ob('bloccata',3)}${ob('saltata',4)}</div></div>`+
+ extra(w,p)+(p?`<div class="act end"><button class="btn ghost" data-act="unpick" data-w="${w}">Lascia stare</button><button class="btn pri" data-act="segna" data-w="${w}">Segna «${OUT[p.k].w}»</button></div>`:'')}
+function vcard(m,w){const p=S.vp[w],k=m.v.carlo;
+ const other=m.chi.includes('carlo')?(k?`<div class="other c-${k.k==='si'?'ok':'er'}">${ic(k.k==='si'?'i-check':'i-x')}<p><b>Carlo</b> ha risposto «${k.k==='si'?'È andata così':'No'}» alle ${k.at}${k.note?` · «${h(k.note)}»`:''}</p></div>`:`<div class="other c-fa">${ic('i-dash')}<p><b>Carlo</b> non ha ancora risposto.</p></div>`):'';
+ return `<section class="cur-card vc" data-k="vc:${m.id}" aria-label="Verdetto"><div class="cc-top"><span class="you">Tocca a te</span><b>Il tuo verdetto</b><i class="sep"></i><span>tutti i passi segnati</span></div>
+ <h4 class="vq">È andata così?</h4><p class="vh">Confronta con «Alla fine deve succedere» e rispondi per quello che hai visto tu.</p>${other}
+ <div class="vch"><button class="vb c-ok" data-act="vsi" data-w="${w}">${ic('i-check')}È andata così</button><button class="vb c-er" data-act="vpick" data-w="${w}" data-v="no" aria-pressed="${!!p&&p.k==='no'}" aria-expanded="${!!p}">${ic('i-x')}No</button></div>
+ ${p?`<label class="fl">Cosa non è andato? <span style="color:var(--txd);font-weight:400">facoltativo</span><textarea class="fld ta" data-vn="${w}" rows="2" placeholder="Carlo lo trasforma in un difetto con la sua PR">${h(p.note)}</textarea></label>
+ <div class="act end"><button class="btn ghost" data-act="vun" data-w="${w}">Lascia stare</button><button class="btn pri" data-act="vok" data-w="${w}">Conferma «No»</button></div>`:''}${vsum(m)}</section>`}
+function vsum(m){const c=OUTK.concat('riprovare').map(k=>[k,m.voci.filter(id=>ost(m.e.capo[id])===k).length]).filter(a=>a[1]),nk=marks(m,'capo',en=>en.k!=='ok');
+ return `<div class="vsum"><p class="sl">I tuoi ${m.voci.length} esiti</p><p class="vcn">${c.map(([k,n])=>`<span class="c-${OUT[k].c}">${ic(OUT[k].i)}${n} ${OUT[k].w.toLowerCase()}</span>`).join('')}</p>${skl(nk)}</div>`}
+function vstat(m){return m.chi.map(w=>{const v=m.v[w];
+ if(v)return `<p class="c-${v.k==='si'?'ok':'er'}">${ic(v.k==='si'?'i-check':'i-x')}<span><b>${WHO[w]}</b> «${v.k==='si'?'È andata così':'No'}» · ${v.at}${v.note?` <span class="vn">· «${h(v.note)}»</span>`:''}</span></p>`;
+ const l=m.voci.length-done(m,w);
+ return `<p class="c-fa">${ic('i-lock')}<span><b>${WHO[w]}</b> non ancora · ${l?(l===1?'manca 1 passo':`mancano ${l} passi`):`tocca a ${w==='capo'?'te':'Carlo'}`}</span></p>`}).join('')}
+function tk(m){const hasC=m.chi.includes('capo'),ci=hasC?curIdx(m,'capo'):-1,ki=m.chi.includes('carlo')&&!m.v.carlo?curIdx(m,'carlo'):-1;
+ if(ci>=0)return {k:'capo',i:ci,ki};if(hasC&&!m.v.capo)return {k:'vc',i:-1,ki};if(ki>=0)return {k:'carlo',i:ki,ki};return {k:'end',i:-1,ki}}
+const marks=(m,x,f)=>m.voci.map((id,i)=>({id,i,en:m.e[x][id]})).filter(z=>z.en&&f(z.en));
+const skl=a=>a.length?`<ul class="skl">${a.map(z=>`<li class="c-${OUT[ost(z.en)].c}">${ic(OUT[ost(z.en)].i)}<span>Passo ${z.i+1} · ${idS(z.id)}${h(V[z.id][2])} · ${OUT[ost(z.en)].w.toLowerCase()}${z.en.note?` <span class="vn">— «${h(z.en.note)}»</span>`:''}</span></li>`).join('')}</ul>`:'';
+function dcase(m,x,w){const i=m.voci.indexOf(x.id),f=x.en.def;
+ return `<div class="dcase${f.merged?' mg':''}"><p class="dch">${ic('i-bug')}<span>Passo ${i+1} · ${idS(x.id)}${h(V[x.id][2])}</span><span class="sev">${h(f.sev)}</span></p><p class="dct">${h(f.tit)}</p><p class="dcm"><span>Segnato da ${x.w==='capo'?'te':'Carlo'} · ${x.en.at}</span><a class="pr${f.merged?' merged':''}" href="#" title="Apre la PR su GitHub">${ic(f.merged?'i-merge':'i-pr')}${prW(f)} ↗</a></p></div>`}
+const nowL=x=>{const f=x.en.def,who=x.w==='capo'?'per te':'per Carlo';
+ return `<p class="now ${f.merged?'c-wa':'c-info'}">${ic(f.merged?'i-rot':'i-info')}<span>${f.merged?`PR #${f.pr} unita: ${idS(x.id)} è da riprovare ${who}. Riprovato con esito «Ok», la missione torna in corso.`:`Quando la PR #${f.pr} è unita, ${idS(x.id)} torna da riprovare ${who}. Fino ad allora non serve fare nulla.`}</span></p>`};
+function endCard(m,w){const s=mstate(m),d=defs(m),v=m.v.capo||m.v.carlo;
+ if(s==='riuscita'){const sk=m.chi.flatMap(x=>marks(m,x,en=>en.k!=='ok'));
+  return `<div class="won${S.flash.has('won:'+m.id)?' anim':''}"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15.5 24.5 6 6 11-12"/></svg><div><p class="vt">Missione riuscita</p><p class="vh">${m.chi.length>1?'Tutti e due avete detto «È andata così»':m.chi[0]==='capo'?'Hai detto «È andata così»':'Carlo ha detto «È andata così»'}</p></div></div>
+  <section class="sum"><p class="sl">Riepilogo</p><dl class="kv"><dt>Finita</dt><dd>${m.fin||'alle '+v.at}</dd><dt>Atteso confermato</dt><dd>${md(m.fine)}</dd><dt>Passi</dt><dd>${m.voci.length} segnati${sk.length?`, ${sk.length} non «Ok»`:', tutti «Ok»'}</dd></dl>${sk.length?`<p class="sl">Passi saltati</p>${skl(sk)}`:''}<p class="sl">Verdetto</p><div class="vs">${vstat(m)}</div></section>`}
+ const go=[...new Set(d.map(x=>m.voci.indexOf(x.id)))];
+ return `<section class="sum" aria-label="Cosa non è andato"><p class="sl">Cosa non è andato</p><div class="vs">${vstat(m)}</div>${d.map(x=>dcase(m,x,w)).join('')}
+ <p class="sl">Cosa succede ora</p>${d.length?d.map(nowL).join(''):`<p class="now c-info">${ic('i-info')}<span>Carlo legge la tua nota e apre il difetto con la sua PR; poi il passo torna da riprovare.</span></p>`}
+ ${go.length?`<div class="nowb">${go.map(i=>`<button class="btn ghost sm" data-act="gostep" data-w="${w}" data-i="${i}">Vai al passo ${i+1}${ic('i-chev-r')}</button>`).join('')}</div>`:''}</section>`}
+function body(m,w,t){if(t.k==='capo'||t.k==='carlo')return card(m,w,t.i,t.k);if(t.k==='vc')return vcard(m,w);return endCard(m,w)}
+function pcell(m,id,i,x,t){const k=ost(m.e[x][id]),cur=t.k===x&&i===t.i,doing=x==='carlo'&&i===t.ki&&!cur,W=WHO[x];
+ const lab=cur?(x==='capo'?'tocca a te':'tocca a Carlo'):doing?'di turno':OUT[k].w.toLowerCase();
+ return `<span class="pc c-${cur||doing?'info':OUT[k].c}${cur?' cur':''}" data-k="sc:${m.id}:${id}:${x}" role="img" aria-label="${W}: ${lab}" title="${W}: ${lab}">${cur?ic('i-chev-r'):doing?'<span class="pd i"></span>':ic(OUT[k].i)}</span>`}
+function missionHTML(m,w,N){const s=mstate(m),n=m.voci.length,na=real(m.na),t=tk(m),d=defs(m),tn=x=>x==='capo'?'Tu':'Carlo';
+ let o=`<div class="mb"><div class="mcb" aria-hidden="true"><div class="mcb-in">${idS(m.id)}<span class="mcb-t">${h(m.t)}</span>${badge(s)}</div></div><div class="mhd" data-k="hd:${m.id}"><h3 class="mtitle">${h(m.t)}</h3><div class="mh1">${badge(s)}<span class="who-c">${ic('i-user')}${chiT(m)}</span></div>
+ <p class="mdesc">${h(cap(m.ob))}</p>
+ <div class="fine">${ic('i-target')}<p><b>Alla fine deve succedere:</b> ${md(m.fine)}</p></div>${na?`<p class="na">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p>`:''}</div>`;
+ const bk=`br:${m.id}:${w}`,set=S.ex&&bk in S.ex,bo=set&&!!S.ex[bk],bc=!set&&s==='fare';
+ o+=`<div class="brf"><button class="brh" data-act="ex" data-x="${bk}" aria-expanded="${bo||bc}">${ic(bo||bc?'i-chev-d':'i-chev-r')}<b>Prima di iniziare</b></button>
+ ${bc?`<div class="brb"><p class="brc">${md(m.desc)}</p><button class="brm" data-act="ex" data-x="${bk}" aria-expanded="false">Leggi tutto</button></div>`:''}${bo?`<div class="brb"><p>${md(m.desc)}</p>${na?'':`<p class="na0">${ic('i-check')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p>`}<p class="cc">${ic('i-users')}<span><b>Chiama Carlo se:</b> ${md(m.cc)}</span></p></div>`:''}</div>`;
+ if(N)o+=notes(m,w);
+ o+=`<div class="sech" id="st${w}"><h4>Passi</h4><span>${m.chi.map(x=>`${tn(x)} ${done(m,x)}/${n}`).join(' · ')}</span></div><ol class="pl" style="--cols:${m.chi.length}"><li class="ps hd" aria-hidden="true"><span></span><span>Voce</span>${m.chi.map(x=>`<span>${tn(x)}</span>`).join('')}</li>`;
+ m.voci.forEach((id,i)=>{const dd=d.filter(x=>x.id===id),on=i===t.i,op=on&&N;
+  o+=`<li class="ps${on?' on':''}${op?' op':''}${dd.length?' df':''}"${on?' aria-current="step"':''}><span class="num">${i+1}</span><span class="pid">${idS(id)}</span><span class="pv"><span class="pn">${h(V[id][2])}</span>${dd.map(x=>{const f=x.en.def;return `<span class="pdf" data-k="def:${m.id}:${id}" data-tip="|${h(f.tit)}">${ic('i-x')}Difetto${m.chi.length>1?(x.w==='capo'?' tuo':' di Carlo'):''}<span class="pr2${f.merged?' merged':''}">${prW(f)}</span></span>`}).join('')}</span>${m.chi.map(x=>pcell(m,id,i,x,t)).join('')}</li>`;
+  if(op)o+=`<li class="pacc">${card(m,w,i,t.k)}</li>`});
+ o+='</ol>';
+ if(t.k==='end'||t.k==='vc'){if(N)o+=body(m,w,t)}
+ if(t.k!=='end')o+=`<div class="sech"><h4>Verdetto</h4><span>dopo l'ultimo passo</span></div><div class="vs">${vstat(m)}</div>`;
+ return o+'</div>'}
+
+/* tutte le voci */
+function pb(l,mine,base,n,w){const c=k=>mine.filter(id=>vst(id,w)===k).length,parts=[['ok',base+c('ok')],['difetto',c('difetto')],['riprovare',c('riprovare')],['attesa',c('attesa')],['bloccata',c('bloccata')+c('saltata')]],a=parts.reduce((s,p)=>s+p[1],0);
+ return `<span class="pb${a>=n?' full':''}" aria-label="${l}: ${a} di ${n} voci segnate"><span class="bar">${parts.filter(p=>p[1]).map(([k,v])=>`<i class="c-${OUT[k].c}" style="width:${(v/n*100).toFixed(1)}%" data-tip="|${l} · ${k==='bloccata'?'Bloccata o saltata':OUT[k].w}: ${v} ${v===1?'voce':'voci'}"></i>`).join('')}</span><span><b>${a}</b>/${n}</span></span>`}
+function vrow(id,flat){const v=V[id],ms=vmis(id),gn=G.find(g=>g[0]===v[0])[1];
+ return `<div class="vrow${flat?' flat':''}" data-k="v:${id}">${flat?'':'<span></span>'}<span class="vm"><span class="v1">${idS(id)}${h(v[2])}</span><span class="v2">${h(v[1])}${flat?' · '+h(gn):''}${ms.length?' · in '+ms.join(', '):''}</span></span>${['capo','carlo'].map(w=>{const k=vst(id,w),l=`${WHO[w]}: ${OUT[k].w.toLowerCase()}`;return flat?`<span class="occ c-${OUT[k].c}">${ic(OUT[k].i)}${OUT[k].w}</span>`:`<span class="occ c-${OUT[k].c}" role="img" aria-label="${l}" title="${l}">${ic(OUT[k].i)}</span>`}).join('')}${flat?'':'<span></span>'}</div>`}
+const vhead=flat=>`<div class="vrow hd${flat?' flat':''}">${flat?'':'<span></span>'}<span>Voce</span><span>Capo</span><span>Carlo</span>${flat?'':'<span></span>'}</div>`;
+function vociList(full){const q=full?S.q.trim().toLowerCase():'',fv=full?S.fv:'all';
+ if(q||fv!=='all'){const ids=Object.keys(V).filter(id=>{const v=V[id],s=[vst(id,'capo'),vst(id,'carlo')];
+   return (!q||(id+' '+v[1]+' '+v[2]).toLowerCase().includes(q))&&(fv==='all'||(fv==='dif'&&s.includes('difetto'))||(fv==='rip'&&s.includes('riprovare'))||(fv==='mis'&&vmis(id).length))});
+  return `<div class="vl"><p class="res">${ids.length?`${ids.length} ${ids.length===1?'voce':'voci'} tra quelle di esempio`:`Nessuna voce per «${h(S.q)}». Prova con un id come CAND-42 o con una pagina come /profilo.`}</p>${ids.length?vhead(true)+ids.map(id=>vrow(id,true)).join(''):''}</div>`}
+ return `<div class="vl"><div class="grh" aria-hidden="true"><span></span><span>Gruppo</span><span>Capo</span><span>Carlo</span><span style="text-align:right">Difetti</span></div>${G.map(([gid,nome,n,irr,bc,bk])=>{const mine=Object.keys(V).filter(id=>V[id][0]===gid);
+  const nd=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('difetto')).length,nr=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('riprovare')).length;
+  const open=gid===GO;
+  return `<div class="gr${open?' open':''}" data-k="g:${gid}">${ic(open?'i-chev-d':'i-chev-r','chev')}<span class="g1">${idS(gid)}<span class="gn">${nome}</span>${irr?`<span class="lk" data-tip="|Contiene voci che non si annullano" aria-label="Contiene voci che non si annullano">${ic('i-lock')}</span>`:''}</span>${pb('Capo',mine,bc,n,'capo')}${pb('Carlo',mine,bk,n,'carlo')}<span class="gd">${nd?`<span class="c-er" title="${nd===1?'1 voce con difetto':nd+' voci con difetto'}">${ic('i-x')}${nd}</span>`:''}</span></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
+function chipsD(){const all=Object.keys(V),has=(id,k)=>[vst(id,'capo'),vst(id,'carlo')].includes(k);
+ const C=[['all','Tutte',NV],['dif','Con difetto',all.filter(id=>has(id,'difetto')).length],['rip','Da riprovare',all.filter(id=>has(id,'riprovare')).length],['mis','Nelle missioni',new Set(S.missions.flatMap(m=>m.voci)).size]];
+ return C.map(([k,l,n])=>`<button class="chip" data-act="fv" data-v="${k}" aria-pressed="${S.fv===k}">${l}<span>${n}</span></button>`).join('')}
+
+/* disegno */
+function render(){const st={},cnt={};
+ S.missions.forEach(m=>{const s=mstate(m);st[m.id]=s;cnt[s]=(cnt[s]||0)+1;if(S.prevSt[m.id]&&S.prevSt[m.id]!==s){S.moved.add(m.id);S.flash.add('row:'+m.id);S.flash.add('hd:'+m.id)}});
+ if(S.prevC)ORDER.forEach(s=>{if((S.prevC[s]||0)!==(cnt[s]||0))S.flash.add('sum:'+s)});S.prevSt=st;S.prevC=cnt;
+ $('#hA').innerHTML=lhead(S.tabA,true)+(S.tabA==='m'?ghNote():'');
+ $('#bA').innerHTML=S.tabA==='m'?listA():vociList(false);
+ ['B','C','F'].forEach(w=>{const m=mw(w),N=w==='F'||NW.matches,k=$('#k'+w);$('#w'+w).classList.toggle('nar',N);
+  $('#n'+w).innerHTML=nav(w);$('#b'+w).firstElementChild.innerHTML=missionHTML(m,w,N);$('#r'+w).innerHTML=N?'':notes(m,w)+body(m,w,tk(m));
+  const d=dock(m,w),u=S.undo[w]&&S.undo[w].mid===m.id?`<div class="undo" role="status">${ic('i-check')}<p>Segnato ${h(S.undo[w].msg)}</p><button data-act="undo" data-w="${w}">Annulla</button></div>`:'';
+  k.className='dock'+(d?'':' bare');k.innerHTML=u+d});
+ $('#cD').innerHTML=chipsD();$('#bD').innerHTML=vociList(true);
+ document.querySelectorAll('.sb').forEach(x=>x.innerHTML=sbar());
+ document.querySelectorAll('[data-live]').forEach(x=>{x.classList.toggle('off',!S.net);x.lastChild.textContent=S.net?'Dal vivo':'In pausa'});
+ document.querySelectorAll('[data-bind="mc"]').forEach(x=>x.textContent=S.missions.length);
+ const L=(sel,dis,t)=>{const b=$(sel);b.disabled=dis;b.querySelector('span').textContent=t};
+ L('#lvCarlo',S.cs>=3||!S.net,S.cs>=3?'Carlo ha finito per ora':'Carlo segna un esito');
+ L('#lvPr',S.ps>=2||!S.net,S.ps>=2?'Nessuna PR aperta':`Unisci la PR #${[303,305][S.ps]}`);
+ L('#lvNew',S.nm||!S.net,S.nm?'M09 aggiunta':'Missione nuova');
+ $('#lvGh').setAttribute('aria-pressed',String(S.gh));$('#lvNet').setAttribute('aria-pressed',String(!S.net));
+ $('#log').textContent=S.log;
+ document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
+  if(S.flash.has(k)){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+  if(k.startsWith('row:')&&S.moved.has(k.slice(4))){el.classList.remove('flash');el.classList.add('rise')}});
+ S.flash.clear();S.moved.clear();S.first=false;['B','C','F'].forEach(w=>cmp($('#b'+w)))}
+const NW=matchMedia('(max-width:1099px)');
+const hb=b=>{const x=b.querySelector('.mcb-in');return x?x.offsetHeight:52},cmp=b=>{const hd=b.querySelector('.mhd');b.classList.toggle('cmp',!!hd&&b.scrollTop>hd.offsetTop+hd.offsetHeight-hb(b))};
+const goTo=(b,el,pad)=>b.scrollTo({top:Math.max(0,el.offsetTop-hb(b)-pad),behavior:RM.matches?'auto':'smooth'});
+function scrollCur(w,smooth){const b=$('#b'+w),r=$('#r'+w);if(r)r.scrollTop=0;
+ const c=b.querySelector('.pacc')||b.querySelector('.ps.on');if(!smooth){b.scrollTop=0;if(c&&c.offsetTop+c.offsetHeight>b.clientHeight-40)b.scrollTop=Math.max(0,c.offsetTop-hb(b)-60);cmp(b);return}
+ if(!c)return;const y=c.offsetTop-b.scrollTop;
+ if(y<hb(b)||y>b.clientHeight-60)goTo(b,c,8)}
+
+/* azioni */
+const pnew=(w,k)=>{const o=S.pend[w]||{};return {k,sev:o.sev||'Medio',causa:o.causa||'app',tit:o.tit||'',by:o.by||'',why:o.why||''}};
+const mw=w=>mis(w==='C'?S.openC:S.open);
+function segna(w){const p=S.pend[w];if(!p)return;const m=mw(w),i=curIdx(m,'capo');if(i<0)return;const id=m.voci[i];
+ const need={difetto:'tit',bloccata:'by',saltata:'why'}[p.k];
+ if(need&&!String(p[need]).trim()){p.err=true;render();const f=document.querySelector(`[data-w="${w}"][data-f="${need}"]`);if(f)f.focus();return}
+ const at=tick(),en={k:p.k,at,note:S.draft[w].trim()};
+ if(p.k==='difetto')en.def={sev:p.sev,causa:p.causa,tit:p.tit.trim(),pr:null,merged:false};
+ if(p.k==='bloccata')en.note='Bloccata da '+p.by.trim()+(en.note?' · '+en.note:'');
+ if(p.k==='saltata')en.note=p.why.trim()+(en.note?' · '+en.note:'');
+ m.e.capo[id]=en;S.pend[w]=null;S.draft[w]='';if(S.ex)delete S.ex[`nt:${m.id}:${w}`];mark(m,id,'capo');
+ S.log=`Hai segnato ${id} «${OUT[p.k].w}» alle ${at}`;setUndo(w,{mid:m.id,id,msg:`${id} «${OUT[p.k].w}»`});render();scrollCur(w,true);
+ const f=document.querySelector(`#k${w} .ob, #b${w} .vb, #r${w} .vb`);if(f)f.focus({preventScroll:true})}
+const UT={};
+function setUndo(w,u){S.undo[w]=u;clearTimeout(UT[w]);UT[w]=setTimeout(()=>{S.undo[w]=null;document.querySelectorAll(`#k${w} .undo`).forEach(x=>x.remove())},5000)}
+function undo(w){const u=S.undo[w];if(!u)return;const m=mis(u.mid);clearTimeout(UT[w]);S.undo[w]=null;
+ if(u.id)delete m.e.capo[u.id];m.v.capo=null;mark(m,u.id||m.voci[0],'capo');
+ S.log=`Annullato: ${u.msg} torna da segnare`;render();scrollCur(w,true)}
+function pick(w,k){S.pend[w]=pnew(w,k);if(k==='ok'||k==='attesa')segna(w);else render()}
+function vok(w,k){const p=S.vp[w],m=mw(w);k=k||(p&&p.k);if(!k)return;
+ const at=tick();m.v.capo={k,at,note:String(p&&p.note||'').trim()};S.vp[w]=null;
+ ['row:'+m.id,'hd:'+m.id].forEach(x=>S.flash.add(x));if(mstate(m)==='riuscita')S.flash.add('won:'+m.id);
+ const l=k==='si'?'È andata così':'No';S.log=`Hai dato il verdetto su ${m.id}: «${l}» alle ${at}`;setUndo(w,{mid:m.id,msg:`il verdetto «${l}»`});render()}
+function retry(w,id){const m=mw(w);delete m.e.capo[id];m.v.capo=null;S.pend[w]=null;const at=tick();mark(m,id,'capo');
+ S.log=`${id} torna da fare per te in ${m.id} (${at})`;render();scrollCur(w,true)}
+function carlo(){const at=tick(),st=S.cs++;let m;
+ m=mis('M05');
+ if(st===0){m.e.carlo['ANN-39']={k:'ok',at,note:'Tre annunci letti con il modello sul PC, nessuno con il cloud.'};mark(m,'ANN-39','carlo');S.log=`Carlo ha segnato ANN-39 «Ok» in M05 alle ${at}`}
+ else if(st===1){m.e.carlo['ANN-43']={k:'ok',at};mark(m,'ANN-43','carlo');S.log=`Carlo ha segnato ANN-43 «Ok»: in M05 gli resta solo CV-05 (${at})`}
+ else{const en=m.e.carlo['CV-05'];if(en&&en.k==='difetto'&&!en.def.merged){S.cs--;S.log='Carlo aspetta la PR #303 per riprovare CV-05'}
+  else{m.e.carlo['CV-05']={k:'ok',at,note:'Rifatta dopo la PR #303: la lettera cita solo il profilo.'};mark(m,'CV-05','carlo');S.log=`Carlo ha rifatto CV-05 «Ok» in M05 alle ${at}`}}
+ render()}
+function mergePr(){const n=[303,305][S.ps++];if(!n)return;const at=tick();
+ S.missions.forEach(m=>{defs(m).forEach(x=>{if(x.en.def.pr===n){x.en.def.merged=true;mark(m,x.id,x.w);S.flash.add(`def:${m.id}:${x.id}`)}});
+  m.voci.forEach(id=>{const en=m.e.capo[id];if(en&&en.wait===n)mark(m,id,'capo')})});
+ S.gh=true;S.ghN++;S.flash.add('gh');
+ S.log=n===303?`PR #303 unita alle ${at}: CV-05 è da riprovare per Carlo in M05`:`PR #305 unita alle ${at}: M03 passa a «Da riprovare»`;render()}
+function newM(){if(S.nm)return;S.nm=true;const at=tick();
+ const b=MS.find(x=>x.id==='M03');
+ S.missions.push({id:'M09',t:'Ricontrollo dei documenti riservati',ob:'controllare di nuovo, dopo la correzione, che il documento d\'identità non esca dal PC',desc:'Rifai solo i due passi di M03 toccati dalla correzione della PR #305.',fine:'Il documento d\'identità resta solo sul PC e il riservato non compare nei testi per l\'AI su internet.',na:b.na,cc:b.cc,chi:['capo'],voci:['DOC-20','DOC-09'],p:[b.p[3],b.p[4]],e:{capo:{},carlo:{}},v:{capo:null,carlo:null}});
+ S.moved.add('M09');S.log=`Carlo ha aggiunto la missione M09 «Ricontrollo dei documenti riservati» alle ${at}`;render()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,w=b.dataset.w;
+ if(a==='open'){S.open=b.dataset.id;S.pend.B=null;S.vp.B=null;render();scrollCur('B')}
+ else if(a==='tab'){S.tabA=b.dataset.t;render()}
+ else if(a==='nav'){const ids=S.missions.map(m=>m.id).sort(),key=w==='C'?'openC':'open',nx=ids[ids.indexOf(S[key])+ +b.dataset.d];if(nx){S[key]=nx;S.pend[w]=null;S.vp[w]=null;render();scrollCur(w)}}
+ else if(a==='back'){S.flash.add('row:'+(w==='C'?S.openC:S.open));render()}
+ else if(a==='pick')pick(w,b.dataset.o);
+ else if(a==='unpick'){S.pend[w]=null;render()}
+ else if(a==='set'){S.pend[w][b.dataset.f]=b.dataset.v;render()}
+ else if(a==='segna')segna(w);
+ else if(a==='undo')undo(w);
+ else if(a==='vsi'){S.vp[w]=null;vok(w,'si')}
+ else if(a==='vpick'){S.vp[w]={k:'no',note:(S.vp[w]||{}).note||''};render();const t=document.querySelector(`[data-vn="${w}"]`);if(t)t.focus()}
+ else if(a==='vun'){S.vp[w]=null;render()}
+ else if(a==='vok')vok(w);
+ else if(a==='page')e.preventDefault();
+ else if(a==='gostep'){const bb=$('#b'+w),li=bb.querySelectorAll('.ps:not(.hd)')[+b.dataset.i];if(li){goTo(bb,li,8);li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash')}}
+ else if(a==='steps'){const s=document.getElementById('st'+w);if(s)goTo($('#b'+w),s,8)}
+ else if(a==='retry')retry(w,b.dataset.id);
+ else if(a==='carlo')carlo();
+ else if(a==='pr')mergePr();
+ else if(a==='newm')newM();
+ else if(a==='gh'){S.gh=!S.gh;render()}
+ else if(a==='net'){S.net=!S.net;S.log=S.net?`Connessione tornata alle ${now()}: aggiornamenti ripresi`:'Senza rete: gli aggiornamenti si fermano e la finestra riprova ogni 5 s';render()}
+ else if(a==='reset'){S=seed();$('#qD').value='';render();scrollCur('B');scrollCur('C')}
+ else if(a==='fv'){S.fv=b.dataset.v;render()}
+ else if(a==='ex'){const x=b.dataset.x;S.ex=S.ex||{};S.ex[x]=b.getAttribute('aria-expanded')!=='true';render()}
+ else if(a==='def'){const t=b.dataset.t;if(!document.getElementById(t)){const o=S.ex=S.ex||{},m=t.split('-');o[`df:${m[1]}:${w}`]=true;render()}
+  const el=document.getElementById(t),bx=$('#b'+w);if(!el)return;
+  goTo(bx,el.closest('.dfs')||el,10);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.note)S.draft[d.note]=t.value;
+ else if(d.f&&S.pend[d.w])S.pend[d.w][d.f]=t.value;
+ else if(d.vn&&S.vp[d.vn])S.vp[d.vn].note=t.value;
+ else if(t.id==='qD'){S.q=t.value;$('#bD').innerHTML=vociList(true)}});
+document.addEventListener('keydown',e=>{const t=e.target;
+ if(e.key==='Enter'&&t.dataset&&t.dataset.note&&S.pend[t.dataset.note]){e.preventDefault();segna(t.dataset.note);return}
+ if((e.key==='Enter'||e.key===' ')&&t.dataset&&t.dataset.act==='open'){e.preventDefault();t.click();return}
+ if(t.matches('input,textarea,button')||e.metaKey||e.ctrlKey||e.altKey)return;
+ const n=+e.key,m=mis(S.open);
+ if(n>=1&&n<=5&&m.chi.includes('capo')&&curIdx(m,'capo')>=0){e.preventDefault();pick('B',OUTK[n-1])}
+ else if(e.key==='Enter'&&S.pend.B){e.preventDefault();segna('B')}});
+{const tp=document.createElement('div');tp.className='tip';tp.hidden=true;tp.setAttribute('role','tooltip');document.body.appendChild(tp);
+ document.addEventListener('mouseover',e=>{const c=e.target.closest('[data-tip]');if(!c){tp.hidden=true;return}
+  const [id,t]=c.dataset.tip.split('|');tp.innerHTML=(id?idS(id):'')+h(t);tp.hidden=false;const r=c.getBoundingClientRect(),W=tp.offsetWidth;
+  tp.style.left=Math.max(8,Math.min(innerWidth-W-8,r.left+r.width/2-W/2))+'px';tp.style.top=(r.top-tp.offsetHeight-6)+'px'});
+ document.addEventListener('scroll',()=>tp.hidden=true,true)}
+
+/* avvio */
+document.querySelectorAll('[data-tb]').forEach(x=>x.innerHTML=tbar());
+$('#hD').innerHTML=lhead('v',false)+`<label class="srch">${ic('i-search')}<input id="qD" type="search" placeholder="Cerca per id, pagina o elemento" aria-label="Cerca le voci" autocomplete="off"></label><div class="chips" id="cD" role="group" aria-label="Filtra le voci"></div>`;
+$('#hE').innerHTML=lhead('m',false,0);
+$('#bE').innerHTML=`<div class="empty"><svg class="ill" viewBox="0 0 232 128" fill="none" aria-hidden="true">
+<rect x="20.5" y="4.5" width="191" height="34" rx="8" stroke="#35373A" stroke-dasharray="4 4"/><circle cx="40" cy="21.5" r="6.5" stroke="#737477" stroke-dasharray="2.6 2.6"/><rect x="56" y="16" width="86" height="5" rx="2.5" fill="#25272A"/><rect x="56" y="25" width="54" height="4" rx="2" fill="#1F2023"/>
+<rect x="4.5" y="46.5" width="223" height="36" rx="8" fill="#1F2023" stroke="#35373A"/><circle cx="26" cy="64.5" r="7" stroke="#9C9EA2" stroke-dasharray="2.8 2.8"/><rect x="44" y="58" width="104" height="6" rx="3" fill="#35373A"/><rect x="44" y="68" width="66" height="4" rx="2" fill="#2A2C2F"/><g fill="#2A2C2F"><rect x="172" y="61" width="7" height="7" rx="1.5"/><rect x="181" y="61" width="7" height="7" rx="1.5"/><rect x="190" y="61" width="7" height="7" rx="1.5"/><rect x="199" y="61" width="7" height="7" rx="1.5"/></g>
+<rect x="20.5" y="90.5" width="191" height="34" rx="8" stroke="#35373A" stroke-dasharray="4 4"/><circle cx="40" cy="107.5" r="6.5" stroke="#737477" stroke-dasharray="2.6 2.6"/><rect x="56" y="102" width="70" height="5" rx="2.5" fill="#25272A"/><rect x="56" y="111" width="44" height="4" rx="2" fill="#1F2023"/></svg>
+<h3>Ancora nessuna missione in questo giro</h3><p>Le missioni mettono in fila più voci in uno scenario vero. Le prepara Carlo nel piano del collaudo e compaiono qui da sole, senza ricaricare.</p>
+<p class="small">Intanto puoi segnare le voci una per una: gli esiti restano quando arrivano le missioni.</p><button class="btn sec" type="button">Apri Tutte le voci <span>${NV}</span></button></div>`;
+{const S0=seedMissions(),keep=S.missions;S.missions=S0;const pick=id=>S0.find(m=>m.id===id);
+ const R=[['fare','M07',"Nessuno ha ancora segnato un passo. Parte al primo esito, di chiunque."],
+  ['corso','M01',"C'è almeno un esito e manca almeno un verdetto. Il passo di turno è in evidenza."],
+  ['riuscita','M06',"Ogni tester ha segnato tutti i passi e ha detto «È andata così»."],
+  ['fallita','M03',"Un tester ha detto «No». Resta così finché le PR dei suoi difetti non sono unite."],
+  ['riprovare','M04',"Le PR dei difetti sono unite: i passi con il difetto tornano da fare per chi li aveva segnati."]];
+ $('#states').innerHTML=`<div class="stc"><div class="stc-h"><span class="bd c-fa">${ic('i-dash')}Esiti di una voce</span><p>Forma e parola diverse per ogni esito, anche nei quadretti dei progressi.</p></div><div class="ocl">${['ok','difetto','attesa','bloccata','saltata','fare','riprovare'].map(k=>`<span class="occ c-${OUT[k].c}">${ic(OUT[k].i)}${OUT[k].w}</span>`).join('')}</div></div>`+
+  R.map(([s,id,t])=>`<div class="stc"><div class="stc-h">${badge(s)}<p>${t}</p></div>${row(pick(id))}</div>`).join('');
+ S.missions=keep}
+render();
+document.querySelectorAll('#bB,#bC,#bF').forEach(b=>b.addEventListener('scroll',()=>cmp(b),{passive:true}));
+NW.addEventListener('change',()=>{render();scrollCur('B')});
+const go=()=>{scrollCur('B');scrollCur('C');scrollCur('F')};
+document.fonts&&document.fonts.ready?document.fonts.ready.then(go):go();
+}
+</script>
