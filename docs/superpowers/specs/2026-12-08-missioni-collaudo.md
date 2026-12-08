@@ -160,7 +160,7 @@ difetti e Manca il verdetto usano la stessa famiglia di badge. Sostituisce `act(
   (copia o ultima riga per id, che vale); il confronto è sul contenuto, quindi riaccendere il server non aggiunge
   righe. Mai riscritture
   (`os.replace` su Windows fallisce con il file aperto): un esito su una voce nuova resta leggibile nei giri passati.
-  La scrittura la fa una sola funzione, chiamata fuori da altri blocchi (il blocco non è rientrante, lock.py:3-4);
+  La scrittura la fa una sola funzione, sempre con il blocco preso una volta sola: `record` la chiama dentro il suo blocco, prima del controllo della voce, e gli altri la avvolgono nel blocco (il blocco non è rientrante, lock.py:3-4);
   le letture della vista non prendono mai il blocco (lock.py:5);
 - giri passati: copia + aggiunte, sola lettura; «Questo giro non aveva missioni» se né la copia né le aggiunte ne hanno;
 - file del repo non valido: resta l'ultima versione buona; mai avuta: «Missioni» vuota (schermata E), voci normali;
@@ -307,6 +307,6 @@ Apache-2.0), run che ricorda il testo (Gitoza, Apache-2.0); dal progetto registr
 | T1 contratto: `**Id:**` e `**Id ritirati:**` nella guida, testo di M06, «Per chiudere» in M08, collaudo-capo.md:45 diventa «chiedi a Carlo se ha aggiornato SearchJob», riga per il turno di Carlo (stessa cartella e blocco, colonna `carlo`) e, vicino alla riga 47, il divieto di accendere il collaudo da una worktree, generatore, `missioni.json`, test (CI già coperta da check.yml:125) | `docs/prove/`, `docs/collaudo/missioni.json`, `scripts/collaudo_missioni.py`, `backend/tests/scripts/test_collaudo_missioni.py` | — | 1,5 h |
 | T2 backend: schemi, vista unita e aggiunte, passi, verdetti, PR, stati e gruppi, git, rotte, flusso, agganci di prova (Opus: concorrenza e privacy) | `backend/searchjob/collaudo/`, `core/config.py`, `api/routes/collaudo.py`, `backend/tests/collaudo/`, client generato | — | 4,5 h |
 | T3 finestra: elenco, missione, verdetto, requisiti 1–15, E2E | `frontend/src/components/Collaudo/`, `routes/collaudo.tsx`, `hooks/useLiveStream.ts`, `frontend/tests/collaudo.spec.ts`, `scripts/e2e.sh` (agganci di prova) | T1, T2 | 5,5 h |
-| T4 script, prova reale a turno, documenti (collaudo-capo.md:84-104 riscritte per la vista Missioni) | `scripts/collaudo.py`, `test_collaudo_cli.py`, `docs/` | T2 | 1,5 h |
+| T4 script, prova reale a turno, documenti (in collaudo-capo.md le sezioni «Come aprire la finestra del collaudo» e «Come segnare un esito», riscritte per la vista Missioni) | `scripts/collaudo.py`, `test_collaudo_cli.py`, `docs/` | T2 | 1,5 h |
 
 T1 e T2 in parallelo (il formato è la tabella del contratto); T4 in parallelo a T3.

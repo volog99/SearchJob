@@ -91,6 +91,9 @@ controlla il test incrociato di T2.
 | `backend/tests/scripts/test_collaudo_missioni.py` | `backend/tests/collaudo/*` |
 | | `backend/tests/api/test_get_routes_do_not_write.py` |
 | | `frontend/src/client/*` |
+| | `backend/searchjob/core/config.py` (agganci di prova) |
+| | `backend/tests/conftest.py` |
+| | `MAPPA.md` |
 
 - Ordine di unione: T1 e poi T2. T2 aggiunge un test che valida il `missioni.json` di `main` con `CollaudoMission`.
   Se T2 è pronta prima, aspetta T1.
@@ -201,11 +204,12 @@ byte del json committato sono uguali all'uscita del generatore sulla guida vera.
 
 **Blocco e vista unita** (spec «Voci e missioni nel giro aperto»; lock.py:3-5):
 - `items(r)` e `missions(r)` sono letture pure (repo in memoria, copia e aggiunte) e non prendono mai il blocco.
-- La riga in `aggiunte.jsonl` la scrive una sola funzione, `sync_additions(r)`, che prende il blocco da sé. Si chiama
-  fuori da ogni altro blocco: dalle GET `/voci` e `/missioni`, dal flusso quando cambia `revisions`, e da `record`
-  **prima** di `lock.hold`.
-- Dentro `record` la vista si legge senza scrivere: il blocco non è rientrante, e chiamarlo di nuovo darebbe
-  `RegistryBusy` dopo 5 s.
+- La riga in `aggiunte.jsonl` la scrive una sola funzione, `_sync_locked(r)`, che si chiama solo con il blocco già
+  preso. `sync_additions(r)` è `with lock.hold(base): _sync_locked(r)` e si chiama fuori da ogni altro blocco: dalle
+  GET `/voci` e `/missioni` e dal flusso quando cambia `revisions`.
+- `record`, già dentro il blocco, chiama `_sync_locked(r)` prima di `_check_item`, senza riprendere il blocco: il
+  blocco non è rientrante, e chiamarlo di nuovo darebbe `RegistryBusy` dopo 5 s. Così la voce nuova è sempre in
+  `aggiunte.jsonl` prima dell'esito, anche se il file del repo cambia in quel momento.
 
 Altri file modificati:
 - `backend/searchjob/core/config.py` (:41-44). Tre agganci di prova, tutti spenti di serie (spec «Prove», E2E):
@@ -213,7 +217,7 @@ Altri file modificati:
   | Impostazione | Di serie | Effetto |
   |---|---|---|
   | `COLLAUDO_DOCS_DIR` | `docs/collaudo` | cartella da cui si leggono voci e missioni |
-  | `COLLAUDO_GIT_FINTO` | nessuno | percorso di un json `{"unite": {...}, "novita": N}` che sostituisce `merged_prs()` e `news()`, con il fetch spento |
+  | `COLLAUDO_GIT_FINTO` | nessuno | percorso di un json `{"unite": {...}, "novita": N}` che sostituisce `merged_prs()` e `news()`, con il fetch spento. Il json si rilegge quando cambiano `mtime_ns` o la dimensione: a ogni `/git` e `/missioni` e a ogni giro del flusso, così cambia anche l'hash git di `cambiato`. Un file mancante o non valido vale `{"unite": {}, "novita": null}` |
   | `COLLAUDO_FETCH` | vero | messa a falso in `backend/tests/conftest.py`, così nessun test fa un `git fetch` vero |
 
 - `backend/searchjob/collaudo/evidence.py` (`mark_start` :32-37): accetta `se_manca` e la regola dei 30 minuti.
@@ -264,7 +268,9 @@ dalla colonna `capo` e dalla colonna `carlo`.
    - `missioni.json` mancante all'apertura del giro: il giro si apre lo stesso;
    - `test_record_after_repo_change_no_busy`: si cambia `missioni.json`, poi un `record` entro 1 s non dà
      `RegistryBusy`;
-   - le GET non prendono il blocco.
+   - il file del repo cambia tra la sync e il blocco (monkeypatch): la voce nuova è in `aggiunte.jsonl` prima della
+     riga di `esiti.jsonl`;
+   - le letture pure (`items`, `missions`) non prendono il blocco.
 3. File in aggiunta e `record(missione)`:
    - 422 per una missione senza la voce o con il passo dell'altra colonna;
    - righe rotte con la stringa-spia assente dal log;
@@ -299,7 +305,8 @@ dalla colonna `capo` e dalla colonna `carlo`.
    - senza git;
    - un git finto che rifiuta `--no-write-fetch-head`;
    - fetch fallito, oppure senza stream collegati;
-   - `COLLAUDO_GIT_FINTO` sostituisce git e spegne il fetch;
+   - `COLLAUDO_GIT_FINTO` sostituisce git e spegne il fetch. Se il json viene riscritto, la PR passa a `qui` in `/git`
+     e il flusso manda `cambiato` entro 2 s; se il file manca, vale `{"unite": {}, "novita": null}`;
    - con `COLLAUDO_FETCH` falso, uno stream aperto nella suite non fa partire nessun `git fetch`.
    - Il fetch va con `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`, un timeout di 20 s e al massimo ogni 5 minuti.
    - Un fallimento è silenzioso: lo stderr e l'URL di origin, che può contenere credenziali, non vanno mai nel log.
@@ -352,9 +359,13 @@ dalla colonna `capo` e dalla colonna `carlo`.
 - `DefectPr.tsx` (requisito 3: un solo componente);
 - `StatusBadge.tsx`.
 
-E2E nuovo: `frontend/tests/collaudo-missioni.spec.ts`, seriale come `collaudo.spec.ts`.
+E2E nuovi: un `test.describe("Missioni")` seriale **dentro** `frontend/tests/collaudo.spec.ts`, non un file a parte.
+`mode: "serial"` vale solo dentro un file, e con `--workers=4` (check.yml:270/416) e `fullyParallel`
+(playwright.config.ts:44) due file girerebbero insieme sullo stesso registro. Ognuno aprirebbe un «Nuovo giro» che
+cambia quello dell'altro, e il json finto e la copia sarebbero condivisi (regola 983). All'inizio ogni test riscrive da
+capo il json finto e la copia di `missioni.json`.
 
-**Test rosso di partenza:** `collaudo-missioni.spec.ts`, test «si apre su Missioni». Il popup aperto dalla barra
+**Test rosso di partenza:** `collaudo.spec.ts`, describe «Missioni», test «si apre su Missioni». Il popup aperto dalla barra
 laterale (`AppSidebar.tsx:143-148`, 560×820) mostra la vista «Missioni» con M01 nel gruppo «Tocca a te» e la scheda
 «Tutte le voci» accanto.
 
@@ -408,7 +419,7 @@ qualità visiva e chiarezza (regola 16, requisito 13). Sono previsti 2 giri.
 
 **Fatto quando:**
 - gli E2E sono verdi in CI (Linux a 3 giri, Windows a 1);
-- `collaudo.spec.ts` è invariato e verde;
+- i test di oggi di `collaudo.spec.ts` sono invariati e verdi;
 - il voto del critico è ≥ 9;
 - ogni requisito da 1 a 15 è verificato da un test o da uno screenshot citato nella PR;
 - il JS iniziale non cresce senza motivo (`misure.sh`).
@@ -488,7 +499,7 @@ Il test asserisce che:
 | Prove: stati e gruppi | T2 | `test_states.py` |
 | Prove: registro | T2 | `test_journal.py`, `test_missions.py`, `test_api_missions.py` |
 | Prove: git | T2 | `test_git.py` |
-| Prove: E2E | T2 (agganci), T3 | `collaudo-missioni.spec.ts` con gli agganci di prova da `scripts/e2e.sh` |
+| Prove: E2E | T2 (agganci), T3 | describe «Missioni» di `collaudo.spec.ts` con gli agganci di prova da `scripts/e2e.sh` |
 | Blocco non rientrante | T2 | `test_record_after_repo_change_no_busy` |
 | Prove: prova reale a turno | T4 | rapporto della PR o della chiusura |
 | Dati personali (tabella) | T2, T4, T1 | test con stringa-spia per riga |
