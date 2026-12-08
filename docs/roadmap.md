@@ -260,7 +260,7 @@ Nessun invio vero provato: solo provider, posta e pagine finte.
 
 Da fare:
 - [x] **Tappa di stabilità «Consensi», PRIMA di ogni accensione di «Da solo»** (decisione di Carlo, 08/12/2026;
-  fatta il 08/12/2026, PR #PRNUM): un consenso a terzi, partner, marketing, newsletter, profilazione o altre selezioni non si
+  fatta il 08/12/2026, PR #293): un consenso a terzi, partner, marketing, newsletter, profilazione o altre selezioni non si
   spunta mai da solo (`applications/forms/consent.py`), alla prima corsa e nella ricetta, anche salvata prima; se è
   obbligatorio o già spuntato dal sito l'invio si ferma con «altro» e decide il capo, se è facoltativo resta vuoto.
   Il consenso al solo trattamento per la candidatura resta automatico. Lo snapshot legge il testo vicino alla casella.
