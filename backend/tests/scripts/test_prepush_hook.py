@@ -134,3 +134,55 @@ def test_pushed_sha_is_used_instead_of_head(app: Path, env: dict[str, str]) -> N
                          encoding="utf-8", errors="replace", check=False)
     assert out.returncode == 0, out.stdout + out.stderr
     assert "non sul commit che parte" in out.stdout
+
+
+def test_changed_test_file_with_short_random_suffix_blocks(app: Path, env: dict[str, str]) -> None:
+    controllo = "backend/tests/test_error_rules_tests.py"  # il controllo vero della CI, già su main nel clone finto
+    (app / "backend" / "tests").mkdir(parents=True)
+    shutil.copy(ROOT / controllo, app / controllo)
+    corto, lungo = (f"uuid.uuid4().hex[:{n}]" for n in (4, 12))  # composti: la regola 305 guarda anche questo file
+    (app / "backend" / "tests" / "test_vecchio.py").write_text(f"import uuid\nA = {corto}\n", encoding="utf-8")
+    git(app, "add", "-A")
+    git(app, "commit", "-qm", "Controllo e file vecchio")
+    git(app, "push", "-q", "origin", "HEAD:main")
+    commit(app, "backend/tests/test_nuovo.py", f"import uuid\n\nB = {lungo}\n", "Suffisso lungo")
+    out = _hook(app, env)
+    assert out.returncode == 0, out.stdout + out.stderr
+    commit(app, "backend/tests/test_nuovo.py", f"import uuid\n\nB = {corto}\n", "Suffisso corto")
+    out = _hook(app, env)
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "regola 305" in out.stdout and "tests/test_nuovo.py:3" in out.stdout
+    assert "test_vecchio" not in out.stdout
+
+
+def _con_controllo(app: Path) -> str:
+    """Pubblica sul clone finto il controllo vero della CI; torna il suo percorso."""
+    controllo = "backend/tests/test_error_rules_tests.py"
+    (app / "backend" / "tests").mkdir(parents=True)
+    shutil.copy(ROOT / controllo, app / controllo)
+    git(app, "add", "-A")
+    git(app, "commit", "-qm", "Controllo")
+    git(app, "push", "-q", "origin", "HEAD:main")
+    return controllo
+
+
+def test_rule_305_reads_the_pushed_commit_not_the_working_tree(app: Path, env: dict[str, str]) -> None:
+    controllo = _con_controllo(app)
+    # il controllo stesso contiene sorgenti finti con l'errore: se cambia resta escluso
+    commit(app, controllo, (app / controllo).read_text(encoding="utf-8") + "# modifica\n", "Controllo cambiato")
+    out = _hook(app, env)
+    assert out.returncode == 0, out.stdout + out.stderr
+    commit(app, "backend/tests/test_nuovo.py", f"import uuid\n\nB = uuid.uuid4().hex[:{4}]\n", "Suffisso corto")
+    (app / "backend" / "tests" / "test_nuovo.py").unlink()  # cancellato solo in locale: il commit che parte lo ha
+    out = _hook(app, env)
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "tests/test_nuovo.py:3" in out.stdout
+    assert "Traceback" not in out.stdout + out.stderr
+
+
+def test_rule_305_sees_files_with_non_ascii_names(app: Path, env: dict[str, str]) -> None:
+    _con_controllo(app)
+    commit(app, "backend/tests/test_città.py", f"import uuid\n\nB = uuid.uuid4().hex[:{4}]\n", "Nome accentato")
+    out = _hook(app, env)
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "tests/test_citt" in out.stdout and "regola 305" in out.stdout

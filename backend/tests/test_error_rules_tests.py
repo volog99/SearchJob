@@ -6,11 +6,15 @@
 - 472: ogni `monkeypatch.setattr` su un modulo del progetto punta a un nome che c'è (anche nei test saltati sul
   sistema in uso: si controlla senza eseguirli);
 - 480: gli script scrivono sulla console solo testo che cp1252 sa rappresentare.
+
+Lanciato come script con dei file di test (`.githooks/pre-push`) controlla su quelli la regola 305: gli import di
+testa restano di libreria standard, così non servono pytest né l'ambiente del backend.
 """
 
 import ast
 import importlib
 import re
+import sys
 import types
 from pathlib import Path
 
@@ -224,3 +228,27 @@ def test_531_mcp_placeholders_are_not_compared_with_a_fixed_number() -> None:
     assert _bad(_fixed_placeholders, TESTS / "mcp_server") == [], "segnaposto con numero fisso (regola 531)"
     assert _fixed_placeholders("assert link == 'https://wa.me/<TEL_1>'\n") == [1]
     assert _fixed_placeholders("assert re.search(r'<TEL_\\d+>', link)\n") == []
+
+
+def _non_stdlib_imports(source: str) -> list[str]:
+    """Import di testa fuori dalla libreria standard: l'hook lancia questo file senza l'ambiente del backend."""
+    names = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Import):
+            names += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names.append("." if node.level else node.module or "")
+    return [n for n in names if n.split(".")[0] not in sys.stdlib_module_names]
+
+
+def test_305_the_hook_can_run_this_file_with_the_standard_library_only() -> None:
+    assert _non_stdlib_imports(Path(__file__).read_text(encoding="utf-8")) == []
+    assert _non_stdlib_imports("import ast\nimport pytest\nfrom searchjob.core import clock\nfrom . import x\n") == [
+        "pytest", "searchjob.core", "."]
+
+
+if __name__ == "__main__":
+    short = [f"{name}:{line}" for name in sys.argv[1:] if Path(name).name != Path(__file__).name
+             for line in _short_suffixes(Path(name).read_text(encoding="utf-8"))]
+    sys.stdout.write("".join(f"{x} suffisso casuale corto (regola 305): usa hex[:12]\n" for x in short))
+    sys.exit(1 if short else 0)
