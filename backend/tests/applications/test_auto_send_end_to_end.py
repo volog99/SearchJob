@@ -179,7 +179,10 @@ def test_switched_on_replays_the_learned_recipe_with_its_privacy_consent(env: An
         sent.append(db.exec(select(Application).where(Application.job_id == job.id)).one())
     assert [(a.status, a.sent_by) for a in sent] == [("inviata", "da_solo")] * 2, [a.reason for a in sent]
     recipe = db.exec(select(FormRecipe).where(FormRecipe.owner_id == profile.owner_id)).all()
-    assert len(recipe) == 1  # la seconda corsa ha usato la ricetta, senza impararne un'altra
+    assert len(recipe) == 1  # nessuna seconda ricetta imparata
+    used = db.exec(select(ApplicationEvent).where(
+        ApplicationEvent.kind == "ricetta", col(ApplicationEvent.application_id).in_([a.id for a in sent]))).all()
+    assert [e.application_id for e in used] == [sent[1].id]  # solo la seconda corsa ha rieseguito la ricetta
 
 
 def test_switched_on_with_an_empty_profile_prepares_and_sends_nothing(env: Any) -> None:

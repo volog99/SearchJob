@@ -105,13 +105,16 @@ NEW_IN_ALTRO = frozenset({"SWITCHED_OFF", "NOT_OWNER"})
 
 
 def _new_reasons(call: ast.Call) -> set[str]:
-    """Le costanti di modulo (`gate.SWITCHED_OFF`) usate come motivo della fermata."""
-    reason = call.args[3] if len(call.args) > 3 else None
-    if reason is None:
-        return set()
-    names = {n.attr if isinstance(n, ast.Attribute) else n.id for n in ast.walk(reason)
-             if isinstance(n, ast.Attribute | ast.Name)}
-    return {n for n in names if n.isupper()}
+    """Le costanti di modulo (`gate.SWITCHED_OFF`) usate come motivo della fermata: un nome, o una scelta
+    `a if x else b` fatta solo di nomi. Ogni altra forma (testo, somma, f-string) dà l'insieme vuoto."""
+    def names(node: ast.expr) -> set[str]:
+        if isinstance(node, ast.IfExp):
+            body, orelse = names(node.body), names(node.orelse)
+            return body | orelse if body and orelse else set()
+        name = node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else ""
+        return {name} if name.isupper() else set()
+
+    return names(call.args[3]) if len(call.args) > 3 else set()
 
 
 def test_only_the_new_stops_may_use_altro() -> None:
@@ -125,3 +128,5 @@ def test_only_the_new_stops_may_use_altro() -> None:
     assert not check('stop(s, a, "altro", "Motivo libero")')
     assert not check('stop(s, a, "altro", gate.SWITCHED_OFF if x else CV_GONE)')
     assert not check('stop(s, a, "altro", gate.CV_GONE)')
+    assert not check('stop(s, a, "altro", gate.SWITCHED_OFF + " e altro")')
+    assert not check('stop(s, a, "altro", f"{gate.SWITCHED_OFF}: {x}")')
