@@ -25,6 +25,7 @@ export const EVENTS: [string, string][] = [
   ["candidatura_inviata", "Candidatura inviata"],
   ["azione_fallita", "Un'azione automatica non è riuscita"],
   ["riepilogo", "Riepilogo della settimana"],
+  ["andamento", "Andamento ogni 14 giorni"],
   ["sfl", "Conferma periodica sul portale del lavoro"],
   ["scelta_ai", "Scelta dell'AI per foto e siti"],
   ["chiave", "Chiave API non valida"],

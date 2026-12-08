@@ -8,9 +8,13 @@ dall'utente prevale sulle risposte lette."""
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
+from pathlib import Path
+from statistics import quantiles
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import yaml  # type: ignore[import-untyped]
 from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application, ApplicationEvent
@@ -20,6 +24,7 @@ from searchjob.jobs.models import Job, JobMatch
 from searchjob.profiles import Sheet
 
 WAIT_DAYS = 30
+MIN_MEASURES = 3  # tempi di risposta per dare mediana e p75
 POSITIVE_STATUS = {"colloquio", "offerta"}
 REPLY_STATUS = {"risposta", "colloquio", "rifiutata", "offerta"}
 CHANNELS = {"email": "email", "form": "modulo", "portale": "portale", "manual": "a mano"}
@@ -44,24 +49,37 @@ class GroupRate:
     positive_rate: float
     interview_rate: float
     avg_reply_days: float | None
+    median_days: float | None = None  # mediana e p75 solo con almeno MIN_MEASURES tempi (idea di
+    p75_days: float | None = None  # career-ops `funnel-velocity`, MIT)
+
+
+@cache
+def soglie() -> dict[str, Any]:
+    """Soglie di «Andamento» e delle proposte: `data/soglie.yaml` è l'unica fonte."""
+    return dict(yaml.safe_load((Path(__file__).parent / "data" / "soglie.yaml").read_text(encoding="utf-8")))
 
 
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-def outcome(session: Session, app: Application, now: datetime) -> Outcome:
+def outcome(session: Session, app: Application, now: datetime, *, within: timedelta | None = None) -> Outcome:
     events = list(session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
                                .order_by(col(ApplicationEvent.created_at))))
     replies = [e for e in events if e.kind.startswith("risposta_") and e.kind != "risposta_conferma"]
+    if within is not None and app.sent_at:  # coorti: solo le risposte arrivate entro `within` dall'invio
+        limit = _aware(app.sent_at) + within
+        replies = [e for e in replies if _aware(e.created_at) <= limit]
     kinds = {e.kind for e in replies}
-    if app.status_manual:  # la correzione dell'utente prevale
+    if app.status_manual and within is None:  # la correzione dell'utente prevale (ma non ha una data)
         replied, positive = app.status in REPLY_STATUS, app.status in POSITIVE_STATUS
         interview = app.status in POSITIVE_STATUS
     else:
-        replied = bool(replies) or app.status in REPLY_STATUS
-        positive = bool(kinds & {"risposta_colloquio", "risposta_documenti"}) or app.status in POSITIVE_STATUS
-        interview = "risposta_colloquio" in kinds or app.status in POSITIVE_STATUS or app.interview_at is not None
+        status = app.status if within is None else ""  # lo stato di oggi non dice quando è arrivato
+        replied = bool(replies) or status in REPLY_STATUS
+        positive = bool(kinds & {"risposta_colloquio", "risposta_documenti"}) or status in POSITIVE_STATUS
+        interview = "risposta_colloquio" in kinds or status in POSITIVE_STATUS or (
+            within is None and app.interview_at is not None)
     sent = _aware(app.sent_at) if app.sent_at else None
     days = None
     if replies and sent:
@@ -139,19 +157,29 @@ def _variant(session: Session, app: Application) -> str:
     return f"{row.experiment}: {row.variant}" if row and not row.overridden else "nessuna"
 
 
-def sent_applications(session: Session, profile: Any, since: datetime | None) -> list[Application]:
+def sent_applications(session: Session, profile: Any, since: datetime | None,
+                      until: datetime | None = None) -> list[Application]:
     query = select(Application).where(Application.profile_id == profile.id, Application.sent_at != None)  # noqa: E711
     if since is not None:
         query = query.where(Application.sent_at >= since)  # type: ignore[operator]
+    if until is not None:
+        query = query.where(Application.sent_at < until)  # type: ignore[operator]
     return list(session.exec(query))
 
 
+def quartiles(times: list[float]) -> tuple[float | None, float | None]:
+    if len(times) < MIN_MEASURES:
+        return None, None
+    _, median, p75 = quantiles(times, n=4, method="inclusive")
+    return round(median, 1), round(p75, 1)
+
+
 def group_rates(session: Session, profile: Any, by: str, since: datetime | None, *,
-                now: datetime | None = None) -> list[GroupRate]:
+                until: datetime | None = None, now: datetime | None = None) -> list[GroupRate]:
     now = now or datetime.now(UTC)
     key_of = GROUPS[by]
     buckets: dict[str, list[Outcome]] = {}
-    for app in sent_applications(session, profile, since):
+    for app in sent_applications(session, profile, since, until):
         job = session.get(Job, app.job_id)
         result = outcome(session, app, now)
         if job is None or not result.counted:
@@ -164,5 +192,5 @@ def group_rates(session: Session, profile: Any, by: str, since: datetime | None,
         rates.append(GroupRate(key, n, round(sum(o.replied for o in items) / n, 3),
                                round(sum(o.positive for o in items) / n, 3),
                                round(sum(o.interview for o in items) / n, 3),
-                               round(sum(times) / len(times), 1) if times else None))
+                               round(sum(times) / len(times), 1) if times else None, *quartiles(times)))
     return sorted(rates, key=lambda r: (-r.n, r.key))

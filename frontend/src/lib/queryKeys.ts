@@ -81,6 +81,7 @@ export const K = {
   fuelPrices: "fuel-prices",
   insightProposals: "insight-proposals",
   insights: "insights",
+  andamento: "andamento",
   jobs: "jobs",
   savedSearches: "saved-searches",
   searchEstimate: "search-estimate",
