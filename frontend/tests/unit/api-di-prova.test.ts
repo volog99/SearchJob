@@ -26,7 +26,9 @@ afterAll(() => {
     httpAgent: undefined,
     adapter: before.adapter ?? ["xhr", "http", "fetch"],
   })
-  process.env.VITE_API_URL = apiUrl
+  // assegnare `undefined` salverebbe la stringa "undefined" per i test dopo
+  if (apiUrl === undefined) delete process.env.VITE_API_URL
+  else process.env.VITE_API_URL = apiUrl
 })
 
 test("l'API delle prove E2E non riusa una connessione che il backend può chiudere", async () => {

@@ -3,6 +3,8 @@
 Annotati da `scripts/unisci-tappa.sh` quando un solo controllo è rosso e il suo rilancio (uno solo) è verde.
 Un test che compare la seconda volta va nel piano di stabilità. La causa si scrive a mano quando è nota.
 
+Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro-<n>/test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
+
 | Test | Date | Controlli | Causa |
 |---|---|---|---|
 | tests/catalog/test_user_sites.py::test_page_and_reason_are_optional_and_saved_only_when_present | 05/12/2026 | Backend, tipi, lint e build (windows-latest) | non nota (PR #78, run 47502174105 tentativo 1) |
@@ -39,8 +41,6 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | tests/candidature-r8.spec.ts › Elimina bozza chiede conferma e cancella solo la bozza | 07/12/2026 | E2E windows-latest (parte 3/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/companies.spec.ts › aziende: trova, prepara, invia, contatto a mano e spontanea | 07/12/2026 | E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/profile-r7.spec.ts › Preferenze: ufficio, fuso, paesi e livello si salvano e si rileggono | 07/12/2026 | E2E windows-latest (parte 1/3, 1 giro), PR #214, run 47777379623, Backend, test e mutazioni (windows-latest, parte 2/3), E2E windows-latest (parte 1/3, 3 giri) | `getByText(/Salvato/)` trovava il «Salvato alle» della barra di stato, del salvataggio precedente: il reload perdeva la modifica in attesa; corretta aspettando l'indicatore del modulo (PR #219, `errori-pulizia-r7.md` R7-1) |
-
-Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro-<n>/test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
 | tests/core/test_task_progress.py::test_partial_scoring_failure_does_not_lock_the_progress | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/profiles/test_linkedin_review.py::test_invented_facts_are_removed_and_explained | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3), Backend, test e mutazioni (ubuntu-latest, parte 2/3), Backend, test e mutazioni (windows-latest, parte 2/3) |  |
 | tests/notes.spec.ts › appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia | 08/12/2026 | E2E ubuntu-latest (parte 3/3, 3 giri) |  |
