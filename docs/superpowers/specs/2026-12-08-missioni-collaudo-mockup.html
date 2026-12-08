@@ -98,7 +98,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .ctl .i{width:14px;height:14px;stroke-width:1.4}
 @container (max-width:500px){.url{display:none}}
 .wb{flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:var(--s4) transparent}
-.wb::after{content:"";position:sticky;z-index:3;bottom:0;display:block;height:28px;margin-top:-28px;background:linear-gradient(to bottom,transparent,var(--s1));pointer-events:none}
+.wb::after,.wrb::after{content:"";position:sticky;z-index:3;bottom:0;display:block;height:28px;background:linear-gradient(to bottom,transparent,var(--s1));pointer-events:none}
 .sb{height:24px;flex:none;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;background:var(--bg);border-top:1px solid var(--line);font-size:12px;color:var(--txd);white-space:nowrap}
 .sb .i{width:13px;height:13px}
 .sb .off{color:var(--tx2);display:inline-flex;align-items:center;gap:6px}
@@ -162,11 +162,11 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .mb{padding:0 24px 28px}
 .mhd{position:relative;margin:0 -24px;padding:11px 24px 10px;background:var(--s1);border-bottom:1px solid var(--line)}
 .mcb{position:sticky;top:0;z-index:4;height:0;margin:0 -24px}
-.mcb-in{position:absolute;left:0;right:0;top:0;height:42px;display:flex;align-items:center;gap:8px;padding:0 24px;background:var(--s1);border-bottom:1px solid var(--line);box-shadow:0 6px 14px -10px #000c;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity var(--d1) var(--ease),transform var(--d1) var(--ease),visibility 0s linear var(--d1)}
+.mcb-in{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:8px 24px 9px;background:var(--s1);border-bottom:1px solid var(--line);box-shadow:0 6px 14px -10px #000c;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity var(--d1) var(--ease),transform var(--d1) var(--ease),visibility 0s linear var(--d1)}
 .cmp .mcb-in{opacity:1;visibility:visible;transform:none;transition:opacity var(--d1) var(--ease),transform var(--d1) var(--ease)}
-.mcb-t{flex:0 1 auto;min-width:0;font:600 14px/1.3 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcb-t{order:3;flex:1 1 100%;min-width:0;font:600 13.5px/1.35 Inter,sans-serif;text-wrap:pretty}
 .mcb-in .bd,.mcb-in .rk{flex:none}
-@container (max-width:500px){.mb{padding:0 18px 24px}.mhd{margin:0 -18px;padding:12px 18px 10px}.mcb{margin:0 -18px}.mcb-in{padding:0 18px}}
+@container (max-width:500px){.mb{padding:0 18px 24px}.mhd{margin:0 -18px;padding:12px 18px 10px}.mcb{margin:0 -18px}.mcb-in{padding:8px 18px 9px}}
 .rk{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 6px;border-radius:999px;background:var(--wa-s);border:1px solid color-mix(in srgb,var(--wa) 32%,transparent);color:var(--wa);font:500 12px/1 Inter,sans-serif;white-space:nowrap;cursor:default;flex:none}
 .rk .i{width:13px;height:13px;color:var(--wa)}
 .dock{position:relative;z-index:5;flex:none;padding:10px 24px 12px;background:var(--s1);border-top:1px solid var(--line2);box-shadow:0 -10px 20px -14px #000e}
@@ -329,7 +329,7 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .oc .ob.c-er,.vb.c-er{background:var(--er-s);border-color:color-mix(in srgb,var(--er) 28%,transparent)}
 .oc .ob.c-ok:hover,.vb.c-ok:hover{background:color-mix(in srgb,var(--ok) 20%,var(--s1));border-color:var(--ok)}
 .oc .ob.c-er:hover,.vb.c-er:hover{background:color-mix(in srgb,var(--er) 18%,var(--s1));border-color:color-mix(in srgb,var(--er) 55%,transparent)}
-.ob kbd{font:400 11px/1 "Geist Mono",ui-monospace,monospace;color:var(--txd);margin-left:2px}
+.ob kbd{font:400 11px/1 "Geist Mono",ui-monospace,monospace;color:var(--tx3);margin-left:4px;padding:2px 5px 3px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;background:var(--s1)}
 .ob{height:42px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 4px;border-radius:7px;background:var(--s1);border:1px solid var(--line2);color:var(--tx);font:600 14px/1 Inter,sans-serif;white-space:nowrap;transition:background-color var(--d1) var(--ease),border-color var(--d1) var(--ease),color var(--d1) var(--ease)}
 .ob .i{width:18px;height:18px;color:var(--c);stroke-width:2}
 .ob:hover{background:var(--s3);color:var(--tx)}
@@ -507,14 +507,40 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .ro{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;color:var(--txd)}
 .ro .i{width:14px;height:14px;color:var(--txd)}
 .pl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.ps{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--cols),26px);gap:8px;align-items:start;padding:7px 6px;border-radius:7px}
+.ps{position:relative;display:grid;grid-template-columns:18px 62px minmax(0,1fr) repeat(var(--cols),26px);gap:8px;align-items:start;padding:7px 6px;border-radius:7px}
 .ps.hd{padding-top:0;padding-bottom:2px;font-size:11.5px;color:var(--txd);align-items:end}
 .ps.hd>span:nth-child(n+3){text-align:center}
+.ps.hd>span:nth-child(2){grid-column:span 2}
+.pid{line-height:19px;white-space:nowrap}
+.sum{margin-top:2px}
+.sl{margin:20px 0 8px;font:600 12.5px/1.3 Inter,sans-serif;color:var(--tx3)}
+.sum>.sl:first-child,.vsum>.sl:first-child,.clst>.sl:first-child{margin-top:0}
+.vs .vn{color:var(--tx3)}
+.dcase{display:grid;gap:7px;margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-left:2px solid var(--er);border-radius:8px;background:var(--s2)}
+.dcase.mg{border-left-color:var(--wa)}
+.dch{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--tx2)}
+.dch .sev{margin-left:auto;font-size:12px;color:var(--er)}
+.dct{font:500 14px/1.45 Inter,sans-serif;color:var(--tx)}
+.dcm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--txd)}
+a.pr{text-decoration:none}a.pr:hover{border-color:var(--tx3);color:var(--tx)}
+.now{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;line-height:1.5;color:var(--tx2)}
+.now .i{flex:none;width:15px;height:15px;margin-top:2px;color:var(--c,var(--info))}
+.nowb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 16px;margin:0;font-size:13px;line-height:1.5}
+.kv dt{color:var(--txd)}.kv dd{margin:0;color:var(--tx2)}
+.skl{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13px;line-height:1.5;color:var(--tx2)}
+.skl li{display:flex;gap:8px;align-items:flex-start}.skl .i{flex:none;width:14px;height:14px;margin-top:3px;color:var(--zx)}
+.skl .id,.dch .id,.clst .vs .id{margin-right:6px}
+.vsum{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.vcn{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--tx2)}
+.vcn span{display:inline-flex;align-items:center;gap:5px}.vcn .i{width:14px;height:14px;color:var(--c)}
+.vsum .skl{margin-top:10px}
+.clst{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .ps.on{background:var(--s3)}
 .ps.op{border-radius:7px 7px 0 0}
 .ps.df{background:color-mix(in srgb,var(--er) 9%,transparent);box-shadow:inset 2px 0 0 var(--er)}
 .ps .num{font-size:12px;color:var(--txd);text-align:right;line-height:19px}
-.pv{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;font-size:13px;line-height:19px;color:var(--tx2)}
+.pv{display:block;min-width:0;font-size:13px;line-height:19px;color:var(--tx2)}
 .pv .pn{min-width:0}
 .ps.on .pv{color:var(--tx)}
 .pc{display:grid;place-items:center;height:19px;color:var(--c)}
@@ -525,7 +551,7 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .pdf{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px;font:500 12px/1.4 Inter,sans-serif;color:var(--er)}
 .pdf .i{width:12px;height:12px;stroke-width:2.4}
 .pdf .dot2{font-style:normal;color:var(--txd)}
-.pr2{color:var(--tx2)}.pr2.merged{color:var(--ok)}
+.pr2{margin-left:6px;white-space:nowrap;color:var(--tx2)}.pr2.merged{color:var(--ok)}
 .pacc{margin:0 0 6px;padding:0 12px 14px;background:var(--s3);border-radius:0 0 7px 7px}
 .pacc .cur-card{margin-top:0;padding-top:10px;border-top:1px solid var(--line2)}
 @media (max-width:960px){.stack.two{grid-template-columns:minmax(0,1fr)}}
@@ -710,11 +736,14 @@ function seedMissions(){return [
  mkM('M06',{e:{capo:Object.assign(okN('M06',3,17,20,9,'ieri '),{'ANN-83':{k:'saltata',at:'ieri 17:29',note:'Nessun sito ha chiesto il controllo.'}}),carlo:{}},v:{capo:{k:'si',at:'ieri 17:45'},carlo:null},fin:'ieri alle 17:45'}),
  mkM('M07'),
  mkM('M08')
-].map(m=>{if(m.id!=='M01'||location.hash!=='#lungo')return m;
- const L=a=>a.reduce((x,y)=>String(y).length>String(x).length?y:x);
- ['t','ob','desc','fine','cc'].forEach(k=>m[k]=L(MS.map(x=>x[k])));m.na=L(MS.map(x=>x.na).filter(real));
- m.p=m.p.slice();m.p[6]=[0,1,2,3,4].map(j=>L(MS.flatMap(x=>x.p).map(p=>p[j])));m.voci[6]='IMP-02';return m})}
-const seed=()=>({clock:32,net:true,gh:true,ghN:2,cs:0,ps:0,nm:false,open:'M01',openC:'M02',tabA:'m',q:'',fv:'all',pend:{B:null,C:null,F:null},vp:{B:null,C:null,F:null},undo:{B:null,C:null,F:null},draft:{B:'',C:'',F:''},flash:new Set(),moved:new Set(),prevSt:{},prevC:null,first:true,log:'Carlo ha segnato ANN-01 «Ok» in M05 alle 14:28',missions:seedMissions()});
+]}
+/* caso «testi lunghi» (#lungo): UNA missione vera, quella con i testi più lunghi, aperta sul suo passo più lungo */
+const LUNGO=location.hash==='#lungo';
+const tlen=a=>a.map(x=>String(x||'').length).reduce((s,n)=>s+n,0);
+function lungo(ms){const m=ms.filter(x=>x.chi.includes('capo')).reduce((a,b)=>tlen([b.t,b.ob,b.desc,b.fine,b.cc,b.na].concat(b.p.flat()))>tlen([a.t,a.ob,a.desc,a.fine,a.cc,a.na].concat(a.p.flat()))?b:a);
+ const i=m.p.reduce((k,p,j)=>tlen(p)>tlen(m.p[k])?j:k,0);
+ m.e={capo:i?okN(m.id,i,13,52,6):{},carlo:{}};m.v={capo:null,carlo:null};delete m.fin;return m.id}
+const seed=()=>{const ms=seedMissions();return {clock:32,net:true,gh:true,ghN:2,cs:0,ps:0,nm:false,open:LUNGO?lungo(ms):'M01',openC:'M02',tabA:'m',q:'',fv:'all',pend:{B:null,C:null,F:null},vp:{B:null,C:null,F:null},undo:{B:null,C:null,F:null},draft:{B:'',C:'',F:''},flash:new Set(),moved:new Set(),prevSt:{},prevC:null,first:true,log:'Carlo ha segnato ANN-01 «Ok» in M05 alle 14:28',missions:ms}};
 let S=seed();
 const now=()=>`14:${String(S.clock).padStart(2,'0')}`;
 const tick=()=>{S.clock++;return now()};
@@ -824,8 +853,12 @@ function card(m,w,i,who){who=who||'capo';const id=m.voci[i],v=V[id],n=m.voci.len
  ${rest||pg||na?`<div class="cc-r">${rest?`<p class="txt">${md(rest)}</p>`:''}${na?`<p class="na">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(P[3])}</span></p>`:''}${pg?`<p class="cc-pg">${pg}</p>`:''}</div>`:''}
  <div class="exp"><div class="lbl"><span>${ic('i-check')}Risposta attesa del passo</span></div><p class="txt">${md(P[1])}</p>
  <div class="qt">${real(P[2])?`<p>${ic('i-search')}<span><b>Dove guardare (Monitor):</b> ${md(P[2])}</span></p>`:''}<p class="cc">${ic('i-users')}<span><b>Fermati e chiama Carlo se:</b> ${md(P[4])}</span></p></div></div>
- ${other}${me?'':`<p class="ro">${ic('i-lock')}Sola lettura: l'esito lo segna Carlo e arriva qui da solo.</p>`}
+ ${other}${me?'':`<p class="ro">${ic('i-lock')}Sola lettura: l'esito lo segna Carlo e arriva qui da solo.</p>`+carloLast(m,w,i)}
  </section>`}
+function carloLast(m,w,i){const a=marks(m,'carlo',()=>true).filter(z=>z.i<i),z=a[a.length-1],dd=defs(m).filter(x=>x.w==='carlo');
+ if(!z&&!dd.length)return '';
+ return `<div class="clst">${z?`<p class="sl">Ultimo esito di Carlo</p><div class="vs"><p class="c-${OUT[ost(z.en)].c}">${ic(OUT[ost(z.en)].i)}<span>Passo ${z.i+1} · ${idS(z.id)}${h(V[z.id][2])} · <b>${OUT[ost(z.en)].w}</b> alle ${z.en.at}</span></p></div>`:''}
+ ${dd.length?`<p class="sl">Difett${dd.length===1?'o':'i'} di Carlo in questa missione</p>${dd.map(x=>dcase(m,x,w)+nowL(x)).join('')}`:''}</div>`}
 function dock(m,w){const i=m&&m.chi.includes('capo')?curIdx(m,'capo'):-1;if(i<0)return '';
  const p=S.pend[w],nk=`nt:${m.id}:${w}`,no=isEx(nk)||!!S.draft[w];
  const ob=(k,j)=>`<button class="ob c-${OUT[k].c}" data-act="pick" data-w="${w}" data-o="${k}" aria-pressed="${!!p&&p.k===k}" aria-keyshortcuts="${j+1}" title="Tasto ${j+1}">${ic(OUT[k].i)}<span>${OUT[k].w}</span><kbd>${j+1}</kbd></button>`;
@@ -839,17 +872,30 @@ function vcard(m,w){const p=S.vp[w],k=m.v.carlo;
  <h4 class="vq">È andata così?</h4><p class="vh">Confronta con «Alla fine deve succedere» e rispondi per quello che hai visto tu.</p>${other}
  <div class="vch"><button class="vb c-ok" data-act="vsi" data-w="${w}">${ic('i-check')}È andata così</button><button class="vb c-er" data-act="vpick" data-w="${w}" data-v="no" aria-pressed="${!!p&&p.k==='no'}" aria-expanded="${!!p}">${ic('i-x')}No</button></div>
  ${p?`<label class="fl">Cosa non è andato? <span style="color:var(--txd);font-weight:400">facoltativo</span><textarea class="fld ta" data-vn="${w}" rows="2" placeholder="Carlo lo trasforma in un difetto con la sua PR">${h(p.note)}</textarea></label>
- <div class="act end"><button class="btn ghost" data-act="vun" data-w="${w}">Lascia stare</button><button class="btn pri" data-act="vok" data-w="${w}">Conferma «No»</button></div>`:''}</section>`}
+ <div class="act end"><button class="btn ghost" data-act="vun" data-w="${w}">Lascia stare</button><button class="btn pri" data-act="vok" data-w="${w}">Conferma «No»</button></div>`:''}${vsum(m)}</section>`}
+function vsum(m){const c=OUTK.concat('riprovare').map(k=>[k,m.voci.filter(id=>ost(m.e.capo[id])===k).length]).filter(a=>a[1]),nk=marks(m,'capo',en=>en.k!=='ok');
+ return `<div class="vsum"><p class="sl">I tuoi ${m.voci.length} esiti</p><p class="vcn">${c.map(([k,n])=>`<span class="c-${OUT[k].c}">${ic(OUT[k].i)}${n} ${OUT[k].w.toLowerCase()}</span>`).join('')}</p>${skl(nk)}</div>`}
 function vstat(m){return m.chi.map(w=>{const v=m.v[w];
- if(v)return `<p class="c-${v.k==='si'?'ok':'er'}">${ic(v.k==='si'?'i-check':'i-x')}<span><b>${WHO[w]}</b> «${v.k==='si'?'È andata così':'No'}» · ${v.at}</span></p>`;
+ if(v)return `<p class="c-${v.k==='si'?'ok':'er'}">${ic(v.k==='si'?'i-check':'i-x')}<span><b>${WHO[w]}</b> «${v.k==='si'?'È andata così':'No'}» · ${v.at}${v.note?` <span class="vn">· «${h(v.note)}»</span>`:''}</span></p>`;
  const l=m.voci.length-done(m,w);
  return `<p class="c-fa">${ic('i-lock')}<span><b>${WHO[w]}</b> non ancora · ${l?(l===1?'manca 1 passo':`mancano ${l} passi`):`tocca a ${w==='capo'?'te':'Carlo'}`}</span></p>`}).join('')}
 function tk(m){const hasC=m.chi.includes('capo'),ci=hasC?curIdx(m,'capo'):-1,ki=m.chi.includes('carlo')&&!m.v.carlo?curIdx(m,'carlo'):-1;
  if(ci>=0)return {k:'capo',i:ci,ki};if(hasC&&!m.v.capo)return {k:'vc',i:-1,ki};if(ki>=0)return {k:'carlo',i:ki,ki};return {k:'end',i:-1,ki}}
-function body(m,w,t){if(t.k==='capo'||t.k==='carlo')return card(m,w,t.i,t.k);if(t.k==='vc')return vcard(m,w);
- let o='';const v=m.v.capo||m.v.carlo;
- if(mstate(m)==='riuscita')o+=`<div class="won${S.flash.has('won:'+m.id)?' anim':''}"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15.5 24.5 6 6 11-12"/></svg><div><p class="vt">Missione riuscita</p><p class="vh">${m.chi.length>1?'Tutti e due avete detto «È andata così»':m.chi[0]==='capo'?'Hai detto «È andata così»':'Carlo ha detto «È andata così»'}${v?' · '+v.at:''}</p></div></div>`;
- return o+`<div class="sech"><h4>Verdetto</h4></div><div class="vs">${vstat(m)}</div>`}
+const marks=(m,x,f)=>m.voci.map((id,i)=>({id,i,en:m.e[x][id]})).filter(z=>z.en&&f(z.en));
+const skl=a=>a.length?`<ul class="skl">${a.map(z=>`<li class="c-${OUT[ost(z.en)].c}">${ic(OUT[ost(z.en)].i)}<span>Passo ${z.i+1} · ${idS(z.id)}${h(V[z.id][2])} · ${OUT[ost(z.en)].w.toLowerCase()}${z.en.note?` <span class="vn">— «${h(z.en.note)}»</span>`:''}</span></li>`).join('')}</ul>`:'';
+function dcase(m,x,w){const i=m.voci.indexOf(x.id),f=x.en.def;
+ return `<div class="dcase${f.merged?' mg':''}"><p class="dch">${ic('i-bug')}<span>Passo ${i+1} · ${idS(x.id)}${h(V[x.id][2])}</span><span class="sev">${h(f.sev)}</span></p><p class="dct">${h(f.tit)}</p><p class="dcm"><span>Segnato da ${x.w==='capo'?'te':'Carlo'} · ${x.en.at}</span><a class="pr${f.merged?' merged':''}" href="#" title="Apre la PR su GitHub">${ic(f.merged?'i-merge':'i-pr')}${prW(f)} ↗</a></p></div>`}
+const nowL=x=>{const f=x.en.def,who=x.w==='capo'?'per te':'per Carlo';
+ return `<p class="now ${f.merged?'c-wa':'c-info'}">${ic(f.merged?'i-rot':'i-info')}<span>${f.merged?`PR #${f.pr} unita: ${idS(x.id)} è da riprovare ${who}. Riprovato con esito «Ok», la missione torna in corso.`:`Quando la PR #${f.pr} è unita, ${idS(x.id)} torna da riprovare ${who}. Fino ad allora non serve fare nulla.`}</span></p>`};
+function endCard(m,w){const s=mstate(m),d=defs(m),v=m.v.capo||m.v.carlo;
+ if(s==='riuscita'){const sk=m.chi.flatMap(x=>marks(m,x,en=>en.k!=='ok'));
+  return `<div class="won${S.flash.has('won:'+m.id)?' anim':''}"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15.5 24.5 6 6 11-12"/></svg><div><p class="vt">Missione riuscita</p><p class="vh">${m.chi.length>1?'Tutti e due avete detto «È andata così»':m.chi[0]==='capo'?'Hai detto «È andata così»':'Carlo ha detto «È andata così»'}</p></div></div>
+  <section class="sum"><p class="sl">Riepilogo</p><dl class="kv"><dt>Finita</dt><dd>${m.fin||'alle '+v.at}</dd><dt>Atteso confermato</dt><dd>${md(m.fine)}</dd><dt>Passi</dt><dd>${m.voci.length} segnati${sk.length?`, ${sk.length} non «Ok»`:', tutti «Ok»'}</dd></dl>${sk.length?`<p class="sl">Passi saltati</p>${skl(sk)}`:''}<p class="sl">Verdetto</p><div class="vs">${vstat(m)}</div></section>`}
+ const go=[...new Set(d.map(x=>m.voci.indexOf(x.id)))];
+ return `<section class="sum" aria-label="Cosa non è andato"><p class="sl">Cosa non è andato</p><div class="vs">${vstat(m)}</div>${d.map(x=>dcase(m,x,w)).join('')}
+ <p class="sl">Cosa succede ora</p>${d.length?d.map(nowL).join(''):`<p class="now c-info">${ic('i-info')}<span>Carlo legge la tua nota e apre il difetto con la sua PR; poi il passo torna da riprovare.</span></p>`}
+ ${go.length?`<div class="nowb">${go.map(i=>`<button class="btn ghost sm" data-act="gostep" data-w="${w}" data-i="${i}">Vai al passo ${i+1}${ic('i-chev-r')}</button>`).join('')}</div>`:''}</section>`}
+function body(m,w,t){if(t.k==='capo'||t.k==='carlo')return card(m,w,t.i,t.k);if(t.k==='vc')return vcard(m,w);return endCard(m,w)}
 function pcell(m,id,i,x,t){const k=ost(m.e[x][id]),cur=t.k===x&&i===t.i,doing=x==='carlo'&&i===t.ki&&!cur,W=WHO[x];
  const lab=cur?(x==='capo'?'tocca a te':'tocca a Carlo'):doing?'di turno':OUT[k].w.toLowerCase();
  return `<span class="pc c-${cur||doing?'info':OUT[k].c}${cur?' cur':''}" data-k="sc:${m.id}:${id}:${x}" role="img" aria-label="${W}: ${lab}" title="${W}: ${lab}">${cur?ic('i-chev-r'):doing?'<span class="pd i"></span>':ic(OUT[k].i)}</span>`}
@@ -863,7 +909,7 @@ function missionHTML(m,w,N){const s=mstate(m),n=m.voci.length,na=real(m.na),t=tk
  if(N)o+=notes(m,w);
  o+=`<div class="sech" id="st${w}"><h4>Passi</h4><span>${m.chi.map(x=>`${tn(x)} ${done(m,x)}/${n}`).join(' · ')}</span></div><ol class="pl" style="--cols:${m.chi.length}"><li class="ps hd" aria-hidden="true"><span></span><span>Voce</span>${m.chi.map(x=>`<span>${tn(x)}</span>`).join('')}</li>`;
  m.voci.forEach((id,i)=>{const dd=d.filter(x=>x.id===id),on=i===t.i,op=on&&N;
-  o+=`<li class="ps${on?' on':''}${op?' op':''}${dd.length?' df':''}"${on?' aria-current="step"':''}><span class="num">${i+1}</span><span class="pv">${idS(id)}<span class="pn">${h(V[id][2])}</span>${dd.map(x=>{const f=x.en.def;return `<span class="pdf" data-k="def:${m.id}:${id}" data-tip="|${h(f.tit)}">${ic('i-x')}Difetto${m.chi.length>1?(x.w==='capo'?' tuo':' di Carlo'):''}<i class="dot2">·</i><span class="pr2${f.merged?' merged':''}">${prW(f)}</span></span>`}).join('')}</span>${m.chi.map(x=>pcell(m,id,i,x,t)).join('')}</li>`;
+  o+=`<li class="ps${on?' on':''}${op?' op':''}${dd.length?' df':''}"${on?' aria-current="step"':''}><span class="num">${i+1}</span><span class="pid">${idS(id)}</span><span class="pv"><span class="pn">${h(V[id][2])}</span>${dd.map(x=>{const f=x.en.def;return `<span class="pdf" data-k="def:${m.id}:${id}" data-tip="|${h(f.tit)}">${ic('i-x')}Difetto${m.chi.length>1?(x.w==='capo'?' tuo':' di Carlo'):''}<span class="pr2${f.merged?' merged':''}">${prW(f)}</span></span>`}).join('')}</span>${m.chi.map(x=>pcell(m,id,i,x,t)).join('')}</li>`;
   if(op)o+=`<li class="pacc">${card(m,w,i,t.k)}</li>`});
  o+='</ol>';
  if(t.k==='end'||t.k==='vc'){if(N)o+=body(m,w,t)}
@@ -913,12 +959,12 @@ function render(){const st={},cnt={};
   if(k.startsWith('row:')&&S.moved.has(k.slice(4))){el.classList.remove('flash');el.classList.add('rise')}});
  S.flash.clear();S.moved.clear();S.first=false;['B','C','F'].forEach(w=>cmp($('#b'+w)))}
 const NW=matchMedia('(max-width:1099px)');
-const HB=42,cmp=b=>{const hd=b.querySelector('.mhd');b.classList.toggle('cmp',!!hd&&b.scrollTop>hd.offsetTop+hd.offsetHeight-HB)};
-const goTo=(b,el,pad)=>b.scrollTo({top:Math.max(0,el.offsetTop-HB-pad),behavior:RM.matches?'auto':'smooth'});
+const hb=b=>{const x=b.querySelector('.mcb-in');return x?x.offsetHeight:52},cmp=b=>{const hd=b.querySelector('.mhd');b.classList.toggle('cmp',!!hd&&b.scrollTop>hd.offsetTop+hd.offsetHeight-hb(b))};
+const goTo=(b,el,pad)=>b.scrollTo({top:Math.max(0,el.offsetTop-hb(b)-pad),behavior:RM.matches?'auto':'smooth'});
 function scrollCur(w,smooth){const b=$('#b'+w),r=$('#r'+w);if(r)r.scrollTop=0;
- const c=b.querySelector('.pacc')||b.querySelector('.ps.on');if(!smooth){b.scrollTop=0;if(c&&c.offsetTop+c.offsetHeight>b.clientHeight-40)b.scrollTop=Math.max(0,c.offsetTop-HB-60);cmp(b);return}
+ const c=b.querySelector('.pacc')||b.querySelector('.ps.on');if(!smooth){b.scrollTop=0;if(c&&c.offsetTop+c.offsetHeight>b.clientHeight-40)b.scrollTop=Math.max(0,c.offsetTop-hb(b)-60);cmp(b);return}
  if(!c)return;const y=c.offsetTop-b.scrollTop;
- if(y<HB||y>b.clientHeight-60)goTo(b,c,8)}
+ if(y<hb(b)||y>b.clientHeight-60)goTo(b,c,8)}
 
 /* azioni */
 const pnew=(w,k)=>{const o=S.pend[w]||{};return {k,sev:o.sev||'Medio',causa:o.causa||'app',tit:o.tit||'',by:o.by||'',why:o.why||''}};
@@ -977,6 +1023,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='vun'){S.vp[w]=null;render()}
  else if(a==='vok')vok(w);
  else if(a==='page')e.preventDefault();
+ else if(a==='gostep'){const bb=$('#b'+w),li=bb.querySelectorAll('.ps:not(.hd)')[+b.dataset.i];if(li){goTo(bb,li,8);li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash')}}
  else if(a==='steps'){const s=document.getElementById('st'+w);if(s)goTo($('#b'+w),s,8)}
  else if(a==='retry')retry(w,b.dataset.id);
  else if(a==='carlo')carlo();
