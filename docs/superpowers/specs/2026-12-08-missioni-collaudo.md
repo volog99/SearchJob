@@ -98,7 +98,7 @@ Il passo usa gli esiti delle voci di oggi (ultima prova per voce e colonna): nie
   senza prova. Un passo da riprovare con la PR solo `github` non è di turno (scelta 1).
 - L'esito si scrive al clic, come oggi (store.py:280 dà la `fine`). `POST /collaudo/inizio` riceve `se_manca` (di
   serie `false`, come oggi): con `true` un inizio già segnato per (colonna, voce) (evidence.py:23-37, tolto
-  all'esito) non si sovrascrive. Lo mandano, sempre con `true`, la missione **aperta** per il suo passo di turno e la
+  all'esito) non si sovrascrive, salvo se è più vecchio di 30 minuti. Lo mandano, sempre con `true`, la missione **aperta** per il suo passo di turno e la
   scheda aperta da un passo; mai l'elenco. Così riaperture e ricariche non accorciano il Monitor. Screenshot con
   Ctrl+V nella finestra; un clic sul passo apre la scheda completa della voce (screenshot, righe del Monitor, storia).
 
@@ -193,7 +193,8 @@ difetti e Manca il verdetto usano la stessa famiglia di badge. Sostituisce `act(
   `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never` e limite di 20 s. Un fallimento è silenzioso. Le worktree di Carlo
   condividono `.git`: un suo `fetch` nello stesso istante può fallire con «cannot lock ref»; è atteso e si ripete.
   Se git rifiuta `--no-write-fetch-head` (prima della 2.29, errore d'uso), si riprova senza.
-- Lo stato git (SHA attuale, `unite`, `novita`) si ricalcola solo nel thread, dopo ogni fetch riuscito o fallito, e a
+- Lo stato git (SHA attuale, `unite`, `novita`) si calcola nel lifespan subito dopo `HEAD`, senza fetch (log locale
+  di `HEAD` e `origin/main`); poi solo nel thread, dopo ogni fetch riuscito o fallito, e a
   `GET /collaudo/git`; `revisions()` legge l'hash in memoria, senza processi.
 - Senza git o senza repo: nessun avviso, nessun errore; le PR si mostrano come «PR #N» senza stato e nulla passa da
   solo a «da riprovare» (si può sempre riprovare a mano).
@@ -287,8 +288,8 @@ Apache-2.0), run che ricorda il testo (Gitoza, Apache-2.0); dal progetto registr
 - Registro: due processi su verdetti, PR, passi e aggiunte; colonna sbagliata; `missione` senza la voce o con il passo
   dell'altra colonna (422); righe rotte; `pr.jsonl` ultima riga e `pr: null` (anche in `/stato`); vista unita con voce
   nuova o tolta; passo aggiunto a M05 durante il giro che resta nel giro passato; server vecchio che ignora i file nuovi; riavvio senza righe nuove in `aggiunte.jsonl`; giro passato fermo;
-  `/inizio` con `se_manca` non sposta l'inizio; `/pr` su prova inesistente, non difetto, giro passato.
-- Git: repo di prova con squash e merge, `qui`, `github` e «Aggiornato: riavvia»; `HEAD` letto una volta; nessun
+  `/inizio` con `se_manca` non sposta l'inizio, salvo dopo 30 minuti; `/pr` su prova inesistente, non difetto, giro passato.
+- Git: repo di prova con squash e merge, `qui`, `github` e «Aggiornato: riavvia»; `HEAD` letto una volta; `/missioni` appena acceso, prima di ogni fetch, ha già i passi da riprovare; nessun
   processo git nel flusso; senza `git`; git finto che rifiuta `--no-write-fetch-head`; fetch fallito o senza stream.
 - E2E: apertura su «Missioni», passi fino al verdetto, correzione con una prova nuova, riprova di CAND-44 dalla
   scheda di M07, riapertura della missione che non sposta l'inizio, evento dal vivo da script
@@ -298,7 +299,7 @@ Apache-2.0), run che ricorda il testo (Gitoza, Apache-2.0); dal progetto registr
 ## Tappe (proposta; stime in tempo di agente)
 | Tappa | File | Dopo | Stima |
 |---|---|---|---|
-| T1 contratto: `**Id:**` e `**Id ritirati:**` nella guida, testo di M06, «Per chiudere» in M08, collaudo-capo.md:45 diventa «chiedi a Carlo se ha aggiornato SearchJob», riga per il turno di Carlo (stessa cartella e blocco, colonna `carlo`), generatore, `missioni.json`, test (CI già coperta da check.yml:125) | `docs/prove/`, `docs/collaudo/missioni.json`, `scripts/collaudo_missioni.py`, `backend/tests/scripts/test_collaudo_missioni.py` | — | 1,5 h |
+| T1 contratto: `**Id:**` e `**Id ritirati:**` nella guida, testo di M06, «Per chiudere» in M08, collaudo-capo.md:45 diventa «chiedi a Carlo se ha aggiornato SearchJob», riga per il turno di Carlo (stessa cartella e blocco, colonna `carlo`) e, vicino alla riga 47, il divieto di accendere il collaudo da una worktree, generatore, `missioni.json`, test (CI già coperta da check.yml:125) | `docs/prove/`, `docs/collaudo/missioni.json`, `scripts/collaudo_missioni.py`, `backend/tests/scripts/test_collaudo_missioni.py` | — | 1,5 h |
 | T2 backend: schemi, vista unita e aggiunte, passi, verdetti, PR, stati e gruppi, git, rotte, flusso (Opus: concorrenza e privacy) | `backend/searchjob/collaudo/`, `api/routes/collaudo.py`, `backend/tests/collaudo/`, client generato | — | 4,5 h |
 | T3 finestra: elenco, missione, verdetto, requisiti 1–15, E2E | `frontend/src/components/Collaudo/`, `routes/collaudo.tsx`, `useLiveStream.ts`, `frontend/tests/collaudo.spec.ts` | T1, T2 | 5,5 h |
 | T4 script, prova reale a turno, documenti (collaudo-capo.md:84-104 riscritte per la vista Missioni) | `scripts/collaudo.py`, `test_collaudo_cli.py`, `docs/` | T2 | 1,5 h |
