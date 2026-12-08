@@ -37,11 +37,10 @@ def profile(db: Session) -> Profile:
 def test_payload_only_aggregates(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     db.commit()
-    fake = FakeProvider([json.dumps({"risposta": "- Canale: dati pochi (0 su 15).\n- Fonte: dati pochi (0 su 15).\n"
-                                                 "- Voto: dati pochi (0 su 15)."})])
+    fake = FakeProvider([json.dumps({"risposta": "- Canale: dati pochi (0 su 15).\n- Fonte: dati pochi (0 su 15)."})])
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     lines = weekly_comment(db, profile)
-    assert lines == ["Canale: dati pochi (0 su 15).", "Fonte: dati pochi (0 su 15).", "Voto: dati pochi (0 su 15)."]
+    assert lines == ["Canale: dati pochi (0 su 15).", "Fonte: dati pochi (0 su 15)."]
     sent = json.dumps(fake.calls)
     assert "Ditta Segreta" not in sent and "Magazziniere" not in sent and "Mario" not in sent
     payload = json.loads(fake.calls[0]["messages"][-1]["content"])
@@ -77,8 +76,23 @@ def test_page_only_advice_stays_out_of_the_digest(db: Session, profile: Profile,
         seen.extend(c.key for c in found)
         return ["ok"], True
 
-    monkeypatch.setattr(weekly, "report", lambda *args: full)
+    monkeypatch.setattr(weekly, "digest_report", lambda *args: full)
     monkeypatch.setattr(advice, "write", write)
     assert weekly.weekly_comment(db, profile) == ["ok"]
     # un esperimento lasciato da un altro test può aggiungere «variante»: qui conta solo che le voci da pagina restino fuori
     assert "fonte" in seen and not {"stipendio", "competenze", "concorsi"} & set(seen)
+
+
+def test_weekly_comment_skips_page_only_readings(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.insights import report as report_mod
+
+    def boom(*args: object, **kwargs: object) -> None:
+        raise AssertionError("letture da pagina nel commento settimanale")
+
+    for name in ("_skills", "_pay", "_concorsi"):
+        monkeypatch.setattr(report_mod, name, boom)
+    seen: list[object] = []
+    monkeypatch.setattr(advice, "write", lambda s, p, data, found: (seen.append(data) or ["ok"], True))
+    assert weekly.weekly_comment(db, profile) == ["ok"]
+    data = seen[0]
+    assert not data.skills.items and not data.pay.items and not data.concorsi.items  # type: ignore[attr-defined]
