@@ -26,6 +26,9 @@ guard = _load("bash_guard")
 stop = _load("stop_guard")
 
 BLOCKED = {
+    "1100": "timeout 600 py -3 -I scripts/mutazioni.py",
+    "1100-uv": "cd backend && timeout -k 5 -s KILL 10m uv run python ../scripts/mutazioni.py 2>&1 | tail -3",
+    "1100-virgolette": "PYTHONUTF8=1 timeout --signal=INT 600 py -3 \"scripts/mutazioni.py\"",
     "M1-diretto": "gh pr merge 12 --squash",
     "M1-spazi": "gh  pr  merge 12 --squash",
     "M1-and": "scripts/attendi-ci.sh 12 && gh pr merge 12 --squash --match-head-commit abc",
@@ -84,6 +87,11 @@ BLOCKED = {
 }
 
 ALLOWED = [
+    "py -3 -I scripts/mutazioni.py",
+    "timeout 600 uv run pytest tests/scripts/test_mutazioni.py -q",
+    "timeout 60 uv run ruff check ../scripts/mutazioni.py",
+    "timeout 10 grep -n GUARDS scripts/mutazioni.py",
+    "timeout 5 git status; py -3 -I scripts/mutazioni.py",
     "bash scripts/unisci-tappa.sh 123",
     "scripts/unisci-tappa.sh 123 && git pull --ff-only",
     "gh pr view 12",

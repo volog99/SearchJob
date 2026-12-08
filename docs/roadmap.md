@@ -259,10 +259,12 @@ Nessun invio vero provato: solo provider, posta e pagine finte.
   Gli altri utenti inviano solo con il clic.
 
 Da fare:
-- [ ] Interruttore «Da solo» per utente (~2 h), dopo il collaudo.
-- [ ] **Limite del consenso, tappa da decidere:** ogni casella obbligatoria la cui etichetta contiene «accetto»,
-  «consenso», «consent» (o «privacy», «GDPR», «informativa», «trattamento dei dati», «I agree») viene spuntata, anche
-  se è una cessione a terzi o una dichiarazione sostanziale (`applications/forms/fields.py`, `classify`).
+- [ ] **Tappa di stabilità «Consensi», PRIMA di ogni accensione di «Da solo»** (decisione di Carlo, 08/12/2026):
+  «Una casella di consenso che vale come cessione a terzi o marketing non si spunta mai in automatico; se è
+  obbligatoria l'invio si ferma con "altro" e chiede al capo». Oggi `applications/forms/fields.py` (`classify`) la
+  spunta se l'etichetta contiene «accetto», «consenso», «consent» (o «privacy», «GDPR», «informativa», «trattamento
+  dei dati», «I agree»). Non ancora implementata.
+- [ ] Interruttore «Da solo» per utente (~2 h), dopo il collaudo e la tappa «Consensi».
 - [ ] In «approvazione» l'anteprima di un modulo senza ricetta mostra solo la prima pagina, con l'avviso; il resto si
   compila alla conferma (non risolto da #270).
 - [ ] Nella riesecuzione una data in `input[type=date]` registrata come «text» non passa dal formato delle date: se

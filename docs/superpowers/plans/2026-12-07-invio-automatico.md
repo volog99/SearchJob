@@ -102,6 +102,11 @@ retrospettiva, nessun branch o worktree rimasto.
 
 Resta fuori dal blocco: vedi `docs/roadmap.md`, «Invio automatico avanzato: chiuso».
 
+**Decisione di Carlo (08/12/2026), tappa di stabilità «Consensi» da fare PRIMA di ogni accensione di «Da solo»:**
+«Una casella di consenso che vale come cessione a terzi o marketing non si spunta mai in automatico; se è obbligatoria
+l'invio si ferma con "altro" e chiede al capo». Oggi `applications/forms/fields.py` (`classify`) la spunta se
+l'etichetta contiene accetto/consenso/consent. Non ancora implementata.
+
 ### Note di passaggio (storico, superate dalla tabella sopra)
 Stato al 07/12/2026 (head lette da GitHub; per I0 è il commit su `main`).
 

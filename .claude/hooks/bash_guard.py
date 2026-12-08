@@ -10,7 +10,8 @@ Regole controllate: esito dei controlli prima di un commit (30, 256, 257, 626), 
 `gh pr checks --watch` (372, 399), `gh pr merge` e `gh api .../merge` a mano (M-1), `pr.md` (577), `python -` dopo `||` (655), script Python con barre rovesciate
 (90, 330, 624, 692), riscritture CRLF (470, 640) e, in Bash e PowerShell, giunzioni e collegamenti simbolici dentro
 `.claude/worktrees/` (`New-Item -ItemType Junction|SymbolicLink`, `mklink /J|/D`, `ln -s`; errori-collaudo, che
-sostituisce la regola della 579). In PowerShell vale solo quest'ultima.
+sostituisce la regola della 579). In PowerShell vale solo quest'ultima. In Bash anche `timeout` davanti a
+`mutazioni.py` (923, 1100).
 Test: `backend/tests/scripts/test_hooks.py`.
 """
 import json
@@ -141,6 +142,24 @@ def _program(segment: str) -> str:
     return ""
 
 
+def _timed_mutations(segment: str) -> bool:
+    """Il pezzo esegue `mutazioni.py` sotto `timeout` (non lo nomina soltanto, né lo passa a pytest, ruff o grep)."""
+    words = _bare(re.sub(r"(['\"])([\w./\\-]+)\1", r"\2", segment)).lstrip("({ ").split()
+    timed = False
+    while words:
+        word = words.pop(0)
+        name = re.split(r"[/\\]", word)[-1]
+        if name == "mutazioni.py":
+            return timed
+        timed = timed or name == "timeout"
+        if word in ("-k", "--kill-after", "-s", "--signal", "--directory", "--project", "-X", "-W"):
+            del words[:1]  # il valore dell'opzione
+        elif not (re.fullmatch(r"\w+=.*|-\S+|\d+(\.\d+)?[smhd]?", word) or name in _WRAPPERS | _LEADING
+                  or _PYTHON.match(word)):
+            return False
+    return False
+
+
 def _python_code(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
     """Codice Python scritto dentro il comando: `-c "…"` e heredoc dati a python."""
     code, queue = [], list(bodies)
@@ -243,6 +262,10 @@ def problems(command: str, cwd: str = "") -> list[str]:
         # M-1: l'unione passa dallo script, che controlla CI, controlli in attesa e corsa pronta
         if _GH_MERGE.search(bare) or (_GH_API.search(bare) and _PUT.search(segment) and re.search(r"/merge\b", segment)):
             found.append(MERGE_PROBLEM)
+        # 1100 (ricorrenza della 923): un processo ucciso non ripristina i sorgenti
+        if _timed_mutations(segment):
+            found.append("`mutazioni.py` mai sotto `timeout`: ucciso, lascia sorgenti mutati. Lancialo in background "
+                         "(`run_in_background`) e dopo un'interruzione guarda `git status` (regole 923, 1100)")
         # 577: bozza condivisa tra tappe
         if re.search(r"--body-file[= ]+['\"]?(\S*[/\\])?pr\.md\b", segment):
             found.append("la bozza della PR si chiama `pr-<tappa>.md`, non `pr.md` (regola 577)")
