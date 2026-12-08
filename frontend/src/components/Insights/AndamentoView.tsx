@@ -8,6 +8,7 @@ import { PageError, PageLoading } from "@/components/Common/PageState"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { delta, STEP_LABELS, STOP_LABELS } from "./andamentoText"
@@ -22,7 +23,6 @@ const GROUPS: [string, string][] = [
 const pct = (v: number) => `${Math.round(v * 100)}%`
 const euro = (v: number) =>
   v.toLocaleString("it-IT", { style: "currency", currency: "EUR" })
-const day = (v: string) => new Date(v).toLocaleDateString("it-IT")
 
 function Box({
   title,
@@ -216,7 +216,7 @@ export default function AndamentoView({ profileId }: { profileId: string }) {
       <Box title="Costo AI per settimana" reason={ai_cost.reason}>
         {ai_cost.weeks?.map((w) => (
           <p key={w.week} className="tabular-nums">
-            Settimana del {day(w.week)}: {euro(w.eur)}
+            Settimana del {formatDate(w.week)}: {euro(w.eur)}
           </p>
         ))}
         {ai_cost.per_sent != null && (
@@ -266,7 +266,7 @@ export default function AndamentoView({ profileId }: { profileId: string }) {
         {concorsi.items?.map((c) => (
           <p key={c.title}>
             {c.title}
-            {c.deadline && ` · domande entro il ${day(c.deadline)}`}
+            {c.deadline && ` · domande entro il ${formatDate(c.deadline)}`}
           </p>
         ))}
       </Box>
