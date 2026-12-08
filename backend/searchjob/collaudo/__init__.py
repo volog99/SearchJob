@@ -21,7 +21,7 @@ from searchjob.collaudo.ledger import (
     with_pr,
 )
 from searchjob.collaudo.lock import RegistryBusy
-from searchjob.collaudo.schemas import Cause, Column, Outcome, Severity
+from searchjob.collaudo.schemas import Cause, Column, MissionId, Outcome, Severity
 from searchjob.collaudo.schemas import CollaudoAttempt as Attempt
 from searchjob.collaudo.schemas import CollaudoAttemptIn as AttemptIn
 from searchjob.collaudo.schemas import CollaudoDefect as Defect
@@ -71,7 +71,7 @@ from searchjob.collaudo.store import (
 
 __all__ = [
     "KEY_HEADER", "Attempt", "AttemptIn", "Cause", "Column", "Defect", "Git", "Group", "Item", "ItemState",
-    "ItemsUnavailable", "Mission", "MissionState", "NoRound", "NotADefect", "Outcome", "PastRound", "PrLink",
+    "ItemsUnavailable", "Mission", "MissionId", "MissionState", "NoRound", "NotADefect", "Outcome", "PastRound", "PrLink",
     "PrLinkIn", "RegistryBusy", "RegistryUnavailable", "Round", "Severity", "ShotNotImage", "ShotTooLarge",
     "StaleOffset", "Step", "StepState", "Tester", "UnknownItem", "UnknownShot", "UnknownStep", "Verdict",
     "VerdictIn", "VerdictRefused", "attempts", "begin", "current_round", "find_round", "git", "groups", "history",

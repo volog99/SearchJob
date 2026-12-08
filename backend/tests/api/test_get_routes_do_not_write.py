@@ -47,7 +47,7 @@ from searchjob.main import app
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.models import AppSettings
-from tests.collaudo.fakes import ITEMS, write_items
+from tests.collaudo.fakes import ITEMS, MISSIONS, write_items, write_missions
 from tests.utils.docs import make_pdf
 
 API = settings.API_V1_STR
@@ -154,6 +154,7 @@ def _seed_collaudo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str,
     monkeypatch.setattr(collaudo_store, "DOCS_DIR", tmp_path / "voci")
     monkeypatch.setattr(collaudo_route, "STREAM_SECONDS", 0.1)
     write_items(tmp_path / "voci", ITEMS)
+    write_missions(tmp_path / "voci", MISSIONS)  # `/missioni` passa dal percorso vero (regola 776)
     r = collaudo.open_round(None)
     name = collaudo.save_shot(r, "AVV-01", _png())
     attempt = collaudo.record("capo", collaudo.AttemptIn(voce="AVV-01", esito="ok", screenshot=[name]))

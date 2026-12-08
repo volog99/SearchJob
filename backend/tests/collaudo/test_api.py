@@ -74,7 +74,7 @@ def _events(text: str) -> list[dict[str, Any]]:
             fields[k] = v.removeprefix(" ")
         if "data" in fields:
             fields["data"] = json.loads(fields["data"])
-        if fields:
+        if fields and fields.get("event") != "cambiato":  # `cambiato` si prova in test_api_missions.py
             out.append(fields)
     return out
 
