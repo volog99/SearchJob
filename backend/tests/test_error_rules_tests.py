@@ -230,8 +230,25 @@ def test_531_mcp_placeholders_are_not_compared_with_a_fixed_number() -> None:
     assert _fixed_placeholders("assert re.search(r'<TEL_\\d+>', link)\n") == []
 
 
+def _non_stdlib_imports(source: str) -> list[str]:
+    """Import di testa fuori dalla libreria standard: l'hook lancia questo file senza l'ambiente del backend."""
+    names = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Import):
+            names += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names.append("." if node.level else node.module or "")
+    return [n for n in names if n.split(".")[0] not in sys.stdlib_module_names]
+
+
+def test_305_the_hook_can_run_this_file_with_the_standard_library_only() -> None:
+    assert _non_stdlib_imports(Path(__file__).read_text(encoding="utf-8")) == []
+    assert _non_stdlib_imports("import ast\nimport pytest\nfrom searchjob.core import clock\nfrom . import x\n") == [
+        "pytest", "searchjob.core", "."]
+
+
 if __name__ == "__main__":
-    short = [f"{name}:{line}" for name in sys.argv[1:] if Path(name).resolve() != Path(__file__).resolve()
+    short = [f"{name}:{line}" for name in sys.argv[1:] if Path(name).name != Path(__file__).name
              for line in _short_suffixes(Path(name).read_text(encoding="utf-8"))]
     sys.stdout.write("".join(f"{x} suffisso casuale corto (regola 305): usa hex[:12]\n" for x in short))
     sys.exit(1 if short else 0)
