@@ -168,6 +168,14 @@ def test_an_empty_profile_is_stopped_before_preparing(db: Session, monkeypatch: 
     assert gate.before_prepare(db, _profile(db), job) is None  # il falso positivo: un profilo con dati si prepara
 
 
+def test_no_empty_profile_notice_outside_allowed_hours(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Di notte o nel fine settimana il giro non parte: nemmeno l'avviso del profilo vuoto (arriva al mattino)."""
+    monkeypatch.setattr(gate, "in_hours", lambda limits, now=None: False)
+    p = _profile(db, sheet={})
+    assert auto_apply.send_due(db, p) == []
+    assert db.exec(select(Notification).where(Notification.profile_id == p.id)).all() == []
+
+
 def test_a_profile_with_data_gets_no_empty_profile_notice(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     """Il falso positivo dell'avviso: con il profilo compilato il giro non dice «profilo vuoto»."""
     monkeypatch.setattr(auto_apply, "quick_apply", lambda *a, **k: None)

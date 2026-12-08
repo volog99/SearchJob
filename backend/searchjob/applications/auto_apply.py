@@ -127,15 +127,15 @@ def send_due(session: Session, profile: Any) -> list[Application]:
 def _send_due(session: Session, profile: Any) -> list[Application]:
     if not gate.auto_send_for(session, profile):
         return []  # spento, un pezzo mancante (§6.3) o un profilo non dell'amministratore: la coda resta com'è
-    if gate.empty_profile(profile):  # §13: nulla si prepara, ma il capo lo vede; `notify` non ripete entro 24 ore
-        notify(session, profile.id, "serve_intervento", EMPTY_TITLE, gate.EMPTY_PROFILE, link="/profilo")
-        return []
     cfg = _live_settings(session)
     if not _allowed(cfg):
         return []  # spento, o voto minimo/tetto mancanti: non si invia nulla
     limits = gate.limits_for(session)
     if not gate.in_hours(limits):
         return []  # notte o fine settimana: parte il mattino dopo, con il periodico (`poll_send_due`)
+    if gate.empty_profile(profile):  # §13: nulla si prepara, ma il capo lo vede; `notify` non ripete entro 24 ore
+        notify(session, profile.id, "serve_intervento", EMPTY_TITLE, gate.EMPTY_PROFILE, link="/profilo")
+        return []
     room = limits.daily_cap - _handled_today(session, profile.id)
     if room <= 0:
         return []
