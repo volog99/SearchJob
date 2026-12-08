@@ -3,6 +3,8 @@
 Annotati da `scripts/unisci-tappa.sh` quando un solo controllo è rosso e il suo rilancio (uno solo) è verde.
 Un test che compare la seconda volta va nel piano di stabilità. La causa si scrive a mano quando è nota.
 
+Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro-<n>/test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
+
 | Test | Date | Controlli | Causa |
 |---|---|---|---|
 | tests/catalog/test_user_sites.py::test_page_and_reason_are_optional_and_saved_only_when_present | 05/12/2026 | Backend, tipi, lint e build (windows-latest) | non nota (PR #78, run 47502174105 tentativo 1) |
@@ -30,17 +32,18 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | tests/annunci-r5.spec.ts › con la ricerca in corso l'elenco parte in alto e i dettagli sono a richiesta | 07/12/2026 | E2E windows-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri) |  |
 | tests/candidature-r8b.spec.ts › colloquio: il tipo e l'esito si salvano nella candidatura | 07/12/2026 | E2E windows-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri) |  |
 | tests/cv-studio.spec.ts › studio CV: anteprima, sezioni, salvataggio e punteggio ATS | 07/12/2026 | E2E windows-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri) |  |
-| tests/cv-ridisegno.spec.ts › CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri), E2E windows-latest (parte 2/3, 3 giri) |  |
+| tests/cv-ridisegno.spec.ts › CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri), E2E windows-latest (parte 2/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri) |  |
 | tests/sources-find.spec.ts › interruttore delicato chiede conferma | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/onboarding.spec.ts › cassaforte chiusa: schermo di blocco e «Apri» | 07/12/2026 | E2E ubuntu-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/offers.spec.ts › due offerte: confronto, migliore evidenziato, bozza e copia | 07/12/2026 | E2E windows-latest (parte 1/3, 3 giri), E2E windows-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 3/3, 3 giri), E2E windows-latest (parte 3/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/login.spec.ts › Redirects to /login when token is wrong | 07/12/2026 | E2E ubuntu-latest (parte 2/3, 3 giri) |  |
-| tests/monitor.spec.ts › ripresa dopo la chiusura del flusso senza doppioni, poi azzera | 07/12/2026 | E2E ubuntu-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 3/3, 3 giri) |  |
+| tests/monitor.spec.ts › ripresa dopo la chiusura del flusso senza doppioni, poi azzera | 07/12/2026 | E2E ubuntu-latest (parte 2/3, 3 giri), E2E ubuntu-latest (parte 3/3, 3 giri), E2E windows-latest (parte 2/3, 3 giri) |  |
 | tests/candidature-r8.spec.ts › Elimina bozza chiede conferma e cancella solo la bozza | 07/12/2026 | E2E windows-latest (parte 3/3, 3 giri), E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/companies.spec.ts › aziende: trova, prepara, invia, contatto a mano e spontanea | 07/12/2026 | E2E windows-latest (parte 1/3, 3 giri) |  |
 | tests/profile-r7.spec.ts › Preferenze: ufficio, fuso, paesi e livello si salvano e si rileggono | 07/12/2026 | E2E windows-latest (parte 1/3, 1 giro), PR #214, run 47777379623, Backend, test e mutazioni (windows-latest, parte 2/3), E2E windows-latest (parte 1/3, 3 giri) | `getByText(/Salvato/)` trovava il «Salvato alle» della barra di stato, del salvataggio precedente: il reload perdeva la modifica in attesa; corretta aspettando l'indicatore del modulo (PR #219, `errori-pulizia-r7.md` R7-1) |
-
-Traccia di un rosso: `gh run download <id> -n e2e-<os>-parte-<n>`; in `giri/giro-<n>/test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
 | tests/core/test_task_progress.py::test_partial_scoring_failure_does_not_lock_the_progress | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3), E2E windows-latest (parte 1/3, 3 giri) |  |
-| tests/profiles/test_linkedin_review.py::test_invented_facts_are_removed_and_explained | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3) |  |
-| tests/user-settings.spec.ts:190 › Update password with weak passwords | 07/12/2026 | CI del blocco «Indagine online» (#250) | non nota |
+| tests/profiles/test_linkedin_review.py::test_invented_facts_are_removed_and_explained | 07/12/2026 | Backend, test e mutazioni (windows-latest, parte 2/3), Backend, test e mutazioni (ubuntu-latest, parte 2/3), Backend, test e mutazioni (windows-latest, parte 2/3) |  |
+| tests/notes.spec.ts › appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia | 08/12/2026 | E2E ubuntu-latest (parte 3/3, 3 giri) |  |
+| tests/jobs/test_esco_install.py::test_occupation_pages_go_in_parallel_and_a_429_brakes_them | 08/12/2026 | Backend, test e mutazioni (ubuntu-latest, parte 2/3) |  |
+| tests/user-settings.spec.ts › Change password validation › Current password and new password are the same | 08/12/2026 | E2E ubuntu-latest (parte 3/3, 3 giri) | stessa causa della riga sotto: `read ECONNRESET` in `createUser` (run 48003972335, tentativo 1) |
+| tests/user-settings.spec.ts:190 › Update password with weak passwords | 07/12/2026 | CI del blocco «Indagine online» (#250), E2E ubuntu-latest (parte 3/3) | non è la pagina: `createUser` nel `beforeAll` cade con `socket hang up`, la richiesta non compare in `api.log` e il backend resta acceso (run 47863705330, tentativo 1). Dedotto: il client di prova riusava una connessione che Node tiene aperta mentre il backend la chiude (5 s per entrambi); corretta con una connessione per richiesta in `tests/utils/privateApi.ts` |
