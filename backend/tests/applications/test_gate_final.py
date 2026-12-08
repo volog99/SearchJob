@@ -246,7 +246,7 @@ def test_the_ref_given_by_resolve_keeps_who_wrote_the_answer(env: Any, monkeypat
     from searchjob.profiles.answers import upsert_answer
 
     fake = _provider(env, monkeypatch)
-    question = f"Esperienza {uuid.uuid4().hex[:6]}"
+    question = f"Esperienza {uuid.uuid4().hex[:12]}"
     upsert_answer(env["db"], env["profile"].id, question, INVENTED, origin=origin)
     found = resolve(env["db"], env["profile"], question, "aperta", auto=True)
     assert isinstance(found, Resolved) and found.source == "banca"
@@ -353,7 +353,7 @@ def test_an_answer_from_the_letter_with_an_empty_profile_blocks_without_errors(d
     from searchjob.jobs.models import Job
 
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.flush()
     job = Job(profile_id=p.id, status="pronto", data={})
