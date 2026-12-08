@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { AutoSendNotice } from "./AutoSendNotice"
 import CalendarFeedCard from "./CalendarFeedCard"
 import MovedToLinks from "./MovedToLinks"
 import { SettingsGroup } from "./SettingsGroup"
@@ -70,6 +71,10 @@ export default function ApplicationsSection({ admin }: { admin: boolean }) {
             disabled={!admin || !data}
           />
         }
+      />
+      <SettingsGroup
+        {...group("Da solo")}
+        after={<AutoSendNotice autoApply={data?.auto_apply} />}
       />
       <SettingsGroup {...group("Sollecito")} />
       <SettingsGroup {...group("Calendario")}>

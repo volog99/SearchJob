@@ -47,6 +47,49 @@ def test_letter_with_empty_contacts_no_placeholder_left(db: Session, profile: Pr
     assert "Marco" not in json.dumps(fake.calls, ensure_ascii=False)
 
 
+def test_the_letter_keeps_the_cited_entries_and_the_text_stays_clean(db: Session, profile: Profile,
+                                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec dell'invio §6.5: il Copywriter cita la voce dopo ogni frase con un fatto; il testo che parte è pulito, i
+    riferimenti restano a parte. Al cloud vanno gli identificativi delle voci."""
+    from searchjob.cv import Cited
+
+    fake = _fake(monkeypatch, ["Gentili responsabili,",
+                               "Lavoro come carrellista presso Logistica Nord [[work[0]]]. Ho la patente B. "
+                               "[[ patenti[0] ]] Mi piace il lavoro in squadra.",
+                               "Resto a disposizione [[]]."])
+    letter = write_letter(db, profile, JOB)
+    assert list(letter) == ["Gentili responsabili,", "Lavoro come carrellista presso Logistica Nord. Ho la patente B. "
+                            "Mi piace il lavoro in squadra.", "Resto a disposizione."]
+    assert letter.cited == (Cited("Gentili responsabili,"), Cited("Lavoro come carrellista presso Logistica Nord.",
+                                                                  "work[0]"),
+                            Cited("Ho la patente B.", "patenti[0]"), Cited("Mi piace il lavoro in squadra."),
+                            Cited("Resto a disposizione."))
+    sent = fake.sent_text()
+    assert '"id": "work[0]"' in sent and '"riferimenti": true' in sent and "Marco" not in sent
+
+
+def test_a_malformed_reference_never_reaches_the_text_and_counts_as_none(db: Session, profile: Profile,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione #241: un segno `[[…]]` scritto male si toglie dal testo e la frase resta senza riferimento."""
+    _fake(monkeypatch, ["Gentili responsabili,",
+                        "Lavoro presso Logistica Nord [[Work 0]]. Ho la patente B [[patenti[0]. Uso il muletto "
+                        "work[0]]]. Resto a disposizione]] [[work[0]]]"])
+    letter = write_letter(db, profile, JOB)
+    text = "\n".join(letter)
+    assert "[[" not in text and "]]" not in text and "work" not in text and "Work" not in text, text
+    assert "Lavoro presso Logistica Nord." in text and "Ho la patente B." in text
+    assert "Resto a disposizione" in text and "Uso il muletto." in text  # il segno va via, la parola resta
+    assert [c.ref for c in letter.cited] == [None] * len(letter.cited)
+
+
+def test_a_letter_without_references_has_only_free_sentences(db: Session, profile: Profile,
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un modello che non cita nulla: le frasi restano senza riferimento (in «Da solo» i fatti bloccano)."""
+    _fake(monkeypatch, ["Gentili responsabili,", "sono carrellista con patente B. Grazie."])
+    letter = write_letter(db, profile, JOB)
+    assert [c.ref for c in letter.cited] == [None, None, None]
+
+
 def test_answers_only_from_bank_missing_become_pending(db: Session, profile: Profile) -> None:
     upsert_answer(db, profile.id, "Disponibilità a turni", "Sì, anche notturni")
     found, missing = answer_questions(db, profile, ["Disponibilità a turni?", "Preavviso richiesto?"])

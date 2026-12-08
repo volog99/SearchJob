@@ -27,7 +27,8 @@ from tests.fakes.fake_provider import FakeProvider
 SHEET = {"basics": {"name": "Marco Bianchi"}, "patenti": [{"categorie": ["B"]}],
          "work": [{"name": "Logistica Nord", "position": "Carrellista", "startDate": "2022-03"}]}
 TAILOR = {"label": "Carrellista", "summary": "Carrellista con patente B.", "skills_order": [], "highlights": {}}
-LETTER = {"paragraphs": ["Gentili responsabili,", "sono un carrellista con patente B."]}
+# il Copywriter cita la voce della scheda dopo ogni frase con un fatto (spec dell'invio §6.5); il testo resta pulito
+LETTER = {"paragraphs": ["Gentili responsabili,", "sono un carrellista con patente B. [[work[0]+patenti[0]]]"]}
 
 
 @pytest.fixture()

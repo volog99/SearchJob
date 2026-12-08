@@ -1620,6 +1620,20 @@ export type AtsReport = {
 };
 
 /**
+ * AutoSendOut
+ */
+export type AutoSendOut = {
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+};
+
+/**
  * AvvisiOut
  */
 export type AvvisiOut = {
@@ -2885,6 +2899,43 @@ export type CompanyOut = {
      * Summary
      */
     summary?: string;
+};
+
+/**
+ * CompanyPreferred
+ *
+ * Azienda preferita (spec dell'invio §6.6): l'invio aspetta la conferma del capo. Stesso riconoscimento di
+ * `CompanyBlock` (azienda salvata, dominio o nome normalizzato).
+ */
+export type CompanyPreferred = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Company Id
+     */
+    company_id?: string | null;
+    /**
+     * Domain
+     */
+    domain?: string | null;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Name Norm
+     */
+    name_norm?: string;
+    /**
+     * Created At
+     */
+    created_at?: string;
 };
 
 /**
@@ -8159,6 +8210,10 @@ export type Outreach = {
      */
     retries?: number;
     /**
+     * Confirmed
+     */
+    confirmed?: boolean;
+    /**
      * Sent At
      */
     sent_at?: string | null;
@@ -8606,6 +8661,22 @@ export type Preferences = {
      * Sostegni
      */
     sostegni?: Array<Support>;
+};
+
+/**
+ * PreferredIn
+ *
+ * Un'azienda salvata (`company_id`) o un nome scritto a mano.
+ */
+export type PreferredIn = {
+    /**
+     * Company Id
+     */
+    company_id?: string | null;
+    /**
+     * Name
+     */
+    name?: string;
 };
 
 /**
@@ -13270,6 +13341,22 @@ export type appSettingsPutAppSettingsResponses = {
 };
 
 export type appSettingsPutAppSettingsResponse = appSettingsPutAppSettingsResponses[keyof appSettingsPutAppSettingsResponses];
+
+export type appSettingsReadAutoSendData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/app/auto-send';
+};
+
+export type appSettingsReadAutoSendResponses = {
+    /**
+     * Successful Response
+     */
+    200: AutoSendOut;
+};
+
+export type appSettingsReadAutoSendResponse = appSettingsReadAutoSendResponses[keyof appSettingsReadAutoSendResponses];
 
 export type appSettingsResetAppSettingsData = {
     body: AppSettingsResetIn;
@@ -18428,6 +18515,98 @@ export type companiesApproveOutreachResponses = {
 };
 
 export type companiesApproveOutreachResponse = companiesApproveOutreachResponses[keyof companiesApproveOutreachResponses];
+
+export type companiesListPreferredData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/preferred';
+};
+
+export type companiesListPreferredErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesListPreferredError = companiesListPreferredErrors[keyof companiesListPreferredErrors];
+
+export type companiesListPreferredResponses = {
+    /**
+     * Response Companies-List Preferred
+     *
+     * Successful Response
+     */
+    200: Array<CompanyPreferred>;
+};
+
+export type companiesListPreferredResponse = companiesListPreferredResponses[keyof companiesListPreferredResponses];
+
+export type companiesAddPreferredData = {
+    body: PreferredIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/preferred';
+};
+
+export type companiesAddPreferredErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesAddPreferredError = companiesAddPreferredErrors[keyof companiesAddPreferredErrors];
+
+export type companiesAddPreferredResponses = {
+    /**
+     * Successful Response
+     */
+    200: CompanyPreferred;
+};
+
+export type companiesAddPreferredResponse = companiesAddPreferredResponses[keyof companiesAddPreferredResponses];
+
+export type companiesRemovePreferredData = {
+    body?: never;
+    path: {
+        /**
+         * Preferred Id
+         */
+        preferred_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/preferred/{preferred_id}';
+};
+
+export type companiesRemovePreferredErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesRemovePreferredError = companiesRemovePreferredErrors[keyof companiesRemovePreferredErrors];
+
+export type companiesRemovePreferredResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type companiesRemovePreferredResponse = companiesRemovePreferredResponses[keyof companiesRemovePreferredResponses];
 
 export type companiesManualOutcomeData = {
     body: ManualDoneIn;

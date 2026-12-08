@@ -288,7 +288,7 @@ def test_form_in_manual_mode_only_prepares_the_preview(env, db: Session, tmp_pat
                     "apply_url": "https://lavora.altra-finta.example/candidati"})
     db.add(job)
     db.flush()
-    db.add(JobMatch(job_id=job.id, profile_id=env["profile"].id, score=70))
+    db.add(JobMatch(job_id=job.id, profile_id=env["profile"].id, score=80))  # sopra il minimo di serie (75)
     db.commit()
     shown = call("invia_candidatura", annuncio=str(job.id))
     out = send(env, shown["codice_conferma"], str(job.id))

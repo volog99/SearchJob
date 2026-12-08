@@ -16,8 +16,8 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "candidature",
     "Limiti e portali",
     "Massimo candidature al giorno",
-    "Vuoto = nessun limite.",
-    null,
+    "Di serie 3. Vuoto = torna a 3; per un limite più largo scrivi un numero più alto.",
+    3,
     { min: 1 },
   ),
   s(
@@ -25,7 +25,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "candidature",
     "Da solo",
     "Invia senza chiedere",
-    "Spento di serie. Acceso, dopo ogni ricerca SearchJob prepara e INVIA da solo le candidature sopra il voto minimo, fino al massimo del giorno, senza il tuo «Conferma» e senza finestra per annullare. Non allega mai un documento di riconoscimento; se la verifica di fedeltà non passa, manca un dato o c'è un sospetto di truffa, non invia: la lascia in «Da preparare», con il motivo e l'avviso «Serve intervento». Ogni invio è nel registro e in una notifica.",
+    "Spento di serie. Acceso, dopo ogni ricerca SearchJob prepara e INVIA da solo le candidature sopra il voto minimo, fino al massimo del giorno, senza il tuo «Conferma» e senza finestra per annullare. Non allega mai un documento di riconoscimento; se la verifica di fedeltà non passa, manca un dato o c'è un sospetto di truffa, non invia: la lascia in «Da preparare», con il motivo e l'avviso «Serve intervento». Ogni invio è nel registro e in una notifica. Invia solo nei giorni feriali dalle 8 alle 19 e al massimo una candidatura per azienda ogni 30 giorni.",
     false,
   ),
   n(
@@ -34,7 +34,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "Da solo",
     "Candidature trattate al giorno (massimo)",
     "Obbligatorio, da 1 a 20. Nel conto entrano anche quelle preparate e rimaste ferme (fedeltà non passata, dato mancante).",
-    2,
+    3,
     { min: 1, max: 20, required: true },
   ),
   n(
@@ -51,8 +51,8 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "candidature",
     "Limiti e portali",
     "Punteggio minimo per candidarsi",
-    "Vuoto = nessun minimo.",
-    null,
+    "Di serie 75 (voto 8). 0 = nessun minimo; vuoto = torna a 75.",
+    75,
     { max: 100 },
   ),
   c(

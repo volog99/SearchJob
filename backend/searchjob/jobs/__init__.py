@@ -45,6 +45,7 @@ def __getattr__(name: str) -> Any:
 
 
 __all__ = [
+    "apply_by_hand",
     "clean_text",
     "minimum_status",
     "AGE_KINDS",
@@ -71,6 +72,7 @@ __all__ = [
     "learning_attention",
     "min_score_for_vote",
     "net_monthly",
+    "posting_for_ai",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -107,6 +109,36 @@ def isco_of_title(title: str | None) -> str | None:
     return found or classifications.isco_of_title(normalize_title(title))
 
 
+BY_HAND_SSO = "Il sito chiede l'accesso con un account esterno (Google, Microsoft…): candidati a mano dal link"
+BY_HAND_ACCOUNT = "Il sito chiede di creare un account: «Da solo» non lo fa, candidati a mano dal link"
+BY_HAND_PORTAL = "Portale che non accetta candidature automatiche: candidati a mano dal link"
+BY_HAND_LINK = "Il link di candidatura non è valido: candidati a mano dall'annuncio"
+
+
+def apply_by_hand(url: str) -> str | None:
+    """Perché il modulo di candidatura di `url` va compilato a mano (spec dell'invio §4.2, scelta 3A), `None` se
+    «Da solo» può provarci. Solo il nome del sito, senza rete; i portali valgono accesi o no (la lettura è un'altra
+    cosa)."""
+    from searchjob.jobs.limits import blocked_portals, listed_domains
+    from searchjob.jobs.webpolicy import closed_portal_message, host
+
+    name = host(url or "")
+    if not name:
+        return BY_HAND_LINK
+
+    def hit(domains: Iterable[str]) -> bool:
+        return any(name == d or name.endswith("." + d) for d in domains)
+
+    data = blocked_portals()
+    if closed := closed_portal_message(url):
+        return closed
+    if hit(data["a_mano"]["sso"]):
+        return BY_HAND_SSO
+    if hit(data["a_mano"]["account"]):
+        return BY_HAND_ACCOUNT
+    return BY_HAND_PORTAL if hit((*data["delicati"], *listed_domains())) else None
+
+
 def clean_text(text: str | None) -> tuple[str, list[str]]:
     """Testo scritto da terzi senza testo nascosto, caratteri invisibili e recapiti; più i segnali trovati."""
     from searchjob.jobs import clean
@@ -131,6 +163,13 @@ def net_monthly(ral: float | None, **kwargs: Any) -> Any:
     from searchjob.jobs import salary
 
     return salary.net_monthly(ral, **kwargs)
+
+
+def posting_for_ai(posting: Any, *, max_description: int | None = None) -> dict[str, Any]:
+    """Annuncio ripulito per un ruolo AI, senza contatti dell'azienda (`jobs.clean.posting_for_ai`)."""
+    from searchjob.jobs import clean
+
+    return clean.posting_for_ai(posting, max_description=max_description)
 
 
 def detect_ats(url: str | None) -> tuple[str, str] | None:

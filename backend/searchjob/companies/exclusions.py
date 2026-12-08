@@ -10,7 +10,13 @@ from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application
 from searchjob.companies.dedup import SIMILAR, normalize_name
-from searchjob.companies.models import Company, CompanyBlock, CompanyCandidate, Outreach
+from searchjob.companies.models import (
+    Company,
+    CompanyBlock,
+    CompanyCandidate,
+    CompanyPreferred,
+    Outreach,
+)
 from searchjob.jobs.models import Job
 from searchjob.profiles import Preferences, Sheet
 from searchjob.settings.service import get_settings
@@ -23,7 +29,7 @@ def _like(a: str, b: str) -> bool:
     return bool(a and b) and fuzz.ratio(a, b) >= SIMILAR
 
 
-def _matches(company: Company, other: Company | CompanyBlock) -> bool:
+def _matches(company: Company, other: Company | CompanyBlock | CompanyPreferred) -> bool:
     if company.domain and other.domain:
         return company.domain == other.domain
     return _like(company.name_norm, other.name_norm)
@@ -62,7 +68,10 @@ def block(session: Session, profile: Any, company: Company, reason: str) -> Comp
     return row
 
 
-def excluded(session: Session, profile: Any, company: Company, *, now: datetime | None = None) -> str | None:
+def excluded(session: Session, profile: Any, company: Company, *, now: datetime | None = None,
+             job_applications: bool = True) -> str | None:
+    """Perché non contattare l'azienda (`None` = si può). `job_applications=False` (invio automatico, spec dell'invio
+    §6.1): le candidature agli annunci non escludono per sempre, l'attesa tra due la decide il claim."""
     now = now or datetime.now(UTC)
     for b in session.exec(select(CompanyBlock).where(CompanyBlock.profile_id == profile.id)):
         if b.company_id == company.id or _matches(company, b):
@@ -83,6 +92,8 @@ def excluded(session: Session, profile: Any, company: Company, *, now: datetime 
         if sent >= since and (other.id == company.id or _matches(company, other)):
             again = sent + timedelta(days=30 * months)
             return f"Contattata il {sent:%d/%m/%Y}: si può ricontattare dal {again:%d/%m/%Y}"
+    if not job_applications:
+        return None
     for job in session.exec(select(Job).join(Application, col(Application.job_id) == col(Job.id))
                             .where(Application.profile_id == profile.id,
                                    Job.source != "spontanea")):  # le spontanee seguono la regola dei 6 mesi

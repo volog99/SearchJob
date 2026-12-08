@@ -120,6 +120,7 @@ from searchjob.companies.models import (  # noqa: E402,F401
     Company,
     CompanyBlock,
     CompanyContact,
+    CompanyPreferred,
     Outreach,
 )
 from searchjob.connectors.models import Connector  # noqa: E402,F401

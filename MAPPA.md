@@ -250,7 +250,7 @@ comportarsi come le altre.
   `scripts/design/confronta.mjs` misura la differenza di ogni pagina dal prototipo (solo indicatore).
 - **«Da solo» (R10(a), decisione del capo del 07/12/2026: invio diretto):** `applications/auto_apply.py`, accodato
   da `jobs/search.py` dopo ogni ricerca riuscita solo se `auto_apply` è acceso (spento di serie; voto minimo 8 e tetto
-  2 al giorno obbligatori). Per ogni annuncio sopra il voto prepara con `quick_apply` (fedeltà, pseudonimizzazione,
+  3 al giorno obbligatori). Per ogni annuncio sopra il voto prepara con `quick_apply` (fedeltà, pseudonimizzazione,
   tetto della spesa AI, truffa e documento d'identità fermano la candidatura in «Conferma» con il motivo) e subito
   invia quell'anteprima con `send_preview`; mai un documento d'identità in allegato. Una passata alla volta
   (`_lock`), un solo segno `preparata_da_solo` per candidatura (conta nel tetto del giorno).
@@ -274,6 +274,51 @@ comportarsi come le altre.
   `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
   «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
   contratto in `tests/applications/test_invio_contratti.py`.
+- **Cancello `pre` e limiti (tappa I1a):** `_send_due` esce subito con `[]` se `gate.auto_send_enabled()` è spento
+  (oggi sempre: nessun pezzo registrato) o fuori dalle ore permesse (`gate.in_hours`, feriali 8–19, ora di Roma); il
+  periodico `poll_send_due` riaccoda ogni ora. Limiti da un solo punto, `gate.limits_for`. Prima di `quick_apply`
+  `gate.before_prepare` (solo letture: identità chiesta, truffa, azienda esclusa o già occupata) salta l'annuncio
+  senza segno nel tetto e senza token. `gate.pre` fa le letture
+  (documento d'identità chiesto o allegato, truffa, azienda esclusa con `companies.excluded(job_applications=False)`,
+  annuncio senza azienda, link vivo), poi la conferma per le preferite, poi il claim: `applications/claims.py`,
+  tabella `send_claim` (migrazione 0116) presa con `BEGIN IMMEDIATE` e indice unico parziale su `(profile_id,
+  company_norm)` con `active`; l'azienda resta occupata 30 giorni da un claim, da una candidatura in corso o inviata
+  (nome simile o stessa impronta dell'annuncio). Un invio che non parte libera il claim (`release`); `pace_wait` dà
+  il ritmo per sito (lo usa il modulo da I4b). «Da solo» prende sempre l'anteprima (`quick_apply(auto=True)`).
+  Limiti di serie del clic manuale: 3 al giorno (contano solo gli invii di SearchJob, non quelli fatti fuori né gli
+  stati corretti a mano) e minimo 75 (solo sugli annunci valutati). Impostazioni › Candidature › «Da solo» mostra «Invio
+  automatico non ancora disponibile» (`GET /settings/app/auto-send`).
+- **Canale ed email incerta (tappa I3):** in «Da solo» `quick_apply` chiede il canale a `channel.choose_channel` prima di
+  spendere token: il canale dell'annuncio vince (modulo, email); il referente solo con il legame esplicito
+  `JobContact.person_email` (migrazione 0127; email subito dopo il nome o indirizzo che è il nome, `jobs/contacts.py`),
+  con il saluto «Gentile <nome>» scritto in locale; «a mano» (`channel.by_hand` → `stops.Block`) per interruttore
+  spento, annuncio senza canale e siti di `jobs.apply_by_hand` (sezione `a_mano` di `blocked_portals.yaml`: SSO e ATS
+  con account, più portali spenti, vietati o chiusi). `mailer.SmtpMailer` distingue il rifiuto del server (errore
+  SMTP: non è partita) dalla connessione persa dopo il DATA (`DeliveryUncertain`): `deliver_email` tiene il segno
+  `invio_in_corso` e ferma con `stop("esito_incerto")`; dopo il 250 un QUIT perso non conta. Al primo contatto
+  (storico della rubrica) l'email di «Da solo» porta la riga dell'informativa (`applications/privacy_note.py`, testo
+  «da confermare»).
+- **Selezionatore e `gate.final` (tappa I1b):** dopo le letture e i pezzi, `gate.pre` guarda la lettera
+  dell'anteprima senza firma né saluto (`selector.split_signature`, `without_greeting`): fatti con la voce citata
+  (I2: il Copywriter scrive `[[work[0]]]` dopo ogni frase con un fatto, `write_letter` toglie i segni e tiene le
+  frasi citate in `Letter.cited` → `Preview.cited`; `cv.provenance(sheet, cv.align(testo, cited), final_check.ad_words(job))`
+  cerca nomi, numeri, date, ruoli e competenze solo nella voce citata), frasi fatte e frasi dell'AI senza token
+  (`selector.cliches`, da ApplyPilot), poi il ruolo `roles/selezionatore/` (`selector.judge`, `data=PERSONAL_TEXT`;
+  voto < 7 o `blocca`). Con un codice di `gate.REWRITE` (`selezionatore`, `fedelta`) `send_due` rifà la lettera una
+  volta (`selector.rewrite` → `write_letter(fixes=…)`,
+  per il modulo anche il PDF con `forms/run.replace_letter`), poi richiama `pre`. Il modulo passa a
+  `before_submit(filled)` i campi scritti con la provenienza (`FillPlan.origins` → `gate.Filled`); `run_form` chiama
+  `gate.final(auto=…)` (`auto` dal task, `send.is_auto`) e segna `invio_in_corso` solo dopo il sì; un `Block` ferma
+  senza clic con `stops.stop`. I controlli sono in `applications/final_check.py`: somiglianza o `ref` vuoto in «Da
+  solo» → fermata; campi del profilo confrontati in locale (`applications/redact.py`, segnaposti `<TIPO:ok|diverso>`,
+  diverso → fermata senza AI); risposte dalla lettera con provenienza e filtro dell'AI; al Selezionatore solo
+  segnaposti e testo libero filtrato per tipo (`redact.redact`: date, URL, importi, CAP, codici, indirizzo e città).
+- **Aziende preferite (tappa I1c):** tabella `company_preferred` (migrazione 0128), `companies/preferred.py`
+  (`preferred`, `add`, `listed`, `remove`; nome riconosciuto come in `excluded`, che viene prima), API
+  `/profiles/{id}/companies/preferred`. In «Da solo» `gate.pre` chiede la conferma: l'anteprima resta, notifica
+  «pronta», fuori dal tetto del giorno; `gate.final(auto=True)` ricontrolla prima del clic sul modulo. Le spontanee
+  accodate da sole (modalità C) tornano bozze al momento dell'invio; `Outreach.confirmed` segna quelle approvate dal
+  capo. I solleciti partono solo dal suo clic. Il pezzo «preferite» lo registra I11.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
