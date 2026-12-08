@@ -16,6 +16,7 @@ con il nome della classe (non `**dati`); 628 guarda che esista una chiamata `pos
 """
 
 import ast
+import dataclasses
 import importlib
 import inspect
 import pkgutil
@@ -168,38 +169,105 @@ def test_53_88_188_generated_client_has_no_clashing_model_names() -> None:
     assert prefixed_types("export type searchjob__catalog__models__Proposal = {}") == {"Proposal"}
 
 
+# nomi già ripetuti quando è nato il controllo (07/12/2026): l'elenco si accorcia soltanto
+KNOWN_CLASS_NAMES = {"Answer", "ContactIn", "EnabledIn", "Evidence", "LinkedInConnection", "Review", "Source",
+                     "StatusIn", "Suggestion", "Usage", "_Closed"}
+
+
+def reused_model_names(classes: list[tuple[str, str, bool]]) -> set[str]:
+    """Da (nome, modulo, è un modello): nomi di un modello usati anche da un'altra classe."""
+    modules: dict[str, set[str]] = {}
+    for name, module, _ in classes:
+        modules.setdefault(name, set()).add(module)
+    return {name for name, _, is_model in classes if is_model and len(modules[name]) > 1}
+
+
+def _classes() -> list[tuple[str, str, bool]]:
+    found = []
+    for info in pkgutil.walk_packages(searchjob.__path__, "searchjob."):
+        if ".alembic" in info.name or info.name.endswith("__main__") or info.name == "searchjob.initial_data":
+            continue
+        for _, cls in inspect.getmembers(importlib.import_module(info.name), inspect.isclass):
+            if cls.__module__ == info.name:  # conta il nome della classe, non un alias come `Estimate = InquiryEstimate`
+                found.append((cls.__name__, info.name, issubclass(cls, BaseModel)))
+    return found
+
+
+def test_53_979_a_new_model_does_not_reuse_a_class_name() -> None:
+    """Il controllo sul client generato vede la collisione solo dopo la rotta e `client.sh`: qui già dal contratto."""
+    assert reused_model_names(_classes()) - KNOWN_CLASS_NAMES == set(), "nome di modello già usato (regole 53, 979)"
+
+
+def test_53_979_check_sees_the_original_error() -> None:
+    original = [("Estimate", "ai.estimate", False), ("Estimate", "inquiry.types", True)]
+    assert reused_model_names(original) == {"Estimate"}
+    assert reused_model_names([("Usage", "a", False), ("Usage", "b", False), ("InquiryEstimate", "c", True)]) == set()
+
+
 @cache
 def _models() -> dict[str, set[str] | None]:
-    """Nome di ogni modello del progetto → campi ammessi (`None`: accetta anche campi in più)."""
+    """Nome di ogni modello del progetto → campi ammessi (`None`: accetta anche campi in più).
+
+    Ci sono anche le voci `modulo.Nome` (re-export compresi), per distinguere le classi omonime."""
     found: dict[str, set[str] | None] = {}
+    plain: dict[str, set[str]] = {}  # dataclass omonime: un campo in più lì dà `TypeError`, non si perde
+    seen: dict[str, type] = {}  # `modulo.Nome` → classe a cui punta
     for info in pkgutil.walk_packages(searchjob.__path__, "searchjob."):
         if ".alembic" in info.name or info.name.endswith("__main__") or info.name == "searchjob.initial_data":
             continue
         module = importlib.import_module(info.name)
         for name, cls in inspect.getmembers(module, inspect.isclass):
+            seen[f"{info.name}.{name}"] = cls
+            if cls.__module__ == info.name and dataclasses.is_dataclass(cls) and not issubclass(cls, BaseModel):
+                plain.setdefault(name, set()).update(f.name for f in dataclasses.fields(cls))
             if not (cls.__module__ == info.name and issubclass(cls, BaseModel)):
                 continue
-            fields = {*cls.model_fields, *(f.alias for f in cls.model_fields.values() if f.alias),
-                      *getattr(cls, "__sqlmodel_relationships__", {})}
-            open_ = cls.model_config.get("extra") == "allow" or "__init__" in vars(cls)
-            if open_ or (name in found and found[name] is None):
+            fields = _own_fields(cls)
+            if fields is None or (name in found and found[name] is None):
                 found[name] = None
             else:
                 found[name] = fields | (found.get(name) or set())
-    return found
+    merged = {name: None if fields is None else fields | plain.get(name, set()) for name, fields in found.items()}
+    for path, cls in seen.items():
+        if cls.__name__ not in found or not cls.__module__.startswith("searchjob."):
+            continue
+        if issubclass(cls, BaseModel):
+            merged[path] = _own_fields(cls)
+        elif dataclasses.is_dataclass(cls):
+            merged[path] = {f.name for f in dataclasses.fields(cls)}
+    return merged
 
 
-def unknown_fields(tree: ast.Module, models: dict[str, set[str] | None]) -> list[str]:
-    return [f"{c.lineno} {c.func.id}.{k.arg}" for c in _calls(tree) if isinstance(c.func, ast.Name)
-            and (allowed := models.get(c.func.id)) is not None
-            for k in c.keywords if k.arg is not None and k.arg not in allowed]
+def _own_fields(cls: type[BaseModel]) -> set[str] | None:
+    if cls.model_config.get("extra") == "allow" or "__init__" in vars(cls):
+        return None
+    return {*cls.model_fields, *(f.alias for f in cls.model_fields.values() if f.alias),
+            *getattr(cls, "__sqlmodel_relationships__", {})}
+
+
+def unknown_fields(tree: ast.Module, models: dict[str, set[str] | None], module: str = "") -> list[str]:
+    # quale classe è: l'import del file chiamante (o la definizione nel file); senza, vale l'unione per nome
+    origin = {n.name: f"{module}.{n.name}" for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+    origin |= {a.asname or a.name: f"{n.module}.{a.name}" for n in ast.walk(tree)
+               if isinstance(n, ast.ImportFrom) for a in n.names}
+    bad = []
+    for c in _calls(tree):
+        if not isinstance(c.func, ast.Name):
+            continue
+        path = origin.get(c.func.id, "")
+        allowed = models[path] if path in models else models.get(c.func.id)
+        if allowed is not None:
+            bad += [f"{c.lineno} {c.func.id}.{k.arg}" for k in c.keywords
+                    if k.arg is not None and k.arg not in allowed]
+    return bad
 
 
 def test_267_models_receive_only_their_own_fields() -> None:
     models = _models()
     assert "JobPosting" in models or "RawJob" in models
     bad = [f"{p.relative_to(BACKEND).as_posix()}:{found}" for p in sorted(APP.rglob("*.py"))
-           if "alembic" not in p.parts for found in unknown_fields(_parse(p), models)]
+           if "alembic" not in p.parts
+           for found in unknown_fields(_parse(p), models, ".".join(p.relative_to(BACKEND).with_suffix("").parts))]
     assert bad == [], f"campo che il modello non ha, perso in silenzio (regola 267): {bad}"
 
 
@@ -207,6 +275,18 @@ def test_267_check_sees_the_original_error() -> None:
     models: dict[str, set[str] | None] = {"JobPosting": {"title"}, "Free": None}
     code = "JobPosting(title='x', remote=True)\nFree(a=1)\nJobPosting(**d)\nother(remote=True)\n"
     assert unknown_fields(ast.parse(code), models) == ["1 JobPosting.remote"]
+    # due classi omonime: decide l'import del file chiamante, non l'unione dei campi
+    twins: dict[str, set[str] | None] = {"Evidence": {"url", "email"}, "a.types.Evidence": {"url"},
+                                         "b.outcome.Evidence": {"email"}}
+    call = "from {} import Evidence\nEvidence(email=x)\n"
+    assert unknown_fields(ast.parse(call.format("a.types")), twins) == ["2 Evidence.email"]
+    assert unknown_fields(ast.parse(call.format("b.outcome")), twins) == []
+    alias = "from a.types import Evidence as Proof\nProof(email=x)\n"
+    assert unknown_fields(ast.parse(alias), twins) == ["2 Proof.email"]
+    local = "class Evidence: ...\nEvidence(email=x)\n"
+    assert unknown_fields(ast.parse(local), twins, "a.types") == ["2 Evidence.email"]
+    real = ast.parse("from searchjob.inquiry.types import Evidence\nEvidence(email=x)\n")
+    assert unknown_fields(real, _models()) == ["2 Evidence.email"]
 
 
 def loose_job_columns(cleanup_source: str) -> list[str]:

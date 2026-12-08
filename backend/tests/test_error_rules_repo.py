@@ -158,15 +158,16 @@ def test_314_ci_jobs_that_run_the_backend_tests_install_its_browser() -> None:
 
 
 def test_71_ci_runs_the_tests_on_windows_and_linux() -> None:
-    # PR in bozza: solo Linux (job «giri»); PR pronta, push su main e ogni dubbio: Linux e Windows
+    # Linux subito (codice, test, e2e); Windows dopo Linux (codice-win, test-win, e2e-win), mai in bozza
     jobs = yaml.safe_load(_text(".github/workflows/check.yml"))["jobs"]
-    both = '["ubuntu-latest","windows-latest"]'
     for name in ("codice", "test", "e2e"):
-        matrix_os = jobs[name]["strategy"]["matrix"]["os"].replace(" ", "")
-        assert matrix_os == "${{fromJSON(needs.giri.outputs.sistemi||'" + both + "')}}"
+        assert jobs[name]["strategy"]["matrix"]["os"] == ["ubuntu-latest"]
+    for name in ("codice-win", "test-win", "e2e-win"):
+        assert jobs[name]["strategy"]["matrix"]["os"] == ["windows-latest"]
+        assert "needs.giri.outputs.windows != 'no'" in jobs[name]["if"]
     step = next(s for s in jobs["giri"]["steps"] if s.get("id") == "giri")["run"]
-    assert f"sistemi='{both}'" in step and "sistemi='[\"ubuntu-latest\"]'" in step
-    assert step.index('BOZZA" = true') < step.index("controlli_pr.py giri")  # Linux soltanto solo in bozza
+    assert "windows=no" in step and "windows=si" in step
+    assert step.index('BOZZA" = true') < step.index("controlli_pr.py giri")  # Windows non parte in bozza
 
 
 def test_423_424_282_e2e_options_are_set_in_one_place() -> None:

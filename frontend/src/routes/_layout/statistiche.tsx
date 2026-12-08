@@ -6,7 +6,9 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { AppSettingsService } from "@/client"
 import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import AndamentoView from "@/components/Insights/AndamentoView"
 import InsightsView from "@/components/Insights/InsightsView"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { useBreadcrumbs } from "@/lib/breadcrumbs"
 import { K } from "@/lib/queryKeys"
@@ -47,11 +49,24 @@ function Statistiche() {
           </Link>
         }
       />
-      <InsightsView
-        profileId={active.id ?? ""}
-        intro={false}
-        thresholdVote={settings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD}
-      />
+      <Tabs defaultValue="risultati" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="risultati">Risultati</TabsTrigger>
+          <TabsTrigger value="andamento">Andamento</TabsTrigger>
+        </TabsList>
+        <TabsContent value="risultati">
+          <InsightsView
+            profileId={active.id ?? ""}
+            intro={false}
+            thresholdVote={
+              settings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD
+            }
+          />
+        </TabsContent>
+        <TabsContent value="andamento">
+          <AndamentoView profileId={active.id ?? ""} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

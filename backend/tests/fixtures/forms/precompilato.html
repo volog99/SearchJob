@@ -1,0 +1,23 @@
+<html><head><meta charset="utf-8"><title>Candidatura - Acme Finta</title></head><body>
+<h1>Magazziniere - Acme Finta</h1>
+<!-- Pagina finta di un ATS che precompila dal CV (spec invio automatico §5): telefono obbligatorio e sito web già
+     scritti, CV già caricato. ?tel= cambia il telefono scritto. Conta le modifiche fatte da chi compila. -->
+<form>
+<label for=n>Nome *</label><input id=n name=first_name required>
+<label for=t>Telefono *</label><input id=t type=tel name=phone required>
+<label for=s>Sito web</label><input id=s name=site>
+<label for=cv>Carica il CV *</label><input id=cv type=file name=resume required>
+<button type=submit>Invia candidatura</button></form>
+<script>
+const q = new URLSearchParams(location.search);
+window.changes = {t: 0, s: 0, cv: 0};
+document.getElementById("t").value = q.get("tel") || "+39 000 000 0000";
+document.getElementById("s").value = "https://ats.example.com/profilo/finto";
+const dt = new DataTransfer();
+dt.items.add(new File(["%PDF-1.4 finto"], "CV_dal_profilo_ATS.pdf", {type: "application/pdf"}));
+document.getElementById("cv").files = dt.files;
+document.getElementById("t").addEventListener("input", () => window.changes.t++);
+document.getElementById("s").addEventListener("input", () => window.changes.s++);
+document.getElementById("cv").addEventListener("change", () => window.changes.cv++);
+document.querySelector("form").addEventListener("submit", e => e.preventDefault());
+</script></body></html>

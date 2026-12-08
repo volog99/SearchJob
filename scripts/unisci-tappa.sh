@@ -2,7 +2,7 @@
 # Unisce una PR solo con i controlli verdi, poi riallinea main e pulisce branch e worktree uniti.
 # Uso: scripts/unisci-tappa.sh <n>      (-h per l'aiuto). Da lanciare dal checkout principale (main).
 # Non tocca mai worktree con modifiche non committate né branch non uniti in main.
-# Verdi: 14 controlli pesanti su 14 (backend ed E2E, questi con 3 giri) oppure, per una PR di soli documenti, job pesanti saltati dalla CI
+# Verdi: 14 controlli pesanti su 14 (backend ed E2E: 3 giri su Linux, 1 su Windows) oppure, per una PR di soli documenti, job pesanti saltati dalla CI
 # e «Documenti» verde. «Soli documenti» deve dirlo anche questo script (scripts/controlli_pr.py di main, sulla head
 # dei controlli): una PR di codice con job saltati per errore non si unisce. Mai con controlli mancanti o in corso.
 # Un solo controllo rosso e tutti gli altri verdi: un solo rilancio del job fallito (solo al tentativo 1 del run,
@@ -32,7 +32,7 @@ fi
 # Il JSON dei controlli si legge una volta per giro e serve sia a `esito` sia al ricontrollo degli E2E «aggiornamento
 # pulito»: se la lettura fallisce il file resta vuoto e `esito` dà «no», quindi non si unisce.
 roll=$(mktemp); trap 'rm -f "$roll"' EXIT
-esito() { gh pr view "$n" --json statusCheckRollup,isDraft > "$roll" 2>/dev/null || : > "$roll"; "${py[@]}" -I "$cpr" esito "$tipo" < "$roll"; }
+esito() { gh pr view "$n" --json statusCheckRollup,isDraft,headRefOid > "$roll" 2>/dev/null || : > "$roll"; "${py[@]}" -I "$cpr" esito "$tipo" < "$roll"; }
 v=$(esito)
 if [ "${v%% *}" = rilancia ]; then
   rest=${v#rilancia }; run=${rest%% *}; rosso=${rest#* }
@@ -114,9 +114,19 @@ head=$(gh pr view "$n" --json headRefName --jq .headRefName)
 # --match-head-commit: se qualcuno ha spinto commit dopo il controllo, GitHub rifiuta il merge.
 gh pr merge "$n" --squash --match-head-commit "$sha" || { echo "unisci: merge di #$n fallito"; exit 1; }
 git push -q origin --delete "$head" 2>/dev/null || true
-git fetch -q origin main
-git checkout -q main
-git pull -q --ff-only origin main || { echo "unisci: unita, ma pull ff-only di main fallito"; exit 1; }
+# Il main da aggiornare è quello del worktree PRINCIPALE, non la cartella o il branch di chi lancia lo script (prima
+# `checkout main` + `pull` giravano lì: da un worktree falliva e il pull andava sul branch sbagliato, «non
+# fast-forward»). Un'altra regia può aver unito nel frattempo: si rilegge origin/main. Mai reset: solo ff-only, così
+# un commit locale non si perde; l'unione è già avvenuta, quindi niente errore di uscita.
+main_dir=$(git worktree list --porcelain | sed -n 's/^worktree //p' | head -n 1)
+git -C "$main_dir" fetch -q origin main 2>/dev/null
+if [ "$(git -C "$main_dir" rev-parse --abbrev-ref HEAD 2>/dev/null)" != main ]; then
+  echo "unisci: PR #$n unita, ma il checkout principale ($main_dir) non è su main: main locale non aggiornato (git switch main && git pull --ff-only)"
+elif [ "$(git -C "$main_dir" rev-list --count origin/main..main 2>/dev/null)" != 0 ]; then
+  echo "unisci: PR #$n unita, ma il main locale ha commit propri (non in origin/main): non toccato, aggiornalo a mano (git pull --rebase)"
+elif ! git -C "$main_dir" merge -q --ff-only origin/main 2>/dev/null; then
+  echo "unisci: PR #$n unita, ma main locale non aggiornabile (modifiche locali in conflitto?): git -C \"$main_dir\" pull --ff-only"
+fi
 wtr=0
 # Col merge squash il branch non risulta «unito» a main: si toglie il worktree del branch della PR (unita su GitHub),
 # ovunque sia (anche accanto al repo, errore J2-8), solo se pulito e mai il checkout principale (prima voce della
@@ -129,14 +139,14 @@ while IFS= read -r wt; do
   git worktree remove -f -f "$wt" 2>/dev/null && wtr=$((wtr+1)) ||
     echo "unisci: $wt in uso, da togliere a fine blocco: git worktree remove -f -f \"$wt\" && git worktree prune"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2)
-git worktree list --porcelain | grep -qx "branch refs/heads/$head" || git branch -D "$head" >/dev/null 2>&1 || true
-git worktree prune
+git worktree list --porcelain | grep -qx "branch refs/heads/$head" || git -C "$main_dir" branch -D "$head" >/dev/null 2>&1 || true
+git -C "$main_dir" worktree prune
 brr=0
 while IFS= read -r b; do
   [ "$b" = "main" ] && continue
-  git branch -d "$b" >/dev/null 2>&1 && brr=$((brr+1))
-done < <(git branch --merged main --format='%(refname:short)')
-echo "unisci: PR #$n unita ($come), main $(git rev-parse --short HEAD), worktree rimossi $wtr, branch locali cancellati $brr"
+  git -C "$main_dir" branch -d "$b" >/dev/null 2>&1 && brr=$((brr+1))
+done < <(git -C "$main_dir" branch --merged main --format='%(refname:short)')
+echo "unisci: PR #$n unita ($come), main $(git -C "$main_dir" rev-parse --short main), worktree rimossi $wtr, branch locali cancellati $brr"
 if [ ${#rossi[@]} -gt 0 ]; then
   annota_instabili || echo "unisci: annotazione dei test instabili non riuscita ($(date +%d/%m/%Y): ${rossi[*]}; ${nomis[*]}): scrivila a mano"
 fi

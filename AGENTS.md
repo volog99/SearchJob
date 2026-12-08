@@ -46,10 +46,13 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
    `errori.md`: le PR in parallelo non si contendono la stessa riga.
 2. TDD: prima il test, poi il codice minimo che lo fa passare.
 3. Il PC resta libero (decisione dell'utente, 03/12/2026): in locale solo il file di test che si sta scrivendo e
-   il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (8 controlli: Linux e
-   Windows, 3 giri di E2E ciascuno; repo pubblico, minuti gratis). Niente suite né E2E in locale.
+   il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (dal 07/12/2026: PR
+   pronta = Linux con E2E a 3 giri, poi Windows con 1 giro; bozza e push su main solo Linux a 1 giro; mutazioni solo
+   su Linux e non in bozza; ogni notte tutta la matrice su main; repo pubblico, minuti gratis). Niente suite né E2E in locale.
 4. Commit piccoli e descrittivi; push e verifica in CI (`scripts/attendi-ci.sh <n>`). `mypy.sh`: gli errori di
-   tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E.
+   tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E. Prima del push gira l'hook
+   `.githooks/pre-push` (controlli da secondi): si installa con `scripts/installa-hook.sh` e non si salta mai con
+   `--no-verify`.
 5. Con 8 controlli verdi su 8 la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
    branch o worktree rimasto; `main` resta sempre funzionante e pulito.
 6. Aggiorna `docs/roadmap.md` (e `docs/architettura.md` se cambia la struttura); in un blocco in parallelo la riga
@@ -118,5 +121,7 @@ le altre citano nel registro il test, il lint o lo script che le controlla.
 - Nei processi lunghi contatori ed errori restano in variabili locali e si assegnano all'oggetto del database alla
   fine: dopo un commit l'oggetto scade e ciò che vi si accumula si perde (regola 10; il controllo nei test,
   `conftest.py::no_lost_json_changes`, vede solo i percorsi che i test eseguono).
+- Ogni modifica a `scripts/controlli_pr.py` o a `scripts/unisci-tappa.sh` (il controllo delle unioni) ha una
+  revisione indipendente prima dell'unione (P-3: la #282 unita senza revisione bloccò le unioni).
 - Gli hook di `.claude/hooks/` valgono solo in Claude Code: con un altro assistente le stesse regole si seguono a mano
   (elenco in cima a `bash_guard.py` e `stop_guard.py`).

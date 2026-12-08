@@ -70,14 +70,32 @@ _PROFILE_URL_RE = re.compile(
     r"(?<![\w.@/-])(?:https?://)?(?:www\.|[a-z]{2}\.)?(?:linkedin\.com/(?:in|pub)/"
     r"|(?:github|gitlab|instagram|facebook|twitter|x|tiktok|dribbble)\.com/(?!(?:company|jobs|about|features|login|"
     r"explore|pages|orgs|topics|search)\b)|behance\.net/|medium\.com/@)[\w%-]+(?:[./][\w%-]+)*/?", re.I)
+# Il valore è la prima parola e fino a 3 parole dopo (paesi in più parole, doppia cittadinanza): dopo «/» e «,» una
+# parola qualsiasi; dopo uno spazio o «e» ogni parola tranne quelle che aprono il resto della frase («italiana e
+# residenza a…», «con permesso…», «disponibile da subito»). Nel dubbio si maschera (I0 rifiniture)
+_NAT_WORD = r"[A-Za-zÀ-ÿ'’]+(?![\w'’])"
+_NOT_NATIONALITY = (r"(?i:e|ed|o|con|senza|per|ma|che|non|in|a|da|dal|dalla|su|tra|fra|residenza|residente|domicilio"
+                    r"|domiciliat[oa]|permesso|soggiorno|carta|patente|disponibile|disponibilit[aà]|automunit[oa]"
+                    r"|nat[oa]|regolare|madrelingua|lingua|lingue|stato|celibe|nubile|coniugat[oa]|et[aà]|anni"
+                    r"|telefono|email|indirizzo|via)(?![\w'’])")
 _CITIZENSHIP_RE = re.compile(
-    r"(?<![\w'’])(?i:cittadinanza|nazionalit[aà])[ \t]*:[ \t]*([A-Za-zÀ-ÿ'’]+(?:[ \t]+[A-Za-zÀ-ÿ'’]+){0,3})")
+    rf"(?<![\w'’])(?i:cittadinanza|nazionalit[aà])[ \t]*:[ \t]*({_NAT_WORD}(?:[ \t]*[/,][ \t]*{_NAT_WORD}"
+    rf"|(?:[ \t]+ed?)?[ \t]+(?!{_NOT_NATIONALITY}){_NAT_WORD}){{0,3}})")
 # Il tipo del segnaposto da una parte del nome della chiave: «telefono_cand», «0_email», «nascita_iso»
 _KNOWN_KIND = {"nome": "NOME", "cognome": "NOME", "indirizzo": "INDIRIZZO", "email": "EMAIL", "telefono": "TEL",
-               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP"}
+               "nascita": "NASCITA", "url": "URL", "citta": "LUOGO", "provincia": "LUOGO", "cap": "CAP",
+               "albo": "ALBO"}  # T9: `albo_numero_0`, `albo_provincia_0` (nome dell'albo con la provincia)
 # Un luogo che è anche una parola («Grado», «Fondi», «Marche») vale solo con l'iniziale maiuscola o tutto in
 # maiuscolo; una sigla o un comune corto («MI», «Ne») solo scritto così o in maiuscolo («mi chiamo» resta)
 _PLACE_KINDS = {"LUOGO"}
+# Scritto in minuscolo il luogo si maschera lo stesso («vivo a milano»), salvo i comuni e le regioni che sono anche
+# parole comuni: quelli solo dopo «a», «ad», «presso», «provincia/comune/città di» (nel dubbio si maschera, I0 rifiniture)
+_COMMON_WORD_PLACES = frozenset((
+    "grado arco fondi massa marche prato lodi noto vasto fermo latina potenza spezia aquila sale riva cento monte "
+    "ponte arena sesto calcio mira dolo mori chiusi bosco gallo torre sala rosa lama porto campo brindisi mola cave "
+    "celle pieve scala vico borgo castello paese villa isola rocca toscana veneto trentino lago piano valle nave "
+    "pesche vita mele ceto lana bagno pietra").split())
+_PLACE_MARKER_RE = re.compile(r"(?:(?<![\w'])(?:a|ad|presso)|\b(?:provincia|comune|citta) di)\s+$")
 
 _CF_ODD = dict(zip("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
                    [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3,
@@ -122,7 +140,7 @@ def _iban_spans(text: str) -> list[Span]:
     return spans
 
 
-def _piva_valid(digits: str) -> bool:
+def piva_valid(digits: str) -> bool:
     """Cifra di controllo della partita IVA (11 cifre, algoritmo di Luhn)."""
     total = sum(int(c) if i % 2 == 0 else (2 * int(c) - 9 if int(c) > 4 else 2 * int(c))
                 for i, c in enumerate(digits[:10]))
@@ -136,7 +154,7 @@ def _not_a_phone(text: str, m: re.Match[str]) -> bool:
         return True
     # i cellulari (3xx) non hanno 11 cifre, salvo 39 + uno di 9 (393…); un fisso di 11 cifre attaccate passa il
     # controllo 1 volta su 10
-    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and _piva_valid(raw):
+    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and piva_valid(raw):
         return True
     return bool(_THOUSANDS_RE.fullmatch(raw)) and bool(
         _CURRENCY_AFTER_RE.match(text, m.end()) or _CURRENCY_BEFORE_RE.search(text, 0, m.start()))
@@ -181,8 +199,9 @@ def _known_spans(text: str, known: dict[str, str]) -> list[Span]:
             continue
         pattern = r"\s+".join(re.escape(part) for part in fold(value).split())
         for m in re.finditer(rf"(?<!\w){pattern}(?!\w)", folded):
-            if kind in _PLACE_KINDS and not text[m.start()].isupper():  # «di grado elevato», «fondi europei»
-                continue
+            if kind in _PLACE_KINDS and not text[m.start()].isupper() and m.group(0) in _COMMON_WORD_PLACES \
+                    and not _PLACE_MARKER_RE.search(folded, max(0, m.start() - 20), m.start()):
+                continue  # «di grado elevato», «fondi europei»
             spans.append(Span(m.start(), m.end(), kind))
     return spans
 

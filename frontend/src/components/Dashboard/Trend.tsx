@@ -56,7 +56,7 @@ export default function Trend({ days: all }: { days: TrendDay[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Andamento</CardTitle>
+        <CardTitle>Attività</CardTitle>
       </CardHeader>
       <CardContent data-testid="andamento">
         {days.length === 0 ? (
@@ -75,8 +75,8 @@ export default function Trend({ days: all }: { days: TrendDay[] }) {
                 role="img"
                 aria-label={
                   last
-                    ? `Andamento: ultimo giorno ${last.jobs} annunci, ${last.pertinent} pertinenti, ${last.applications} candidature`
-                    : "Andamento"
+                    ? `Attività: ultimo giorno ${last.jobs} annunci, ${last.pertinent} pertinenti, ${last.applications} candidature`
+                    : "Attività"
                 }
                 viewBox={`0 0 ${W} ${H}`}
                 preserveAspectRatio="none"

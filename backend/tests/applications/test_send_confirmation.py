@@ -156,7 +156,8 @@ def form_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, form_urls: list[s
     calls: list[bool] = []
 
     def fake_start(session: Session, app: Application, job: Job, *, submit: bool,
-                   url: str | None = None) -> Application:
+                   url: str | None = None, auto: bool = False) -> Application:
+        assert auto is False  # «Conferma» del capo: mai il cancello di «Da solo» (spec dell'invio §6.1)
         calls.append(submit)
         form_urls.append(url)
         return app
@@ -242,7 +243,7 @@ def test_b_form_task_opens_the_url_it_was_given(db: Session, monkeypatch: pytest
         return FormResult("serve_intervento", "modulo finto")
 
     monkeypatch.setattr(form_run, "open_and_fill", fake_fill)
-    form_run.run_form_task({"application_id": str(app.id), "submit": True,
+    form_run.run_form_task({"application_id": str(app.id), "submit": True, "auto": False,  # da «Conferma»
                             "url": "https://lavora.azienda-finta.example/candidati"})
     assert opened == ["https://lavora.azienda-finta.example/candidati"]
 

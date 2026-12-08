@@ -20,12 +20,19 @@ class AppSettings(SQLModel, table=True):
     source_off_after: int | None = None  # errori di fila dopo cui la fonte si spegne (0/vuoto = mai)
     # manutenzione (otto funzioni §2.6): annunci scartati o scaduti da più di N mesi proposti per la pulizia
     cleanup_months: int | None = 6  # 0/vuoto = nessuna proposta automatica (il pulsante usa 6)
-    daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)
-    min_apply_score: int | None = None
+    # limiti del clic manuale, di serie (spec dell'invio §6.3, scelta 2A, F21); vuoto = nessun limite
+    daily_apply_cap: int | None = 3
+    min_apply_score: int | None = 75  # = jobs.min_score_for_vote(8), sulla scala 0–100
     # «Da solo» (spec ridisegno §5.0 A): spento di serie; acceso, l'agente invia al massimo N al giorno, sopra il voto minimo
     auto_apply: bool = False
-    auto_apply_daily_cap: int = 2
+    auto_apply_daily_cap: int = 3  # = applications.gate.DEFAULT_LIMITS.daily_cap
     auto_apply_min_vote: int = 8
+    privacy_note: str | None = Field(default=None, max_length=600)  # informativa; vuota = testo di serie
+    auto_apply_site_gap_min: int = 20  # minuti tra due invii allo stesso sito (mai meno di 20, §6.3)
+    auto_apply_company_wait_days: int = 30  # giorni tra due candidature alla stessa azienda
+    auto_learn_min_vote: int = 7  # tra quali voti l'apprendimento può spostare la soglia (7–9, scelta 2A)
+    auto_learn_max_vote: int = 9
+    export_after_run: bool = False  # il file delle candidature riscritto dopo ogni giro
     # criteri e affidabilità a 4 livelli (0 Non conta, 1 Poco, 2 Conta, 3 Molto), spec ridisegno §3.3
     criteria_levels: dict[str, Any] = Field(default_factory=default_criteria_levels, sa_column=Column(JSON))
     reliability_levels: dict[str, Any] = Field(default_factory=default_reliability_levels, sa_column=Column(JSON))
@@ -68,9 +75,9 @@ class AppSettings(SQLModel, table=True):
     spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
     experiments_enabled: bool = False  # esperimenti A/B (spec Analisi dei risultati §3)
-    exp_min_n: int = 15  # candidature minime per variante
+    exp_min_n: int = 30  # candidature minime per variante
     exp_threshold: int = 90  # % di probabilità per dichiarare un vincitore
-    exp_cap: int = 40  # tetto per variante: oltre, «nessuna differenza»
+    exp_cap: int = 60  # tetto per variante: oltre, «nessuna differenza»
     ai_weekly_comment: bool = True  # osservazioni dell'Assistente nel riepilogo settimanale
     default_variants: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # vincitrici applicate
     default_send_window: str | None = Field(default=None, max_length=12)  # mattina | pomeriggio
@@ -109,4 +116,5 @@ class SettingChange(SQLModel, table=True):
     before: Any = Field(default=None, sa_column=Column(JSON))
     after: Any = Field(default=None, sa_column=Column(JSON))
     who: str = Field(default="", max_length=120)
+    reason: str | None = Field(default=None, max_length=300)  # perché, per i cambi fatti da SearchJob
     undone: bool = False

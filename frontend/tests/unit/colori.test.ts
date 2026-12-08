@@ -3,7 +3,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { nuove, scan } from "../../../scripts/design/colori.mjs"
+import { scan } from "../../../scripts/design/colori.mjs"
 
 const dirs: string[] = []
 afterAll(() => {
@@ -88,18 +88,5 @@ describe("colori.mjs", () => {
     ).toEqual([])
     expect(regole("vendor/leaflet/l.css", "a{color:#fff}")).toEqual([])
     expect(regole("client/x.ts", 'const a = "#fff"')).toEqual([])
-  })
-  test("--conta: una voce nuova fallisce anche se il numero non cresce", () => {
-    const v = (file: string, regola: string) => ({
-      file,
-      line: 1,
-      regola,
-      testo: "",
-    })
-    const base = ["a.tsx:esadecimale", "b.tsx:funzione colore"]
-    expect(nuove([v("a.tsx", "esadecimale")], base)).toEqual([])
-    expect(nuove([v("c.tsx", "esadecimale")], base).map((x) => x.file)).toEqual(
-      ["c.tsx"],
-    )
   })
 })

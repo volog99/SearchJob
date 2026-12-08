@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.updates.gitrepo import commit, git, make_repos
+from tests.updates.gitrepo import IDENTITY, commit, git, make_repos, publish
 
 SCRIPT = Path(__file__).parents[3] / "scripts" / "unisci-tappa.sh"
 BRANCH = "tappa-finta"
@@ -97,16 +97,16 @@ def app(tmp_path: Path) -> Path:
     return app
 
 
-def _run(app: Path, **extra: str) -> str:
+def _run(app: Path, cwd: Path | None = None, **extra: str) -> str:
     # `controlli_pr.py` chiama gh con subprocess: su Windows un gh senza estensione non parte, quindi lo si dà via bash
     extra = {"CONTROLLI_PR_GH": shlex.join([BASH or "", str(app.parent / "bin" / "gh")]), **extra}
     who = {f"GIT_{r}_{k}": v for r in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "Prova"),
                                                                             ("EMAIL", "prova@example.com"))}
     env = {**os.environ, **who, "PYTHON": Path(sys.executable).as_posix(), **extra,
            "PATH": f"{app.parent / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}"}
-    out = subprocess.run([BASH or "", str(SCRIPT), "7"], cwd=app, env=env, capture_output=True, text=True,
+    out = subprocess.run([BASH or "", str(SCRIPT), "7"], cwd=cwd or app, env=env, capture_output=True, text=True,
                          encoding="utf-8", errors="replace", timeout=120, check=False)
-    return out.stdout + out.stderr
+    return f"{out.stdout}{out.stderr}[uscita {out.returncode}]"
 
 
 def _calls(app: Path) -> str:
@@ -298,3 +298,59 @@ def test_unreadable_checks_are_not_merged(app: Path) -> None:
     (app.parent / "bin" / "ghfail").write_text("", encoding="utf-8")  # gh pr view fallisce: niente unione a occhi chiusi
     out = _run(app)
     assert "non unita" in out and "pr merge" not in _calls(app), out
+
+
+
+# --- E2E Windows a 1 giro, Linux a 3 (decisione del capo, 07/12/2026) -------------------------------------------------
+
+def _linux_three_windows_one() -> list[dict]:
+    return [_check(n.replace("3 giri", "1 giro") if "windows" in n else n) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+
+
+def test_windows_one_round_with_linux_three_rounds_is_merged(app: Path) -> None:
+    _set(app, _linux_three_windows_one())
+    out = _run(app)
+    assert "unita (14/14)" in out and "pr merge 7" in _calls(app), out
+
+
+def test_linux_one_round_is_not_merged(app: Path) -> None:
+    rollup = [_check(n.replace("3 giri", "1 giro") if n == E2E[0] else n) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+    _set(app, rollup)
+    out = _run(app)
+    assert "non unita" in out and "pr merge" not in _calls(app), out
+
+def _publish_behind(app: Path, *titles: str) -> None:
+    """main di GitHub avanza di commit che il clone non ha ancora (un'altra regia ha unito nel frattempo)."""
+    other = app.parent / "altra-regia"
+    subprocess.run(["git", *IDENTITY, "clone", "-q", str(app.parent / "origin.git"), str(other)], check=True,
+                   capture_output=True)
+    publish(other, *titles)
+
+
+def test_main_of_the_main_worktree_is_updated_even_when_run_from_another_worktree(app: Path) -> None:
+    """Errore: il pull finale girava nella cartella e sul branch di chi lanciava lo script, non in main."""
+    _publish_behind(app, "Altra uno", "Altra due")
+    elsewhere = app.parent / "app-altro"
+    git(app, "worktree", "add", "-q", "-b", "altro", str(elsewhere), "main")
+    out = _run(app, cwd=elsewhere)
+    assert "unita (14/14)" in out and "fallito" not in out and out.endswith("[uscita 0]"), out
+    assert git(app, "rev-parse", "main") == git(app.parent / "origin.git", "rev-parse", "main")
+    assert git(app, "log", "-2", "--format=%s", "main").splitlines() == ["Altra due", "Altra uno"]
+    assert git(elsewhere, "rev-parse", "--abbrev-ref", "HEAD") == "altro"  # il branch di chi lancia non si tocca
+
+
+def test_main_two_commits_behind_is_updated_and_exit_ok(app: Path) -> None:
+    _publish_behind(app, "Altra uno", "Altra due")
+    assert git(app, "rev-parse", "main") != git(app.parent / "origin.git", "rev-parse", "main")
+    out = _run(app)
+    assert "unita (14/14)" in out and out.endswith("[uscita 0]"), out
+    assert git(app, "rev-parse", "main") == git(app.parent / "origin.git", "rev-parse", "main")
+
+
+def test_main_with_own_commits_is_kept_with_a_clear_message(app: Path) -> None:
+    mine = commit(app, "mio.txt", "mio\n", "Commit solo locale")
+    _publish_behind(app, "Altra uno")
+    out = _run(app)
+    assert "main locale ha commit propri" in out and out.endswith("[uscita 0]"), out
+    assert git(app, "rev-parse", "main") == mine  # niente perso
+

@@ -20,6 +20,7 @@ from searchjob.applications.models import Application
 from searchjob.companies.exclusions import block, excluded
 from searchjob.companies.letter import prepare_letter
 from searchjob.companies.models import Company, CompanyContact, Outreach
+from searchjob.companies.preferred import preferred
 from searchjob.core.errors import described, friendly
 from searchjob.jobs.models import Job
 from searchjob.mail.imap import AlertMessage
@@ -155,7 +156,7 @@ def approve(session: Session, profile: Any, outreach_ids: list[uuid.UUID], *, no
     items = [o for i in outreach_ids if (o := session.get(Outreach, i)) and o.profile_id == profile.id
              and o.status == "draft"]
     for item in items:
-        item.status = "queued"
+        item.status, item.confirmed = "queued", True  # il clic del capo vale come conferma (§6.6)
         session.add(item)
     _schedule(items, _now(now), rng or random.Random())
     session.commit()
@@ -183,7 +184,8 @@ def _record_application(session: Session, item: Outreach, company: Company, now:
     session.add(job)
     session.flush()
     app = Application(profile_id=item.profile_id, job_id=job.id, kind="spontaneous", outreach_id=item.id,
-                      channel=item.channel, status="inviata", sent_at=now)
+                      channel=item.channel, status="inviata", sent_at=now,
+                      sent_by="capo" if item.confirmed else "da_solo")  # B: clic del capo; C: parte da sola
     session.add(app)
     if item.variant:
         from searchjob.insights.models import ApplicationVariant
@@ -236,6 +238,15 @@ def _recover_stuck(session: Session, now: datetime) -> None:
                    "Controlla nella posta inviata se sono partite prima di riprovare.", link="/aziende")
 
 
+def _wait_for_boss(session: Session, item: Outreach, company: Company) -> None:
+    """Azienda preferita (spec dell'invio §6.6): torna bozza da approvare, fuori dal tetto del giorno."""
+    item.status, item.claimed_at, item.sent_at = "draft", None, None
+    session.add(item)
+    session.commit()
+    notify(session, item.profile_id, "pronta", "Candidatura pronta: serve la tua conferma",
+           f"{company.name} è tra le preferite: la candidatura spontanea aspetta «Invia selezionate»", link="/aziende")
+
+
 def send_due(session: Session, now: datetime | None = None, *, send: Any = None) -> int:
     from searchjob.profiles.models import Profile
 
@@ -260,6 +271,9 @@ def send_due(session: Session, now: datetime | None = None, *, send: Any = None)
             item.status, item.outcome = "skipped", reason[:30]
             session.add(item)
             session.commit()
+            continue
+        if not item.confirmed and preferred(session, profile, company):
+            _wait_for_boss(session, item, company)
             continue
         try:
             send(session, profile, item, item.recipient or "")

@@ -101,7 +101,7 @@ def test_approval_mode_ready_then_confirm(env: dict[str, Any]) -> None:
     assert db.get(Application, app.id).status == "inviata"  # type: ignore[union-attr]
 
 
-def test_daily_cap_only_when_set(env: dict[str, Any]) -> None:
+def test_daily_cap_and_minimum_score(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
     db.add(Application(profile_id=profile.id, job_id=_job(env, "lever.html").id, status="inviata",
                        sent_at=datetime.now(UTC)))
@@ -109,11 +109,11 @@ def test_daily_cap_only_when_set(env: dict[str, Any]) -> None:
     update_settings(db, {"daily_apply_cap": 1})
     blocked = quick_apply(db, profile, _job(env, "greenhouse.html").id)
     assert blocked.status == "serve_intervento" and "limite" in (blocked.reason or "").lower()
-    update_settings(db, {"daily_apply_cap": None, "min_apply_score": 90})
+    update_settings(db, {"daily_apply_cap": 100, "min_apply_score": 90})
     low = quick_apply(db, profile, _job(env, "multistep.html", score=60).id)
     assert low.status == "serve_intervento" and "punteggio" in (low.reason or "").lower()
-    update_settings(db, {"min_apply_score": None})
-    assert get_settings(db).daily_apply_cap is None
+    update_settings(db, {"daily_apply_cap": None, "min_apply_score": None})  # vuoto = i limiti di serie (§6.3, 2A)
+    assert (get_settings(db).daily_apply_cap, get_settings(db).min_apply_score) == (3, 75)
 
 
 def test_crash_midform_recoverable_no_double_send(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -215,6 +215,7 @@ def test_prepare_files_leaves_nothing_when_letter_fails(tmp_path: Path, monkeypa
     monkeypatch.setattr(form_run, "generate_cv", lambda *a, **k: SimpleNamespace(pdf_document_id="d"))
     monkeypatch.setattr(form_run, "read_file", lambda path: b"%PDF-1.4 finto")
     monkeypatch.setattr(form_run, "write_letter", letter_fails)
+    monkeypatch.setattr(form_run, "_variants", lambda *a: {})
     session = SimpleNamespace(get=lambda model, key: SimpleNamespace(archive_name="CV.pdf", storage_path="x"))
     job = SimpleNamespace(data={"title": "Magazziniere"}, raw_text="", id=uuid.uuid4())
     with pytest.raises(FidelityError):

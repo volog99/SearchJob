@@ -38,19 +38,19 @@ function GroupHead({
         ? elapsed(head, now)
         : null
   return (
-    <h2 className="flex items-baseline gap-2 font-semibold">
+    <h2 className="grid min-h-8 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2 font-semibold">
       <span className="font-mono text-xs text-muted-foreground">
         {formatTime(new Date(group.at))}
       </span>
-      <span className="min-w-0 flex-1 break-words">
-        {groupTitle(group, roles)}
+      <span className="min-w-0 break-words">{groupTitle(group, roles)}</span>
+      <span className="flex items-center gap-2">
+        {head && <StatusMark status={statusOf(head.event)} />}
+        {seconds && (
+          <span className="font-mono text-xs text-muted-foreground">
+            {seconds}
+          </span>
+        )}
       </span>
-      {head && <StatusMark status={statusOf(head.event)} />}
-      {seconds && (
-        <span className="font-mono text-xs text-muted-foreground">
-          {seconds}
-        </span>
-      )}
     </h2>
   )
 }
@@ -94,7 +94,7 @@ export default function EventList({
         {shown.map((g) => (
           <section key={g.id} data-testid="monitor-gruppo" className="pb-3">
             <GroupHead group={g} now={now} roles={roles} />
-            <ul className="pl-2">
+            <ul className="pl-4">
               {visibleRows(g, filter).map((r) => (
                 <EventRow key={r.id} row={r} now={now} roles={roles} />
               ))}

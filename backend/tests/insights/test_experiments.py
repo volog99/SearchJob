@@ -18,6 +18,7 @@ from searchjob.insights.models import ApplicationVariant, Experiment
 from searchjob.jobs.models import Job
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from searchjob.settings.service import update_settings
 
 NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
 
@@ -27,8 +28,6 @@ def profile(db: Session) -> Generator[Profile]:
     db.exec(delete(ApplicationVariant))  # type: ignore[call-overload]
     db.exec(delete(Experiment))  # type: ignore[call-overload]
     db.commit()
-    from searchjob.settings.service import update_settings
-
     update_settings(db, {"experiments_enabled": True})  # di serie sono spenti (spec ridisegno §5.0)
     owner = db.exec(select(User)).first()
     assert owner is not None
@@ -56,7 +55,7 @@ def _app(db: Session, profile: Profile, app_id: uuid.UUID | None = None, *, posi
 
 
 def test_catalog_has_four_experiments() -> None:
-    assert [e.key for e in catalog()] == ["lettera", "oggetto", "cv_sommario", "fascia"]
+    assert [e.key for e in catalog()] == ["lettera", "oggetto", "cv_sommario", "cv_colonne", "fascia"]
     assert catalog()[0].variants["A"].label == "lettera breve"
 
 
@@ -92,6 +91,7 @@ def test_manual_change_leaves_experiment(db: Session, profile: Profile) -> None:
 
 
 def test_advance_to_next_experiment(db: Session, profile: Profile) -> None:
+    update_settings(db, {"exp_min_n": 15})
     for i in range(30):  # A: 2/15 positive, B: 12/15 positive
         app = _app(db, profile)
         db.add(ApplicationVariant(application_id=app.id, experiment="lettera", variant="A" if i % 2 else "B"))
@@ -100,6 +100,7 @@ def test_advance_to_next_experiment(db: Session, profile: Profile) -> None:
             db.add(ApplicationEvent(application_id=app.id, kind="risposta_colloquio", created_at=NOW - timedelta(days=30)))
             db.commit()
     result = advance(db, profile, now=NOW)
+    update_settings(db, {"exp_min_n": None})
     assert result == "winner:B"
     assert db.get(Experiment, "lettera").status == "done"  # type: ignore[union-attr]
     assert active_experiment(db).key == "oggetto"  # type: ignore[union-attr]
@@ -110,7 +111,7 @@ def test_outreach_respects_send_window(db: Session, profile: Profile, monkeypatc
     from searchjob.companies.letter import PreparedLetter
     from searchjob.companies.models import Company, CompanyContact
 
-    for key in ("lettera", "oggetto", "cv_sommario"):  # «fascia» diventa l'esperimento attivo
+    for key in ("lettera", "oggetto", "cv_sommario", "cv_colonne"):  # «fascia» diventa l'esperimento attivo
         db.add(Experiment(key=key, status="done"))
     db.commit()
     monkeypatch.setattr(out_mod, "prepare_letter", lambda s, p, c: PreparedLetter("Lettera", None, True))

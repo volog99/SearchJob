@@ -7,3 +7,4 @@
 - Server di prova: `127.0.0.1`, porta controllata libera, log salvati tra gli artefatti quando fallisce (629, 654).
 - Misure e schermate: origine ammessa dal backend, cassaforte sbloccata, e la misura deve vedere il problema noto sul «prima» (224, 246, 249, 253).
 - PowerShell provato anche su Linux: `-Force` sui file che iniziano con il punto (471).
+- File scritto da Python per un altro programma: `newline="\n"`, e chi legge divide con `\r?\n` (795).

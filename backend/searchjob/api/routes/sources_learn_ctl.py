@@ -10,7 +10,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.api.routes.sources_learn import LearnOut, _out, _own_row, _own_source
+from searchjob.api.routes.sources_learn import (
+    LearnOut,
+    _out,
+    _own_row,
+    _own_source,
+    login_page_url,
+)
 from searchjob.jobs import site_learn_run, site_session
 from searchjob.jobs import site_learning as sl
 from searchjob.jobs.domains import same_site
@@ -89,12 +95,7 @@ class LearnCorrectIn(BaseModel):
     confirm_login: bool = False  # l'utente ha visto l'indirizzo completo di un altro sito e lo accetta
     confirm_login_url: str | None = Field(default=None, max_length=1000)  # proprio quell'indirizzo, non un altro
 
-    @field_validator("login_url")
-    @classmethod
-    def _http(cls, value: str | None) -> str | None:
-        if value and not value.lower().startswith(("http://", "https://")):
-            raise ValueError("La pagina di accesso deve essere un indirizzo http(s)")
-        return value or None
+    _http = field_validator("login_url")(login_page_url)
 
 
 def _corrected(recipe: dict[str, Any], body: LearnCorrectIn) -> Recipe:

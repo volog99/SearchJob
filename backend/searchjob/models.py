@@ -100,6 +100,7 @@ from searchjob.ai.models import (  # noqa: E402,F401
     RoleSetting,
 )
 from searchjob.applications import auto_apply as _auto_apply  # noqa: E402,F401  (registra «autoapply.prepare»)
+from searchjob.applications.forms.models import FormLearning, FormRecipe  # noqa: E402,F401
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,
@@ -119,6 +120,7 @@ from searchjob.companies.models import (  # noqa: E402,F401
     Company,
     CompanyBlock,
     CompanyContact,
+    CompanyPreferred,
     Outreach,
 )
 from searchjob.connectors.models import Connector  # noqa: E402,F401
@@ -135,6 +137,7 @@ from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra
 from searchjob.courses.models import CourseResult, CourseTaken  # noqa: E402,F401
 from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401
 from searchjob.documents.models import Document  # noqa: E402,F401
+from searchjob.inquiry.models import Inquiry, InquiryEvidence, InquirySubject  # noqa: E402,F401
 from searchjob.insights.models import ApplicationVariant, Experiment, InsightProposal  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.jobs.saved_search import SavedSearch  # noqa: E402,F401
@@ -145,7 +148,7 @@ from searchjob.notifications.models import Notification  # noqa: E402,F401
 from searchjob.obligations.models import ObligationDone, ObligationNotice, Summons  # noqa: E402,F401
 from searchjob.offers.models import OfferDetails  # noqa: E402,F401
 from searchjob.plugins.models import Plugin  # noqa: E402,F401
-from searchjob.profiles.answers import Answer  # noqa: E402,F401
+from searchjob.profiles.answers import Answer, AnswerAlias  # noqa: E402,F401
 from searchjob.profiles.models import Profile  # noqa: E402,F401
 from searchjob.profiles.proposals import Proposal  # noqa: E402,F401
 from searchjob.profiles.stories import Story  # noqa: E402,F401

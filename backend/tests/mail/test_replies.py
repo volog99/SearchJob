@@ -265,6 +265,21 @@ def test_real_reply_citing_inps_is_matched(env: dict[str, Any], monkeypatch: pyt
     assert db.get(Application, acme.id).status == "colloquio"  # type: ignore[union-attr]
 
 
+def test_the_reply_event_keeps_the_arrival_time_of_the_email(env: dict[str, Any],
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'esito dell'invio (§4.6) conta le risposte arrivate dopo il clic: l'evento ha l'ora della mail, non della
+    lettura."""
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Invito a colloquio", "La invitiamo a un colloquio il 20/11/2026 alle 10:30.", mid="arrivo1")])
+    assert replies.process_replies(db, profile) == 1
+    [event] = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id,
+                                                    ApplicationEvent.kind == "risposta_colloquio")).all()
+    assert event.created_at.replace(tzinfo=UTC) == datetime(2026, 11, 10, 9, tzinfo=UTC)
+
+
 def test_matched_reply_goes_to_contacts(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     from searchjob.contacts.models import Contact, ContactEvent
 
@@ -453,3 +468,25 @@ def test_sent_by_app_never_gets_mail_confirmation_event(env: dict[str, Any], mon
     replies.process_replies(db, profile)
     kinds = [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id)).all()]
     assert "conferma_da_posta" not in kinds
+
+
+class _Reached(Exception):
+    pass
+
+
+def test_first_poll_reads_even_right_after_boot(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`time.monotonic()` su Windows conta dall'accensione: con il PC acceso da due minuti il primo giro legge lo
+    stesso (prima aspettava un'ora), il secondo entro l'ora no."""
+    monkeypatch.setattr(replies, "_last_poll", replies._last_poll)  # valore iniziale, rimesso a posto alla fine
+    monkeypatch.setattr(replies.time, "monotonic", lambda: 120.0)
+    opened: list[bool] = []
+
+    def session(*_a: Any) -> Any:
+        opened.append(True)
+        raise _Reached
+
+    monkeypatch.setattr(replies, "Session", session)
+    with pytest.raises(_Reached):
+        replies.poll_replies()
+    replies.poll_replies()  # mezz'ora dopo no: al massimo una lettura l'ora
+    assert opened == [True]

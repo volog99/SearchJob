@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.privacy_clause import needs_clause
-from searchjob.cv.render import generate_cv
+from searchjob.cv.render import Style, generate_cv
 from searchjob.cv.tailor import Tailored, tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.profiles import Sheet
@@ -24,6 +24,7 @@ class CvDraft:
     sheet: Sheet  # la scheda da stampare: tradotta se l'annuncio è in inglese
     lang: str
     privacy: bool  # clausola privacy in fondo al CV
+    style: Style = "moderno"  # «stampa» (due colonne) solo con l'esperimento «cv_colonne»
 
 
 @dataclass
@@ -32,19 +33,26 @@ class TailoredCv:
     cv: GeneratedCV  # PDF salvato nei documenti
 
 
-def draft_cv(session: Session, profile: Any, ad_text: str, *, variante: str | None = None) -> CvDraft:
+def draft_cv(session: Session, profile: Any, ad_text: str, *, variante: str | None = None,
+             colonne: str | None = None) -> CvDraft:
     """Scheda adattata all'annuncio, in inglese se l'annuncio è in inglese; non salva nulla.
 
     Solleva `FidelityError` se l'adattamento o la traduzione aggiungono fatti non presenti nella scheda."""
     tailored = tailor_cv(session, profile, ad_text, variante=variante)
     lang = "en" if is_english(ad_text) else "it"
     sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
-    return CvDraft(tailored, sheet, lang, needs_clause(ad_text, get_settings(session).privacy_clause))
+    return CvDraft(tailored, sheet, lang, needs_clause(ad_text, get_settings(session).privacy_clause),
+                   style_for(colonne))
+
+
+def style_for(colonne: str | None) -> Style:
+    """Modello del CV per la variante «una o due colonne» (spec dell'invio §7)."""
+    return "stampa" if colonne == "due" else "moderno"
 
 
 def save_cv(session: Session, profile: Any, draft: CvDraft, *, job_id: uuid.UUID) -> GeneratedCV:
     """Il PDF del CV adattato, salvato nei documenti del profilo."""
-    return generate_cv(session, profile, "moderno", draft.lang, sheet=draft.sheet, job_id=job_id,
+    return generate_cv(session, profile, draft.style, draft.lang, sheet=draft.sheet, job_id=job_id,
                        report=draft.tailored.report, privacy=draft.privacy)
 
 

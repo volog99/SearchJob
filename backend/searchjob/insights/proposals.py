@@ -12,14 +12,14 @@ from sqlmodel import Session, select
 
 from searchjob.applications.models import Application
 from searchjob.insights.experiments import catalog
-from searchjob.insights.metrics import _band, outcome, sent_applications
+from searchjob.insights.metrics import _band, outcome, sent_applications, soglie
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.stats import prob_better
 from searchjob.jobs import vote_from_score
 from searchjob.jobs.models import Job, JobMatch, Source
 from searchjob.settings.service import get_settings, update_settings
 
-MIN_N = 15
+MIN_N: int = soglie()["min_n"]
 BAND_FLOOR = {"70–79": 80, "80–89": 90, "sotto 70": 70}
 BAND_ORDER = ["sotto 70", "70–79", "80–89", "90+"]
 

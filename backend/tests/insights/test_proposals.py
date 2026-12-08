@@ -134,7 +134,7 @@ def test_api_insights_and_proposals(client, superuser_token_headers: dict[str, s
     _apps(db, p, 15, source=src)
     base = f"{settings.API_V1_STR}/profiles/{p.id}/insights"
     data = client.get(base, headers=superuser_token_headers, params={"by": "tipo"}).json()
-    assert data["groups"][0]["n"] == 15 and data["groups"][0]["sufficient"] is True
+    assert data["groups"][0]["n"] == 15 and data["groups"][0]["sufficient"] is False  # ne servono 30 (invio §7)
     assert data["experiments"][0]["key"] == "lettera"
     [prop] = client.get(f"{base}/proposals", headers=superuser_token_headers).json()
     url = f"{settings.API_V1_STR}/insights/proposals/{prop['id']}"

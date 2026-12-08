@@ -13,11 +13,49 @@ delicati:
   - facebook.com
   - instagram.com
 
+# Candidature «a mano» (spec dell'invio automatico §4.2 e §6.3, scelta 3A del capo): «Da solo» non compila i moduli di
+# questi siti, il capo si candida dal link. Valgono anche i domini di `delicati`, `lista` e `chiusi`, accesi o no:
+# gli interruttori di Limiti riguardano la lettura, non l'invio.
+# `sso`: accesso con un account esterno; `account`: ATS che chiedono di creare un account o hanno un CAPTCHA fisso.
+# Adattato da applypilot/config/sites.yaml (`blocked_sso`, `manual_ats`; AGPL-3.0, commit 4a8d521f): solo i nomi dei
+# siti, dati di fatto (via b). Workday, Taleo, SuccessFactors, iCIMS e Microsoft personale aggiunti da noi.
+a_mano:
+  sso:
+    - accounts.google.com
+    - login.microsoftonline.com
+    - login.live.com
+    - okta.com
+    - auth0.com
+    - sso.cisco.com
+  account:
+    - myworkdayjobs.com
+    - myworkdaysite.com
+    - workday.com
+    - taleo.net
+    - successfactors.com
+    - successfactors.eu
+    - icims.com
+    - ibegin.tcsapps.com   # TCS iBegin: CAPTCHA a ogni invio (ApplyPilot)
+
 # Portali chiusi: nessuna lettura né candidatura; un annuncio già salvato si ferma con il messaggio.
 chiusi:
   - nome: InfoJobs Italia
     dominio: infojobs.it
     messaggio: "InfoJobs Italia ha chiuso a fine 2025: candidatura non possibile"
+
+# Cataloghi di corsi che non si leggono mai in automatico: solo un link già compilato con la competenza.
+# Coursera (termini dal 01/01/2026) vieta lo scraping; edX dà il catalogo solo ai partner; Federica non ha API né
+# feed (termini non verificati: per prudenza solo link).
+solo_link:
+  - nome: Coursera
+    dominio: coursera.org
+    ricerca: "https://www.coursera.org/search?query={q}"
+  - nome: edX
+    dominio: edx.org
+    ricerca: "https://www.edx.org/search?q={q}"
+  - nome: Federica
+    dominio: federica.eu
+    ricerca: "https://www.federica.eu/?s={q}"
 
 lista:
   - nome: Indeed

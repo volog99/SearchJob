@@ -169,11 +169,12 @@ def test_every_task_kind_registered_in_the_right_lane() -> None:
         "document.extract": "interactive", "document.analyze": "interactive", "interview.prep": "interactive",
         "job.import": "interactive", "application.form": "interactive", "devmode.run": "interactive",
         "search.run": "background", "profile.checks": "background", "discovery.run": "discovery",
+        "esco.scarica": "downloads", "affinita.scarica": "downloads",  # minuti di rete: non fermano la ricerca
     }
     for kind, lane in expected.items():
         assert tasks.is_registered(kind), kind
         assert tasks.lane_of(kind) == lane, kind
-    assert set(tasks.LANES) == {"interactive", "background", "discovery"}
+    assert set(tasks.LANES) == {"interactive", "background", "discovery", "downloads"}
 
 
 @pytest.mark.usefixtures("empty_queue")

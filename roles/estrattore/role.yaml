@@ -22,3 +22,14 @@ output_schema:
           description: {type: [string, "null"], maxLength: 1500}
           url: {type: [string, "null"]}
           apply_email: {type: [string, "null"]}
+    # facoltativo: requisiti d'accesso di un bando di concorso (skill `requisiti_bando`, T9); il confronto con il
+    # profilo resta in locale (`jobs/requirements_check.py`)
+    requisiti:
+      type: array
+      maxItems: 12
+      items:
+        type: object
+        required: [tipo, valore]
+        properties:
+          tipo: {type: string, enum: [titolo, eta, cittadinanza, albo, patente, lingua, esperienza, abilitazione]}
+          valore: {type: string, maxLength: 120}

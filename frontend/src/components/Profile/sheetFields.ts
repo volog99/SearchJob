@@ -39,6 +39,7 @@ export const LIST_SECTIONS = [
   "certificates",
   "patenti",
   "attestati",
+  "albi",
 ] as const
 export type ListSection = (typeof LIST_SECTIONS)[number]
 
@@ -51,7 +52,11 @@ export const ITEM_NAME: Record<ListSection, string> = {
   certificates: "certificazione",
   patenti: "patente",
   attestati: "attestato",
+  albi: "albo",
 }
+
+// Albi e cittadinanza servono solo ai requisiti dei concorsi, sul PC: non vanno mai all'AI in cloud (T9)
+const LOCAL_ONLY = "Resta sul PC: serve per i requisiti dei concorsi"
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "Madrelingua"]
 // art. 116 del Codice della Strada (catalogo `patenti` per le descrizioni)
@@ -131,6 +136,21 @@ export const FIELDS: Record<ListSection, FieldSpec[]> = {
     },
     { name: "scadenza", label: "Scadenza", kind: "date" },
   ],
+  albi: [
+    {
+      name: "nome",
+      label: "Albo o ordine",
+      kind: "text",
+      hint: "Per esempio Ordine degli Ingegneri",
+    },
+    { name: "provincia", label: "Provincia", kind: "text" },
+    {
+      name: "numero",
+      label: "Numero d'iscrizione",
+      kind: "text",
+      hint: LOCAL_ONLY,
+    },
+  ],
 }
 
 export const BASICS_FIELDS: FieldSpec[] = [
@@ -140,6 +160,12 @@ export const BASICS_FIELDS: FieldSpec[] = [
   { name: "city", label: "Comune", kind: "text" },
   { name: "label", label: "Titolo professionale", kind: "text" },
   { name: "birthDate", label: "Data di nascita", kind: "date" },
+  {
+    name: "citizenship",
+    label: "Cittadinanza",
+    kind: "text",
+    hint: LOCAL_ONLY,
+  },
   {
     name: "summary",
     label: "Presentazione breve",
@@ -257,6 +283,7 @@ export function basicsPayload(values: FormValues): Item {
     phone: clean(values.phone),
     summary: clean(values.summary),
     birthDate: clean(values.birthDate),
+    citizenship: clean(values.citizenship),
     location: { city: clean(values.city) },
   }
 }

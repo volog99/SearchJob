@@ -19,7 +19,9 @@ export const TASK_NAMES: Record<string, string> = {
   "sources.find": "Ricerca di nuove fonti",
   "backup.run": "Backup dei dati",
   "affinita.scarica": "Scaricamento del modello di affinità",
+  "esco.scarica": "Scaricamento dei dati ESCO",
   "devmode.run": "Modifica in modalità sviluppo",
+  "inquiry.run": "Indagine su chi assume",
 }
 
 // Nomi delle funzioni registrate con `register_periodic`; quelli ambigui restano «Pianificazione».
@@ -37,6 +39,7 @@ const PERIODIC_NAMES: Record<string, string> = {
   poll_fuel: "Prezzo dei carburanti",
   poll_sfl: "Controllo del Supporto Formazione e Lavoro",
   release_idle: "Pausa del modello di affinità",
+  poll_esco_update: "Controllo degli aggiornamenti ESCO",
   daily_cleanup: "Pulizia giornaliera",
 }
 

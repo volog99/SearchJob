@@ -64,6 +64,19 @@ class CompanyBlock(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class CompanyPreferred(SQLModel, table=True):
+    """Azienda preferita (spec dell'invio §6.6): l'invio aspetta la conferma del capo. Stesso riconoscimento di
+    `CompanyBlock` (azienda salvata, dominio o nome normalizzato)."""
+    __tablename__ = "company_preferred"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    company_id: uuid.UUID | None = Field(default=None, foreign_key="company.id", ondelete="SET NULL")
+    domain: str | None = Field(default=None, max_length=255)
+    name: str = Field(default="", max_length=300)
+    name_norm: str = Field(default="", max_length=300)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class Outreach(SQLModel, table=True):
     """Candidatura spontanea verso un'azienda. Stati come django-post-office: queued, sent, failed, requeued
     (più manual per i contatti a mano)."""
@@ -79,6 +92,7 @@ class Outreach(SQLModel, table=True):
     scheduled_time: datetime | None = None
     max_retries: int = 2
     retries: int = 0
+    confirmed: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})  # approvata dal capo
     sent_at: datetime | None = None
     claimed_at: datetime | None = None  # preso per l'invio: conta nel tetto anche se poi rimbalza
     followup_at: datetime | None = None

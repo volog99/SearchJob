@@ -125,6 +125,8 @@ class JobContact(SQLModel, table=True):
     job_id: uuid.UUID = Field(foreign_key="job.id", index=True, ondelete="CASCADE")
     kind: str = Field(max_length=10)  # email | phone | person | form
     value: str = Field(max_length=500)
+    # solo per `kind="person"`: l'email del referente quando il testo la lega a lui (spec dell'invio automatico §4.2)
+    person_email: str | None = Field(default=None, max_length=320)
     origin: str = Field(default="annuncio", max_length=15)  # annuncio | sito_azienda
     source_url: str | None = Field(default=None, max_length=1000)
     found_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

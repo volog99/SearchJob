@@ -1,0 +1,28 @@
+# Eval della Reputazione di chi assume (indagine online §6): risposta con le fonti, schema rispettato. Dati finti.
+ruolo: reputazione_soggetto
+casi:
+  - nome: giudizio con fonti e un allarme
+    skills: [persona]
+    payload:
+      compito: reputazione
+      soggetti: [{tipo: azienda, nome: Acme Finta Srl}, {tipo: persona, nome: "<PERSONA_1>", per_conto_di: Acme Finta Srl}]
+      prove:
+        - {n: 1, categoria: dipendenti, sito: forum-finto.it, data: "2026-03-02", estratto: "Stipendi in ritardo di due mesi.", corrispondenza: certa}
+      segnali_annuncio: []
+    risposta:
+      giudizio: [{frase: "Una prova segnala stipendi in ritardo.", fonti: [1]}]
+      allarmi: [{tipo: stipendi_in_ritardo, frase: "Stipendi in ritardo di due mesi.", fonti: [1]}]
+      sezioni: {dipendenti: [{frase: "Una recensione parla di ritardi negli stipendi.", fonti: [1]}]}
+    atteso:
+      valido: true
+      prompt_contiene: ["Non citare numeri che non sono tra le prove", "Scrivi sempre `<PERSONA_1>` al posto del nome"]
+
+  - nome: frase senza fonti scartata dallo schema
+    payload: {compito: reputazione, soggetti: [], prove: [], segnali_annuncio: []}
+    risposta: {giudizio: [{frase: "Azienda seria.", fonti: []}], allarmi: [], sezioni: {}}
+    atteso: {valido: false}
+
+  - nome: tipo di allarme sconosciuto scartato
+    payload: {compito: reputazione, soggetti: [], prove: [], segnali_annuncio: []}
+    risposta: {giudizio: [], allarmi: [{tipo: pettegolezzo, frase: "Si dice che…", fonti: [1]}], sezioni: {}}
+    atteso: {valido: false}

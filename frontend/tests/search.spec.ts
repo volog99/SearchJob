@@ -154,7 +154,10 @@ test("scarta con motivo", async ({ page }) => {
 
 test("filtri degli annunci", async ({ page }) => {
   await mockSearchPage(page)
-  await expect(page.getByText("Magazziniere notturno")).toBeVisible()
+  // primo caricamento della pagina: su Windows in CI il server Vite supera i 5 secondi (errori 320, 420)
+  await expect(page.getByText("Magazziniere notturno")).toBeVisible({
+    timeout: 30_000,
+  })
   await page.getByRole("tab", { name: "Salvati" }).click()
   await expect(page.getByText("Magazziniere notturno")).toHaveCount(0)
   await page.getByRole("tab", { name: "Sopra la soglia" }).click()

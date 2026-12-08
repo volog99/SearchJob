@@ -14,6 +14,11 @@ from sqlmodel import Session, select
 from searchjob import monitor
 from searchjob.affinity import model
 from searchjob.affinity.models import JobVector, ProfileVector
+from searchjob.affinity.skills import (  # competenze richieste, per «Andamento»
+    SkillDemand,
+    SkillDemandView,
+    demand_view,
+)
 from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
 from searchjob.monitor import AffinityEvent
@@ -21,6 +26,7 @@ from searchjob.monitor import AffinityEvent
 DUPLICATE = 0.93  # somiglianza oltre la quale due annunci della stessa azienda sono proposti come doppione
 DUPLICATE_TITLE = 0.9  # e titoli quasi uguali: stesso testo con livello diverso («Staff» / «Senior») non è un doppione
 SIMILAR = 5
+__all__ = ["SkillDemand", "SkillDemandView", "affinity_of", "demand_view", "prefilter", "refresh", "similar"]
 
 
 def _join(*parts: Any) -> str:

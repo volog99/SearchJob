@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.applications import export_blocked, gate, remove_exports
 from searchjob.catalog.portals import portal_ids
 from searchjob.jobs.levels import CRITERIA_KEYS, RELIABILITY_KEYS, check_levels
 from searchjob.settings.models import AppSettings
@@ -27,8 +28,14 @@ class AppSettingsIn(BaseModel):
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     auto_apply: bool | None = None  # «Da solo»
-    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=20)] | None = None
+    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=5)] | None = None
     auto_apply_min_vote: Annotated[int, Field(ge=1, le=10)] | None = None
+    privacy_note: Annotated[str, Field(max_length=600)] | None = None  # informativa nelle email di «Da solo»
+    auto_apply_site_gap_min: Annotated[int, Field(ge=20, le=1440)] | None = None
+    auto_apply_company_wait_days: Annotated[int, Field(ge=7, le=365)] | None = None
+    auto_learn_min_vote: Annotated[int, Field(ge=7, le=9)] | None = None
+    auto_learn_max_vote: Annotated[int, Field(ge=7, le=9)] | None = None
+    export_after_run: bool | None = None
     criteria_levels: dict[str, int] | None = None  # criterio → livello 0-3 (si unisce la voce inviata)
     reliability_levels: dict[str, int] | None = None
     portals: dict[str, bool] | None = None
@@ -122,12 +129,31 @@ def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
     return get_settings(session)
 
 
+class AutoSendOut(BaseModel):
+    available: bool  # tutti i pezzi dell'invio automatico ci sono (spec dell'invio §6.3)
+    enabled: bool  # disponibile e acceso dal capo: «Da solo» invia davvero
+    export_blocked: bool = False  # cartella dei dati sincronizzata: niente file automatico
+
+
+@router.get("/auto-send", response_model=AutoSendOut)
+def read_auto_send(session: SessionDep, _: CurrentUser) -> AutoSendOut:
+    """Impostazioni mostra «Invio automatico non ancora disponibile» se «Da solo» è acceso ma manca un pezzo."""
+    return AutoSendOut(available=not gate.missing_pieces(), enabled=gate.auto_send_enabled(session),
+                       export_blocked=export_blocked())
+
+
 @router.put("", response_model=AppSettings)
 def put_app_settings(body: AppSettingsIn, session: SessionDep, user: AdminUser) -> AppSettings:
-    return update_settings(session, body.model_dump(exclude_unset=True), user.full_name or "")
+    saved = update_settings(session, body.model_dump(exclude_unset=True), user.full_name or "")
+    if "export_after_run" in body.model_fields_set and not saved.export_after_run:
+        remove_exports(session)
+    return saved
 
 
 @router.post("/reset", response_model=AppSettings)
 def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, user: AdminUser) -> AppSettings:
     """«Ripristina predefiniti» di una sezione: mai chiavi, account o connettori."""
-    return reset_section(session, body.section, user.full_name or "")
+    saved = reset_section(session, body.section, user.full_name or "")
+    if body.section == "candidature":
+        remove_exports(session)
+    return saved

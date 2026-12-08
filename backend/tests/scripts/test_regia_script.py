@@ -15,6 +15,12 @@ AVVIA = ROOT / "scripts" / "avvia-regia.sh"
 STATO = ROOT / "scripts" / "stato-lavori.sh"
 REGIA = ROOT / "docs" / "ottimizzazione" / "regia.md"
 CLAUDE = """#!/usr/bin/env bash
+if [ "$1" = agents ]; then
+  stato=$(cat "$(dirname "$0")/stato" 2>/dev/null || echo working)
+  printf '[\\n  {\\n    "id": "00000000",\\n    "state": "done"\\n  },\\n  {\\n    "id": "ab12cd34",\\n    "state": "%s"\\n  }\\n]\\n' "$stato"
+  exit 0
+fi
+pwd > "$(dirname "$0")/claude-cwd"
 for a in "$@"; do printf '%s\\0' "$a"; done > "$(dirname "$0")/claude-args"
 echo "Sessione avviata in background: ab12cd34"
 echo "Per seguirla: claude attach ab12cd34"
@@ -39,8 +45,9 @@ def _fake(bin_dir: Path, name: str, text: str) -> None:
     (bin_dir / name).chmod(0o755)
 
 
-def _run(script: Path, cwd: Path, bin_dir: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
+def _run(script: Path, cwd: Path, bin_dir: Path, *args: str,
+         extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}", **(extra_env or {})}
     return subprocess.run([BASH or "", str(script), *args], cwd=cwd, env=env, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=120, check=False)
 
@@ -93,6 +100,46 @@ def test_long_brief_warns_but_does_not_block(brief: Path, tmp_path: Path) -> Non
     assert out.returncode == 0 and "30 righe" in out.stderr and out.stdout.startswith("riga 0\n")
 
 
+def test_failed_start_exits_with_error_and_prints_detail(brief: Path, tmp_path: Path) -> None:
+    (tmp_path / "bin" / "stato").write_text("failed", encoding="utf-8")
+    job = tmp_path / "home" / ".claude" / "jobs" / "ab12cd34"
+    job.mkdir(parents=True)
+    (job / "state.json").write_text('{\n  "state": "failed",\n  "detail": "brief troppo lungo per la sessione"\n}\n',
+                                    encoding="utf-8")
+    home = {"HOME": str(tmp_path / "home"), "USERPROFILE": str(tmp_path / "home")}
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "prova", str(brief), extra_env=home)
+    assert out.returncode != 0 and out.stdout == ""
+    assert "brief troppo lungo per la sessione" in out.stderr and "ab12cd34" in out.stderr
+
+
+def test_session_done_at_once_is_also_an_error(brief: Path, tmp_path: Path) -> None:
+    (tmp_path / "bin" / "stato").write_text("done", encoding="utf-8")
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "prova", str(brief),
+               extra_env={"HOME": str(tmp_path / "vuota"), "USERPROFILE": str(tmp_path / "vuota")})
+    assert out.returncode != 0 and out.stdout == "" and "terminata subito" in out.stderr
+
+
+def test_unknown_state_waits_briefly_then_prints_id(brief: Path, tmp_path: Path) -> None:
+    (tmp_path / "bin" / "stato").write_text("starting", encoding="utf-8")
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "prova", str(brief), extra_env={"AVVIA_REGIA_TENTATIVI": "2"})
+    assert out.returncode == 0 and out.stdout == "ab12cd34\n"
+
+
+def test_launch_from_secondary_worktree_starts_in_main_worktree(app: Path, tmp_path: Path, brief: Path) -> None:
+    second = tmp_path / "app-b"
+    git(app, "worktree", "add", "-q", str(second), "-b", "tappa-b")
+    out = _run(AVVIA, second, tmp_path / "bin", "prova", str(brief))
+    assert out.returncode == 0 and out.stdout == "ab12cd34\n", out.stderr
+    cwd = (tmp_path / "bin" / "claude-cwd").read_text(encoding="utf-8").strip()
+    assert Path(cwd).name == app.name
+
+
+def test_launch_from_main_worktree_stays_there(app: Path, tmp_path: Path, brief: Path) -> None:
+    out = _run(AVVIA, app, tmp_path / "bin", "prova", str(brief))
+    assert out.returncode == 0, out.stderr
+    assert Path((tmp_path / "bin" / "claude-cwd").read_text(encoding="utf-8").strip()).name == app.name
+
+
 def test_without_arguments_prints_usage(brief: Path, tmp_path: Path) -> None:
     out = _run(AVVIA, tmp_path, tmp_path / "bin")
     assert out.returncode == 2 and "Uso:" in out.stdout
@@ -110,6 +157,8 @@ ERRORI_TAPPA = """| # | Errore | Gravità | Fase/Task | Regola applicata |
 GH_PRS = r"""#!/usr/bin/env bash
 case "$*" in
   *"pr list"*) for i in 1 2 3 4 5 6; do printf '%s\t%s\t%s\t%s\t%s\t%s\n' "8$i" "Città più lunga del previsto per il titolo n. $i" 6 1 1 $((i-1)); done ;;
+  *"run list"*"queued"*) echo "17 60" ;;
+  *"run list"*"in_progress"*) echo "2 3" ;;
   *) exit 1 ;;
 esac
 """
@@ -126,7 +175,7 @@ def test_clean_repo_shows_nothing_open(app: Path, tmp_path: Path) -> None:
     out = _run(STATO, app, tmp_path / "bin")
     assert out.returncode == 0, out.stderr
     lines = out.stdout.splitlines()
-    assert lines[0] == "PR aperte: 0"
+    assert lines[0] == "PR aperte: 0" and "Coda CI: vuota" in lines
     assert "Worktree oltre al principale: 0" in lines and "Branch locali oltre a main: 0" in lines
     assert "main: allineato a origin/main" in lines
     assert lines[-1] == "Errori: 0 totali (0 miei)"
@@ -149,7 +198,8 @@ def test_busy_repo_fits_in_ten_lines_and_writes_nothing(app: Path, tmp_path: Pat
     assert lines[1].startswith("  #81 Città più lunga") and lines[1].endswith("verdi 6, rossi 1, in corso 1")
     assert lines[1].endswith("verdi 6, rossi 1, in corso 1"), lines[1]  # aperta da 0 giorni: non ferma
     assert lines[3].endswith("in corso 1, ferma da 2g"), lines[3]
-    assert "  … altre 2" in lines
+    assert "  … altre 3" in lines
+    assert "Coda CI: 17 in coda, 2 in corso; il più vecchio in coda attende 60 min" in lines
     assert "Worktree oltre al principale: 1 (app-b)" in lines
     assert "Branch locali oltre a main: 2 (tappa-a tappa-b)" in lines
     assert "main: 1 avanti, 0 indietro rispetto a origin/main" in lines

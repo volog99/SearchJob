@@ -67,8 +67,7 @@ function NotesSheet({
     <aside
       data-testid="notes-panel"
       aria-label="Appunti"
-      className="fixed top-16 right-0 bottom-0 z-30 flex w-full flex-col gap-3 overflow-y-auto border-l bg-background p-4 sm:w-[400px]"
-      style={{ boxShadow: "0 8px 24px rgba(15,17,21,.12)" }}
+      className="fixed top-16 right-0 bottom-0 z-30 flex w-full flex-col gap-3 overflow-y-auto border-l bg-background p-4 shadow-overlay sm:w-[400px]"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Appunti</h2>

@@ -34,7 +34,10 @@ def _f(label: str, kind: str = "text", required: bool = False, options: list[str
     ("Gender", "select", "sensibile"), ("Data di nascita", "text", "sensibile"),
     ("Codice fiscale", "text", "sensibile"),
     ("Carta d'identità (fronte)", "file", "identita"), ("Passport number", "text", "identita"),
-    ("Codice di verifica ricevuto via SMS", "text", "sconosciuta"),
+    ("Codice di verifica ricevuto via SMS", "text", "codice"),
+    ("Comune di nascita", "text", "sensibile"),
+    ("City of birth", "text", "sensibile"),
+    ("Città di residenza", "text", "citta"),
 ])
 def test_classify_italian_and_english_labels(label: str, kind: str, expected: str) -> None:
     assert classify(_f(label, kind)) == expected
@@ -86,6 +89,43 @@ def test_answers_bank_reused(db: Session, profile: Profile) -> None:
     assert [f.ref for f in plan.open] == ["p3"] and plan.human == ["Campo misterioso"]
 
 
+def test_answers_carry_the_ref_of_resolve(db: Session, profile: Profile) -> None:
+    """Il piano chiede la risposta a `resolve` (§4.5): il `ref` è quello che legge il cancello (`answer:<id>`)."""
+    saved = upsert_answer(db, profile.id, "Disponibilità a iniziare", "Subito")
+    plan = plan_fill(db, profile, [_f("Disponibilità a iniziare", "text", True, ref="d1")])
+    assert plan.values == {"d1": "Subito"} and plan.origins["d1"] == ("disponibilita", "banca", f"answer:{saved.id}")
+
+
+def test_in_auto_a_similar_question_is_missing_and_goes_to_the_boss(db: Session, profile: Profile) -> None:
+    """Spec §4.5: banca con una domanda simile ma non uguale → `Missing`, nessun invio da solo."""
+    from searchjob.profiles import resolve
+
+    upsert_answer(db, profile.id, "Qual è la tua disponibilità a iniziare?", "Fra un mese")
+    similar = _f("Qual è la tua disponibilità per iniziare?", "text", True, ref="d1")
+    by_hand = plan_fill(db, profile, [similar])  # il clic del capo accetta la somiglianza, citata come tale
+    assert by_hand.values == {"d1": "Fra un mese"} and by_hand.origins["d1"][1] == "somiglianza"
+    auto = plan_fill(db, profile, [similar], answer=lambda q, k: resolve(db, profile, q, k, auto=True))
+    assert auto.values == {} and auto.human == ["Qual è la tua disponibilità per iniziare?"]
+
+
+def test_open_questions_use_the_answer_function_with_their_kind(db: Session, profile: Profile) -> None:
+    """La domanda aperta va alla funzione di risposta (che sa scrivere dalla lettera) con il suo tipo canonico."""
+    from searchjob.profiles import Missing, Resolved
+
+    asked: list[tuple[str, str]] = []
+
+    def answer(question: str, kind: str) -> Resolved | Missing:
+        asked.append((question, kind))
+        return Resolved("Mi interessa il magazzino.", "lettera", "lettera:abc") if kind == "aperta" else Missing(question)
+
+    plan = plan_fill(db, profile, [_f("Perché vuoi lavorare con noi?", "textarea", True, ref="m1"),
+                                   _f("Patente posseduta", "text", False, ref="m2")], answer=answer)
+    assert asked == [("Perché vuoi lavorare con noi?", "aperta"), ("Patente posseduta", "patente")]
+    assert plan.values == {"m1": "Mi interessa il magazzino."} and plan.origins["m1"] == ("aperta", "lettera",
+                                                                                          "lettera:abc")
+    assert plan.open == [] and plan.human == []
+
+
 def test_option_not_matching_answer_needs_human(db: Session, profile: Profile) -> None:
     upsert_answer(db, profile.id, "Disponibilità a iniziare", "Subito")
     plan = plan_fill(db, profile, [_f("Disponibilità a iniziare", "select", True, ["1 mese", "3 mesi"], ref="d1")])
@@ -101,6 +141,28 @@ def test_empty_profile_plan_no_crash(db: Session) -> None:
                                  _f("Telefono", "tel", False, ref="n3")])
     assert plan.values == {} and plan.human == ["Nome", "Email"]
     assert uuid.UUID(str(empty.id))
+
+
+def _pre(ref: str, label: str, kind: str = "text", required: bool = False, role: str = "textbox") -> FormField:
+    return FormField(ref=ref, role=role, label=label, required=required, kind=kind, prefilled=True)
+
+
+def test_prefilled_fields_without_a_value_are_left_as_they_are(db: Session) -> None:
+    # profilo vuoto: telefono obbligatorio preso dal CV, nota facoltativa scritta dall'ATS, CV già caricato
+    owner = db.exec(select(User)).first()
+    empty = Profile(owner_id=owner.id, name="")  # type: ignore[union-attr]
+    db.add(empty)
+    db.commit()
+    plan = plan_fill(db, empty, [_pre("p1", "Telefono", "tel", True), _pre("p2", "Note per il recruiter", "textarea"),
+                                 _pre("p3", "Carica il CV", "file", True, role="button"), _f("Nome", ref="p4"),
+                                 _f("Email", "email", True, ref="p5")])
+    assert plan.values == {} and plan.files == {} and plan.open == [] and plan.human == ["Email"]
+
+
+def test_prefilled_field_with_a_profile_value_is_checked_against_the_profile(db: Session, profile: Profile) -> None:
+    plan = plan_fill(db, profile, [_pre("q1", "Telefono", "tel", True), _pre("q2", "Data di nascita")])
+    assert plan.values == {"q1": "+393330000000"}  # il valore del profilo, non quello scritto dall ATS
+    assert plan.sensitive == ["Data di nascita"]  # un dato sensibile scritto dall'ATS resta da guardare a mano
 
 
 def test_full_name_and_strict_option_pick(db: Session, profile: Profile) -> None:
@@ -119,3 +181,31 @@ def test_required_consent_as_choice(db: Session, profile: Profile) -> None:
     plan = plan_fill(db, profile, [radio, select, odd])
     assert plan.values == {"e1": "Acconsento", "e2": "Sì, accetto"}  # mai «true» su un menu o una scelta
     assert plan.human == ["Privacy"]  # nessuna opzione chiara: decide l'utente
+
+
+def test_a_learned_recipe_answers_the_consent_with_the_same_fixed_rule() -> None:
+    """Riesecuzione (I11): il consenso obbligatorio della ricetta ha lo stesso «sì» della prima corsa e non chiede
+    nulla; un consenso facoltativo o senza un «sì» chiaro non si compila da solo (falso positivo)."""
+    from searchjob.applications.forms import replay
+    from searchjob.applications.forms.recipe import FieldRule, Locator
+    from searchjob.profiles import Missing
+
+    def rule(kind: str, required: bool, options: list[str] | None = None) -> FieldRule:
+        return FieldRule(canonical="Accetto l'informativa privacy", role="checkbox", name="Accetto l'informativa "
+                         "privacy", kind=kind, required=required, options=options or [],
+                         locators=[Locator(by="label", value="Accetto")], mapped_by="regole")
+
+    asked: list[str] = []
+
+    def answer(question: str, kind: str) -> Missing:
+        asked.append(question)
+        return Missing(question)
+
+    box, choice = (replay._value(rule("checkbox", True), {}, {}, answer),
+                   replay._value(rule("radio", True, ["Acconsento", "Non acconsento"]), {}, {}, answer))
+    assert isinstance(box, tuple) and isinstance(choice, tuple)
+    assert (box[0], box[1].canonical, box[1].source, box[1].ref) == ("true", "privacy_consenso", "profilo", "consenso")
+    assert choice[0] == "Acconsento"
+    assert isinstance(replay._value(rule("select", True, ["Opzione A", "Opzione B"]), {}, {}, answer), Missing)
+    assert isinstance(replay._value(rule("checkbox", False), {}, {}, answer), Missing)
+    assert asked == []  # il consenso non va mai nella banca risposte

@@ -4,7 +4,7 @@
 - Query: dopo DELETE `cancelQueries` + `removeQueries`; dopo una scrittura `refetchAfterWrite`; le richieste in un effetto pulito si scartano (155, 171, 317).
 - Salvataggio automatico: tiene l'ultimo id valido, invia ciò che è in attesa all'uscita, il modulo si rimonta solo al cambio di profilo (63, 274, 284).
 - Moduli: valori iniziali in una costante testata, ritorno al default anche dei campi dipendenti, valore salvato normalizzato prima del confronto (107, 172, 179).
-- Stato di navigazione nei search param; un campo presente in più pagine è un solo componente (173, 178).
+- Stato di navigazione nei search param; un campo presente in più pagine è un solo componente (173, 178). Orari del server: sempre `serverDate`, anche per un confronto, mai `new Date(...)` (164, 911, 917).
 - Errori: un solo avviso per errore con `errorText`; se è mostrato in pagina `meta: { errorToast: false }` (95, 167, 194).
 - Controlli spenti o inutili: motivo visibile e collegato (`DisabledHint`, `aria-describedby`), mai solo `title`; senza effetto si nascondono (113, 159, 404).
 - Radix, cmdk, dnd: eventi idempotenti, `onEscapeKeyDown`/`onCloseAutoFocus` espliciti, `DragOverlay` dentro contenitori che scorrono (139, 177, 182, 197, 214, 217, 322).

@@ -5,7 +5,7 @@ provider finto non riceve né i campi di `CLOUD_EXCLUDED_BASICS` né i valori no
 import contextlib
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from sqlmodel import Session, delete, select
 
+from searchjob.agent_errors.models import AgentError
 from searchjob.ai import runner
 from searchjob.ai.models import AiCall, ProviderConnection, RoleSetting
 from searchjob.applications.models import Application
@@ -48,7 +49,7 @@ POSTING = {"title": "Magazziniere", "company": "Acme Finta", "location": "Altrov
 
 
 @pytest.fixture()
-def env(monkeypatch: pytest.MonkeyPatch, db: Session) -> dict[str, Any]:
+def env(monkeypatch: pytest.MonkeyPatch, db: Session) -> Iterator[dict[str, Any]]:
     for table in (AiCall, RoleSetting, ProviderConnection):
         db.exec(delete(table))  # type: ignore[call-overload]
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
@@ -71,8 +72,13 @@ def env(monkeypatch: pytest.MonkeyPatch, db: Session) -> dict[str, Any]:
     db.commit()
     fake = FakeProvider([])
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
-    return {"db": db, "profile": profile, "job": job, "app": app, "contact": contact, "company": company,
-            "conv": conv, "fake": fake}
+    yield {"db": db, "profile": profile, "job": job, "app": app, "contact": contact, "company": company,
+           "conv": conv, "fake": fake}
+    # le risposte finte non valide lasciano «output_fallito» per ogni ruolo: il database è condiviso dalla parte
+    # di suite, e un test di un altro file che conta gli errori del suo ruolo li troverebbe (errori-i1a, I1a-8)
+    db.rollback()
+    db.exec(delete(AgentError))  # type: ignore[call-overload]
+    db.commit()
 
 
 def _letter(e: dict[str, Any]) -> Any:

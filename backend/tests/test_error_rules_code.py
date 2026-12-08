@@ -409,3 +409,26 @@ def test_386_649_check_sees_the_original_messages() -> None:
     assert raw_exception_texts(ast.parse(model)) == [4]  # per l'utente il filtro del modello non basta
     assert raw_exception_texts(ast.parse(model), model_filter=True) == []
     assert "SendError" in _project_errors()
+
+
+# Errore 1021 (categoria «Date e fusi orari»): un valore senza fuso nel confronto di una query è rifiutato da SQLModel;
+# `replace(tzinfo=None)` resta solo dove la data non finisce in una query.
+NAIVE_ALLOWED = {"searchjob/documents/pairing.py", "searchjob/jobs/sources/jsonld.py"}
+
+
+def naive_datetimes(tree: ast.Module) -> list[int]:
+    return sorted(n.lineno for n in ast.walk(tree)
+                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "replace"
+                  and any(k.arg == "tzinfo" and isinstance(k.value, ast.Constant) and k.value.value is None
+                          for k in n.keywords))
+
+
+def test_1021_dates_keep_their_timezone() -> None:
+    bad = [f"{name}:{line}" for name, tree in _trees(APP) if name not in NAIVE_ALLOWED
+           for line in naive_datetimes(tree)]
+    assert bad == [], f"data senza fuso (regola 1021): passa le date con il fuso UTC. {bad}"
+
+
+def test_1021_check_sees_the_original_error() -> None:
+    assert naive_datetimes(ast.parse("since = now.replace(tzinfo=None)\n")) == [1]
+    assert naive_datetimes(ast.parse("a = now.replace(tzinfo=UTC)\nb = now.replace(hour=0)\n")) == []

@@ -21,13 +21,15 @@ log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 # Corsie: un thread ciascuna. Ciò che l'utente aspetta a schermo non attende i lavori lunghi di sfondo,
-# e la scoperta delle fonti (lunga, mensile) non blocca la ricerca annunci.
-LANES = ("interactive", "background", "discovery")
+# la scoperta delle fonti (lunga, mensile) non blocca la ricerca annunci e gli scaricamenti grandi (dati ESCO,
+# modello locale: decine di minuti) non fermano ricerca, CV e controlli.
+LANES = ("interactive", "background", "discovery", "downloads")
 DEFAULT_LANE = "background"
 QUEUED_TOO_LONG = timedelta(hours=6)
 ORPHAN_AFTER = timedelta(minutes=10)
 _registry: dict[str, Callable[[dict], dict]] = {}
 _lanes: dict[str, str] = {}
+_attempts: dict[str, int] = {}
 _active: set[uuid.UUID] = set()  # task in esecuzione in questo processo
 _worker_started = datetime.min.replace(tzinfo=UTC)  # aggiornato da start_worker
 
@@ -144,11 +146,18 @@ def on_failure(fn: Callable[[Any], None]) -> None:
         _failure_hooks.append(fn)
 
 
-def register(kind: str, fn: Callable[[dict], dict], *, lane: str = DEFAULT_LANE) -> None:
+def register(kind: str, fn: Callable[[dict], dict], *, lane: str = DEFAULT_LANE,
+             max_attempts: int = MAX_ATTEMPTS) -> None:
+    """`max_attempts=1`: un errore di rete non rimette il task in coda (azioni con effetti fuori, come un invio)."""
     if lane not in LANES:
         raise ValueError(f"Corsia sconosciuta: {lane}")
     _registry[kind] = fn
     _lanes[kind] = lane
+    _attempts[kind] = max(1, max_attempts)
+
+
+def max_attempts_of(kind: str) -> int:
+    return _attempts.get(kind, MAX_ATTEMPTS)
 
 
 def lane_of(kind: str) -> str:
@@ -314,7 +323,7 @@ def _execute(task_id: uuid.UUID) -> None:
                 task.steps = [*(task.steps or []), {"at": _now().isoformat(), "progress": 100, "detail": "Fatto"}]
             except httpx.TransportError as exc:
                 caught = exc
-                if task.attempts < MAX_ATTEMPTS:
+                if task.attempts < max_attempts_of(kind):
                     task.status = "queued"
                     task.run_after = _now() + timedelta(seconds=2**task.attempts)
                 else:

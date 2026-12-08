@@ -54,7 +54,7 @@ _RULES: list[tuple[Category, re.Pattern[str]]] = [(c, re.compile(rx, re.I)) for 
 ]]
 _STATUS: dict[str, str] = {"colloquio": "colloquio", "rifiuto": "rifiutata", "altro": "risposta"}
 _RANK = {"inviata": 0, "risposta": 1, "colloquio": 2, "offerta": 3}
-_last_poll = 0.0
+_last_poll = float("-inf")  # `time.monotonic()` su Windows parte dall'accensione: il primo giro non aspetta un'ora
 _last_read: dict[uuid.UUID, date] = {}  # ultimo giorno letto per profilo (in memoria: al riavvio si rilegge, MailSeen evita doppioni)
 
 
@@ -106,14 +106,24 @@ _QUOTE_HEAD = re.compile(
 _QUOTED_LINE = re.compile(r"^[ \t]*>[^\n]*(?:\n|$)", re.M)
 
 
+def _opening(text: str, at: int) -> bool:
+    """Prima di `at` al più una riga non vuota (il saluto «Gentile candidata,»)."""
+    return sum(1 for line in text[:at].splitlines() if line.strip()) <= 1
+
+
 def ai_body(text: str) -> str:
     """Il corpo che può andare allo Smistatore (spec invio automatico avanzato §6.4): senza firma né messaggi citati
     (dopo i saluti, dopo un'intestazione di citazione, righe «>»), senza referenti, email e telefoni (dati di terzi).
     Il testo è già passato da `sanitize_external`."""
-    if (m := _SIGN_OFF.search(text)) and m.start() > 0:
-        text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
-    if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:
+    if (m := _QUOTE_HEAD.search(text)) and m.start() > 0:  # prima la citazione: i suoi commiati non contano
         text = text[:m.start()]
+    found = list(_SIGN_OFF.finditer(text))
+    # «Grazie!» in apertura (al più il saluto prima, I0 rifiniture) non è la firma se più giù c'è un altro commiato
+    # che non sia il solo separatore «--»
+    m = next((s for i, s in enumerate(found) if s.group(2) is None or not _opening(text, s.start())
+              or not any(f.group(0).strip() != "--" for f in found[i + 1:])), None)
+    if m and m.start() > 0:
+        text = text[:m.end(1) if m.group(1) is not None else m.end(2)]
     return strip_contacts(strip_people(_QUOTED_LINE.sub("", text)))[:AI_TEXT]
 
 
@@ -208,8 +218,13 @@ def _confirm_outside(session: Session, app: Application) -> None:
 
 
 def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str,
-           reply_like: bool = True) -> None:
-    session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
+           reply_like: bool = True, *, received: datetime | None = None) -> None:
+    """`received`: ora di arrivo della mail (`msg.date`), salvata sull'evento: l'esito dell'invio conta solo le
+    risposte arrivate dopo il clic (`applications/sent_outcome.email_arrived`), non quelle lette dopo."""
+    now = datetime.now(UTC)
+    at = min(received if received.tzinfo else received.replace(tzinfo=UTC), now) if received else now  # mai nel futuro
+    session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT],
+                                 created_at=at))
     if category == "altro" and not reply_like:
         return  # email generica dell'azienda (es. promozione): solo nello storico, lo stato non cambia
     _confirm_outside(session, app)  # scelta dichiarata: ogni risposta vera, anche un rifiuto, prova che l'azienda ha ricevuto
@@ -289,7 +304,7 @@ def process_replies(session: Session, profile: Any) -> int:
 
                 record_reply(session, profile, app, msg.sender, msg.subject or "", msg.date or datetime.now(UTC))
             _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}",
-                   _reply_like(msg, session.get(Job, app.job_id)))
+                   _reply_like(msg, session.get(Job, app.job_id)), received=msg.date)
             updated += 1
         session.commit()
     return updated

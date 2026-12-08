@@ -9,6 +9,7 @@ import StatusBadge from "@/components/Common/StatusBadge"
 import KnownContacts, {
   useKnownContacts,
 } from "@/components/Jobs/KnownContacts"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate, formatShort } from "@/lib/dates"
@@ -16,11 +17,15 @@ import { runDownload } from "@/lib/download"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import ApplicationDetail, { isDraft } from "./ApplicationDetail"
-import { eventText, mailConfirmation } from "./eventLog"
+import { eventText, mailConfirmation, sendFacts } from "./eventLog"
 import FollowupCard from "./FollowupCard"
 import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
+import { outcomeWord, waitsForPreferred } from "./outcome"
 import PostingCopy from "./PostingCopy"
+import SendFact from "./SendFact"
+import UncertainBanner from "./UncertainBanner"
+import useActiveTime from "./useActiveTime"
 import useAppEvents from "./useAppEvents"
 
 /** Motivo per cui un sollecito si è fermato prima di partire (l'ultimo evento di sollecito è un'interruzione). */
@@ -55,12 +60,15 @@ export default function ApplicationPane({
   profileId,
   onPreview,
   onDeleted,
+  measure = false,
 }: {
   app: ApplicationOut
   profileId: string
   onPreview: (app: ApplicationOut) => void
   onDeleted: () => void
+  measure?: boolean // scelta dal capo, non mostrata da sé come prima: si conta il tempo
 }) {
+  useActiveTime(measure ? app.id : null, profileId)
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const events = useAppEvents(app.id)
@@ -125,7 +133,9 @@ export default function ApplicationPane({
           {app.status === "anteprima" && (
             <Button size="lg" onClick={() => onPreview(app)}>
               <Send aria-hidden="true" />
-              Controlla e invia
+              {waitsForPreferred(app)
+                ? "Conferma e invia"
+                : "Controlla e invia"}
             </Button>
           )}
           {followup && (
@@ -141,7 +151,7 @@ export default function ApplicationPane({
               onClick={() => confirm.mutate()}
             >
               <Check aria-hidden="true" />
-              Conferma invio
+              {waitsForPreferred(app) ? "Conferma e invia" : "Conferma invio"}
             </Button>
           )}
           {app.status === "colloquio" && (
@@ -175,7 +185,23 @@ export default function ApplicationPane({
           )}
         </div>
       </div>
-      {app.status === "serve_intervento" && (
+      {app.outcome === "incerto" && (
+        <div className="p-4 pb-0">
+          <UncertainBanner
+            app={app}
+            profileId={profileId}
+            onPreview={onPreview}
+          />
+        </div>
+      )}
+      {waitsForPreferred(app) && (
+        <div className="p-4 pb-0">
+          <Alert variant="warning">
+            <AlertTitle>Azienda preferita: aspetta la tua conferma</AlertTitle>
+          </Alert>
+        </div>
+      )}
+      {app.status === "serve_intervento" && app.outcome !== "incerto" && (
         <div className="p-4 pb-0">
           <InterventionBanner
             app={app}
@@ -216,6 +242,7 @@ export default function ApplicationPane({
         <Row label="Inviata">
           {app.sent_at ? formatDate(app.sent_at) : "—"}
           {app.sent_at && ` · ${channelWord(app)}`}
+          {app.sent_at && app.sent_by === "da_solo" && " · da solo"}
           {app.self_reported && (
             <span className="block text-[13px] text-muted-foreground">
               {confirmedAt
@@ -224,6 +251,22 @@ export default function ApplicationPane({
             </span>
           )}
         </Row>
+        {outcomeWord(app.outcome) && (
+          <Row label="Esito">
+            <span
+              className={
+                app.outcome === "incerto" ? "font-semibold text-warning" : ""
+              }
+            >
+              {outcomeWord(app.outcome)}
+            </span>
+          </Row>
+        )}
+        {sendFacts(events.data ?? []).map(([title, detail]) => (
+          <Row key={title} label={title}>
+            <SendFact title={title} detail={detail} />
+          </Row>
+        ))}
         <Row label="Azienda">
           {!app.company ? (
             <span className="text-muted-foreground">non indicata</span>

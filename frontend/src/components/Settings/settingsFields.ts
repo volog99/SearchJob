@@ -6,6 +6,7 @@
 import { AI_FIELDS } from "./fields/ai"
 import { AVANZATE_FIELDS } from "./fields/avanzate"
 import type { FieldDef } from "./fields/builders"
+import { CALENDARIO_FIELDS } from "./fields/calendario"
 import { CANDIDATURE_FIELDS } from "./fields/candidature"
 import { GENERALE_FIELDS } from "./fields/generale"
 import { NOTIFICHE_FIELDS } from "./fields/notifiche"
@@ -29,6 +30,7 @@ export const FIELDS: FieldDef[] = [
   ...RICERCA_FIELDS,
   ...VALUTAZIONE_FIELDS,
   ...CANDIDATURE_FIELDS,
+  ...CALENDARIO_FIELDS,
   ...NOTIFICHE_FIELDS,
   ...AI_FIELDS,
   ...SICUREZZA_FIELDS,
