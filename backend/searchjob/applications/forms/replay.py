@@ -19,6 +19,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from typing import Any, NamedTuple, Protocol, runtime_checkable
 
+from searchjob.applications.forms import consent
 from searchjob.applications.forms import recipe as recipes
 from searchjob.applications.forms.agent import _blocker
 from searchjob.applications.forms.drift import Element, elements, entry, fingerprint
@@ -175,14 +176,31 @@ def _to_queue(rule: recipes.FieldRule, missing: Missing) -> str | None:
     return question if _kind(rule) in BANK and not reserved else None
 
 
+def _beyond(rule: recipes.FieldRule, live: FormField | None) -> bool:
+    """Consenso oltre la candidatura (`forms/consent.py`): dal nome e dalle opzioni salvati e dal campo sulla pagina
+    di adesso (etichetta, opzioni, testo vicino), mai da `canonical`, che il mappatore può aver scritto
+    «privacy_consenso». Vale anche per le ricette salvate prima della tappa «Consensi»."""
+    question = "" if rule.canonical in KINDS else rule.canonical
+    if consent.beyond_application(rule.kind, f"{rule.name}\n{question}", rule.options):
+        return True
+    return live is not None and consent.beyond_application(live.kind, live.label, live.options, live.near)
+
+
 def _fill_step(page: Any, step: recipes.RecipeStep, refs: Mapping[str, str], values: Mapping[str, Resolved],
-               files: Mapping[str, str], answer: AnswerFn, filled: list[Filled], until: float) -> _Stop | None:
+               files: Mapping[str, str], answer: AnswerFn, filled: list[Filled], until: float,
+               live: Mapping[str, FormField] | None = None) -> _Stop | None:
     """Compila i campi del passo; il motivo e il codice se ci si ferma (prima di scrivere il campo che manca) e, per
-    una domanda senza risposta, la domanda da mettere in coda per il capo."""
+    una domanda senza risposta, la domanda da mettere in coda per il capo. `live`: ref → campo dello snapshot di
+    adesso, per il testo vicino e lo stato spuntato."""
     for rule in step.fields:
         name = rule.name or rule.canonical
         if (kind := _kind(rule)) in NEVER:
             return _Stop(SENSITIVE.format(name=name), "documento_identita" if kind == "identita" else "altro")
+        now = (live or {}).get(refs.get(rule.key, "")) if rule.key else None
+        if _beyond(rule, now):  # mai spuntato da solo, mai chiesto alla banca: obbligatorio o già spuntato → il capo
+            if rule.required or (now is not None and now.checked):
+                return _Stop(consent.stop_reason(name, preset=now is not None and now.checked), "altro")
+            continue
         got = _value(rule, values, files, answer)
         if isinstance(got, Missing):
             if rule.required:
@@ -259,7 +277,8 @@ def replay(page: Any, recipe: RecipeLike, values: Mapping[str, Resolved], files:
             if step is None or step.fp_strict != fp_strict or step != expected:  # deriva o pagina ferma
                 return end(number, DRIFT.format(n=number), "altro")
             refs = {entry(Element(f.role, f.label, f.kind, f.required), known): f.ref for f in snap.fields}
-            if stopped := _fill_step(page, step, refs, values, files, answer, filled, until):
+            live = {f.ref: f for f in snap.fields}
+            if stopped := _fill_step(page, step, refs, values, files, answer, filled, until, live):
                 return end(number, stopped.reason, stopped.code, unanswered=stopped.unanswered)
             shots.append(page.screenshot(full_page=True))
             button = find(page, step.advance)

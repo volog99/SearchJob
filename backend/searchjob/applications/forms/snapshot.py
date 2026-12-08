@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from searchjob.applications.forms import consent
 from searchjob.applications.forms.fields import FormField
 
 _LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?(?P<attrs>(?: \[[^\]]+\])*)(?::(?: .*)?)?\s*$')
@@ -19,6 +20,29 @@ _INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLow
           && !!el.value,
   files: el.files ? el.files.length : 0})"""
 # `filled` e `files` dicono solo SE un campo è già scritto o caricato (`FormField.prefilled`), mai il valore
+# Casella o gruppo di scelte: il testo vicino (aria-describedby, il contenitore più largo senza altri campi e il
+# paragrafo subito sopra), dove spesso sta il consenso vero (`forms/consent.py`), e lo stato già spuntato dal sito
+# (per un gruppo: il testo dell'opzione scelta)
+_NEAR_JS = """el => {
+  const controls = 'input:not([type=hidden]), select, textarea, button, [role=checkbox], [role=radio], '
+                   + '[role=combobox], [role=textbox]';
+  const text = n => ((n && n.innerText) || '').replace(/\\s+/g, ' ').trim();
+  const alone = n => ![...n.querySelectorAll(controls)].some(c => c !== el && !el.contains(c) && !c.contains(el));
+  const parts = (el.getAttribute('aria-describedby') || '').split(' ').filter(Boolean)
+    .map(id => text(document.getElementById(id)));
+  let box = el;
+  while (box.parentElement && !['FORM', 'BODY'].includes(box.parentElement.tagName) && alone(box.parentElement)) {
+    box = box.parentElement;
+  }
+  const before = box.previousElementSibling;
+  if (before && alone(before)) parts.push(text(before));
+  parts.push(text(box));
+  const picked = [...el.querySelectorAll('input:checked')].concat(el.matches('input:checked') ? [el] : []);
+  return {near: parts.filter(Boolean).join(' ').slice(0, 4000),
+          checked: el.getAttribute('aria-checked') === 'true' || picked.some(i => i.type === 'checkbox'),
+          picked: picked.filter(i => i.type === 'radio').map(i => text(i.labels && i.labels[0]) || i.value)
+            .concat([...el.querySelectorAll('[role=radio][aria-checked=true]')].map(text))};
+}"""
 NEXT = re.compile(r"^(avanti|continua|prosegui|next|continue|successivo)\b", re.I)
 SUBMIT = re.compile(r"(invia|candidati|candidatura|submit|apply|conferma|send)", re.I)
 NOT_SUBMIT = re.compile(r"linkedin|indeed|google|facebook|annulla|cancel|elimina|ritira|withdraw|newsletter|"
@@ -77,8 +101,10 @@ def read_fields(page: Any) -> Snapshot:
             if radios:
                 snap.option_refs[ref] = {c["name"]: c["ref"] for c in radios}
                 required = any(page.get_by_ref(c["ref"]).evaluate(_INFO_JS)["required"] for c in radios)
+                near = page.get_by_ref(ref).evaluate(_NEAR_JS)
                 snap.fields.append(FormField(ref=ref, role=role, label=name, required=required,
-                                             options=list(snap.option_refs[ref]), kind="radio"))
+                                             options=list(snap.option_refs[ref]), kind="radio", near=near["near"],
+                                             checked=any(consent.assents(p) for p in near["picked"])))
             continue
         if role == "button":
             if info["tag"] == "input" and info["type"] == "file":
@@ -96,6 +122,7 @@ def read_fields(page: Any) -> Snapshot:
             continue
         kind = "checkbox" if role == "checkbox" else (
             "textarea" if info["tag"] == "textarea" else info["type"] if info["type"] in ("email", "tel") else "text")
+        near = page.get_by_ref(ref).evaluate(_NEAR_JS) if kind == "checkbox" else {"near": "", "checked": False}
         snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind=kind,
-                                     prefilled=bool(info.get("filled"))))
+                                     prefilled=bool(info.get("filled")), near=near["near"], checked=near["checked"]))
     return snap
