@@ -10,8 +10,8 @@ Regole controllate: esito dei controlli prima di un commit (30, 256, 257, 626), 
 `gh pr checks --watch` (372, 399), `gh pr merge` e `gh api .../merge` a mano (M-1), `pr.md` (577), `python -` dopo `||` (655), script Python con barre rovesciate
 (90, 330, 624, 692), riscritture CRLF (470, 640) e, in Bash e PowerShell, giunzioni e collegamenti simbolici dentro
 `.claude/worktrees/` (`New-Item -ItemType Junction|SymbolicLink`, `mklink /J|/D`, `ln -s`; errori-collaudo, che
-sostituisce la regola della 579). In PowerShell vale solo quest'ultima. In Bash anche `timeout` davanti a
-`mutazioni.py` (923, 1100).
+sostituisce la regola della 579). In PowerShell vale solo quest'ultima. `mutazioni.py` (923, 1100): mai in primo piano
+(`run_in_background` non vero) e, in Bash, mai sotto `timeout`.
 Test: `backend/tests/scripts/test_hooks.py`.
 """
 import json
@@ -40,6 +40,15 @@ _GH_API = re.compile(r"(?:^|[\s;&|(])gh\s+api\b")
 _PUT = re.compile(r"(?:-X|--method)[\s=]*['\"]?PUT\b", re.IGNORECASE)
 MERGE_PROBLEM = ("Usa scripts/unisci-tappa.sh <n>: controlla CI, controlli in attesa e corsa pronta prima di unire "
                  "(M-1)")
+_TOKEN = re.compile(r"(?:[^\s'\"]|'[^']*'|\"(?:\\.|[^\"\\])*\")+")
+# opzioni che prendono un valore, per programma: `-s` è un segnale per `timeout`, non per python
+_VALUE_OPTIONS = {"timeout": ("-k", "--kill-after", "-s", "--signal"), "env": ("-u",),
+                  **dict.fromkeys(("uv", "run", "uvx"), ("--directory", "--project", "--with", "--python", "-p"))}
+_IMPORT_MUTATIONS = re.compile(r"(?:^|;)\s*(?:import\s+(?:[\w.]+\s*,\s*)*mutazioni\b|from\s+mutazioni\s+import\b)",
+                               re.M)
+MUTATION_PROBLEM = ("`mutazioni.py` mai sotto `timeout` né in primo piano: ucciso, lascia sorgenti mutati. Lancialo "
+                    "con `run_in_background`, senza `timeout`, e dopo un'interruzione guarda `git status` "
+                    "(regole 923, 1100)")
 _SHELLS = re.compile(r"^(?:powershell|pwsh|cmd)(?:\.exe)?$", re.I)
 LINK_PROBLEM = ("nei worktree (`.claude/worktrees/`) niente giunzioni o collegamenti simbolici verso la cartella "
                 "principale: rimuovendo il worktree si cancella anche ciò a cui puntano. Serve il frontend? `bun install` "
@@ -142,22 +151,53 @@ def _program(segment: str) -> str:
     return ""
 
 
-def _timed_mutations(segment: str) -> bool:
-    """Il pezzo esegue `mutazioni.py` sotto `timeout` (non lo nomina soltanto, né lo passa a pytest, ruff o grep)."""
-    words = _bare(re.sub(r"(['\"])([\w./\\-]+)\1", r"\2", segment)).lstrip("({ ").split()
-    timed = False
+def _mutation_runs(command: str, timed: bool = False) -> list[bool]:
+    """Le esecuzioni di `mutazioni.py` nel comando (anche `-m`, `import` in `-c`/heredoc e dentro `bash -c`):
+    per ciascuna, se è sotto `timeout`. Nominarlo (grep, cat, git, pytest) non conta."""
+    parts, bodies = split(command)
+    runs, queue = [], list(bodies)
+    for segment, _ in parts:
+        body = "\n".join([queue.pop(0) for _ in _heredocs(segment) if queue])
+        words = [re.sub(r"'([^']*)'|\"((?:\\.|[^\"\\])*)\"", lambda m: m[1] or m[2] or "", w)
+                 for w in _TOKEN.findall(segment.lstrip("({ "))]
+        under, program = timed, ""
+        while words:
+            word = words.pop(0)
+            name = re.split(r"[/\\]", word)[-1].rstrip(")}")
+            if name in _WRAPPERS | _LEADING:
+                under, program = under or name == "timeout", name
+                if name in ("bash", "sh"):
+                    while words and words[0].startswith("-"):
+                        if re.fullmatch(r"-[a-z]*c", words.pop(0)) and words:
+                            runs += _mutation_runs(words[0], under)
+                            words = []
+                    if not words or words[0].startswith("<"):
+                        runs += _mutation_runs(body, under)
+            elif word in _VALUE_OPTIONS.get(program, ()):
+                del words[:1]
+            elif not re.fullmatch(r"\w+=.*|-\S+|\d+(\.\d+)?[smhd]?", word):
+                if name == "mutazioni.py" or (_PYTHON.match(word) and _python_runs_mutations(words, body)):
+                    runs.append(under)
+                break
+    return runs
+
+
+def _python_runs_mutations(arguments: list[str], body: str) -> bool:
+    """Gli argomenti di python (o il codice che riceve) eseguono `mutazioni`."""
+    words = list(arguments)
     while words:
         word = words.pop(0)
-        name = re.split(r"[/\\]", word)[-1]
-        if name == "mutazioni.py":
-            return timed
-        timed = timed or name == "timeout"
-        if word in ("-k", "--kill-after", "-s", "--signal", "--directory", "--project", "-X", "-W"):
-            del words[:1]  # il valore dell'opzione
-        elif not (re.fullmatch(r"\w+=.*|-\S+|\d+(\.\d+)?[smhd]?", word) or name in _WRAPPERS | _LEADING
-                  or _PYTHON.match(word)):
-            return False
-    return False
+        if word == "-c":
+            return bool(words) and bool(_IMPORT_MUTATIONS.search(words[0]))
+        if word == "-m":
+            return words[:1] == ["mutazioni"]
+        if word in ("-X", "-W"):
+            del words[:1]
+        elif word == "-" or word.startswith("<"):
+            break
+        elif not word.startswith("-"):
+            return re.split(r"[/\\]", word)[-1].rstrip(")}") == "mutazioni.py"
+    return bool(_IMPORT_MUTATIONS.search(body))
 
 
 def _python_code(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
@@ -262,10 +302,6 @@ def problems(command: str, cwd: str = "") -> list[str]:
         # M-1: l'unione passa dallo script, che controlla CI, controlli in attesa e corsa pronta
         if _GH_MERGE.search(bare) or (_GH_API.search(bare) and _PUT.search(segment) and re.search(r"/merge\b", segment)):
             found.append(MERGE_PROBLEM)
-        # 1100 (ricorrenza della 923): un processo ucciso non ripristina i sorgenti
-        if _timed_mutations(segment):
-            found.append("`mutazioni.py` mai sotto `timeout`: ucciso, lascia sorgenti mutati. Lancialo in background "
-                         "(`run_in_background`) e dopo un'interruzione guarda `git status` (regole 923, 1100)")
         # 577: bozza condivisa tra tappe
         if re.search(r"--body-file[= ]+['\"]?(\S*[/\\])?pr\.md\b", segment):
             found.append("la bozza della PR si chiama `pr-<tappa>.md`, non `pr.md` (regola 577)")
@@ -274,6 +310,10 @@ def problems(command: str, cwd: str = "") -> list[str]:
                 and "<<" in parts[i + 1][0]:
             found.append("l'heredoc va solo al comando dopo `||`: il primo `python -` resta appeso; si scrive `py -3 -I - <<'EOF'` "
                          "(regola 655)")
+
+    # 1100 (ricorrenza della 923): un processo ucciso non ripristina i sorgenti
+    if any(_mutation_runs(command)):
+        found.append(MUTATION_PROBLEM)
 
     # 692, 693, 698: lo script di modifica scritto nel comando perde le barre rovesciate come un heredoc diretto
     if _written_scripts(parts, bodies):
@@ -304,6 +344,9 @@ def main() -> int:
             found = [LINK_PROBLEM] if links_in_worktree(command, cwd) else []
         else:
             found = problems(command, cwd)
+        # lo strumento uccide i comandi lunghi in primo piano
+        if payload["tool_input"].get("run_in_background") is not True and _mutation_runs(command):
+            found = list(dict.fromkeys([*found, MUTATION_PROBLEM]))
     except Exception:  # un guasto del hook non ferma il lavoro
         return 0
     if not found:

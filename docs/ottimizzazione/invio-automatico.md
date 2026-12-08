@@ -21,10 +21,9 @@ I5b, I9 e colonne di «Andamento»), #274 (aggancio), #270 (I10) e #287 (I11).
   vede una data nata senza fuso (letta da SQLite o da un parser).
 - **1064 (numero di migrazione doppio dopo il merge):** nessun controllo nuovo. `tests/test_migrations_heads.py`
   rifiuta già numeri doppi e due teste, in CI. Anticiparlo al pre-push richiede Alembic, e l'hook non esegue test.
-- **1100 (`timeout` su `mutazioni.py`, ricorrenza della 923):** nessun controllo nuovo in questa PR. Un processo
-  ucciso non può ripristinare in modo affidabile su Windows; il file mutato si vede con `git status`. Proposta, da
-  decidere: `bash_guard.py` rifiuta `timeout` davanti a `mutazioni.py` (è configurazione degli agenti, non si cambia in
-  una PR di soli documenti).
+- **1100 (`timeout` su `mutazioni.py`, ricorrenza della 923):** un processo ucciso non può ripristinare in modo
+  affidabile su Windows; il file mutato si vede con `git status`. Fatto con la #292: `bash_guard.py` rifiuta
+  `mutazioni.py` sotto `timeout` o in primo piano (senza `run_in_background`).
 
 ## Cosa è andato bene
 - Unione a gruppi con revisione per tappa: la revisione del gruppo ha trovato difetti Gravi tra tappe (voci 1031,

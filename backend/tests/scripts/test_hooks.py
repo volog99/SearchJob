@@ -87,7 +87,6 @@ BLOCKED = {
 }
 
 ALLOWED = [
-    "py -3 -I scripts/mutazioni.py",
     "timeout 600 uv run pytest tests/scripts/test_mutazioni.py -q",
     "timeout 60 uv run ruff check ../scripts/mutazioni.py",
     "timeout 10 grep -n GUARDS scripts/mutazioni.py",
@@ -173,6 +172,65 @@ def test_bash_guard_exit_codes() -> None:
     assert bad.returncode == 2 and "pr-<tappa>.md" in bad.stderr
     assert _hook("bash_guard", {"tool_name": "Bash", "tool_input": {"command": "ls"}}).returncode == 0
     assert _hook("bash_guard", {}).returncode == 0  # input inatteso: non blocca
+
+
+MUTATION_RUNS = [
+    "py -3 -I scripts/mutazioni.py",
+    "cd backend && uv run python ../scripts/mutazioni.py | tail -3",
+    "uv run --with rich scripts/mutazioni.py",
+    "py -3 -m mutazioni",
+    "py -3 -c \"import sys; sys.path.insert(0, 'scripts'); import mutazioni as m; m.run(m.GUARDS[:1])\"",
+    "cd scripts && py -3 - <<'EOF'\nimport mutazioni as m\nm.run(m.GUARDS[:1])\nEOF",
+    "py -3 <<EOF\nfrom mutazioni import run\nEOF",
+    "bash -c 'py -3 -I scripts/mutazioni.py'",
+    "bash -lc \"cd backend && uv run python ../scripts/mutazioni.py\"",
+    "bash <<'EOF'\npy -3 -I scripts/mutazioni.py\nEOF",
+    "py -s scripts/mutazioni.py",
+]
+MUTATION_MENTIONS = [
+    "grep -n 'import mutazioni' scripts/mutazioni.py",
+    "cat scripts/mutazioni.py",
+    "git diff scripts/mutazioni.py && git add scripts/mutazioni.py",
+    "git commit -m 'timeout py -3 scripts/mutazioni.py'",
+    "timeout 600 uv run pytest tests/scripts/test_mutazioni.py -q",
+    "uv run ruff check ../scripts/mutazioni.py",
+    "py -3 -c \"print('import mutazioni')\"",
+    "bash -c 'grep -c GUARDS scripts/mutazioni.py'",
+    "cat > nota.txt <<'EOF'\nimport mutazioni\npy scripts/mutazioni.py\nEOF",
+    "py -3 -I altro.py scripts/mutazioni.py",
+]
+
+
+def _mutations_exit(command: str, tool: str = "Bash", **extra: object) -> int:
+    return _hook("bash_guard", {"tool_name": tool, "tool_input": {"command": command, **extra}}).returncode
+
+
+@pytest.mark.parametrize("command", MUTATION_RUNS)
+def test_bash_guard_runs_mutations_only_in_background(command: str) -> None:
+    assert _mutations_exit(command) == 2
+    assert _mutations_exit(command, run_in_background=True) == 0
+    if not command.startswith("cd "):
+        assert _mutations_exit(f"timeout 600 {command}", run_in_background=True) == 2
+
+
+@pytest.mark.parametrize("command", MUTATION_MENTIONS)
+def test_bash_guard_lets_mentions_of_mutations_pass(command: str) -> None:
+    assert _mutations_exit(command) == 0
+
+
+@pytest.mark.parametrize("command", [
+    "timeout 600 py -3 -c 'import mutazioni'",
+    "timeout 600 py -3 - <<'EOF'\nimport mutazioni\nEOF",
+    "timeout -s KILL 600 bash -c 'py -3 -I scripts/mutazioni.py'",
+    "bash -c 'timeout 600 py -3 -I scripts/mutazioni.py'",
+])
+def test_bash_guard_blocks_timed_mutations_even_in_background(command: str) -> None:
+    assert _mutations_exit(command, run_in_background=True) == 2
+
+
+def test_bash_guard_blocks_foreground_mutations_in_powershell() -> None:
+    assert _mutations_exit("py -3 -I scripts\\mutazioni.py", "PowerShell") == 2
+    assert _mutations_exit("py -3 -I scripts\\mutazioni.py", "PowerShell", run_in_background=True) == 0
 
 
 def test_bash_guard_blocks_links_when_the_session_is_inside_a_worktree() -> None:
