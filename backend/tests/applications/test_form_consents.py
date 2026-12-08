@@ -55,6 +55,11 @@ BEYOND = [
     "I dati non saranno comunicati a nessuno, salvo alle società partner",
     "I dati saranno condivisi con i partner e non saranno venduti",  # lo scopo prima della negazione resta
     "Acconsento che i miei dati, se non usati per la selezione, siano comunicati a terzi",  # con il consenso: tutta
+    # si toglie solo l'inciso negato, fino alla virgola o al «e» che apre un'altra frase
+    "Privacy: i tuoi dati non saranno venduti e saranno comunicati alle aziende partner",
+    "We do not sell your data and we share it with our partners",
+    "I tuoi dati non saranno venduti, ma comunicati alle società partner",
+    "I tuoi dati non saranno venduti, verranno comunicati alle società partner",
     # altri destinatari
     "Acconsento alla comunicazione dei dati alle società controllate e collegate",
     "Acconsento alla comunicazione dei dati alle società consociate",
@@ -88,6 +93,9 @@ ONLY_APPLICATION = [
     "Your data will not be shared with third parties or used for marketing.",
     "I accept the privacy policy. We never sell your data to third parties.",
     "I miei dati non verranno in alcun modo diffusi a terzi senza il mio consenso",
+    "Acconsento al trattamento per la selezione. I dati non saranno venduti e ceduti a terzi",  # lista negata
+    "I accept the privacy policy. We will not sell or share your data with third parties",
+    "I accept the privacy policy. We will not sell and share your data with third parties",
     "Acconsento al trattamento dei dati del mio profilo per la candidatura",  # «profilo» non è profilazione
     "Acconsento al trattamento dei dati per la candidatura a Commerciale Estero",  # il ruolo non è un fine commerciale
     "Ho letto l'informativa privacy di Gruppo Finto S.p.A.",
@@ -133,6 +141,11 @@ def test_the_notice_near_the_box_is_not_a_request() -> None:
     assert consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy",
                                       near=ARTICLE_13 + ". Acconsento inoltre alla comunicazione dei dati ai partner")
     assert not consent.beyond_application("radio", "Privacy", ["Accetto", "Non accetto"], near=ARTICLE_13)
+    # informativa con una parola di consenso: non è sicuramente informativa, conta
+    assert consent.beyond_application("checkbox", "Ho letto e accetto l'informativa privacy",
+                                      near="Previo consenso, i dati potranno essere comunicati ai partner")
+    # la casella non dice a cosa acconsente: conta anche l'informativa (nel dubbio ci si ferma)
+    assert consent.beyond_application("checkbox", "Consenso *", near=ARTICLE_13)
 
 
 def test_a_choice_question_without_consent_words_is_not_a_consent() -> None:
@@ -195,6 +208,11 @@ def test_plan_stops_on_a_consent_ticked_in_advance_by_the_site(db: Session, prof
 def test_plan_reads_the_consent_text_near_the_box(db: Session, profile: Profile) -> None:
     plan = plan_fill(db, profile, [_f("Accetto", near="Acconsento al trattamento per finalità di profilazione")])
     assert plan.values == {} and len(plan.consents) == 1
+    # un paragrafo o un titolo sopra «Ho letto e accetto» senza verbo di consenso: conta, la casella non si spunta
+    for near in ("Consenso al trattamento per finalità di marketing da parte delle società partner",
+                 "Comunicazione a terzi"):
+        plan = plan_fill(db, profile, [_f("Ho letto e accetto", near=near)])
+        assert plan.values == {} and len(plan.consents) == 1, near
 
 
 def test_empty_profile_with_consents_does_not_break(db: Session) -> None:
