@@ -118,5 +118,7 @@ le altre citano nel registro il test, il lint o lo script che le controlla.
 - Nei processi lunghi contatori ed errori restano in variabili locali e si assegnano all'oggetto del database alla
   fine: dopo un commit l'oggetto scade e ciò che vi si accumula si perde (regola 10; il controllo nei test,
   `conftest.py::no_lost_json_changes`, vede solo i percorsi che i test eseguono).
+- Ogni modifica a `scripts/controlli_pr.py` o a `scripts/unisci-tappa.sh` (il controllo delle unioni) ha una
+  revisione indipendente prima dell'unione (P-3: la #282 unita senza revisione bloccò le unioni).
 - Gli hook di `.claude/hooks/` valgono solo in Claude Code: con un altro assistente le stesse regole si seguono a mano
   (elenco in cima a `bash_guard.py` e `stop_guard.py`).

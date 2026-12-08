@@ -307,10 +307,13 @@ def _gh_check_runs(sha: str) -> list[dict] | None:
         return None
 
 
-def commit_checks(check_runs: list[dict] | None, sha: str) -> list[dict]:
+def commit_checks(check_runs: list[dict] | None, sha: str, known: list[dict] | None = None) -> list[dict]:
     """I check-run del commit di testa che il rollup della PR non mostra (lancio a mano): solo GitHub Actions, solo lo
     stesso `sha`, solo i controlli pesanti già conclusi (non saltati) e per ogni nome la corsa più recente. Nel formato
-    del rollup: `verdict` li somma e vale lo stato peggiore, quindi possono solo aggiungere verdi mancanti o rossi."""
+    del rollup: `verdict` li somma e vale lo stato peggiore, quindi possono solo aggiungere verdi mancanti o rossi.
+    `known`: il rollup stesso; ciò che vi compare già (stesso nome e stesso run) non si somma, o `_dedupe` lo
+    conterebbe due volte."""
+    seen = {(n, r) for n, _, r in map(_norm, known or [])}
     latest: dict[str, dict] = {}
     for c in check_runs or []:
         name = c.get("name") or ""
@@ -320,8 +323,9 @@ def commit_checks(check_runs: list[dict] | None, sha: str) -> list[dict]:
         prev = latest.get(name)
         if prev is None or (c.get("started_at") or "", c.get("id") or 0) > (prev.get("started_at") or "", prev.get("id") or 0):
             latest[name] = c
-    return [{"__typename": "CheckRun", "name": n, "status": "COMPLETED", "conclusion": (c.get("conclusion") or "").upper(),
-             "detailsUrl": c.get("details_url") or ""} for n, c in latest.items()]
+    extra = [{"__typename": "CheckRun", "name": n, "status": "COMPLETED", "conclusion": (c.get("conclusion") or "").upper(),
+              "detailsUrl": c.get("details_url") or ""} for n, c in latest.items()]
+    return [c for c in extra if (c["name"], _norm(c)[2]) not in seen]
 
 
 def _out(text: str) -> None:
@@ -342,7 +346,7 @@ def main(argv: list[str]) -> int:
             rollup, draft = data.get("statusCheckRollup") or [], data.get("isDraft") is True
             sha = data.get("headRefOid")
             if cmd == "esito" and rollup and isinstance(sha, str) and sha:  # senza rollup resta «nessun controllo»
-                rollup = rollup + commit_checks(_gh_check_runs(sha), sha)
+                rollup = rollup + commit_checks(_gh_check_runs(sha), sha, rollup)
         except (ValueError, AttributeError):
             rollup, draft = [], False
         _out(verdict(rollup, docs=argv[1] == "documenti", draft=draft) if cmd == "esito" else "\n".join(runs(rollup)))
