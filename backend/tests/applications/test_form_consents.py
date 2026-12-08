@@ -236,7 +236,7 @@ def test_plan_reads_the_consent_text_near_the_box(db: Session, profile: Profile)
 
 def test_empty_profile_with_consents_does_not_break(db: Session) -> None:
     owner = db.exec(select(User)).first()
-    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(empty)
     db.commit()
     plan = plan_fill(db, empty, [_f("Acconsento al trattamento per la selezione", ref="e1"),
