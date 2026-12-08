@@ -6,11 +6,15 @@
 - 472: ogni `monkeypatch.setattr` su un modulo del progetto punta a un nome che c'è (anche nei test saltati sul
   sistema in uso: si controlla senza eseguirli);
 - 480: gli script scrivono sulla console solo testo che cp1252 sa rappresentare.
+
+Lanciato come script con dei file di test (`.githooks/pre-push`) controlla su quelli la regola 305: gli import di
+testa restano di libreria standard, così non servono pytest né l'ambiente del backend.
 """
 
 import ast
 import importlib
 import re
+import sys
 import types
 from pathlib import Path
 
@@ -224,3 +228,10 @@ def test_531_mcp_placeholders_are_not_compared_with_a_fixed_number() -> None:
     assert _bad(_fixed_placeholders, TESTS / "mcp_server") == [], "segnaposto con numero fisso (regola 531)"
     assert _fixed_placeholders("assert link == 'https://wa.me/<TEL_1>'\n") == [1]
     assert _fixed_placeholders("assert re.search(r'<TEL_\\d+>', link)\n") == []
+
+
+if __name__ == "__main__":
+    short = [f"{name}:{line}" for name in sys.argv[1:] if Path(name).resolve() != Path(__file__).resolve()
+             for line in _short_suffixes(Path(name).read_text(encoding="utf-8"))]
+    sys.stdout.write("".join(f"{x} suffisso casuale corto (regola 305): usa hex[:12]\n" for x in short))
+    sys.exit(1 if short else 0)

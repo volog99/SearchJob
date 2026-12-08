@@ -134,3 +134,22 @@ def test_pushed_sha_is_used_instead_of_head(app: Path, env: dict[str, str]) -> N
                          encoding="utf-8", errors="replace", check=False)
     assert out.returncode == 0, out.stdout + out.stderr
     assert "non sul commit che parte" in out.stdout
+
+
+def test_changed_test_file_with_short_random_suffix_blocks(app: Path, env: dict[str, str]) -> None:
+    controllo = "backend/tests/test_error_rules_tests.py"  # il controllo vero della CI, già su main nel clone finto
+    (app / "backend" / "tests").mkdir(parents=True)
+    shutil.copy(ROOT / controllo, app / controllo)
+    corto, lungo = (f"uuid.uuid4().hex[:{n}]" for n in (4, 12))  # composti: la regola 305 guarda anche questo file
+    (app / "backend" / "tests" / "test_vecchio.py").write_text(f"import uuid\nA = {corto}\n", encoding="utf-8")
+    git(app, "add", "-A")
+    git(app, "commit", "-qm", "Controllo e file vecchio")
+    git(app, "push", "-q", "origin", "HEAD:main")
+    commit(app, "backend/tests/test_nuovo.py", f"import uuid\n\nB = {lungo}\n", "Suffisso lungo")
+    out = _hook(app, env)
+    assert out.returncode == 0, out.stdout + out.stderr
+    commit(app, "backend/tests/test_nuovo.py", f"import uuid\n\nB = {corto}\n", "Suffisso corto")
+    out = _hook(app, env)
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "regola 305" in out.stdout and "tests/test_nuovo.py:3" in out.stdout
+    assert "test_vecchio" not in out.stdout

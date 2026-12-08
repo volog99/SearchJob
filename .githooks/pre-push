@@ -46,6 +46,16 @@ if [ "${#py_files[@]}" -gt 0 ]; then
   (cd backend && $ruff check --force-exclude "${py_files[@]}") || rosso "ruff sui file Python cambiati" "cd backend && uv run ruff check --fix <file>"
 fi
 
+# regola 305: la stessa funzione che la CI esegue con pytest, solo sui file di test cambiati
+test_files=()
+for f in "${cambiati[@]}"; do
+  case "$f" in backend/tests/*.py) test_files+=("$f") ;; esac
+done
+if [ "${#test_files[@]}" -gt 0 ]; then
+  $py -I backend/tests/test_error_rules_tests.py "${test_files[@]}" \
+    || rosso "suffissi casuali nei test (regola 305)" "usa uuid4().hex[:12] nelle righe indicate sopra"
+fi
+
 ts_files=()
 for f in "${cambiati[@]}"; do
   case "$f" in frontend/*.ts | frontend/*.tsx) ts_files+=("${f#frontend/}") ;; esac
