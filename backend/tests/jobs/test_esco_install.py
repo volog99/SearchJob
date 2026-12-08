@@ -1,5 +1,6 @@
 """Dati ESCO scaricati dall'app (T3b): solo server finto (httpx.MockTransport), mai la rete vera né `data/` vero."""
 
+import contextlib
 import json
 import threading
 import time
@@ -287,18 +288,38 @@ def test_occupation_pages_go_in_parallel_and_a_429_brakes_them(server: FakeEsco,
     esco_install.run({})
     peaks = [p for p, (k, _p, _f, _v, limit) in zip(server.peaks, server.calls, strict=True) if limit != 1]
     assert 2 <= max(peaks) <= 3  # mai più di 3 insieme
-    server.calls.clear()
-    server.peaks.clear()
     (esco.ESCO_DIR / esco_install.STATE).unlink()
-    marks: list[int] = []
+    # Conta solo chi chiede il posto a freno già scattato: chi era in volo, o è partito mentre il 429 tornava al
+    # client, non dice nulla sul freno. Le altre pagine del primo gruppo restano nel server finché il freno scatta.
+    braked, request, seen = threading.Event(), threading.local(), []  # type: ignore[var-annotated]
 
-    def brake() -> httpx.Response:
-        marks.append(len(server.calls))  # richieste partite fin qui, quando arriva il 429
-        return httpx.Response(429, headers={"Retry-After": "5"})
+    class Watched(esco_fetch.Pace):
+        def hold(self, seconds: float) -> None:
+            super().hold(seconds)
+            braked.set()
 
-    server.always = lambda r: brake() if r.url.params["offset"] == "2" and not marks else None
+        @contextlib.contextmanager
+        def slot(self) -> Iterator[None]:
+            request.after = braked.is_set()
+            with super().slot():
+                yield
+
+    def reply(r: httpx.Request) -> httpx.Response | None:
+        q = r.url.params
+        if q["limit"] == "1" or q["type"] != "occupation" or q["offset"] == "0":  # prove e prima pagina: fuori dal gruppo
+            return None
+        if request.after:
+            seen.append(server.inflight)
+        elif r.url.params["offset"] == "2":
+            return httpx.Response(429, headers={"Retry-After": "5"})
+        else:
+            assert braked.wait(timeout=10)
+        return None
+
+    monkeypatch.setattr(esco_fetch, "Pace", Watched)
+    server.always = reply
     assert esco_install.run({})["occupations"] == 11
-    assert marks and max(server.peaks[marks[0]:]) == 1  # dopo il 429 una richiesta alla volta
+    assert seen == [1, 1, 1]  # la pagina frenata e le due rimaste: una alla volta
 
 
 def test_pace_holds_every_request_and_drops_to_one(monkeypatch: pytest.MonkeyPatch) -> None:
