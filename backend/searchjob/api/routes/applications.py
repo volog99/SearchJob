@@ -13,6 +13,7 @@ from searchjob.applications import interview as _interview  # noqa: F401  (regis
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
 from searchjob.applications import snapshot as snapshot_mod
+from searchjob.applications.export import export_applications
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
 from searchjob.applications.forms.fields import preview_values
 from searchjob.applications.ics import interview_ics
@@ -231,6 +232,20 @@ def list_applications(profile_id: uuid.UUID, session: SessionDep, user: CurrentU
     apps = session.exec(select(Application).where(Application.profile_id == profile.id)
                         .order_by(Application.created_at.desc())).all()  # type: ignore[attr-defined]
     return [_out(session, a) for a in apps]
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get("/profiles/{profile_id}/applications/export", response_class=Response,
+            responses={200: {"content": {"text/csv": {}, XLSX: {}}}})
+def export_applications_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                             fmt: Literal["xlsx", "csv"] = "xlsx") -> Response:
+    """Tutte le candidature del profilo, con voto, canale, variante ed esito."""
+    profile = get_owned_profile(session, user, profile_id)
+    return Response(export_applications(session, profile, fmt),
+                    media_type="text/csv; charset=utf-8" if fmt == "csv" else XLSX,
+                    headers={"Content-Disposition": f'attachment; filename="candidature.{fmt}"'})
 
 
 class MailIn(BaseModel):

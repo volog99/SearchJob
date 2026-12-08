@@ -12,6 +12,10 @@ cv_sommario:
   nome: Sommario nel CV
   A: {label: CV senza sommario, param: senza}
   B: {label: CV con sommario iniziale, param: con}
+cv_colonne:
+  nome: Colonne del CV
+  A: {label: CV a una colonna, param: una}
+  B: {label: CV a due colonne, param: due}
 fascia:
   nome: Fascia di invio
   A: {label: invio la mattina, param: mattina}

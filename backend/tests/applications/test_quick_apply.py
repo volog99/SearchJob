@@ -27,7 +27,8 @@ from tests.fakes.fake_provider import FakeProvider
 SHEET = {"basics": {"name": "Marco Bianchi"}, "patenti": [{"categorie": ["B"]}],
          "work": [{"name": "Logistica Nord", "position": "Carrellista", "startDate": "2022-03"}]}
 TAILOR = {"label": "Carrellista", "summary": "Carrellista con patente B.", "skills_order": [], "highlights": {}}
-LETTER = {"paragraphs": ["Gentili responsabili,", "sono un carrellista con patente B."]}
+# il Copywriter cita la voce della scheda dopo ogni frase con un fatto (spec dell'invio §6.5); il testo resta pulito
+LETTER = {"paragraphs": ["Gentili responsabili,", "sono un carrellista con patente B. [[work[0]+patenti[0]]]"]}
 
 
 @pytest.fixture()
@@ -63,13 +64,14 @@ def _account(db: Session, owner_id) -> None:  # type: ignore[no-untyped-def]
 
 def test_no_smtp_account_serve_intervento(env) -> None:  # type: ignore[no-untyped-def]
     app = apply_and_send(env["db"], env["profile"], env["job"].id)
-    assert app.status == "serve_intervento" and "account email" in app.reason
+    assert app.status == "serve_intervento" and "account email" in app.reason and app.stop_code == "senza_canale"
 
 
 def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ignore[no-untyped-def]
     _account(env["db"], env["profile"].owner_id)
     app = apply_and_send(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
     assert app.status == "inviata", app.reason
+    assert app.sent_by == "capo"  # «Conferma» del capo, non «Da solo» («Andamento»)
     sent = env["mail"].sent[0]
     assert sent["to"] == "hr@azienda.it" and sent["attachments"][0].endswith(".pdf") and "Gentili" in sent["body"]
     assert env["db"].exec(select(Audit).where(Audit.to == "hr@azienda.it")).first() is not None
@@ -112,6 +114,7 @@ def test_fidelity_error_blocks_send(env, monkeypatch) -> None:  # type: ignore[n
     monkeypatch.setattr(runner, "provider_factory", lambda conn: bad)
     app = apply_and_send(env["db"], env["profile"], env["job"].id)
     assert app.status == "serve_intervento" and "fedeltà" in app.reason and env["mail"].sent == []
+    assert (app.stop_code, app.sent_by) == ("fedelta", None)
 
 
 def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untyped-def]
@@ -121,7 +124,7 @@ def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untype
     env["db"].add(match)
     env["db"].commit()
     first = apply_and_send(env["db"], env["profile"], env["job"].id)
-    assert first.status == "serve_intervento" and "truffa" in first.reason
+    assert first.status == "serve_intervento" and "truffa" in first.reason and first.stop_code == "truffa"
     confirmed = apply_and_send(env["db"], env["profile"], env["job"].id, accept_risk=True)
     assert confirmed.status == "inviata" and confirmed.id == first.id
 
@@ -150,10 +153,11 @@ def test_sent_application_never_resent_from_retry(env) -> None:  # type: ignore[
     assert len(env["mail"].sent) == 1
 
 
-def test_maybe_sent_needs_explicit_resend(env) -> None:  # type: ignore[no-untyped-def]
+@pytest.mark.parametrize("mark", ["invio_in_corso", "percorso_avviato"])  # un «Avanti» che può registrare (I4b)
+def test_maybe_sent_needs_explicit_resend(env, mark: str) -> None:  # type: ignore[no-untyped-def]
     db = env["db"]
     app = apply_and_send(db, env["profile"], env["job"].id)  # nessun account: si ferma
-    db.add(ApplicationEvent(application_id=app.id, kind="invio_in_corso"))
+    db.add(ApplicationEvent(application_id=app.id, kind=mark))
     db.commit()
     _account(db, env["profile"].owner_id)
     again = apply_and_send(db, env["profile"], env["job"].id)
@@ -302,6 +306,7 @@ def test_daily_cap_checked_again_when_sending(env) -> None:  # type: ignore[no-u
     finally:
         update_settings(db, {"daily_apply_cap": None})
     assert held.status == "anteprima" and "Limite giornaliero" in (held.reason or "") and env["mail"].sent == []
+    assert held.stop_code == "limite"  # resta in anteprima, ma il motivo conta in «Andamento»
 
 
 def test_identity_documents_shown_in_the_preview_then_attached(env) -> None:  # type: ignore[no-untyped-def]

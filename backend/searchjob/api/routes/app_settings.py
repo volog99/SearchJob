@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.applications import gate
 from searchjob.catalog.portals import portal_ids
 from searchjob.jobs.levels import CRITERIA_KEYS, RELIABILITY_KEYS, check_levels
 from searchjob.settings.models import AppSettings
@@ -27,7 +28,7 @@ class AppSettingsIn(BaseModel):
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     auto_apply: bool | None = None  # «Da solo»
-    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=20)] | None = None
+    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=5)] | None = None
     auto_apply_min_vote: Annotated[int, Field(ge=1, le=10)] | None = None
     criteria_levels: dict[str, int] | None = None  # criterio → livello 0-3 (si unisce la voce inviata)
     reliability_levels: dict[str, int] | None = None
@@ -120,6 +121,17 @@ class AppSettingsResetIn(BaseModel):
 @router.get("", response_model=AppSettings)
 def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
     return get_settings(session)
+
+
+class AutoSendOut(BaseModel):
+    available: bool  # tutti i pezzi dell'invio automatico ci sono (spec dell'invio §6.3)
+    enabled: bool  # disponibile e acceso dal capo: «Da solo» invia davvero
+
+
+@router.get("/auto-send", response_model=AutoSendOut)
+def read_auto_send(session: SessionDep, _: CurrentUser) -> AutoSendOut:
+    """Impostazioni mostra «Invio automatico non ancora disponibile» se «Da solo» è acceso ma manca un pezzo."""
+    return AutoSendOut(available=not gate.missing_pieces(), enabled=gate.auto_send_enabled(session))
 
 
 @router.put("", response_model=AppSettings)

@@ -37,7 +37,8 @@ def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def update_settings(session: Session, changes: dict[str, Any], who: str = "SearchJob", log: bool = True) -> AppSettings:
+def update_settings(session: Session, changes: dict[str, Any], who: str = "SearchJob", log: bool = True,
+                    reason: str | None = None) -> AppSettings:
     """Aggiorna solo i campi inviati; `None` riporta un campo al suo predefinito. I dizionari si uniscono.
     Ogni voce cambiata va nel registro delle modifiche (F51)."""
     current = ensure_settings(session)
@@ -55,6 +56,6 @@ def update_settings(session: Session, changes: dict[str, Any], who: str = "Searc
     if log:
         from searchjob.settings.changes import record
 
-        record(session, before, current, list(changes), who)
+        record(session, before, current, list(changes), who, reason)
         session.refresh(current)
     return current
