@@ -46,8 +46,9 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
    `errori.md`: le PR in parallelo non si contendono la stessa riga.
 2. TDD: prima il test, poi il codice minimo che lo fa passare.
 3. Il PC resta libero (decisione dell'utente, 03/12/2026): in locale solo il file di test che si sta scrivendo e
-   il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (8 controlli: Linux e
-   Windows, 3 giri di E2E ciascuno; repo pubblico, minuti gratis). Niente suite né E2E in locale.
+   il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (dal 07/12/2026: PR
+   pronta = Linux con E2E a 3 giri, poi Windows con 1 giro; bozza e push su main solo Linux a 1 giro; mutazioni solo
+   su Linux e non in bozza; ogni notte tutta la matrice su main; repo pubblico, minuti gratis). Niente suite né E2E in locale.
 4. Commit piccoli e descrittivi; push e verifica in CI (`scripts/attendi-ci.sh <n>`). `mypy.sh`: gli errori di
    tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E.
 5. Con 8 controlli verdi su 8 la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun

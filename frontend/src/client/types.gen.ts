@@ -129,6 +129,20 @@ export type ActivationOut = {
 };
 
 /**
+ * ActiveTimeIn
+ */
+export type ActiveTimeIn = {
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Seconds
+     */
+    seconds: number;
+};
+
+/**
  * ActivityEvent
  *
  * Un lavoro in background o una pianificazione: il gruppo dentro cui stanno gli altri eventi.
@@ -754,6 +768,316 @@ export type AliasSuggestionOut = {
      * Answer
      */
     answer: string;
+};
+
+/**
+ * AndamentoAiCost
+ */
+export type AndamentoAiCost = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Total Eur
+     */
+    total_eur?: number;
+    /**
+     * Weeks
+     */
+    weeks?: Array<AndamentoWeek>;
+    /**
+     * By Role
+     */
+    by_role?: {
+        [key: string]: number;
+    };
+    /**
+     * Per Sent
+     */
+    per_sent?: number | null;
+    /**
+     * Unassigned Eur
+     */
+    unassigned_eur?: number;
+};
+
+/**
+ * AndamentoAuto
+ */
+export type AndamentoAuto = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Da Solo
+     */
+    da_solo?: number;
+    /**
+     * Capo
+     */
+    capo?: number;
+    /**
+     * Non Noto
+     */
+    non_noto?: number;
+    /**
+     * Stops
+     */
+    stops?: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * AndamentoCapoMinutes
+ */
+export type AndamentoCapoMinutes = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Average
+     */
+    average?: number | null;
+    /**
+     * Applications
+     */
+    applications?: number;
+};
+
+/**
+ * AndamentoComparison
+ */
+export type AndamentoComparison = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Rows
+     */
+    rows: Array<CompareRow>;
+    /**
+     * Cohort Current
+     */
+    cohort_current: number;
+    /**
+     * Cohort Previous
+     */
+    cohort_previous: number;
+};
+
+/**
+ * AndamentoConcorsi
+ */
+export type AndamentoConcorsi = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Items
+     */
+    items?: Array<AndamentoConcorso>;
+};
+
+/**
+ * AndamentoConcorso
+ */
+export type AndamentoConcorso = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Deadline
+     */
+    deadline?: string | null;
+};
+
+/**
+ * AndamentoCourse
+ */
+export type AndamentoCourse = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * AndamentoFunnel
+ */
+export type AndamentoFunnel = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Steps
+     */
+    steps: Array<AndamentoStep>;
+    /**
+     * Note
+     */
+    note?: string;
+};
+
+/**
+ * AndamentoMissingSkill
+ */
+export type AndamentoMissingSkill = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Courses
+     */
+    courses?: Array<AndamentoCourse>;
+};
+
+/**
+ * AndamentoOut
+ */
+export type AndamentoOut = {
+    report: AndamentoReport;
+    compare: AndamentoComparison;
+    /**
+     * Consigli
+     */
+    consigli: Array<string>;
+};
+
+/**
+ * AndamentoPay
+ */
+export type AndamentoPay = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Items
+     */
+    items?: Array<AndamentoPayRow>;
+};
+
+/**
+ * AndamentoPayRow
+ */
+export type AndamentoPayRow = {
+    /**
+     * Application Id
+     */
+    application_id: string;
+    /**
+     * Ral
+     */
+    ral: number;
+    reference?: ReferencePay | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+};
+
+/**
+ * AndamentoReport
+ */
+export type AndamentoReport = {
+    /**
+     * Start
+     */
+    start: string;
+    /**
+     * End
+     */
+    end: string;
+    funnel: AndamentoFunnel;
+    /**
+     * Groups
+     */
+    groups: {
+        [key: string]: Array<GroupRate>;
+    };
+    auto: AndamentoAuto;
+    capo_minutes: AndamentoCapoMinutes;
+    ai_cost: AndamentoAiCost;
+    pay: AndamentoPay;
+    skills: AndamentoSkills;
+    concorsi: AndamentoConcorsi;
+};
+
+/**
+ * AndamentoSkills
+ */
+export type AndamentoSkills = {
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Items
+     */
+    items?: Array<AndamentoMissingSkill>;
+};
+
+/**
+ * AndamentoStep
+ */
+export type AndamentoStep = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Conversion
+     */
+    conversion?: number | null;
+};
+
+/**
+ * AndamentoText
+ */
+export type AndamentoText = {
+    /**
+     * Consigli
+     */
+    consigli: Array<string>;
+    /**
+     * Da Ai
+     */
+    da_ai: boolean;
+};
+
+/**
+ * AndamentoWeek
+ */
+export type AndamentoWeek = {
+    /**
+     * Week
+     */
+    week: string;
+    /**
+     * Eur
+     */
+    eur: number;
 };
 
 /**
@@ -3150,6 +3474,24 @@ export type CompareReason = {
 };
 
 /**
+ * CompareRow
+ */
+export type CompareRow = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Current
+     */
+    current: number;
+    /**
+     * Previous
+     */
+    previous: number;
+};
+
+/**
  * Comparison
  */
 export type Comparison = {
@@ -5478,6 +5820,44 @@ export type Group = {
      * Label
      */
     label: string;
+};
+
+/**
+ * GroupRate
+ */
+export type GroupRate = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * N
+     */
+    n: number;
+    /**
+     * Any Rate
+     */
+    any_rate: number;
+    /**
+     * Positive Rate
+     */
+    positive_rate: number;
+    /**
+     * Interview Rate
+     */
+    interview_rate: number;
+    /**
+     * Avg Reply Days
+     */
+    avg_reply_days: number | null;
+    /**
+     * Median Days
+     */
+    median_days?: number | null;
+    /**
+     * P75 Days
+     */
+    p75_days?: number | null;
 };
 
 /**
@@ -16996,6 +17376,36 @@ export type applicationsInterviewCalendarResponses = {
     200: unknown;
 };
 
+export type applicationsAddActiveTimeData = {
+    body: ActiveTimeIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/active-time';
+};
+
+export type applicationsAddActiveTimeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsAddActiveTimeError = applicationsAddActiveTimeErrors[keyof applicationsAddActiveTimeErrors];
+
+export type applicationsAddActiveTimeResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type applicationsAddActiveTimeResponse = applicationsAddActiveTimeResponses[keyof applicationsAddActiveTimeResponses];
+
 export type applicationsReadInterviewPrepData = {
     body?: never;
     path: {
@@ -20707,6 +21117,76 @@ export type insightsActResponses = {
 };
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
+
+export type insightsAndamentoData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Days
+         */
+        days?: number;
+    };
+    url: '/api/v1/profiles/{profile_id}/andamento';
+};
+
+export type insightsAndamentoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type insightsAndamentoError = insightsAndamentoErrors[keyof insightsAndamentoErrors];
+
+export type insightsAndamentoResponses = {
+    /**
+     * Successful Response
+     */
+    200: AndamentoOut;
+};
+
+export type insightsAndamentoResponse = insightsAndamentoResponses[keyof insightsAndamentoResponses];
+
+export type insightsAndamentoTextData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Days
+         */
+        days?: number;
+    };
+    url: '/api/v1/profiles/{profile_id}/andamento/testo';
+};
+
+export type insightsAndamentoTextErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type insightsAndamentoTextError = insightsAndamentoTextErrors[keyof insightsAndamentoTextErrors];
+
+export type insightsAndamentoTextResponses = {
+    /**
+     * Successful Response
+     */
+    200: AndamentoText;
+};
+
+export type insightsAndamentoTextResponse = insightsAndamentoTextResponses[keyof insightsAndamentoTextResponses];
 
 export type inquiryDeleteInquiryData = {
     body?: never;

@@ -22,6 +22,7 @@ OUTSIDE_LABELS = {
     "sollecito": "Un sollecito da fare", "serve_intervento": "Una candidatura ha bisogno di te",
     "pronta": "Un modulo pronto da confermare", "candidatura_inviata": "Candidatura inviata",
     "azione_fallita": "Un'azione non è riuscita", "riepilogo": "Il riepilogo della settimana",
+    "andamento": "Come va la ricerca (ogni 14 giorni)",
     "sfl": "Un promemoria da confermare", "scelta_ai": "Scegli con quale AI leggere foto e siti",
     "chiave": "Una chiave API non è valida", "modello_muto": "Il modello AI sul PC non risponde",
     "ricerca_errori": "Ricerca finita con errori", "fonte_non_risponde": "Una fonte non risponde", "verifica_sito": "Serve il tuo aiuto su un sito",

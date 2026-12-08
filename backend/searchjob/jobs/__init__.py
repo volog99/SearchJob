@@ -47,6 +47,7 @@ def __getattr__(name: str) -> Any:
 __all__ = [
     "apply_by_hand",
     "clean_text",
+    "compatible_concorsi",
     "minimum_status",
     "AGE_KINDS",
     "QUALITY_KINDS",
@@ -238,6 +239,13 @@ def text_for_ai(text: str) -> str:
     from searchjob.jobs import clean
 
     return clean.clean_text(text)[0]
+
+
+def compatible_concorsi(session: Any, profile: Any) -> list[Any]:
+    """Concorsi aperti con tutti i requisiti a posto sulla scheda (confronto locale), per scadenza."""
+    from searchjob.jobs import concorsi
+
+    return concorsi.list_concorsi(session, profile, concorsi.ConcorsiFilters(scadenza="aperte", esito="ok"))
 
 
 def find_comune(name: str) -> Any:

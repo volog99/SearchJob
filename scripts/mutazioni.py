@@ -23,6 +23,25 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # «Andamento» (funzioni T10b): lista consentita verso l'AI e testo che non cambia i fatti
+    Guard("T10b", 'searchjob/insights/advice.py', '"consigli": [c.text for c in consigli],',
+          '"consigli": [fill(c.text, report) for c in consigli],',
+          'tests/insights/test_andamento.py::test_restricted_numbers_never_leave_and_are_filled_locally'),
+    Guard("T10b", 'searchjob/insights/advice.py', 'return key if key.removeprefix("spontanea · ") in FINDERS else "spontanea"',
+          'return key', 'tests/insights/test_andamento.py::test_restricted_numbers_never_leave_and_are_filled_locally'),
+    Guard("T10b", 'searchjob/insights/advice.py', ' or not all(map(_faithful, templates, lines, strict=True)):', ':',
+          'tests/insights/test_andamento.py::test_ai_text_that_changes_facts_is_dropped'),
+    Guard("T10b", 'searchjob/insights/advice.py', 'and NAME.findall(source) == NAME.findall(written)', 'and True',
+          'tests/insights/test_andamento.py::test_ai_text_that_changes_facts_is_dropped'),
+    Guard("T10b", 'searchjob/insights/weekly.py', ' if c.key not in PAGE_ONLY]', ']',
+          'tests/insights/test_weekly.py::test_page_only_advice_stays_out_of_the_digest'),
+    # tempo del capo: proprietà della candidatura e tetti (funzioni T10a)
+    Guard("T10a", 'searchjob/api/routes/applications.py', '    if app.profile_id != body.profile_id:\n',
+          '    if False:\n', 'tests/applications/test_active_time.py::test_route_404_for_another_profile'),
+    Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
+          'min(seconds, MAX_PER_DAY - done)', 'tests/applications/test_active_time.py::test_two_hours_per_request'),
+    Guard("T10a", 'searchjob/applications/active_time.py', 'min(seconds, MAX_PER_REQUEST, MAX_PER_DAY - done)',
+          'min(seconds, MAX_PER_REQUEST)', 'tests/applications/test_active_time.py::test_eight_hours_per_day'),
     # sollecito unico, tetto e informativa (tappa I9)
     Guard("I9", 'searchjob/applications/followup.py', '    if not gate.auto_send_enabled(session) or not gate.in_hours(',
           '    if not gate.in_hours(', 'tests/applications/test_followup_auto.py::test_switch_off_sends_nothing'),

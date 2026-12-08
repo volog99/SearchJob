@@ -3,17 +3,20 @@
 import uuid
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from sqlmodel import col, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.insights import advice
+from searchjob.insights.compare import AndamentoComparison, compare
 from searchjob.insights.experiments import active_experiment, catalog, counts
 from searchjob.insights.metrics import GROUPS, group_rates, outcome, sent_applications
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.proposals import apply, generate, ignore, revert
+from searchjob.insights.report import AndamentoReport, report
 from searchjob.insights.stats import decide
 from searchjob.jobs import vote_distribution
 from searchjob.jobs.models import Job, JobMatch, is_listing
@@ -121,3 +124,40 @@ def act(proposal_id: uuid.UUID, action: Literal["apply", "ignore", "revert"], se
         raise HTTPException(409, "Si può annullare solo una proposta applicata")
     session.refresh(proposal)
     return proposal
+
+
+class AndamentoOut(BaseModel):
+    report: AndamentoReport
+    compare: AndamentoComparison
+    consigli: list[str]  # testo a modello, riempito sul PC: aprire la pagina non costa token
+
+
+class AndamentoText(BaseModel):
+    consigli: list[str]
+    da_ai: bool
+
+
+def _andamento(session: SessionDep, profile: Any, days: int) -> tuple[AndamentoReport, list[advice.Consiglio]]:
+    now = datetime.now(UTC)
+    data = report(session, profile, now - timedelta(days=days), now)
+    return data, advice.advise(session, profile, data)
+
+
+@router.get("/profiles/{profile_id}/andamento", response_model=AndamentoOut)
+def andamento(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+              days: Annotated[int, Query(ge=14, le=730)] = 90) -> AndamentoOut:
+    profile = get_owned_profile(session, user, profile_id)
+    data, found = _andamento(session, profile, days)
+    return AndamentoOut(report=data, compare=compare(session, profile, data.end),
+                        consigli=[advice.fill(c.text, data) for c in found])
+
+
+@router.post("/profiles/{profile_id}/andamento/testo", response_model=AndamentoText)
+def andamento_text(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                   days: Annotated[int, Query(ge=14, le=730)] = 90) -> AndamentoText:
+    """Solo al clic: l'AI riscrive i consigli già decisi."""
+    profile = get_owned_profile(session, user, profile_id)
+    data, found = _andamento(session, profile, days)
+    lines, from_ai = advice.write(session, profile, data, found)
+    return AndamentoText(consigli=lines, da_ai=from_ai)
+
