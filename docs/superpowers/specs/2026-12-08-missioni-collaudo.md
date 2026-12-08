@@ -1,11 +1,11 @@
 # Missioni del collaudo — spec (08/12/2026)
 
-Stato: anteprima **approvata dal capo l'08/12/2026** (https://claude.ai/artifact/QqNQXBD6VnZmzL6dgwxZ4V, versione 4,
+Stato: **spec approvata dal capo l'08/12/2026**, con le due scelte qui sotto. Anteprima approvata lo stesso giorno (https://claude.ai/artifact/QqNQXBD6VnZmzL6dgwxZ4V, versione 4,
 sorgente `2026-12-08-missioni-collaudo-mockup.html`). Grafica e disposizione sono quelle del mockup, salvo i
 «Requisiti obbligatori». Estende `2026-12-05-finestra-collaudo-design.md` (qui «spec madre»). Riuso:
 `docs/riuso/2026-12-08-ricerca-missioni-collaudo.md`.
 
-**Da decidere: scelte di Carlo, da confermare.** Prima del piano il capo risponde, e qui si scrive la risposta con la data.
+**Scelte confermate dal capo l'08/12/2026, come consigliate.**
 1. **PR unita su GitHub ma non ancora nel codice che gira.** Il difetto diventa «da riprovare» con il badge «Carlo aggiorna, poi riavvia» («Aggiornato: riavvia» se la PR è già nell'`HEAD` della cartella ma non in quello di avvio) e la missione va a «Tocca a Carlo»; «Riprova» resta spento finché la PR non è `qui` (sezione Git).
 2. **Passi e verdetto di Carlo.** Si fanno a turno sulla 8010, come dice la guida, dalla stessa cartella del programma (decisione di regia): Carlo li segna quando è acceso il suo server (sezione «Un server alla volta»). Scartata l'alternativa di un server di Carlo sulla 8011 acceso insieme: si vedrebbe tutto dal vivo, ma con due server in memoria e la guida da cambiare.
 
