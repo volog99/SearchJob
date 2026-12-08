@@ -12,6 +12,7 @@ from searchjob.api.routes import (
     app_settings,
     applications,
     assistant,
+    auto_send,
     backup,
     calendar_feed,
     career,
@@ -81,7 +82,7 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, inquiry, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
                job_attachments, sources_raw, sources_learn, sources_learn_ctl, agencies,
-               jobmap, maintenance, updates, mcp_config, career, monitor, collaudo, useractions, calendar_feed):
+               jobmap, auto_send, maintenance, updates, mcp_config, career, monitor, collaudo, useractions, calendar_feed):
     api_router.include_router(module.router)
 api_router.include_router(concorsi.router)  # T9, riga a parte: le PR in parallelo toccano l'elenco qui sopra
 

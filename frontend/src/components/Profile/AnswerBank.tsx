@@ -4,10 +4,13 @@ import { useState } from "react"
 import { ProfileDataService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import useCustomToast from "@/hooks/useCustomToast"
 import { profileKey } from "@/lib/queryKeys"
+import { handleError } from "@/utils"
 
 export default function AnswerBank({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
   const { data } = useQuery({
     queryKey: profileKey(profileId, "answers"),
     queryFn: () =>
@@ -27,6 +30,25 @@ export default function AnswerBank({ profileId }: { profileId: string }) {
         queryKey: profileKey(profileId, "answers"),
       }),
   })
+  const suggestions = useQuery({
+    queryKey: profileKey(profileId, "answers", "suggestions"),
+    queryFn: () =>
+      ProfileDataService.dataListAliasSuggestions({
+        path: { profile_id: profileId },
+      }).then((r) => r.data),
+  })
+  const link = useMutation({
+    mutationFn: (s: { pending_id: string; answer_id: string }) =>
+      ProfileDataService.dataSaveAlias({
+        path: { profile_id: profileId, pending_id: s.pending_id },
+        body: { answer_id: s.answer_id },
+      }),
+    onError: handleError.bind(showErrorToast),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: profileKey(profileId, "answers"),
+      }),
+  })
   const answers = data ?? []
   const pending = answers.filter((a) => a.pending)
   return (
@@ -41,6 +63,28 @@ export default function AnswerBank({ profileId }: { profileId: string }) {
         ) : null}
       </summary>
       <div className="mt-3 flex flex-col gap-2">
+        {(suggestions.data ?? []).map((s) => {
+          const asked = answers.find((a) => a.id === s.pending_id)
+          return asked ? (
+            <div
+              key={s.pending_id}
+              className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm"
+            >
+              <span className="min-w-48 flex-1">
+                «{asked.question}» sembra la stessa domanda di «{s.question}»
+                (risposta: {s.answer}).
+              </span>
+              <Button
+                size="sm"
+                disabled={link.isPending}
+                aria-label={`Usa la stessa risposta: ${asked.question}`}
+                onClick={() => link.mutate(s)}
+              >
+                Usa la stessa risposta
+              </Button>
+            </div>
+          ) : null
+        })}
         {answers.map((a) => (
           <form
             key={a.id}

@@ -516,6 +516,7 @@ comportarsi come le altre.
 - `backend/searchjob/api/routes/app_settings.py` — Rotte delle impostazioni globali: lettura, salvataggio, ripristino.
 - `backend/searchjob/api/routes/applications.py` — Rotte delle candidature: candidatura veloce, anteprima, conferma e invio, cancellazione.
 - `backend/searchjob/api/routes/assistant.py` — Rotte dell'Assistente: conversazioni e messaggi (anche in diretta).
+- `backend/searchjob/api/routes/auto_send.py` — Decisioni del capo sull'invio automatico: «È partita» / «Invia di nuovo» e «Moduli imparati».
 - `backend/searchjob/api/routes/backup.py` — Rotte della copia dei dati: crea ed esporta, ripristina.
 - `backend/searchjob/api/routes/calendar_feed.py` — Feed ICS (T6): rotta senza accesso `/calendar/{token}/searchjob.ics`, stato, crea o rigenera, spegni, «Scarica tutto in .ics» e la scadenza di un annuncio o concorso in .ics («Aggiungi al calendario»).
 - `backend/searchjob/api/routes/career.py` — Carriera: ruoli vicini da ESCO in locale e revisione del profilo LinkedIn.

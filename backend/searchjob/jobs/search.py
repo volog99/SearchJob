@@ -503,6 +503,10 @@ def run_search_task(payload: dict[str, Any]) -> dict[str, Any]:
             )
 
             schedule_auto_prepare(profile.id)
+        if run.status == "completata":
+            from searchjob.applications import export_after_run
+
+            export_after_run(session, profile.id)
         return {"search_run_id": str(run.id), "status": run.status}
 
 

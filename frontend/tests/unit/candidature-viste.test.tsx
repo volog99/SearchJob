@@ -92,6 +92,7 @@ describe("Candidature: due colonne", () => {
       "Da fare entro domani 2",
       "In attesa di risposta 2",
       "Chiuse 1",
+      "Inviate da solo 0",
     ])
     expect(texts(tabs(m.container, "Vista delle candidature"))).toEqual([
       "Elenco",

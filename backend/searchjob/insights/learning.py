@@ -66,7 +66,8 @@ def tune_min_vote(session: Session, *, now: datetime | None = None) -> int | Non
         new = current - 1
     else:
         return None
-    if not LOWEST <= new <= HIGHEST:
+    low, high = cfg.auto_learn_min_vote, cfg.auto_learn_max_vote  # i limiti scelti dal capo, dentro 7–9
+    if not max(low, LOWEST) <= new <= min(high, HIGHEST):
         return None
     reason = (f"Risposte positive: {a[0]} su {a[1]} con voto {current}, {b[0]} su {b[1]} con voto più alto "
               f"({len(rows)} esiti chiusi)")

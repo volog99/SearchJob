@@ -1,9 +1,9 @@
 // Elenco delle candidature (prototipo `P.candidature`, R8b): colonna sinistra della pagina a due colonne. Annuncio,
 // Stato, Prossimo passo, Inviata, Canale; la riga scelta è evidenziata e le frecce su/giù la spostano.
 // Un clic sulla riga, o Invio, la apre a destra: l'elenco non perde il posto.
+
 import { FileText, Mail, UserRound } from "lucide-react"
 import { type KeyboardEvent, useEffect, useRef } from "react"
-
 import type { ApplicationOut } from "@/client"
 import StatusBadge from "@/components/Common/StatusBadge"
 import { Badge } from "@/components/ui/badge"
@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { outsideChannelLabel } from "./eventLog"
 import { nextStepLines } from "./nextStep"
+import { outcomeWord } from "./outcome"
 
 const CHANNEL: Record<string, [typeof Mail, string]> = {
   email: [Mail, "Posta"],
@@ -81,7 +82,7 @@ export default function ApplicationsTable({
               <th className={HEAD}>Annuncio</th>
               <th className={cn(HEAD, "w-[124px]")}>Stato</th>
               <th className={cn(HEAD, "w-[180px]")}>Prossimo passo</th>
-              <th className={cn(HEAD, "w-[72px] text-right")}>Inviata</th>
+              <th className={cn(HEAD, "w-[104px] text-right")}>Inviata</th>
               <th className={cn(HEAD, "w-[96px]")}>Canale</th>
             </tr>
           </thead>
@@ -130,6 +131,18 @@ export default function ApplicationsTable({
                       selfReported={a.self_reported}
                       className="h-auto whitespace-normal py-0.5 text-left leading-4"
                     />
+                    {outcomeWord(a.outcome) && (
+                      <span
+                        className={cn(
+                          "mt-1 block text-xs",
+                          a.outcome === "incerto"
+                            ? "font-semibold text-warning"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {outcomeWord(a.outcome)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     <div className="line-clamp-2 text-[13px] leading-snug">

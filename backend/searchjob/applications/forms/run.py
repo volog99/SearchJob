@@ -415,6 +415,7 @@ def _after_replay(session: Session, app: Application, row: FormRecipe, result: R
     if result.submitted:
         app.attachments = sorted(f.canonical for f in result.filled if f.file)
         app = _set(session, app, "inviata", None)  # al clic: vale per tetto e ritmo (§4.6)
+        _event(session, app, "ricetta", f"{row.ats} {row.tenant}".strip() + f", versione {row.version}")
         verdict = sent_outcome.record(session, app, result.evidence or NO_EVIDENCE)
         try:  # la candidatura è inviata: un errore sulla ricetta non la cambia mai
             _learn(session, app, row, log, known, confirmed=verdict == "confermata")

@@ -1,6 +1,8 @@
 """Esportazione delle candidature in Excel o CSV (spec dell'invio automatico, tappa I9). Stesse protezioni
 dell'esportazione degli annunci (`jobs.export.table_file`). Resta sul PC: nessun dato va all'AI."""
 
+import logging
+import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -8,11 +10,14 @@ from sqlmodel import Session, col, select
 
 from searchjob import jobs
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.core import clock
+from searchjob.core import clock, files
+from searchjob.core.synced import is_synced
 from searchjob.insights.models import ApplicationVariant
 from searchjob.insights.service import CHANNELS
 from searchjob.jobs import vote_from_score
 from searchjob.jobs.models import Job, JobMatch
+from searchjob.profiles.models import Profile
+from searchjob.settings.service import get_settings
 
 HEADERS = ["Inviata il", "Titolo", "Azienda", "Fonte", "Canale", "Voto", "Variante", "Stato", "Esito dell'invio",
            "Risposta", "Sollecito il", "Colloquio il", "Nota"]
@@ -45,3 +50,34 @@ def export_applications(session: Session, profile: Any, fmt: Literal["xlsx", "cs
     apps = session.exec(select(Application).where(Application.profile_id == profile.id)
                         .order_by(col(Application.created_at).desc())).all()
     return jobs.table_file("Candidature", HEADERS, [_row(session, a) for a in apps], fmt)
+
+
+def blocked() -> bool:
+    """La cartella dei dati è sincronizzata: il file in chiaro non si scrive."""
+    return is_synced(files.FILES_DIR)
+
+
+def remove_files(session: Session) -> None:
+    """«Esporta dopo ogni giro» spento: via i file automatici, che sono in chiaro. Quelli scaricati restano."""
+    for profile_id in session.exec(select(Profile.id)).all():
+        try:  # un file aperto in Excel non ferma gli altri
+            files.delete_file(f"{profile_id}/esportazioni/candidature.xlsx")
+        except OSError:
+            logging.getLogger("searchjob").warning("Esportazione delle candidature non cancellata", exc_info=True)
+
+
+def after_run(session: Session, profile_id: uuid.UUID) -> None:
+    """«Esporta dopo ogni giro»: riscrive `<profilo>/esportazioni/candidature.xlsx`, nella cartella del profilo (si
+    cancella con lui). Un errore (file aperto in Excel, disco pieno) resta qui: il giro non si ferma."""
+    try:
+        profile = session.get(Profile, profile_id)
+        if profile is None or not get_settings(session).export_after_run:
+            return
+        if blocked():  # cartella dei dati finita in una sincronizzata: via anche il file in chiaro già scritto
+            files.delete_file(f"{profile.id}/esportazioni/candidature.xlsx")
+            return
+        files.save_file(f"{profile.id}/esportazioni/candidature.xlsx", export_applications(session, profile, "xlsx"),
+                        encrypted=False)
+    except Exception:  # noqa: BLE001
+        session.rollback()
+        logging.getLogger("searchjob").warning("Esportazione delle candidature non scritta", exc_info=True)
