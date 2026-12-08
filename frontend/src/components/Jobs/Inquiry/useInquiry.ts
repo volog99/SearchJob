@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { type InquiryOut, InquiryService, type InquiryStartIn } from "@/client"
 import { K } from "@/lib/queryKeys"
+import { TASK_STARTED } from "@/lib/waitTask"
 
 export default function useInquiry(jobId: string) {
   const queryClient = useQueryClient()
@@ -28,7 +29,11 @@ export default function useInquiry(jobId: string) {
       InquiryService.startInquiry({ path: { job_id: jobId }, body }).then(
         (r) => r.data,
       ),
-    onSuccess: put,
+    onSuccess: (data) => {
+      // la barra di stato rilegge subito le attività: da lì parte l'avviso del CAPTCHA
+      window.dispatchEvent(new Event(TASK_STARTED))
+      return put(data)
+    },
     meta: { errorToast: false },
   })
   const remove = useMutation({

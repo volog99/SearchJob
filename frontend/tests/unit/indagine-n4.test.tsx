@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test"
 import { act } from "react"
-import { toast } from "sonner"
 
 import { type InquiryOut, InquiryService } from "../../src/client"
 import { registerDom, unregisterDom } from "./dom"
@@ -317,10 +316,8 @@ describe("Indagine su chi assume", () => {
     expect(all).toContain("Spento di serie")
   })
 
-  test("a finestra chiusa il controllo da risolvere si vede e si annuncia", async () => {
-    const warned: string[] = []
-    const warning = toast.warning
-    toast.warning = ((message: string) => warned.push(message)) as never
+  // l'annuncio in tutta l'app sta in `avviso-captcha.test.tsx`
+  test("a finestra chiusa il controllo da risolvere si vede sul pulsante", async () => {
     fake(
       inquiry({
         status: "in_corso",
@@ -331,13 +328,10 @@ describe("Indagine su chi assume", () => {
     await flush()
     await flush()
     expect(text()).toContain("Aspetta te")
-    expect(warned).toHaveLength(1)
-    expect(warned[0]).toContain("Trustpilot")
     await click("Indaga su chi assumeAspetta te")
     expect(
       document.body.querySelector('[role="alert"]')?.textContent,
     ).toContain("3 minuti")
-    toast.warning = warning
   })
 
   test("stesso sito due volte: il modulo si apre solo sulla fonte scelta", async () => {

@@ -2,7 +2,6 @@
 // salvata, e la sua finestra. Nulla parte finché non si preme il pulsante.
 import { Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +23,6 @@ import {
 } from "./Inquiry/InquiryReport"
 import InquirySources from "./Inquiry/InquirySources"
 import InquirySummary from "./Inquiry/InquirySummary"
-import { siteName } from "./Inquiry/inquiryText"
 import useInquiry from "./Inquiry/useInquiry"
 
 export default function InquiryButton({ jobId }: { jobId: string }) {
@@ -44,17 +42,6 @@ export default function InquiryButton({ jobId }: { jobId: string }) {
     if (!data)
       mutate({ include_person: false, refresh: false, confirmed: false })
   }, [open, query.isSuccess, data, mutate])
-
-  // a finestra chiusa il controllo da risolvere si annuncia: scade in 3 minuti
-  const openRef = useRef(open)
-  openRef.current = open
-  useEffect(() => {
-    if (waiting && !openRef.current)
-      toast.warning(
-        `${siteName(waiting)} chiede un controllo: risolvilo entro 3 minuti nella finestra del browser.`,
-        { id: `indagine-${jobId}`, duration: 15000 },
-      )
-  }, [waiting, jobId])
 
   const failed = start.error ?? remove.error
   return (

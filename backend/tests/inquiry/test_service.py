@@ -126,6 +126,8 @@ def test_cost_confirmation_waits_with_the_estimate_and_no_network(db: Session, w
     assert world["collector"].calls == [] and world["fake"].calls == [] and len(_tasks(db)) == before
     started = service.start(db, job.id, confirmed=True)
     assert started.status == "in_corso" and len(_tasks(db)) == before + 1
+    # il profilo nel lavoro: «Attività» (e l'avviso del CAPTCHA) lo mostrano al suo proprietario
+    assert _tasks(db)[-1].payload["profile_id"] == str(job.profile_id)
     _drop_tasks(db)
 
 

@@ -226,6 +226,29 @@ def test_one_handoff_per_site_even_if_two_subjects_were_blocked() -> None:
     assert len(done) == 1 and calls == []
 
 
+WAIT_PHRASE, GO_PHRASE = "Aspetto il tuo controllo su it.trustpilot.com", "Continuo la lettura di it.trustpilot.com"
+
+
+def test_the_running_job_says_when_it_waits_for_the_boss_and_when_it_goes_on() -> None:
+    """La frase è un contratto con l'avviso in tutta l'app (`useHandoffWarning.ts`)."""
+    ctx, world, _visible, _page = _setup(blocked_reads=3, solved={TP_SEARCH: pages.TRUSTPILOT_SEARCH})
+    world.web.route(TP_REVIEW, 200, pages.TRUSTPILOT_REVIEWS)
+    _collect_then_boss(ctx, NO_DOMAIN)
+    assert [r for r in world.reports if r in (WAIT_PHRASE, GO_PHRASE)] == [WAIT_PHRASE, GO_PHRASE]
+
+
+def test_a_block_that_comes_back_is_announced_again() -> None:
+    ctx, world, _visible, page = _setup(blocked_reads=0, solved={TP_SEARCH: pages.TRUSTPILOT_SEARCH,
+                                                                TP_REVIEW: pages.TRUSTPILOT_REVIEWS})
+    boss = handoff.Handoff(ctx, site="it.trustpilot.com", link=TP_SEARCH, reason="")
+    boss.read(TP_SEARCH)
+    world.reports.clear()
+    page.blocked_reads = page.reads + 2  # il controllo ricompare sulla pagina dopo
+    assert boss.read(TP_REVIEW).kind == "page"
+    boss.close()
+    assert world.reports == [WAIT_PHRASE, GO_PHRASE]
+
+
 def test_no_evasion_tool_in_the_inquiry_code() -> None:
     """Test di architettura (§1, §4.3, §12): niente stealth, proxy, risolutori, finte identità, cookie o profili
     salvati; nessuna azione sulla pagina; LinkedIn mai aperto."""

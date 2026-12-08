@@ -10,6 +10,7 @@ import ActivityButton, {
   type RunningTask,
 } from "@/components/Tasks/ActivityButton"
 import { useActiveTasks } from "@/components/Tasks/useActiveTasks"
+import { useHandoffWarning } from "@/components/Tasks/useHandoffWarning"
 import { useOnline } from "@/hooks/useOnline"
 import { formatTime, useSaveStatus } from "@/hooks/useSaveStatus"
 import { OPEN_PALETTE, OPEN_SHORTCUTS } from "@/lib/shortcuts"
@@ -137,6 +138,7 @@ export default function StatusBar() {
   const { savedAt } = useSaveStatus()
   const { online } = useOnline()
   const pageLoading = useSlowPage()
+  useHandoffWarning(running) // il CAPTCHA dell'indagine si annuncia in ogni pagina
   return (
     <StatusBarView
       running={running}
