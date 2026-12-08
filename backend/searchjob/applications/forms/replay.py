@@ -42,8 +42,7 @@ from searchjob.applications.forms.widgets import (
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 from searchjob.core.errors import friendly
-from searchjob.profiles import Missing, Resolved
-from searchjob.profiles.answers import RESERVED
+from searchjob.profiles import RESERVED, Missing, Resolved
 
 # `answer(question, kind)`: la risposta a una domanda del modulo, anche scoperta compilando; di solito
 # `forms.run._answerer` (`profiles.resolve`, poi la lettera per la motivazione). `Missing` ferma il passo.

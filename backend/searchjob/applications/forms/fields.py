@@ -10,12 +10,8 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.profiles import Missing, Resolved, resolve
-from searchjob.profiles.answers import (
-    RESERVED,
-    AnswerSource,
-    profile_values,
-)
+from searchjob.profiles import RESERVED, AnswerSource, Missing, Resolved, resolve
+from searchjob.profiles.answers import profile_values
 
 # `answer(domanda, tipo canonico)`: la risposta con la provenienza (`profiles.resolve`, e per le domande aperte di
 # motivazione la lettera: `forms.run._answerer`). `Missing` = la sa solo il capo.
