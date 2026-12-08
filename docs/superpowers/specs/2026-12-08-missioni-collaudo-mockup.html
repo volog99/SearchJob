@@ -29,7 +29,7 @@ button:disabled{cursor:not-allowed}
 .mono{font-family:"Geist Mono",ui-monospace,"Cascadia Mono",monospace;font-size:12px;letter-spacing:0}
 .dim{color:var(--txd)}
 .id{font-family:"Geist Mono",ui-monospace,"Cascadia Mono",monospace;font-size:11.5px;font-weight:400;letter-spacing:0;color:var(--tx3);white-space:nowrap}
-.you{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:999px;background:var(--tx);color:var(--bg);font:600 11.5px/1 Inter,sans-serif;white-space:nowrap;flex:none}
+.you{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px;border-radius:4px;background:var(--info-s);color:var(--info);font:600 11px/1 Inter,sans-serif;letter-spacing:.01em;white-space:nowrap;flex:none}
 .you .i{width:12px;height:12px;stroke-width:2.2}
 .num,.tab .n,.who em,.lc,.sc b,.gr2 b,.chip span,.pbl b{font-variant-numeric:tabular-nums}
 .i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -110,7 +110,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 /* testata della finestra */
 .lh{padding:0 20px;flex:none;border-bottom:1px solid var(--line)}
 .lh-top{display:flex;align-items:center;gap:20px;height:46px}
-.lt{display:flex;align-items:center;height:16px;padding-right:16px;border-right:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--txd);letter-spacing:.02em}
+.lt{display:flex;align-items:center;height:18px;padding-right:18px;border-right:1px solid var(--line2);font:600 15px/1 Inter,sans-serif;color:var(--tx);letter-spacing:-.01em}
 .pd{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;animation:pulse 1.2s var(--ease) infinite}
 .pd.i{background:var(--info);animation-name:pulseI}
 .tabs{display:flex;gap:18px;height:100%}
@@ -131,7 +131,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .ghd{display:flex;align-items:center;gap:8px;padding:12px 10px 6px;font:600 13px/1.3 Inter,sans-serif;color:var(--tx2)}
 .ghd span{font-weight:400;color:var(--txd);font-variant-numeric:tabular-nums}
 .ghd.me{color:var(--tx)}
-.mrow{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 150px;grid-template-rows:auto auto;column-gap:12px;row-gap:1px;align-items:center;padding:10px 12px 10px 10px;border-radius:8px;transition:background-color var(--d1) var(--ease)}
+.mrow{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) 164px;grid-template-rows:auto auto;column-gap:12px;row-gap:1px;align-items:center;padding:10px 12px 10px 10px;border-radius:8px;transition:background-color var(--d1) var(--ease)}
 .mrow[role="button"]{cursor:pointer}
 .mrow[role="button"]:hover{background:var(--s2)}
 .mrow.sel,.mrow.sel:hover{background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -139,17 +139,20 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .mi .i{width:18px;height:18px}
 .mt{display:flex;align-items:center;gap:8px;min-width:0}
 .mtt{font:600 14px/1.35 Inter,sans-serif;min-width:0;text-wrap:pretty}
-.mm{grid-column:2;min-width:0;padding-right:6px;font-size:13px;line-height:1.4;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mm{grid-column:2;min-width:0;display:flex;align-items:center;gap:8px;padding-right:6px;font-size:13px;line-height:1.4;color:var(--tx3)}
+.mmt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mm .pr{flex:none;height:20px;padding:0 7px;font-size:11.5px}
 .mm .id{font-size:11.5px}
 .lanes{grid-column:3;grid-row:1/3;display:grid;gap:6px;align-self:center}
-.lane{display:grid;grid-template-columns:40px 64px 34px;justify-content:end;align-items:center;gap:8px}
+.lane{display:grid;grid-template-columns:36px 64px 50px;justify-content:end;align-items:center;gap:7px}
+.lx{color:var(--er);font-weight:500}
 .ln{font-size:12px;color:var(--tx3)}
 .segs{display:flex;width:64px;height:6px;border-radius:3px;overflow:hidden;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line2)}
 .sg{flex:1 1 0;min-width:0;height:100%;background:transparent;transition:background-color var(--d-data) var(--ease)}
 .sg.s-ok{background:var(--ok);box-shadow:none}.sg.s-difetto{background:var(--er);box-shadow:none}
 .sg.s-attesa{background:var(--info);box-shadow:none}.sg.s-bloccata{background:var(--zx);box-shadow:none}
-.sg.s-saltata{background:repeating-linear-gradient(135deg,var(--zx) 0 1.5px,transparent 1.5px 3.5px);box-shadow:inset 0 0 0 1px var(--zx)}.sg.s-riprovare{background:transparent;box-shadow:inset 0 0 0 1.5px var(--wa)}
-.lc{font-size:12px;color:var(--tx2);text-align:right;font-variant-numeric:tabular-nums}
+.sg.s-saltata{background:var(--zx)}.sg.s-riprovare{background:var(--wa)}
+.lc{font-size:12px;color:var(--tx2);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* missione aperta */
 .mnav{height:44px;flex:none;display:flex;align-items:center;gap:4px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
@@ -179,36 +182,39 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;background:v
 .dfr .dt{font-size:13px;line-height:1.45;color:var(--tx2)}
 .dfr .dt .id{margin-right:6px}
 .dfr .pr{align-self:start}
-.mx{position:relative;display:grid;grid-template-columns:auto repeat(var(--n),minmax(0,1fr));gap:4px;align-items:center;margin-top:12px}
-.mx>*{position:relative;z-index:1}
-.mxl{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px 0 0;border:0;background:none;color:var(--tx3);font:500 12px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.mx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin-top:12px}
+.mxt{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font:500 12px/1 Inter,sans-serif;color:var(--tx3)}
+.mxl{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0;border:0;background:none;color:var(--tx3);font:500 12px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .mxl:hover{color:var(--tx)}
 .mxl .i{width:13px;height:13px}
-.mxh{font:500 11.5px/1 Inter,sans-serif;color:var(--tx3);text-align:center;padding:2px 0;font-variant-numeric:tabular-nums}
-.mxh.on{color:var(--tx);font-weight:600}
+.sbar{display:flex;gap:3px;align-items:center;height:18px}
+.mxk{display:flex;gap:8px;font:500 12px/1 Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:40px;justify-content:flex-end}
+.mxk span{display:inline-flex;align-items:center;gap:3px;color:var(--c)}
+.mxk .i{width:12px;height:12px;stroke-width:2.4}
+.mxk .dim{color:var(--txd);font-weight:400}
 .tip{position:fixed;z-index:50;max-width:260px;padding:6px 9px;border-radius:6px;background:var(--s4);box-shadow:0 0 0 1px var(--line2),0 6px 18px #0008;font:400 12px/1.4 Inter,sans-serif;color:var(--tx);pointer-events:none}
 .tip .id{margin-right:5px}
 .who{display:flex;align-items:baseline;gap:6px;padding-right:8px;font:500 12px/1 Inter,sans-serif;color:var(--tx2);white-space:nowrap}
 .who em{font-style:normal;font-size:12px;color:var(--txd)}
-.cell{height:20px;padding:0;border:0;border-radius:5px;display:grid;place-items:center;background:var(--cs);color:var(--c);font:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent)}
-.cell.c-fa{background:transparent;box-shadow:inset 0 0 0 1px var(--field)}
-.cell.c-sk{box-shadow:inset 0 0 0 1px var(--zx)}
-.cell .i{width:13px;height:13px;stroke-width:2.4}
-button.cell{cursor:pointer}
-button.cell:hover{box-shadow:inset 0 0 0 1.5px var(--er)}
-.cell.cur{background:var(--tx);box-shadow:0 0 0 2px var(--s1),0 0 0 3.5px var(--tx)}
-.cell.cur b{font:700 11px/1 Inter,sans-serif;color:var(--s1);font-variant-numeric:tabular-nums}
+.cell{flex:1 1 0;min-width:0;height:8px;padding:0;border:0;border-radius:2px;display:grid;place-items:center;background:var(--c);font:inherit;transition:background-color var(--d-data) var(--ease)}
+.cell.c-fa{background:var(--s4)}
+button.cell{cursor:pointer;position:relative}
+button.cell::before{content:"";position:absolute;inset:-5px 0}
+button.cell:hover{filter:brightness(1.15);box-shadow:0 0 0 1.5px var(--s1),0 0 0 2.5px var(--er)}
+.cell.cur{height:18px;border-radius:4px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--tx)}
+.cell.cur b{font:700 11px/1 Inter,sans-serif;color:var(--tx);font-variant-numeric:tabular-nums}
 .ntc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;font-size:13px;color:var(--tx2);animation:fade var(--d1) var(--ease)}
 .ntc>.i{color:var(--wa)}
 .ntc p{flex:1;min-width:180px}
 .ntc b{font-weight:500;color:var(--tx)}
 .ntc.info>.i{color:var(--info)}
-.cur-card{position:relative;margin-top:10px;padding:12px 14px 12px;background:var(--s2);border:1px solid var(--line2);border-radius:10px}
+.cur-card{position:relative;margin-top:16px;padding:14px 0 0;border-top:1px solid var(--line)}
 .cc-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--tx3)}
 .cc-top b{font:600 13px/1 Inter,sans-serif;color:var(--tx)}
 .sep{width:3px;height:3px;border-radius:50%;background:var(--field)}
-.cc-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px}
-.cc-t h4{margin:0;font:600 15px/1.35 Inter,sans-serif}
+.cc-t{margin-top:10px}
+.cc-id{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.cc-t h4{margin:0;font:600 15px/1.35 Inter,sans-serif;text-wrap:pretty}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);font:500 12px/1 Inter,sans-serif;color:var(--tx2);white-space:nowrap}
 .tag .i{width:13px;height:13px;color:var(--c,var(--txd))}
@@ -258,13 +264,19 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .other b{font-weight:500;color:var(--tx)}
 .oc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .oc2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
-.oc2 .ob{height:28px;gap:6px;background:transparent;border-color:var(--line);color:var(--tx3);font-size:12px}
-.oc2 .ob .i{width:14px;height:14px}
+.oc2 .ob{height:26px;gap:5px;background:transparent;border-color:transparent;color:var(--tx3);font:500 12px/1 Inter,sans-serif}
+.oc2 .ob .i{width:13px;height:13px;color:var(--tx3)}
+.oc2 .ob:hover{background:var(--s3);color:var(--tx)}
+.oc .ob.c-ok,.vb.c-ok{background:var(--ok-s);border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
+.oc .ob.c-er,.vb.c-er{background:var(--er-s);border-color:color-mix(in srgb,var(--er) 28%,transparent)}
+.oc .ob.c-ok:hover,.vb.c-ok:hover{background:color-mix(in srgb,var(--ok) 20%,var(--s1));border-color:var(--ok)}
+.oc .ob.c-er:hover,.vb.c-er:hover{background:color-mix(in srgb,var(--er) 18%,var(--s1));border-color:color-mix(in srgb,var(--er) 55%,transparent)}
 .ob kbd{font:400 11px/1 "Geist Mono",ui-monospace,monospace;color:var(--txd);margin-left:2px}
 .ob{height:42px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 4px;border-radius:7px;background:var(--s1);border:1px solid var(--line2);color:var(--tx);font:600 14px/1 Inter,sans-serif;white-space:nowrap;transition:background-color var(--d1) var(--ease),border-color var(--d1) var(--ease),color var(--d1) var(--ease)}
 .ob .i{width:18px;height:18px;color:var(--c);stroke-width:2}
 .ob:hover{background:var(--s3);color:var(--tx)}
-.ob[aria-pressed="true"]{background:var(--cs);border-color:var(--c);color:var(--tx);box-shadow:inset 0 0 0 1px var(--c)}
+.ob[aria-pressed="true"],.oc .ob[aria-pressed="true"],.oc2 .ob[aria-pressed="true"]{background:var(--cs);border-color:var(--c);color:var(--tx);box-shadow:inset 0 0 0 1px var(--c)}
+.oc2 .ob[aria-pressed="true"] .i{color:var(--c)}
 .xf{display:grid;gap:10px;margin-top:12px;animation:rise var(--d2) var(--ease)}
 .nt{border:0;background:none;padding:0;color:var(--tx3);font:500 12px/1.4 Inter,sans-serif;cursor:pointer}
 .nt:hover{color:var(--tx)}
@@ -349,21 +361,22 @@ code{font:500 12px/1 'Geist Mono',monospace;color:var(--tx);background:var(--s3)
 .chip[aria-pressed="true"]{background:var(--s4);border-color:var(--s4);color:var(--tx)}
 .chip[aria-pressed="true"] span{color:var(--tx3)}
 .vl{padding:4px 10px 16px}
-.gr{padding:10px 10px;border-radius:8px}
+.gr,.grh{display:grid;grid-template-columns:14px minmax(0,1fr) 98px 98px 64px;align-items:center;gap:10px;padding:9px 10px;border-radius:8px}
+.grh{padding-top:4px;padding-bottom:4px;font-size:12px;color:var(--txd)}
 .gr:hover{background:var(--s2)}
 .gr.open,.gr.open:hover{background:transparent}
-.gr1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.gr1 .chev{width:14px;height:14px;color:var(--txd)}
-.gn{font:500 14px/1.3 Inter,sans-serif}
-.gr2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:14px;margin:6px 0 0 22px;font-size:12px;color:var(--txd)}
-.pb{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:8px}
-.pbl{color:var(--tx3);white-space:nowrap}
-.pbl b{font-weight:500;color:var(--tx)}
-.bar{width:100%;max-width:90px;height:4px;border-radius:2px;background:var(--s4);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:2px;background:var(--tx2);transition:width var(--d-data) var(--ease)}
-.pb.full .bar i{background:var(--ok)}
-.pb.full .pbl b{color:var(--ok)}
-.pbl .i{width:12px;height:12px;color:var(--ok);vertical-align:-2px;margin-left:3px}
+.gr .chev{width:14px;height:14px;color:var(--txd)}
+.g1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.gn{min-width:0;font:500 14px/1.3 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g1 .i{width:12px;height:12px;color:var(--txd);flex:none;align-self:center}
+.pb{display:grid;grid-template-columns:44px auto;align-items:center;gap:7px;font-size:12px;color:var(--tx3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pb b{font-weight:500;color:var(--tx2)}
+.pb.full b{color:var(--ok)}
+.bar{display:flex;height:6px;border-radius:3px;background:var(--s4);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);transition:width var(--d-data) var(--ease)}
+.gd{display:flex;justify-content:flex-end;gap:6px;font:600 12px/1 Inter,sans-serif;white-space:nowrap}
+.gd span{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:4px;background:var(--cs);color:var(--c)}
+.gd .i{width:11px;height:11px;stroke-width:2.6}
 .vrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:10px;align-items:center;padding:8px 10px 8px 32px;border-radius:7px}
 .vrow.flat{padding-left:10px}
 .vrow:not(.hd):hover{background:var(--s2)}
@@ -554,6 +567,7 @@ const OUT={ok:{w:'Ok',i:'i-check',c:'ok'},difetto:{w:'Difetto',i:'i-x',c:'er'},a
 const ST={corso:{w:'In corso',g:'In corso',i:'s-corso',c:'info'},riprovare:{w:'Da riprovare',g:'Da riprovare',i:'s-rip',c:'wa'},fallita:{w:'Fallita',g:'Fallite',i:'s-ko',c:'er'},fare:{w:'Da fare',g:'Da fare',i:'s-fare',c:'fa'},riuscita:{w:'Riuscita',g:'Riuscite',i:'s-ok',c:'ok'}};
 const ORDER=['corso','riprovare','fallita','fare','riuscita'];
 const WHO={capo:'Capo',carlo:'Carlo'};
+const PGN={'/':'Procedura guidata','/annunci':'Annunci','/candidature':'Candidature','/collegamenti':'Collegamenti','/preferenze':'Preferenze','/profilo':'Profilo','/settings/candidature':'Impostazioni › Candidature','/settings/generale':'Impostazioni › Generale','/settings/sicurezza':'Impostazioni › Sicurezza','/settings/sistema':'Impostazioni › Sistema'};
 const EXT={'AI-cloud':['i-cloud',"Usa l'AI cloud"],INVIO:['i-send',"Manda un'email vera"],rete:['i-cloud-dl','Legge siti su internet']};
 const md=s=>h(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>');
 const real=s=>!/^Niente\b/.test(s);
@@ -608,12 +622,14 @@ function meta(m,me){const s=mstate(m),d=defs(m),p=[],op=d.filter(x=>!x.en.def.me
  if(me){p.push(me);if(op.length)p.push(nd(op.length));return [idS(m.id)].concat(p.map(h)).join(' · ')}
  if(s==='fare')p.push(`${m.voci.length} voci`,chiW(m));
  else if(s==='riuscita')p.push(`${m.voci.length} voci`,`finita ${m.fin||'alle '+m.v.capo.at}`);
- else if(s==='fallita'){const w=m.chi.find(x=>m.v[x]&&m.v[x].k==='no');p.push(`${WHO[w]} ha detto «No»`);if(op.length)p.push(nd(op.length),prW(op[0].en.def))}
- else if(s==='riprovare')p.push(`PR #${mg[0].en.def.pr} unita`,`riprova ${mg[0].id}`);
- else if(op.length)p.push(nd(op.length),prW(op[0].en.def));
- else if(mg.length)p.push(`PR #${mg[0].en.def.pr} unita`,`riprova ${mg[0].id}`);
+ else if(s==='fallita'){const w=m.chi.find(x=>m.v[x]&&m.v[x].k==='no');p.push(`${WHO[w]} ha detto «No»`)}
+ else if(s==='riprovare')p.push(`riprova ${mg[0].id}`);
+ else if(op.length)p.push(nd(op.length));
+ else if(mg.length)p.push(`riprova ${mg[0].id}`);
  else p.push(`${m.voci.length} voci`,chiW(m));
  return [idS(m.id)].concat(p.map(h)).join(' · ')}
+function rowPr(m){if(['fare','riuscita'].includes(mstate(m)))return '';const d=defs(m),op=d.filter(x=>!x.en.def.merged),mg=d.filter(x=>x.en.def.merged),f=(op[0]||mg[0]||{en:{}}).en.def;
+ return f?`<span class="pr${f.merged?' merged':''}">${ic(f.merged?'i-merge':'i-pr')}${f.pr?'PR #'+f.pr+(f.merged?' unita':''):'PR da aprire'}</span>`:''}
 const vst=(id,w)=>{let r='fare';S.missions.forEach(m=>{if(m.voci.includes(id)&&m.e[w][id])r=ost(m.e[w][id])});return r};
 const vmis=id=>S.missions.filter(m=>m.voci.includes(id)).map(m=>m.id);
 function mark(m,id,w){['row:'+m.id,'hd:'+m.id,`cell:${m.id}:${id}:${w}`,`sc:${m.id}:${id}:${w}`,`seg:${m.id}:${id}:${w}`,'v:'+id,'g:'+V[id][0]].forEach(k=>S.flash.add(k))}
@@ -623,13 +639,13 @@ const badge=s=>`<span class="bd c-${ST[s].c}">${ic(ST[s].i)}${ST[s].w}</span>`;
 const tbar=()=>`<span class="app" aria-hidden="true">S</span><span class="tt">Collaudo — SearchJob</span><span class="url mono">localhost:8000/collaudo</span><span class="ctl" aria-hidden="true"><span>${ic('w-min')}</span><span>${ic('w-max')}</span><span>${ic('w-x')}</span></span>`;
 function lhead(tab,on,mc){const a=t=>on?`data-act="tab" data-t="${t}"`:'';
  return `<div class="lh"><div class="lh-top"><div class="lt" aria-hidden="true">Collaudo</div><div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab==='m'}" ${a('m')}>Missioni <span class="n"${mc===undefined?' data-bind="mc"':''}>${mc===undefined?S.missions.length:mc}</span></button><button class="tab" role="tab" aria-selected="${tab==='v'}" ${a('v')}>Tutte le voci <span class="n">${NV}</span></button></div></div></div>`}
-function lane(m,w){const n=m.voci.length,d=done(m,w);
- return `<span class="lane" aria-label="${WHO[w]}: ${d} di ${n} voci segnate"><span class="ln">${WHO[w]}</span><span class="segs">${m.voci.map(id=>`<i class="sg s-${ost(m.e[w][id])}" data-k="seg:${m.id}:${id}:${w}"></i>`).join('')}</span><span class="lc">${d}/${n}</span></span>`}
+function lane(m,w){const n=m.voci.length,d=done(m,w),x=m.voci.filter(id=>ost(m.e[w][id])==='difetto').length;
+ return `<span class="lane" aria-label="${WHO[w]}: ${d} di ${n} voci segnate${x?', '+x+(x===1?' difetto':' difetti'):''}"><span class="ln">${m.chi.length===1&&w==='capo'?'':WHO[w]}</span><span class="segs">${m.voci.map(id=>`<i class="sg s-${ost(m.e[w][id])}" data-k="seg:${m.id}:${id}:${w}"></i>`).join('')}</span><span class="lc">${d}/${n}${x?` · <span class="lx">✕${x}</span>`:''}</span></span>`}
 function row(m,o={}){const s=mstate(m),sel=o.click&&m.id===S.open;
  const att=o.click?`data-act="open" data-id="${m.id}" role="button" tabindex="0"`:'';
  const an=o.click&&S.first?` in" style="--i:${o.i}`:'';
  const ac=act(m);
- return `<div class="mrow${sel?' sel':''}${an}" data-k="row:${m.id}" ${att} aria-label="${h(m.t+', '+ST[s].w+(ac?', tocca a te: '+ac:''))}"><span class="mi c-${ST[s].c}" title="${ST[s].w}">${ic(ST[s].i)}</span><span class="mt"><span class="mtt">${h(m.t)}</span></span><span class="mm">${meta(m,o.me?ac:'')}</span><span class="lanes">${m.chi.map(w=>lane(m,w)).join('')}</span></div>`}
+ return `<div class="mrow${sel?' sel':''}${an}" data-k="row:${m.id}" ${att} aria-label="${h(m.t+', '+ST[s].w+(ac?', tocca a te: '+ac:''))}"><span class="mi c-${ST[s].c}" title="${ST[s].w}">${ic(ST[s].i)}</span><span class="mt"><span class="mtt">${h(m.t)}</span></span><span class="mm"><span class="mmt">${meta(m,o.me?ac:'')}</span>${rowPr(m)}</span><span class="lanes">${m.chi.map(w=>lane(m,w)).join('')}</span></div>`}
 const ghNote=()=>S.gh&&S.net?`<div class="gh" data-k="gh" role="status">${ic('i-cloud-dl')}<p><b>${S.ghN} commit nuovi</b> su main · li scarica Carlo</p><button class="ib" data-act="gh" aria-label="Nascondi l'avviso">${ic('i-x')}</button></div>`:'';
 function listA(){const by={me:[],carlo:[],fallita:[],riuscita:[]};let o='',i=0;
  S.missions.forEach(m=>{const s=mstate(m);by[act(m)?'me':s==='fallita'||s==='riuscita'?s:'carlo'].push(m)});
@@ -642,16 +658,17 @@ const sbar=()=>(S.net?`<span class="on"><span class="dot"></span>Collegato · ag
 function nav(w){const ids=S.missions.map(m=>m.id).sort(),id=w==='C'?S.openC:S.open,k=ids.indexOf(id),m=mis(id);
  return `<button class="btn ghost sm" data-act="back" data-w="${w}">${ic('i-chev-l')}Missioni</button><span class="crumb">/</span>${idS(id)}<span class="pos">${k+1} di ${ids.length}</span><button class="ib" data-act="nav" data-w="${w}" data-d="-1" aria-label="Missione precedente"${k<=0?' disabled':''}>${ic('i-chev-l')}</button><button class="ib" data-act="nav" data-w="${w}" data-d="1" aria-label="Missione successiva"${k>=ids.length-1?' disabled':''}>${ic('i-chev-r')}</button>`}
 const dId=(w,m,x)=>`d${w}-${m.id}-${x.id}-${x.w}`;
-function matrix(m,ci,w){const n=m.voci.length,R=m.chi.length+1,g=(c,r)=>`style="grid-column:${c};grid-row:${r}"`;
- let o=`<div class="mx" style="--n:${n}" aria-label="Esiti per passo">`;
- o+=`<button class="mxl" data-act="steps" data-w="${w}" ${g(1,1)}>${n} passi${ic('i-chev-d')}</button>`;
- m.voci.forEach((id,i)=>o+=`<span class="mxh${i===ci?' on':''}" ${g(i+2,1)} data-tip="${h(id)}|Passo ${i+1} · ${h(V[id][2])}">${i+1}</span>`);
- m.chi.forEach((x,r)=>{o+=`<span class="who" ${g(1,r+2)}>${WHO[x]}<em>${done(m,x)}/${n}</em></span>`;
+const MXK=['difetto','attesa','riprovare','bloccata','saltata'];
+function matrix(m,ci,w){const n=m.voci.length;
+ let o=`<div class="mx" aria-label="Esiti per passo"><div class="mxt"><span>Esiti dei passi</span><button class="mxl" data-act="steps" data-w="${w}">Elenco dei ${n} passi${ic('i-chev-d')}</button></div>`;
+ m.chi.forEach(x=>{o+=`<span class="who">${WHO[x]}<em>${done(m,x)}/${n}</em></span><span class="sbar">`;
   m.voci.forEach((id,i)=>{const en=m.e[x][id],k=ost(en),cur=x==='capo'&&i===ci;
-   const lab=cur?'tocca a te':OUT[k].w,t=`${WHO[x]}, passo ${i+1} · ${V[id][2]}: ${lab}`,tip=`data-tip="${h(id)}|${h(V[id][2])} · ${WHO[x]}: ${h(lab)}${en&&en.k==='difetto'?' · clic per il difetto':''}"`;
-   const inner=cur?`<b>${i+1}</b>`:ic(OUT[k].i),cls=`cell c-${OUT[k].c}${cur?' cur':''}`,dk=`data-k="cell:${m.id}:${id}:${x}" ${g(i+2,r+2)} ${tip}`;
+   const lab=cur?'tocca a te':OUT[k].w,t=`${WHO[x]}, passo ${i+1} · ${V[id][2]}: ${lab}`,tip=`data-tip="${h(id)}|Passo ${i+1} · ${h(V[id][2])} · ${WHO[x]}: ${h(lab)}${en&&en.k==='difetto'?' · clic per il difetto':''}"`;
+   const inner=cur?`<b>${i+1}</b>`:'',cls=`cell c-${OUT[k].c}${cur?' cur':''}`,dk=`data-k="cell:${m.id}:${id}:${x}" ${tip}`;
    o+=en&&en.k==='difetto'?`<button class="${cls}" ${dk} data-act="def" data-w="${w}" data-t="${dId(w,m,{id,w:x})}" aria-label="${h(t)}, apri il difetto">${inner}</button>`
-    :`<span class="${cls}" ${dk} role="img" aria-label="${h(t)}">${inner}</span>`})});
+    :`<span class="${cls}" ${dk} role="img" aria-label="${h(t)}">${inner}</span>`});
+  const ks=MXK.map(k=>[k,m.voci.filter(id=>ost(m.e[x][id])===k).length]).filter(a=>a[1]);
+  o+=`</span><span class="mxk">${ks.length?ks.map(([k,c])=>`<span class="c-${OUT[k].c}" title="${c} ${h(OUT[k].w.toLowerCase())}">${ic(OUT[k].i)}${c}</span>`).join(''):''}</span>`});
  return o+'</div>'}
 const isEx=k=>!!(S.ex&&S.ex[k]);
 function dstrip(m,w){const d=defs(m);if(!d.length)return '';
@@ -675,16 +692,16 @@ function card(m,w,i){const id=m.voci[i],v=V[id],n=m.voci.length,p=S.pend[w],ki=c
   if(en){const k=ost(en);other=`<div class="other c-${OUT[k].c}">${ic(OUT[k].i)}<p><b>Carlo</b> ha segnato «${OUT[k].w}» alle ${en.at}${en.note?` · «${h(en.note)}»`:''}</p></div>`}
   else other=`<div class="other c-fa">${ic('i-dash')}<p><b>Carlo</b> non ha ancora segnato questo passo. I vostri esiti restano separati.</p></div>`}
  const P=m.p[i],ext=EXT[v[3]]?`<span class="flag">${ic(EXT[v[3]][0])}${EXT[v[3]][1]}</span>`:'';
- const pg=v[1].startsWith('/')?`<a class="pg" href="#" data-act="page" title="Apre la pagina nell'app, in un'altra scheda">Apri ${h(v[1].split(' ')[0])} ↗</a>`:'';
+ const pp=v[1].split(' ')[0],pg=v[1].startsWith('/')?`<a class="pg" href="#" data-act="page" title="Apre ${h(pp)} nell'app, in un'altra scheda">Apri ${PGN[pp]||h(pp)} ↗</a>`:'';
  const ob=(k,j)=>`<button class="ob c-${OUT[k].c}" data-act="pick" data-w="${w}" data-o="${k}" aria-pressed="${!!p&&p.k===k}" aria-keyshortcuts="${j+1}" title="Tasto ${j+1}">${ic(OUT[k].i)}<span>${OUT[k].w}</span><kbd>${j+1}</kbd></button>`;
  const nk=`nt:${m.id}:${w}`,no=isEx(nk)||!!S.draft[w];
  return `<section class="cur-card" aria-label="Passo di turno">
  <div class="cc-top"><span class="you">Tocca a te</span><b>Passo ${i+1} di ${n}</b><i class="sep"></i><span>${m.chi.length>1?'lo fate tu e Carlo':'lo fai solo tu'}</span></div>
- <div class="cc-t">${idS(id)}<h4>${h(v[2])}</h4>${ext?`<span class="tags">${ext}</span>`:''}</div>
+ <div class="cc-t"><div class="cc-id">${idS(id)}${ext?`<span class="tags">${ext}</span>`:''}</div><h4>${h(v[2])}</h4></div>
  ${real(P[3])?`<p class="warn">${ic('i-alert')}<span><b>Non si annulla:</b> ${md(P[3])}</span></p>`:''}
  <div class="blk"><div class="lbl"><span>Cosa fare</span>${pg}</div><p class="txt">${md(P[0])}</p></div>
  ${other}
- <div class="exp"><div class="lbl"><span>${ic('i-target')}Deve succedere</span></div><p class="txt">${md(P[1])}</p></div>
+ <div class="exp"><div class="lbl"><span>${ic('i-check')}Risposta attesa del passo</span></div><p class="txt">${md(P[1])}</p></div>
  <div class="blk"><div class="lbl"><span>Com'è andata?</span><button class="nt" data-act="ex" data-x="${nk}" aria-expanded="${no}">${no?'Togli la nota':'+ Aggiungi una nota'}</button></div>
  ${no?`<div class="ntf" style="margin:0 0 8px"><input class="fld" data-note="${w}" value="${h(S.draft[w])}" placeholder="Nota facoltativa: va con l'esito che scegli" aria-label="Nota (facoltativa)"></div>`:''}
  <div role="group" aria-label="Esito del passo: un clic lo segna"><div class="oc">${ob('ok',0)}${ob('difetto',1)}</div><div class="oc2">${ob('attesa',2)}${ob('bloccata',3)}${ob('saltata',4)}</div></div>
@@ -708,7 +725,7 @@ function missionHTML(m,w){const s=mstate(m),n=m.voci.length,hasC=m.chi.includes(
  <p class="mdesc">${h(cap(m.ob))}</p>
  <div class="fine">${ic('i-target')}<p><b>Alla fine deve succedere:</b> ${md(m.fine)}</p></div></div>`;
  const bk=`br:${m.id}:${w}`,bo=isEx(bk),na=real(m.na);
- o+=`<div class="brf"><button class="brh" data-act="ex" data-x="${bk}" aria-expanded="${bo}">${ic(bo?'i-chev-d':'i-chev-r')}<b>Prima di iniziare</b>${bo?'':'<span>descrizione, cosa non si annulla, quando chiamare Carlo</span>'}${na&&!bo?`<span class="nab">${ic('i-alert')}irreversibile</span>`:''}</button>
+ o+=`<div class="brf"><button class="brh" data-act="ex" data-x="${bk}" aria-expanded="${bo}">${ic(bo?'i-chev-d':'i-chev-r')}<b>Prima di iniziare</b>${na&&!bo?`<span class="nab">${ic('i-alert')}irreversibile</span>`:''}</button>
  ${bo?`<div class="brb"><p>${md(m.desc)}</p><p class="${na?'na':'na0'}">${ic(na?'i-alert':'i-check')}<span><b>Non si annulla:</b> ${md(m.na)}</span></p><p class="cc">${ic('i-users')}<span><b>Chiama Carlo se:</b> ${md(m.cc)}</span></p></div>`:''}</div>`;
  o+=dstrip(m,w)+matrix(m,ci,w)+notes(m,w);
  let vtop=false;
@@ -727,7 +744,8 @@ function missionHTML(m,w){const s=mstate(m),n=m.voci.length,hasC=m.chi.includes(
  return o+'</div>'}
 
 /* tutte le voci */
-const pb=(l,a,n)=>`<span class="pb${a>=n?' full':''}"><span class="pbl">${l} <b>${a}</b>/${n} fatte${a>=n?ic('i-check'):''}</span><span class="bar"><i style="width:${(a/n*100).toFixed(1)}%"></i></span></span>`;
+function pb(l,mine,base,n,w){const c=k=>mine.filter(id=>vst(id,w)===k).length,parts=[['ok',base+c('ok')],['difetto',c('difetto')],['riprovare',c('riprovare')],['attesa',c('attesa')],['bloccata',c('bloccata')+c('saltata')]],a=parts.reduce((s,p)=>s+p[1],0);
+ return `<span class="pb${a>=n?' full':''}" aria-label="${l}: ${a} di ${n} voci segnate"><span class="bar">${parts.filter(p=>p[1]).map(([k,v])=>`<i class="c-${OUT[k].c}" style="width:${(v/n*100).toFixed(1)}%"></i>`).join('')}</span><span><b>${a}</b>/${n}</span></span>`}
 function vrow(id,flat){const v=V[id],ms=vmis(id),gn=G.find(g=>g[0]===v[0])[1];
  return `<div class="vrow${flat?' flat':''}" data-k="v:${id}"><span class="vm"><span class="v1">${idS(id)}${h(v[2])}</span><span class="v2">${h(v[1])}${flat?' · '+h(gn):''}${ms.length?' · in '+ms.join(', '):''}</span></span>${['capo','carlo'].map(w=>{const k=vst(id,w);return `<span class="occ c-${OUT[k].c}">${ic(OUT[k].i)}${OUT[k].w}</span>`}).join('')}</div>`}
 const vhead=flat=>`<div class="vrow hd${flat?' flat':''}"><span>Voce</span><span>Capo</span><span>Carlo</span></div>`;
@@ -735,11 +753,10 @@ function vociList(full){const q=full?S.q.trim().toLowerCase():'',fv=full?S.fv:'a
  if(q||fv!=='all'){const ids=Object.keys(V).filter(id=>{const v=V[id],s=[vst(id,'capo'),vst(id,'carlo')];
    return (!q||(id+' '+v[1]+' '+v[2]).toLowerCase().includes(q))&&(fv==='all'||(fv==='dif'&&s.includes('difetto'))||(fv==='rip'&&s.includes('riprovare'))||(fv==='mis'&&vmis(id).length))});
   return `<div class="vl"><p class="res">${ids.length?`${ids.length} ${ids.length===1?'voce':'voci'} tra quelle di esempio`:`Nessuna voce per «${h(S.q)}». Prova con un id come CAND-42 o con una pagina come /profilo.`}</p>${ids.length?vhead(true)+ids.map(id=>vrow(id,true)).join(''):''}</div>`}
- return `<div class="vl">${G.map(([gid,nome,n,irr,bc,bk])=>{const mine=Object.keys(V).filter(id=>V[id][0]===gid);
-  const c1=bc+mine.filter(id=>vst(id,'capo')!=='fare').length,c2=bk+mine.filter(id=>vst(id,'carlo')!=='fare').length;
+ return `<div class="vl"><div class="grh" aria-hidden="true"><span></span><span>Gruppo</span><span>Capo</span><span>Carlo</span><span style="text-align:right">Difetti</span></div>${G.map(([gid,nome,n,irr,bc,bk])=>{const mine=Object.keys(V).filter(id=>V[id][0]===gid);
   const nd=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('difetto')).length,nr=mine.filter(id=>[vst(id,'capo'),vst(id,'carlo')].includes('riprovare')).length;
   const open=gid===GO;
-  return `<div class="gr${open?' open':''}" data-k="g:${gid}"><div class="gr1">${ic(open?'i-chev-d':'i-chev-r','chev')}${idS(gid)}<span class="gn">${nome}</span><span class="dim">${n} voci</span>${irr?`<span class="tag">${ic('i-lock')}Irreversibile</span>`:''}${nd?`<span class="tag c-er">${ic('i-x')}${nd===1?'1 difetto':nd+' difetti'}</span>`:''}${nr?`<span class="tag c-wa">${ic('i-rot')}${nr} da riprovare</span>`:''}</div><div class="gr2">${pb('Capo',c1,n)}${pb('Carlo',c2,n)}</div></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
+  return `<div class="gr${open?' open':''}" data-k="g:${gid}">${ic(open?'i-chev-d':'i-chev-r','chev')}<span class="g1">${idS(gid)}<span class="gn" title="${h(nome)} · ${n} voci">${nome}</span>${irr?`<span title="Contiene voci irreversibili">${ic('i-lock')}</span>`:''}</span>${pb('Capo',mine,bc,n,'capo')}${pb('Carlo',mine,bk,n,'carlo')}<span class="gd">${nd?`<span class="c-er" title="${nd===1?'1 voce con difetto':nd+' voci con difetto'}">${ic('i-x')}${nd}</span>`:''}${nr?`<span class="c-wa" title="${nr} da riprovare">${ic('i-rot')}${nr}</span>`:''}</span></div>`+(open?vhead(false)+mine.map(id=>vrow(id,false)).join('')+`<p class="more">Altre ${n-mine.length} voci del gruppo, in ordine di pagina.</p>`:'')}).join('')}</div>`}
 function chipsD(){const all=Object.keys(V),has=(id,k)=>[vst(id,'capo'),vst(id,'carlo')].includes(k);
  const C=[['all','Tutte',NV],['dif','Con difetto',all.filter(id=>has(id,'difetto')).length],['rip','Da riprovare',all.filter(id=>has(id,'riprovare')).length],['mis','Nelle missioni',new Set(S.missions.flatMap(m=>m.voci)).size]];
  return C.map(([k,l,n])=>`<button class="chip" data-act="fv" data-v="${k}" aria-pressed="${S.fv===k}">${l}<span>${n}</span></button>`).join('')}
