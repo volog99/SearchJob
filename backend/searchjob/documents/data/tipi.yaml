@@ -38,6 +38,14 @@ tipi:
     categoria: lavoro
     titoli: [UNILAV, COMUNICAZIONE OBBLIGATORIA, CONTRATTO DI LAVORO, LETTERA DI ASSUNZIONE]
     segni: [DATORE DI LAVORO, DATA INIZIO, TIPOLOGIA CONTRATTUALE, CCNL, ASSUNZIONE, QUALIFICA]
+  # Letta anche da «Leggi il contratto» nella pagina dell'offerta (spec Funzioni prima del collaudo §2.4)
+  - tipo: Lettera d'offerta / proposta di assunzione
+    categoria: lavoro
+    # «Offerta di lavoro» è il titolo di tanti annunci: non è un titolo qui, e senza titolo servono 5 segni
+    titoli: [LETTERA D'OFFERTA, LETTERA DI OFFERTA, PROPOSTA DI ASSUNZIONE, OFFERTA DI ASSUNZIONE]
+    segni: [RETRIBUZIONE ANNUA LORDA, RAL, PERIODO DI PROVA, DATA DI INIZIO, SEDE DI LAVORO, MENSILITA, CCNL,
+            LIVELLO, ACCETTAZIONE]
+    min_segni: 5
   - tipo: Attestato sicurezza sul lavoro
     categoria: formazione
     titoli: [ATTESTATO, CERTIFICATO]

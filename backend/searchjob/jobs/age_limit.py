@@ -9,10 +9,13 @@ _NOT_AGE = r"(?!\s*(?:di\s+)?(?:esperienza|anzianit|servizio|contratto|lavoro|du
 _PATTERNS = (
     re.compile(r"\bet[àa]\s+(?:massima|max\.?)\s*(?:di\s*|:\s*)?(\d{2})\b", re.I),
     re.compile(r"\b(?:massimo|max\.?|fino\s+a|non\s+oltre\s+i|entro\s+i|under)\s*(\d{2})\s*anni\b" + _NOT_AGE, re.I),
+    # dicitura dei bandi (T9): «età non superiore a 35 anni», «limite di età di 35 anni»
+    re.compile(r"\bet[àa]\s+(?:anagrafica\s+)?non\s+superiore\s+(?:a|ai|agli)\s+(\d{2})\s*anni\b", re.I),
+    re.compile(r"\blimite\s+(?:massimo\s+)?di\s+et[àa]\s+(?:di|pari\s+a|:)?\s*(\d{2})\s*anni\b", re.I),
 )
 
 
-def _age(birth: str | None, today: date) -> int | None:
+def age_on(birth: str | None, today: date) -> int | None:
     try:
         born = date.fromisoformat((birth or "")[:10])
     except ValueError:
@@ -34,7 +37,7 @@ def age_limit_note(text: str | None, birth: str | None, today: date) -> str | No
     limit = age_limit(text)
     if limit is None:
         return None
-    age = _age(birth, today)
+    age = age_on(birth, today)
     # niente età dell'utente nella frase: finisce nei «gaps» e viaggia con il resto (privacy)
     if age is None or age > limit:
         return f"Il testo indica un limite di {limit} anni: controlla il limite d'età indicato."

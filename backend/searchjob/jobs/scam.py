@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from searchjob.jobs.models import JobPosting
+from searchjob.jobs.vat import invalid_vat
 
 REFERENCE = Path(__file__).resolve().parents[3] / "data-static" / "stipendi-riferimento.yaml"
 FREE_MAIL = {"gmail.com", "libero.it", "hotmail.com", "hotmail.it", "yahoo.com", "yahoo.it", "outlook.com",
@@ -77,6 +78,9 @@ def scam_signals(posting: JobPosting, text: str) -> list[str]:
     # si giudica chi pubblica (azienda), non il testo: un CAF che cita l'INPS non si spaccia per l'INPS
     if domain and (violation := official_domain_violation(domain, posting.company or "")):
         flags.append(violation)
+    # solo il controllo locale: «non iscritta al VIES» non è mai un segnale (in Italia l'iscrizione è facoltativa)
+    if wrong := invalid_vat(text):
+        flags.append(f"La partita IVA scritta nell'annuncio ({wrong}) non è valida: controlla chi sta assumendo")
     return list(dict.fromkeys(flags))
 
 

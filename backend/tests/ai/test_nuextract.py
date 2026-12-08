@@ -40,7 +40,10 @@ def test_is_nuextract_by_model_id() -> None:
 def test_estrattore_schema_becomes_a_list_template() -> None:
     assert to_template(SCHEMA) == {"postings": [{
         "title": "verbatim-string", "company": "verbatim-string", "location": "verbatim-string",
-        "description": "verbatim-string", "url": "verbatim-string", "apply_email": "verbatim-string"}]}
+        "description": "verbatim-string", "url": "verbatim-string", "apply_email": "verbatim-string"}],
+        # T9: requisiti d'accesso dei bandi, facoltativi (skill `requisiti_bando`)
+        "requisiti": [{"tipo": ["titolo", "eta", "cittadinanza", "albo", "patente", "lingua", "esperienza",
+                                "abilitazione"], "valore": "verbatim-string"}]}
 
 
 def test_template_types_follow_the_schema() -> None:

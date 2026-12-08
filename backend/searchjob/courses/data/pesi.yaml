@@ -1,0 +1,10 @@
+# Pesi del punteggio dei corsi (spec funzioni utili §2.8). Ogni parte vale tra 0 e 1; un dato assente vale 0,5.
+pertinenza: 0.40
+prezzo: 0.20
+modalita: 0.15
+certificato: 0.10
+durata: 0.10
+scadenza: 0.05
+# Valori a metà scala: una cifra uguale a questa vale 0,5.
+prezzo_medio_eur: 500
+ore_medie: 200

@@ -13,6 +13,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { K } from "@/lib/queryKeys"
+import KeyRisk from "./KeyRisk"
 import {
   abbrev,
   alertUnit,
@@ -198,6 +199,7 @@ export default function KeyRow({
         <span className="ml-auto">
           <Status k={k} />
         </span>
+        <KeyRisk service={k.service} />
       </div>
       {open && (
         <div id={panel} className="flex flex-col gap-4 border-t p-3">

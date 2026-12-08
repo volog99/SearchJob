@@ -27,7 +27,11 @@ export default function Errors({ items }: { items: DashboardErrorSummary[] }) {
               {open ? "Riduci" : "Espandi"}
             </Button>
           )}
-          <Link to="/errori" className="text-sm text-primary underline">
+          <Link
+            to="/admin"
+            search={{ tab: "errori" }}
+            className="text-sm text-primary underline"
+          >
             Tutti gli errori
           </Link>
         </div>

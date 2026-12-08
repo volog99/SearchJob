@@ -16,6 +16,7 @@ con il nome della classe (non `**dati`); 628 guarda che esista una chiamata `pos
 """
 
 import ast
+import dataclasses
 import importlib
 import inspect
 import pkgutil
@@ -168,15 +169,53 @@ def test_53_88_188_generated_client_has_no_clashing_model_names() -> None:
     assert prefixed_types("export type searchjob__catalog__models__Proposal = {}") == {"Proposal"}
 
 
+# nomi già ripetuti quando è nato il controllo (07/12/2026): l'elenco si accorcia soltanto
+KNOWN_CLASS_NAMES = {"Answer", "ContactIn", "EnabledIn", "Evidence", "LinkedInConnection", "Review", "Source",
+                     "StatusIn", "Suggestion", "Usage", "_Closed"}
+
+
+def reused_model_names(classes: list[tuple[str, str, bool]]) -> set[str]:
+    """Da (nome, modulo, è un modello): nomi di un modello usati anche da un'altra classe."""
+    modules: dict[str, set[str]] = {}
+    for name, module, _ in classes:
+        modules.setdefault(name, set()).add(module)
+    return {name for name, _, is_model in classes if is_model and len(modules[name]) > 1}
+
+
+def _classes() -> list[tuple[str, str, bool]]:
+    found = []
+    for info in pkgutil.walk_packages(searchjob.__path__, "searchjob."):
+        if ".alembic" in info.name or info.name.endswith("__main__") or info.name == "searchjob.initial_data":
+            continue
+        for _, cls in inspect.getmembers(importlib.import_module(info.name), inspect.isclass):
+            if cls.__module__ == info.name:  # conta il nome della classe, non un alias come `Estimate = InquiryEstimate`
+                found.append((cls.__name__, info.name, issubclass(cls, BaseModel)))
+    return found
+
+
+def test_53_979_a_new_model_does_not_reuse_a_class_name() -> None:
+    """Il controllo sul client generato vede la collisione solo dopo la rotta e `client.sh`: qui già dal contratto."""
+    assert reused_model_names(_classes()) - KNOWN_CLASS_NAMES == set(), "nome di modello già usato (regole 53, 979)"
+
+
+def test_53_979_check_sees_the_original_error() -> None:
+    original = [("Estimate", "ai.estimate", False), ("Estimate", "inquiry.types", True)]
+    assert reused_model_names(original) == {"Estimate"}
+    assert reused_model_names([("Usage", "a", False), ("Usage", "b", False), ("InquiryEstimate", "c", True)]) == set()
+
+
 @cache
 def _models() -> dict[str, set[str] | None]:
     """Nome di ogni modello del progetto → campi ammessi (`None`: accetta anche campi in più)."""
     found: dict[str, set[str] | None] = {}
+    plain: dict[str, set[str]] = {}  # dataclass omonime: un campo in più lì dà `TypeError`, non si perde
     for info in pkgutil.walk_packages(searchjob.__path__, "searchjob."):
         if ".alembic" in info.name or info.name.endswith("__main__") or info.name == "searchjob.initial_data":
             continue
         module = importlib.import_module(info.name)
         for name, cls in inspect.getmembers(module, inspect.isclass):
+            if cls.__module__ == info.name and dataclasses.is_dataclass(cls) and not issubclass(cls, BaseModel):
+                plain.setdefault(name, set()).update(f.name for f in dataclasses.fields(cls))
             if not (cls.__module__ == info.name and issubclass(cls, BaseModel)):
                 continue
             fields = {*cls.model_fields, *(f.alias for f in cls.model_fields.values() if f.alias),
@@ -186,7 +225,7 @@ def _models() -> dict[str, set[str] | None]:
                 found[name] = None
             else:
                 found[name] = fields | (found.get(name) or set())
-    return found
+    return {name: None if fields is None else fields | plain.get(name, set()) for name, fields in found.items()}
 
 
 def unknown_fields(tree: ast.Module, models: dict[str, set[str] | None]) -> list[str]:

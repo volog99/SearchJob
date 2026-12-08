@@ -14,6 +14,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react"
+import { Fragment, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -51,6 +52,8 @@ export type DataTableFeatures = typeof dataTableFeatures
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
   data: TData[]
+  /** Identità della riga (di serie la posizione): serve se `below` ha uno stato. */
+  rowId?: (row: TData) => string
   /** Sotto questa larghezza della finestra la tabella diventa un elenco a due righe (G3, G4). */
   listBelow?: number
   /** Righe per pagina (di serie 10); un elenco da scorrere tutto (rubrica) ne passa di più. */
@@ -59,6 +62,8 @@ interface DataTableProps<TData extends RowData> {
   onRowClick?: (row: TData) => void
   /** Riga scelta (elenco con dettaglio affiancato): evidenziata e segnata per i lettori di schermo. */
   isSelected?: (row: TData) => boolean
+  /** Contenuto aperto sotto la riga (modifica o conferma in riga); `null` = niente. */
+  below?: (row: TData) => ReactNode
 }
 
 /** Celle vuote fuori dall'elenco compatto: niente file di «—». */
@@ -70,10 +75,12 @@ const EMPTY = "Nessuna riga."
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  rowId,
   listBelow = 768,
   pageSize,
   onRowClick,
   isSelected,
+  below,
 }: DataTableProps<TData>) {
   const table = useTable({
     ...(pageSize
@@ -82,6 +89,7 @@ export function DataTable<TData extends RowData>({
     features: dataTableFeatures,
     data,
     columns,
+    ...(rowId ? { getRowId: rowId } : {}),
   })
   const mobile = useWidthBelow(listBelow)
   const rows = table.getRowModel().rows
@@ -128,6 +136,7 @@ export function DataTable<TData extends RowData>({
                         </span>
                       ))}
                   </div>
+                  {below?.(row.original)}
                 </li>
               )
             })
@@ -157,26 +166,39 @@ export function DataTable<TData extends RowData>({
           </TableHeader>
           <TableBody>
             {rows.length ? (
-              rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className={cn(onRowClick && "cursor-pointer")}
-                  data-state={
-                    isSelected?.(row.original) ? "selected" : undefined
-                  }
-                  aria-current={isSelected?.(row.original) ? "true" : undefined}
-                  onClick={onRowClick && (() => onRowClick(row.original))}
-                >
-                  {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              rows.map((row) => {
+                const open = below?.(row.original)
+                return (
+                  <Fragment key={row.id}>
+                    <TableRow
+                      className={cn(onRowClick && "cursor-pointer")}
+                      data-state={
+                        isSelected?.(row.original) ? "selected" : undefined
+                      }
+                      aria-current={
+                        isSelected?.(row.original) ? "true" : undefined
+                      }
+                      onClick={onRowClick && (() => onRowClick(row.original))}
+                    >
+                      {row.getAllCells().map((cell) => (
+                        <TableCell key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {open && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={columns.length} className="p-0">
+                          {open}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                )
+              })
             ) : (
               <TableRow className="hover:bg-transparent">
                 <TableCell

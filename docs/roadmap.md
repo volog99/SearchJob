@@ -37,6 +37,17 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - Residui da ricontrollare dopo #238, #249 e #253 (ancora aperte): `applications/letter.py` `answer_questions` e le
     funzioni di `classifications` senza chiamanti (`occupation`, `occupations_for_isco`, `activity`,
     `ccnl_for_ateco`). `jobs/salary.py` `forfettario` resta (decisione del capo).
+- **Indagine online su chi assume (07/12/2026):** N0–N4 unite (#250)
+  ([piano](superpowers/plans/2026-12-07-indagine-online.md), [retrospettiva](ottimizzazione/indagine-online.md)).
+  Da fare:
+  - [ ] prova reale su 3 datori con il capo al PC, compresa la finestra con Chromium vero (mai provata);
+  - [ ] riga nel mockup, variante F (Carlo);
+  - [ ] avviso del CAPTCHA visibile anche senza il dettaglio dell'annuncio aperto;
+  - [ ] quota di Places sotto lo stesso lucchetto di `companies/finders/places.py`;
+  - [ ] test instabile `user-settings.spec.ts:190` (`ottimizzazione/instabili.md`).
+- **SearchJob vivo (08/12/2026):** anteprima v2 approvata dal capo; spec in bozza
+  ([2026-12-08-searchjob-vivo](superpowers/specs/2026-12-08-searchjob-vivo.md)): tappe V0–V6 «Subito» (39,5 h),
+  D1–D3 «Dopo» (9 h). Prossimo passo: ok del capo sulla spec e sulle 3 scelte aperte, poi il piano.
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
@@ -184,20 +195,17 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   che vuole.
 - [x] **Riordino del layout (PR 96, 05/12/2026):** riordino grafico in variante F e prototipo cliccabile completati
   in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni.
-- [ ] **Ridisegno variante F nell'app vera (06/12/2026):** spec R0 approvato dal capo (PR #141,
-  [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md)); [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
-  con le tappe R1→R2→R3→R4, poi R5/R6/R7 in parallelo, poi R8/R9 in parallelo, infine R10. Prossimo passo: R1.
-  - R9b (#172, in revisione): dieci sezioni di Impostazioni con cornice a menu in colonna, Valutazione a 4 livelli,
-    Registro delle modifiche (F51), registro degli invii al cloud (F55), Profilo attivo e «Chiedi prima di chiudere»
-    in Generale, Documenti d'identità in Sicurezza.
-  - **R9d, da fare prima del collaudo:** F56 Impara un sito, F57 Indeed, F58 motivi di scarto (spec
-    [`2026-12-05-ridisegno-variante-f.md`](superpowers/specs/2026-12-05-ridisegno-variante-f.md), prototipo
-    [`design/prototipo/`](design/prototipo/README.md)).
-  - R9c (prossima, riga di registro nella PR #172): tabella Fonti per fonte, C34 con i riquadri di Collegamenti,
-    «Quando una fonte non risponde», «Siti da imparare» solo con ciò che funziona; poi zona pericolosa (F52), blocco
-    automatico della cassaforte, Accessi e Avvio con Windows, che hanno bisogno di backend nuovo.
+- [ ] **Ridisegno variante F nell'app vera (06–07/12/2026):**
+  [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md), [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
+  con il registro. R0–R10 unite (di R10: #206, #209, #212, #217 con la #211, #244); chiusura con
+  [migliorie per pagina](design/migliorie.md) e [retrospettiva](ottimizzazione/ridisegno.md).
+  **Prossimo passo:** immagini a 1366×768 e confronto con il prototipo ([comandi](prove/ridisegno/R10.md)), voto
+  del critico e prova reale del capo sulla sua copia.
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
+- [ ] **Concorsi, tappa dopo il collaudo (decisione del capo, 07/12/2026):** dal bando (pagina, PDF caricato o
+  lettura con l'AI) estrarre numero di posti, tassa di concorso, prove con le date e modo di candidatura (piattaforma,
+  PEC, SPID), mostrati nella scheda «Concorsi» di T9; le date delle prove negli avvisi e nel calendario (dopo T6).
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le
   tappe T6–T17 secondo `AGENTS.md` («prima la stabilità, poi tutte le tappe T6–T17»). Da chiarire con il capo
   prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»
@@ -219,6 +227,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 
 ## Debiti noti
+Rinviati dal ridisegno (07/12/2026, funzioni nuove o backend nuovo): mappe ATS per sistema e Zucchetti; «Riprova adesso», frequenza e limite di
+richieste per fonte; «Molto grande» come ridisposizione e non come zoom (F50).
+
 Nessun debito aperto in `errori.md`. Rimandati per decisione dell'utente (03/12/2026), con costo e raccomandazione
 nella proposta: rossi E2E casuali su Windows (`settings.spec.ts`, `admin.spec.ts:168`, `notes.spec.ts:191`,
 `user-settings.spec.ts:87`) ed email codificata `%40` nei link degli annunci non mascherata dall'MCP (rischio basso).
