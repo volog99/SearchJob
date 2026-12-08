@@ -288,38 +288,36 @@ def test_occupation_pages_go_in_parallel_and_a_429_brakes_them(server: FakeEsco,
     esco_install.run({})
     peaks = [p for p, (k, _p, _f, _v, limit) in zip(server.peaks, server.calls, strict=True) if limit != 1]
     assert 2 <= max(peaks) <= 3  # mai più di 3 insieme
+    server.calls.clear()
+    server.peaks.clear()
     (esco.ESCO_DIR / esco_install.STATE).unlink()
-    # Conta solo chi chiede il posto a freno già scattato: chi era in volo, o è partito mentre il 429 tornava al
-    # client, non dice nulla sul freno. Le altre pagine del primo gruppo restano nel server finché il freno scatta.
-    braked, request, seen = threading.Event(), threading.local(), []  # type: ignore[var-annotated]
+    brake_at: list[int] = []  # richieste partite fin qui, quando arriva il 429
+    alone_from: list[int] = []  # richieste partite fin qui, quando entra il primo posto preso a freno già scattato
 
     class Watched(esco_fetch.Pace):
-        def hold(self, seconds: float) -> None:
-            super().hold(seconds)
-            braked.set()
+        def __init__(self, parallel: int = 1) -> None:
+            super().__init__(parallel)
+            self.shared = parallel > 1  # le prove delle versioni hanno un freno loro, già a limite 1
 
         @contextlib.contextmanager
         def slot(self) -> Iterator[None]:
-            request.after = braked.is_set()
             with super().slot():
+                with server._lock:
+                    if self.shared and self.limit == 1 and not alone_from:  # a limite 1 il posto è preso solo da chi è solo
+                        alone_from.append(len(server.calls))
                 yield
 
-    def reply(r: httpx.Request) -> httpx.Response | None:
-        q = r.url.params
-        if q["limit"] == "1" or q["type"] != "occupation" or q["offset"] == "0":  # prove e prima pagina: fuori dal gruppo
-            return None
-        if request.after:
-            seen.append(server.inflight)
-        elif r.url.params["offset"] == "2":
-            return httpx.Response(429, headers={"Retry-After": "5"})
-        else:
-            assert braked.wait(timeout=10)
-        return None
-
     monkeypatch.setattr(esco_fetch, "Pace", Watched)
-    server.always = reply
+
+    def brake() -> httpx.Response:
+        brake_at.append(len(server.calls))
+        return httpx.Response(429, headers={"Retry-After": "5"})
+
+    server.always = lambda r: brake() if r.url.params["offset"] == "2" and not brake_at else None
     assert esco_install.run({})["occupations"] == 11
-    assert seen == [1, 1, 1]  # la pagina frenata e le due rimaste: una alla volta
+    # Le richieste già ammesse prima del freno finiscono insieme alle altre: si conta da quando il freno comanda.
+    assert brake_at and alone_from and len(server.calls) > alone_from[0]
+    assert max(server.peaks[alone_from[0]:]) == 1  # dopo il 429 una richiesta alla volta
 
 
 def test_pace_holds_every_request_and_drops_to_one(monkeypatch: pytest.MonkeyPatch) -> None:
