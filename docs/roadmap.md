@@ -259,11 +259,11 @@ Nessun invio vero provato: solo provider, posta e pagine finte.
   Gli altri utenti inviano solo con il clic.
 
 Da fare:
-- [ ] **Tappa di stabilità «Consensi», PRIMA di ogni accensione di «Da solo»** (decisione di Carlo, 08/12/2026):
-  «Una casella di consenso che vale come cessione a terzi o marketing non si spunta mai in automatico; se è
-  obbligatoria l'invio si ferma con "altro" e chiede al capo». Oggi `applications/forms/fields.py` (`classify`) la
-  spunta se l'etichetta contiene «accetto», «consenso», «consent» (o «privacy», «GDPR», «informativa», «trattamento
-  dei dati», «I agree»). Non ancora implementata.
+- [x] **Tappa di stabilità «Consensi», PRIMA di ogni accensione di «Da solo»** (decisione di Carlo, 08/12/2026;
+  fatta il 08/12/2026, PR #293): un consenso a terzi, partner, marketing, newsletter, profilazione o altre selezioni non si
+  spunta mai da solo (`applications/forms/consent.py`), alla prima corsa e nella ricetta, anche salvata prima; se è
+  obbligatorio o già spuntato dal sito l'invio si ferma con «altro» e decide il capo, se è facoltativo resta vuoto.
+  Il consenso al solo trattamento per la candidatura resta automatico. Lo snapshot legge il testo vicino alla casella.
 - [ ] Interruttore «Da solo» per utente (~2 h), dopo il collaudo e la tappa «Consensi».
 - [ ] In «approvazione» l'anteprima di un modulo senza ricetta mostra solo la prima pagina, con l'avviso; il resto si
   compila alla conferma (non risolto da #270).

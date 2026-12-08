@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlmodel import Session
 
+from searchjob.applications.forms import consent
 from searchjob.profiles import RESERVED, AnswerSource, Missing, Resolved, resolve
 from searchjob.profiles.answers import profile_values
 
@@ -51,6 +52,8 @@ class FormField:
     options: list[str] = field(default_factory=list)
     kind: str = "text"  # text | email | tel | select | radio | checkbox | file | textarea
     prefilled: bool = False  # già scritto (dall'ATS, dal CV caricato, da un giro prima) o file già caricato
+    near: str = ""  # testo vicino a una casella o a un gruppo di scelte: il consenso può stare lì (`forms/consent.py`)
+    checked: bool = False  # casella o scelta già spuntata dal sito
 
 
 @dataclass
@@ -60,6 +63,7 @@ class FillPlan:
     human: list[str] = field(default_factory=list)  # campi obbligatori che SearchJob non sa compilare
     sensitive: list[str] = field(default_factory=list)  # mai compilati in automatico
     open: list[FormField] = field(default_factory=list)  # domande aperte senza risposta in banca
+    consents: list[str] = field(default_factory=list)  # consensi oltre la candidatura: il motivo della fermata
     # ref → (nome canonico, provenienza, prova) di ogni valore: diventa `gate.Filled` per `before_submit` (§6.1)
     origins: dict[str, tuple[str, AnswerSource, str]] = field(default_factory=dict)
 
@@ -142,6 +146,10 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField], answer: A
         kind = classify(f)
         if kind in ("sensibile", "identita"):
             plan.sensitive.append(f.label)
+            continue
+        if consent.beyond_application(f.kind, f.label, f.options, f.near):  # mai spuntato da solo, mai chiesto
+            if f.required or f.checked:  # obbligatorio o già spuntato dal sito: decide il capo
+                plan.consents.append(consent.stop_reason(f.label, preset=f.checked))
             continue
         if kind in ("cv", "lettera") and f.kind == "file":
             if not f.prefilled:  # un file già caricato non si ricarica a ogni giro
