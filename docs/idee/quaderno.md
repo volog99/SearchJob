@@ -312,3 +312,8 @@ Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del c
 - N0–N4 su `main` con #250 (22:04). Non ancora provata dal vivo: serve il capo al PC per 3 datori e per la finestra
   con Chromium vero.
 - Cose da fare: elenco in `../superpowers/plans/2026-12-07-indagine-online.md` («Da fare»).
+
+### Invio automatico: decisione e domanda aperta (08/12/2026)
+- Carlo: «Da solo» vale solo per i profili dell'amministratore; l'interruttore per utente (~2 h) dopo il collaudo.
+- Aperta: le caselle di consenso obbligatorie si spuntano tutte, anche cessione a terzi o dichiarazioni sostanziali.
+  Quali lasciare al capo, e in quale tappa? Dettagli in `../roadmap.md`.
