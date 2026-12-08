@@ -246,7 +246,8 @@ def start(session: Session, job_id: uuid.UUID, *, include_person: bool = False, 
     inquiry.status, inquiry.report = "in_corso", {"live": []}
     session.add(inquiry)
     session.commit()
-    task = tasks.submit(TASK_KIND, {"inquiry_id": str(inquiry.id), "refresh": refresh})  # dopo il commit
+    task = tasks.submit(TASK_KIND, {"inquiry_id": str(inquiry.id), "profile_id": str(job.profile_id),
+                                    "refresh": refresh})  # dopo il commit
     inquiry.task_id = task.id
     session.add(inquiry)
     session.commit()

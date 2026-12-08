@@ -74,7 +74,7 @@ class Handoff:
         self._page: Any = None
         self._document: tuple[int, set[str]] | None = None  # stato HTTP e indirizzi dell'ultimo documento
         self._close: Callable[[], None] | None = None
-        self._held = self._announced = self._started = False
+        self._held = self._announced = self._started = self._asking = False
 
     def _blocked(self, url: str, why: str) -> Outcome:
         return Outcome("blocked", url, reason=f"{self.reason}; {why}" if self.reason else why)
@@ -97,7 +97,7 @@ class Handoff:
         self.until = self.ctx.clock() + HANDOFF_SECONDS  # tempo proprio: non quello della raccolta automatica
         self._announced = True
         self.ctx.on_status(SourceStatus(site=self.site, status="attesa_capo", url=url, detail=WAITING))
-        self.ctx.report(f"Aspetto il tuo controllo su {self.site}")
+        self._ask()
         self.ctx.limiter.wait(url)  # stesso ritmo: ≥ 5 s dall'ultima pagina di questo sito
         return self._visit(url)
 
@@ -119,7 +119,21 @@ class Handoff:
             self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
         except Exception:  # noqa: BLE001 - pagina lenta o in verifica: si aspetta lo stesso, rileggendo l'HTML
             log.debug("Indagine: caricamento lento nella finestra visibile", exc_info=True)
-        return self._wait(url)
+        outcome = None
+        try:
+            outcome = self._wait(url)
+            return outcome
+        finally:
+            if self._asking:  # l'attesa è finita, anche con un errore: l'avviso nell'app si toglie
+                self._asking = False
+                self.ctx.report(f"Continuo la lettura di {self.site}" if outcome and outcome.kind == "page"
+                                else f"Controllo non risolto su {self.site}: continuo l'indagine")
+
+    def _ask(self) -> None:
+        """La frase nel lavoro in corso accende l'avviso in tutta l'app (`useHandoffWarning.ts`)."""
+        if not self._asking:
+            self._asking = True
+            self.ctx.report(f"Aspetto il tuo controllo su {self.site}")
 
     def _loaded(self, response: Any) -> None:
         """Nuovo documento principale: il suo stato HTTP sostituisce il precedente. Vale anche per l'indirizzo di
@@ -162,6 +176,8 @@ class Handoff:
                     return Outcome("page", url, html=html, status=current)
             if self.ctx.clock() >= self.until:
                 return self._blocked(url, TIMEOUT)
+            if html:
+                self._ask()  # anche un blocco che torna su una pagina successiva
             self.ctx.limiter.sleep(HANDOFF_POLL_SECONDS)
 
     def close(self) -> None:
