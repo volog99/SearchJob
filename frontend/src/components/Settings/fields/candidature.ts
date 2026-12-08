@@ -33,9 +33,9 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "candidature",
     "Da solo",
     "Candidature trattate al giorno (massimo)",
-    "Obbligatorio, da 1 a 20. Nel conto entrano anche quelle preparate e rimaste ferme (fedeltà non passata, dato mancante).",
+    "Obbligatorio, da 1 a 5. Nel conto entrano anche quelle preparate e rimaste ferme (fedeltà non passata, dato mancante).",
     3,
-    { min: 1, max: 20, required: true },
+    { min: 1, max: 5, required: true },
   ),
   n(
     "auto_apply_min_vote",
@@ -193,7 +193,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "Esperimenti A/B",
     "Candidature minime per versione",
     "Da 5 a 100.",
-    15,
+    30,
     { min: 5, max: 100, advanced: true },
   ),
   n(
@@ -211,7 +211,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "Esperimenti A/B",
     "Tetto per versione",
     "Oltre questo numero: «nessuna differenza».",
-    40,
+    60,
     { min: 10, max: 200, advanced: true },
   ),
 ]

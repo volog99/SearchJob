@@ -8,7 +8,9 @@ from searchjob.profiles.answers import (
     AnswerSource,
     Missing,
     Resolved,
+    confirm_alias,
     resolve,
+    suggest_alias,
     usable_in_auto,
 )
 from searchjob.profiles.preferences import Preferences, Support
@@ -42,13 +44,14 @@ def pending_proposals(session: Any, profile_id: Any) -> int:
 
 def answer_origin(session: Any, profile_id: Any, answer_id: str) -> str | None:
     """Chi ha scritto la risposta della banca `answer_id` di questo profilo: `utente` (il capo), `scheda`
-    (`seed_from_sheet`, da più voci della scheda); `None` per un id che non c'è o di un altro profilo."""
+    (`seed_from_sheet`, da più voci della scheda); `None` per un id che non c'è o di un altro profilo. `answer_id` è
+    l'id o il `ref` di `resolve` (`answer:<id>`); un alias (`alias:<id>`) o altro non vale: si verifica come la lettera."""
     import uuid
 
     from searchjob.profiles.answers import Answer
 
     try:
-        answer = session.get(Answer, uuid.UUID(answer_id))
+        answer = session.get(Answer, uuid.UUID(answer_id.removeprefix("answer:")))
     except ValueError:
         return None
     return answer.origin if answer is not None and answer.profile_id == profile_id else None
@@ -60,6 +63,6 @@ def written_by_user(session: Any, profile_id: Any, answer_id: str) -> bool:
     return answer_origin(session, profile_id, answer_id) == "utente"
 
 
-__all__ = ["AUTO_SOURCES", "AnswerSource", "answer_origin", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
-           "Support", "analyze_confirmed", "normalize_name", "pending_proposals", "resolve", "split_name",
-           "usable_in_auto", "written_by_user"]
+__all__ = ["AUTO_SOURCES", "AnswerSource", "Missing", "Patch", "Preferences", "Resolved", "Sheet", "Skill", "Source",
+           "Support", "analyze_confirmed", "answer_origin", "confirm_alias", "normalize_name", "pending_proposals",
+           "resolve", "split_name", "suggest_alias", "usable_in_auto", "written_by_user"]

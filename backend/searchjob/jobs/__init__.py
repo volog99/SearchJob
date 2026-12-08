@@ -73,6 +73,8 @@ __all__ = [
     "min_score_for_vote",
     "net_monthly",
     "posting_for_ai",
+    "site_key",
+    "text_for_ai",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -159,6 +161,32 @@ def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
     return geo.distance_km(comune_a, comune_b)
 
 
+def detect_ats(url: str | None) -> tuple[str, str] | None:
+    """(ats, azienda) dall'indirizzo di un modulo, se è di un ATS noto (Greenhouse, Lever…)."""
+    from searchjob.jobs.sources.ats.detect import detect_ats as detect
+
+    return detect(url)
+
+
+def site_key(url: str) -> str:
+    """Dominio registrabile di un indirizzo (www.ditta.it e api.ditta.it → ditta.it)."""
+    from searchjob.jobs.domains import site_key as key
+
+    return key(url)
+
+
+def same_site(a: str, b: str) -> bool:
+    from searchjob.jobs import domains
+
+    return domains.same_site(a, b)
+
+
+def is_ats(url: str) -> bool:
+    from searchjob.jobs import domains
+
+    return domains.is_ats(url)
+
+
 def net_monthly(ral: float | None, **kwargs: Any) -> Any:
     from searchjob.jobs import salary
 
@@ -170,13 +198,6 @@ def posting_for_ai(posting: Any, *, max_description: int | None = None) -> dict[
     from searchjob.jobs import clean
 
     return clean.posting_for_ai(posting, max_description=max_description)
-
-
-def detect_ats(url: str | None) -> tuple[str, str] | None:
-    """Sistema di candidatura (Greenhouse, Lever…) e azienda, dal link di un annuncio; None se non lo riconosce."""
-    from searchjob.jobs.sources.ats.detect import detect_ats as _detect
-
-    return _detect(url)
 
 
 def learning_attention(session: Any, profile_id: Any) -> list[tuple[str, bool]]:
@@ -203,6 +224,20 @@ def deadline_text(days: int) -> str:
     from searchjob.jobs import deadlines
 
     return deadlines.when(days)
+
+
+def table_file(name: str, headers: list[str], rows: list[list[Any]], fmt: Any) -> bytes:
+    """Tabella in Excel o CSV senza formule eseguibili (per le altre esportazioni)."""
+    from searchjob.jobs import export
+
+    return export.table_file(name, headers, rows, fmt)
+
+
+def text_for_ai(text: str) -> str:
+    """Testo libero esterno ripulito per un ruolo AI, senza contatti né referenti (`jobs.clean.clean_text`)."""
+    from searchjob.jobs import clean
+
+    return clean.clean_text(text)[0]
 
 
 def find_comune(name: str) -> Any:

@@ -16462,6 +16462,39 @@ export type applicationsListApplicationsResponses = {
 
 export type applicationsListApplicationsResponse = applicationsListApplicationsResponses[keyof applicationsListApplicationsResponses];
 
+export type applicationsExportApplicationsFileData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Fmt
+         */
+        fmt?: 'xlsx' | 'csv';
+    };
+    url: '/api/v1/profiles/{profile_id}/applications/export';
+};
+
+export type applicationsExportApplicationsFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsExportApplicationsFileError = applicationsExportApplicationsFileErrors[keyof applicationsExportApplicationsFileErrors];
+
+export type applicationsExportApplicationsFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type applicationsListMailData = {
     body?: never;
     path?: never;
@@ -20362,7 +20395,7 @@ export type insightsInsightsData = {
         /**
          * By
          */
-        by?: 'fonte' | 'canale' | 'punteggio' | 'variante' | 'giorno' | 'fascia_oraria' | 'distanza' | 'settore' | 'contratto' | 'tipo' | 'eta_annuncio';
+        by?: 'fonte' | 'canale' | 'punteggio' | 'voto' | 'variante' | 'giorno' | 'fascia_oraria' | 'distanza' | 'settore' | 'contratto' | 'tipo' | 'eta_annuncio';
         /**
          * Days
          */

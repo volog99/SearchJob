@@ -84,11 +84,16 @@ def active_experiment(session: Session, *, create: bool = True) -> ExperimentDef
     return None
 
 
-def assign(session: Session, app: Application, *, seed: str | None = None) -> Variant | None:
+FORM_EXPERIMENTS = ("lettera", "cv_sommario", "cv_colonne")  # nel modulo non c'è l'oggetto dell'email
+
+
+def assign(session: Session, app: Application, *, seed: str | None = None,
+           only: tuple[str, ...] | None = None) -> Variant | None:
+    """`only`: si assegna solo se l'esperimento attivo è tra questi (quelli che il percorso applica davvero)."""
     if not get_settings(session).experiments_enabled:
         return None
     exp = active_experiment(session)
-    if exp is None or exp.key == "fascia":  # la fascia vale solo per la coda delle spontanee (modalità C)
+    if exp is None or (only is not None and exp.key not in only) or exp.key == "fascia":  # la fascia vale solo per la coda delle spontanee (modalità C)
         return None
     existing = session.get(ApplicationVariant, app.id)
     if existing is not None and existing.experiment != exp.key:

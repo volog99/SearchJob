@@ -62,8 +62,8 @@ def test_a_blocked_verdict_always_says_why_and_has_a_code() -> None:
 @pytest.mark.parametrize(("verdict", "sends"), [
     (gate.GateVerdict(ok=True), True),
     (gate.GateVerdict(ok=True, needs_confirmation=True, code="azienda_preferita"), False),  # decide il capo
-    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), code="altro"), False),
-    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), code="altro", needs_confirmation=True), False),
+    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), code="azienda_esclusa"), False),
+    (gate.GateVerdict(ok=False, reasons=("Azienda esclusa",), code="azienda_esclusa", needs_confirmation=True), False),
 ])
 def test_only_an_ok_verdict_without_confirmation_sends(verdict: gate.GateVerdict, sends: bool) -> None:
     assert gate.may_send(verdict) is sends

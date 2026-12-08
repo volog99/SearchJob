@@ -85,7 +85,7 @@ def test_scam_blocks_always(db: Session) -> None:
 def test_excluded_company_blocks(db: Session) -> None:
     p = _profile(db, preferences={"companies_excluded": ["Ditta Antipatica"]})
     v = gate.pre(db, p, _app(db, p, "Ditta Antipatica S.r.l."), _shown())
-    assert not v.ok and "Esclusa" in v.reasons[0]
+    assert not v.ok and "Esclusa" in v.reasons[0] and v.code == "azienda_esclusa"
 
 
 def test_an_earlier_application_does_not_exclude_for_ever(db: Session, all_pieces: None) -> None:

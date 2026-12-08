@@ -64,7 +64,8 @@ def env(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
 def _clicks_if_allowed(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     clicked: list[bool] = []
 
-    def open_and_fill(page: Any, url: str, builder: Any, *, files: dict, submit: bool, before_submit: Any) -> Any:
+    def open_and_fill(page: Any, url: str, builder: Any, *, files: dict, submit: bool, before_submit: Any,
+                      before_advance: Any, **_k: Any) -> Any:  # noqa: ARG001 - il cancello prima di «Avanti» (I4b)
         if (block := before_submit(FILLED)) is not None:
             return FormResult("serve_intervento", block.reason, [], {}, code=block.code)
         clicked.append(True)

@@ -17,7 +17,7 @@ from searchjob import (  # interfacce pubbliche: aziende; provenienza dei fatti
     cv,
 )
 from searchjob.ai.runner import AllModelsFailed
-from searchjob.applications import claims, final_check, redact, selector
+from searchjob.applications import claims, final_check, redact, selector, sent_outcome
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
@@ -84,6 +84,7 @@ class SendLimits:
     hours: tuple[int, int]  # ore permesse nei giorni feriali: dalle, alle
 
 
+MAX_DAILY_CAP = 5  # «Da solo»: il tetto resta tra 1 e 5 al giorno (scelta 2A)
 DEFAULT_LIMITS = SendLimits(min_vote=8, daily_cap=3, per_site_gap_min=20, company_wait_days=30, hours=(8, 19))
 
 _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
@@ -99,7 +100,7 @@ def limits_for(session: Session) -> SendLimits:
     """I limiti dell'invio da solo, da un solo punto (§4.1): voto e tetto da Impostazioni, il resto di serie."""
     cfg = get_settings(session)
     return SendLimits(min_vote=cfg.auto_apply_min_vote or DEFAULT_LIMITS.min_vote,
-                      daily_cap=cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap,
+                      daily_cap=min(cfg.auto_apply_daily_cap or DEFAULT_LIMITS.daily_cap, MAX_DAILY_CAP),
                       per_site_gap_min=DEFAULT_LIMITS.per_site_gap_min,
                       company_wait_days=DEFAULT_LIMITS.company_wait_days, hours=DEFAULT_LIMITS.hours)
 
@@ -123,6 +124,9 @@ def _company(session: Session, profile: Any, job: Job) -> Company | None:
         return None
     saved = session.exec(select(Company).where(Company.profile_id == profile.id, Company.name_norm == norm)).first()
     return saved or Company(profile_id=profile.id, name=name, name_norm=norm)
+
+
+company_of = _company  # per il sollecito (`followup`)
 
 
 def _host(shown: Preview) -> str:
@@ -151,7 +155,7 @@ def _reads(session: Session, profile: Any, job: Job, company: Company | None) ->
         return _block("altro", NO_COMPANY)
     # l'attesa tra due candidature alla stessa azienda è del claim (punto 4), con la sua finestra
     if reason := companies.excluded(session, profile, company, job_applications=False):
-        return _block("altro", f"{company.name}: {reason}")
+        return _block("azienda_esclusa", f"{company.name}: {reason}")
     return None
 
 
@@ -210,6 +214,8 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
     fedeltà e Selezionatore; con un codice di `REWRITE` `send_due` la rifà una volta), poi la conferma per le
     aziende preferite (§6.6), infine il claim (punto 4), l'unica scrittura: una candidatura fermata da un
     controllo non tiene mai occupata l'azienda."""
+    if sent_outcome.blocks_auto(app):  # un invio precedente forse partito: decide il capo (§4.6)
+        return _block("esito_incerto", sent_outcome.BLOCKED)
     job = session.get(Job, app.job_id)
     if job is None:
         return _block("annuncio_sparito", "L'annuncio non c'è più")
@@ -236,13 +242,15 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
     `Block("azienda_preferita", …)`: serve la conferma del capo. I controlli sui campi: `final_check.check`."""
     if auto and missing_pieces():
         return Block(code="altro", reason=_NOT_READY)  # da solo non parte nulla finché manca un pezzo (§6.3)
+    if auto and sent_outcome.blocks_auto(app):  # esito incerto: mai un secondo invio da solo (§4.6)
+        return Block(code="esito_incerto", reason=sent_outcome.BLOCKED)
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return Block(code="annuncio_sparito", reason="Annuncio o profilo non più disponibili")
     if auto and (company := _company(session, profile, job)) is not None \
             and companies.preferred(session, profile, company):  # ricontrollo subito prima del clic (§6.6)
         return Block(code="azienda_preferita", reason=PREFERRED)
-    return final_check.check(session, profile, job, filled, auto=auto)
+    return final_check.check(session, profile, job, filled, auto=auto, app=app)
 
 
 def missing_pieces() -> frozenset[str]:

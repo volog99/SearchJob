@@ -113,3 +113,16 @@ def test_signature_is_split_from_the_letter() -> None:
     assert selector.split_signature(f"Testo.\n\n{LINE}", Known()) == ("Testo.", f"\n\n{LINE}")
     # falso positivo: una lettera che parla di trattamento dei dati senza la riga intera resta lettera
     assert selector.split_signature("Testo sul trattamento dei dati.", Known())[1] == ""
+
+
+def test_privacy_note_stays_with_the_signature_not_with_the_facts() -> None:
+    """La riga dell'informativa (I3) non passa dalla verifica dei fatti (I1b) e resta dopo la lettera rifatta."""
+    from types import SimpleNamespace
+
+    from searchjob.applications import privacy_note
+    from searchjob.applications.redact import Known
+
+    known = Known.of(SimpleNamespace(sheet={"basics": {"name": "Mario Finto"}}, contacts={}, name="Mario Finto"))
+    for body in ("Vi scrivo.\n\nMario Finto", "Vi scrivo."):
+        letter, tail = selector.split_signature(f"{body}\n\n{privacy_note.LINE}", known)
+        assert letter == "Vi scrivo." and tail.endswith(privacy_note.LINE)

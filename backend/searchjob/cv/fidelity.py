@@ -13,6 +13,7 @@ from typing import Any, Literal
 from rapidfuzz import fuzz, utils
 
 from searchjob.core import clock
+from searchjob.cv.self_facts import claimed
 from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 
@@ -366,6 +367,23 @@ def _marks(sentence: str, phrases: frozenset[str], ad: _Ad, cited: bool) -> dict
         if f" {p} " in flat and (cited or not set(p.split()) <= ad.title):
             out[f"p:{p}"] = p
     return out
+
+
+def facts_beyond(master: Sheet, text: str, source: str) -> bool:
+    """Il testo ha fatti (numeri anche in lettere, nomi, ruoli, competenze) che `source` non dice: per le risposte
+    tratte da una lettera, dove non basta che il fatto sia nella scheda. Ogni nome conta, anche quello del titolo; ruoli,
+    lingue e titoli di studio contano anche fuori dal profilo (`self_facts`)."""
+    phrases, ad = _phrases(master), _Ad.of(AdWords())
+    nums = {int(k[2:]) for s in sentences(source) for k in _marks(s, phrases, ad, cited=True) if k.startswith("n:")}
+    have = [_entry([source], nums)]
+    return any(not _backed(key, have) for s in sentences(text)
+               for key in {**_marks(s, phrases, ad, cited=True), **_self_facts(s)})
+
+
+def _self_facts(sentence: str) -> dict[str, str]:
+    """Ruoli, lingue e titoli di studio della frase, anche se il profilo non li ha; le formule di ogni annuncio no."""
+    words = [t for t in _TOKEN_RE.findall(_plain(sentence)) if not t[0].isdigit()]
+    return {f"w:{_stem(w)}": w for w in claimed(words) if not _near(_stem(w), _GENERIC_STEMS)}
 
 
 def _backed(key: str, entries: list[_Entry]) -> bool:

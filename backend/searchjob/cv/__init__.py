@@ -9,6 +9,7 @@ from searchjob.cv.fidelity import (
     align,
     check_fidelity,
     experience_years,
+    facts_beyond,
     provenance,
     sentences,
     unsupported,
@@ -17,4 +18,5 @@ from searchjob.cv.fidelity import (
 from searchjob.cv.render import html_to_pdf, pdf_has_text
 
 __all__ = ["WHOLE_SHEET", "AdWords", "Cited", "FidelityError", "Provenance", "align", "check_fidelity",
-           "experience_years", "html_to_pdf", "pdf_has_text", "provenance", "sentences", "unsupported", "with_ids"]
+           "experience_years", "facts_beyond", "html_to_pdf", "pdf_has_text", "provenance", "sentences", "unsupported",
+           "with_ids"]

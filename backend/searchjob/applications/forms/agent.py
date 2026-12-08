@@ -1,25 +1,35 @@
 """Agente form: osserva (snapshot AI) → compila con il piano deterministico → verifica.
 Si ferma con «Serve intervento» davanti a CAPTCHA, login, dati sensibili, campi sconosciuti o troppi passaggi."""
 
-import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from searchjob.applications.forms import captcha
 from searchjob.applications.forms.fields import (
     FillPlan,
     FormField,
     checkbox_state,
     classify,
 )
+from searchjob.applications.forms.outcome import (
+    REQUEST_WINDOW_S,
+    Evidence,
+    RequestWatch,
+    body_text,
+    wait_signals,
+)
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
 from searchjob.applications.gate import BeforeSubmit, Filled
 from searchjob.applications.stops import StopCode
 
-CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
-                       r"thank you", re.I)
-CAPTCHA = re.compile(r"non sono un robot|i.?m not a robot|captcha", re.I)
+CAPTCHA_REASON = "Il modulo ha un CAPTCHA: completalo tu"
+ROBOT_CHECK_REASON = "Il sito fa un controllo anti-robot (CAPTCHA): completa tu la candidatura"
+# anteprima ferma prima del primo «Avanti»: senza ricetta può già registrare la candidatura, e la conferma ricompila
+# da capo (mai due invii, spec dell'invio §1)
+MORE_STEPS = ("Prima pagina del modulo compilata: dopo «Avanti» il resto si compila alla conferma, con il controllo "
+              "prima di ogni passo")
 
 
 @dataclass
@@ -29,14 +39,17 @@ class FormResult:
     screenshots: list[bytes] = field(default_factory=list)
     filled: dict[str, str] = field(default_factory=dict)  # etichetta → valore scritto
     code: StopCode | None = None  # codice della fermata quando la ferma `before_submit` (per «Andamento»)
+    clicked: bool = False  # clic su «Invia» fatto: mai un secondo tentativo automatico
+    evidence: Evidence | None = None  # segnali dopo il clic, per `outcome.verdict`
 
 
-def _blocker(page: Any) -> str | None:
-    if page.locator("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], iframe[title*='captcha' i]").count():
-        return "Il modulo ha un CAPTCHA: completalo tu"
-    if CAPTCHA.search(page.locator("body").inner_text(timeout=5000) or ""):
-        return "Il modulo ha un CAPTCHA: completalo tu"
-    if page.locator("input[type='password']").count():
+def _blocker(page: Any, *, login: bool = True) -> str | None:
+    """Solo rilevare (spec dell'invio §6.2): CAPTCHA e controlli anti-robot fermano il modulo, mai si risolvono.
+    Dopo il clic su «Invia» `login=False`: la pagina di ringraziamento che propone di creare un account non è
+    un accesso richiesto."""
+    if kind := captcha.detect(page):
+        return ROBOT_CHECK_REASON if kind == "cloudflare" else CAPTCHA_REASON
+    if login and page.locator("input[type='password']").count():
         return "Il sito chiede l'accesso con un account: candidati tu"
     return None
 
@@ -101,11 +114,17 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
               submit: bool, max_actions: int = 15, deadline_s: float = 300,
               before_submit: BeforeSubmit | None = None,
-              after_click: Callable[[], None] | None = None) -> FormResult:
+              after_click: Callable[[], None] | None = None,
+              before_advance: BeforeSubmit | None = None,
+              outcome_wait_s: float = REQUEST_WINDOW_S,
+              on_step: Callable[[Snapshot], None] | None = None) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
     `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`).
     `before_submit(filled)`: subito prima del clic su «Invia», con tutti i campi scritti e la loro provenienza;
-    un `Block` ferma senza cliccare (spec dell'invio §6.1)."""
+    un `Block` ferma senza cliccare (spec dell'invio §6.1). `before_advance(filled)`: lo stesso prima di ogni
+    «Avanti», che senza ricetta può già registrare la candidatura (§4.3). `outcome_wait_s`: attesa massima dei
+    segnali dopo il clic su «Invia» (`outcome.wait_signals`). `on_step(snapshot)` riceve la struttura di ogni passo
+    **prima** di compilarlo, una volta per clic: da una corsa riuscita nasce la prima ricetta (I5b)."""
     if submit and before_submit is None:  # mai un clic su «Invia» senza il cancello (revisione #253)
         raise ValueError("Invio del modulo senza controllo prima del clic")
     settle = after_click or (lambda: None)
@@ -122,6 +141,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         if reason := _blocker(page):
             return stop(reason)
         snap = read_fields(page)
+        if on_step is not None:
+            on_step(snap)
         plan = plan_builder(snap.fields)
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)
@@ -131,6 +152,12 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
         submit_ref = snap.submit_ref()
         if next_ref:
+            if not submit:  # anteprima: nessun «Avanti», che la conferma ripeterebbe (mai due invii, §1)
+                return FormResult("pronta", MORE_STEPS, shots, filled)
+            if before_advance and (block := before_advance(list(items.values()))) is not None:
+                result = stop(block.reason)  # il cancello dice di no: nessun «Avanti»
+                result.code = block.code
+                return result
             page.get_by_ref(next_ref).click()
             page.wait_for_timeout(300)
             settle()
@@ -143,14 +170,26 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
             result = stop(block.reason)  # il cancello dice di no: nessun clic
             result.code = block.code
             return result
-        before = set((page.locator("body").inner_text(timeout=5000) or "").splitlines())
+        return _submit(page, submit_ref, settle, stop, shots, filled,
+                       window_s=max(0.0, min(outcome_wait_s, start + deadline_s - time.monotonic())))
+    return stop("Il modulo ha troppi passaggi: completalo tu")
+
+
+def _submit(page: Any, submit_ref: str, settle: Callable[[], None], stop: Callable[[str], FormResult],
+            shots: list[bytes], filled: dict[str, str], *, window_s: float) -> FormResult:
+    """Un solo clic su «Invia», poi solo i segnali (spec dell'invio §4.6): «inviata» vuol dire «clic fatto», l'esito
+    lo dà `outcome.verdict` su `evidence`. Una sfida comparsa dopo il clic ferma, ma il clic resta fatto."""
+    before_text, before_url = body_text(page), page.url
+    with RequestWatch(page, before_url) as watch:
         page.get_by_ref(submit_ref).click()
         page.wait_for_load_state()
         settle()
         page.wait_for_timeout(500)
-        shots.append(page.screenshot(full_page=True))
-        after = (page.locator("body").inner_text(timeout=5000) or "").splitlines()
-        if CONFIRMED.search("\n".join(line for line in after if line not in before)):  # solo testo nuovo
-            return FormResult("inviata", None, shots, filled)
-        return stop("Il sito non ha confermato l'invio: controlla la pagina")
-    return stop("Il modulo ha troppi passaggi: completalo tu")
+        if reason := _blocker(page, login=False):  # sfida aperta dal clic: forse non partita, mai ripetuta
+            result = stop(reason)
+            result.clicked, result.code = True, "captcha"
+            result.evidence = Evidence(page=False, request=watch.signal, email=None)
+            return result
+        evidence = wait_signals(page, watch, before_text, before_url, window_s=window_s)
+    shots.append(page.screenshot(full_page=True))
+    return FormResult("inviata", None, shots, filled, clicked=True, evidence=evidence)

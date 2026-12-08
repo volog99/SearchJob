@@ -22,7 +22,8 @@ ADMIN = "Amministratore"
 LOG_DAYS = 30  # il registro mostra le modifiche degli ultimi 30 giorni (la dicitura nell'interfaccia lo dice)
 
 
-def record(session: Session, before: dict[str, Any], after: AppSettings, keys: list[str], who: str) -> None:
+def record(session: Session, before: dict[str, Any], after: AppSettings, keys: list[str], who: str,
+           reason: str | None = None) -> None:
     """Una riga per ogni voce davvero cambiata; per i dizionari una riga per criterio toccato."""
     for key in keys:
         section = SECTION_OF.get(key)
@@ -33,9 +34,9 @@ def record(session: Session, before: dict[str, Any], after: AppSettings, keys: l
             for sub in sorted(set(new) | set(old or {})):
                 if (old or {}).get(sub) != new.get(sub):
                     session.add(SettingChange(section=section, key=key, sub=sub, before=(old or {}).get(sub),
-                                              after=new.get(sub), who=who or ADMIN))
+                                              after=new.get(sub), who=who or ADMIN, reason=reason))
         elif old != new:
-            session.add(SettingChange(section=section, key=key, before=old, after=new, who=who or ADMIN))
+            session.add(SettingChange(section=section, key=key, before=old, after=new, who=who or ADMIN, reason=reason))
     session.commit()
 
 
@@ -57,7 +58,8 @@ def list_changes(session: Session, section: str | None = None, limit: int = 200)
         query = query.where(SettingChange.section == section)
     settings = get_settings(session)
     return [{"id": str(r.id), "at": r.at.isoformat(), "section": r.section, "key": r.key, "sub": r.sub,
-             "before": r.before, "after": r.after, "who": ADMIN if "@" in r.who else r.who, "status": status_of(settings, r)}
+             "before": r.before, "after": r.after, "who": ADMIN if "@" in r.who else r.who, "status": status_of(settings, r),
+             "reason": r.reason}
             for r in session.exec(query)]
 
 

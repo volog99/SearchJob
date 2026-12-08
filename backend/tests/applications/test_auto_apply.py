@@ -108,7 +108,7 @@ def test_acceso_invia_subito_e_lascia_registro_e_notifica(env):  # type: ignore[
     assert [a.status for a in out] == ["inviata"] and len(mail.sent) == 1  # parte subito, senza «Conferma»
     kinds = _kinds(db, out[0])
     assert auto_apply.EVENT in kinds and "inviata" in kinds  # nel registro, con l'ora dell'evento
-    assert out[0].sent_at is not None
+    assert out[0].sent_at is not None and out[0].sent_by == "da_solo"  # «Andamento»: partita da sola
     assert any(n.kind == "candidatura_inviata" for n in db.exec(select(Notification)))
     assert auto_apply.send_due(db, profile) == [] and len(mail.sent) == 1  # un secondo giro non ripete
 
@@ -446,6 +446,8 @@ def test_preferred_company_waits_in_confirm(env, monkeypatch):  # type: ignore[n
     monkeypatch.setattr(gate.companies, "preferred", lambda session, prof, company: True)
     out = auto_apply.send_due(db, profile)
     assert [a.status for a in out] == [preview.KIND] and mail.sent == [] and out[0].reason == gate.PREFERRED
+    db.refresh(out[0])  # resta in «anteprima» (non «pronta»), ma il codice si salva per «Andamento»
+    assert (out[0].status, out[0].stop_code, out[0].sent_by) == (preview.KIND, "azienda_preferita", None)
 
 
 def test_by_itself_a_form_always_takes_the_preview(env, monkeypatch):  # type: ignore[no-untyped-def]

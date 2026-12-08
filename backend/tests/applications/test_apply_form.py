@@ -215,6 +215,7 @@ def test_prepare_files_leaves_nothing_when_letter_fails(tmp_path: Path, monkeypa
     monkeypatch.setattr(form_run, "generate_cv", lambda *a, **k: SimpleNamespace(pdf_document_id="d"))
     monkeypatch.setattr(form_run, "read_file", lambda path: b"%PDF-1.4 finto")
     monkeypatch.setattr(form_run, "write_letter", letter_fails)
+    monkeypatch.setattr(form_run, "_variants", lambda *a: {})
     session = SimpleNamespace(get=lambda model, key: SimpleNamespace(archive_name="CV.pdf", storage_path="x"))
     job = SimpleNamespace(data={"title": "Magazziniere"}, raw_text="", id=uuid.uuid4())
     with pytest.raises(FidelityError):

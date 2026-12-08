@@ -19,6 +19,7 @@ from searchjob.applications.preview import Preview
 from searchjob.applications.redact import Known, fold
 from searchjob.core.vault import VaultLocked
 from searchjob.cv import FidelityError
+from searchjob.insights.service import assign, param_for
 from searchjob.jobs import posting_for_ai
 from searchjob.jobs.models import Job, JobContact, JobPosting
 from searchjob.privacy import Data
@@ -151,7 +152,9 @@ def rewrite(session: Session, profile: Any, app: Application, shown: Preview,
         return None
     posting = JobPosting.model_validate(job.data or {})
     try:
-        paragraphs = write_letter(session, profile, posting, fixes=list(weaknesses))
+        variant = assign(session, app, only=("lettera",))  # la lettera rifatta resta nella sua variante
+        paragraphs = write_letter(session, profile, posting, fixes=list(weaknesses),
+                                  variante=param_for(session, variant, "lettera"))
         if shown.channel == "form":
             from searchjob.applications.forms import run as form_run
 
