@@ -86,6 +86,21 @@ def test_final_with_an_empty_profile_does_not_click(db: Session) -> None:
         assert isinstance(block, Block) and block.reason and block.code in STOP_CODES  # nessun clic su «Invia»
 
 
+def test_final_lets_a_profile_with_data_through_the_empty_profile_rule(db: Session) -> None:
+    """Falso positivo della regola del profilo vuoto: una scheda con dati non è vuota (spazi e liste vuote sì)."""
+    p = _profile(db)
+    p.sheet = {"basics": {"name": "Lucia Verdi", "email": " "}, "work": []}
+    db.add(p)
+    db.commit()
+    block = gate.final(db, _app(db, p), [], auto=True)
+    assert block is None or block.reason != gate.EMPTY_PROFILE
+    p.sheet = {"basics": {"name": "  ", "email": ""}, "work": [], "skills": [{"name": ""}]}
+    db.add(p)
+    db.commit()
+    block = gate.final(db, _app(db, p), [], auto=True)
+    assert block is not None and block.reason == gate.EMPTY_PROFILE and block.code in STOP_CODES
+
+
 def test_block_needs_a_known_code_and_a_reason() -> None:
     assert Block(code="azienda_preferita", reason="Azienda preferita: serve la tua conferma").code == "azienda_preferita"
     for code, reason in (("boh", "motivo"), ("captcha", "")):
@@ -113,8 +128,8 @@ def test_answer_sources_are_the_same_for_filled_and_resolved() -> None:
 def test_required_pieces_are_the_ones_of_the_spec() -> None:
     assert gate.REQUIRED_PIECES == {"gate_final", "provenance", "resolve_exact", "selector_on_filled", "outcome",
                                     "preferite", "accensione"}  # «preferite»: aziende preferite (§6.6, I1c)
-    assert gate.REGISTERED_PIECES == frozenset()  # li registra solo I11
-    assert gate.missing_pieces() == gate.REQUIRED_PIECES
+    assert gate.REGISTERED_PIECES == gate.REQUIRED_PIECES  # I11 li registra tutti, compresa l'accensione
+    assert gate.missing_pieces() == frozenset()
 
 
 def _auto_apply(db: Session, on: bool) -> None:
@@ -127,7 +142,9 @@ def _auto_apply(db: Session, on: bool) -> None:
 def test_auto_send_stays_off_while_a_piece_is_missing(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     _auto_apply(db, True)
     try:
-        assert gate.auto_send_enabled(db) is False  # oggi: nessun pezzo, anche con «Da solo» acceso
+        assert gate.auto_send_enabled(db) is True  # dopo I11: tutti i pezzi e «Da solo» acceso
+        monkeypatch.setattr(gate, "REGISTERED_PIECES", frozenset())
+        assert gate.auto_send_enabled(db) is False  # nessun pezzo, anche con «Da solo» acceso
         monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES - {"accensione"})
         assert gate.auto_send_enabled(db) is False  # tutti tranne l'accensione (§6.3, test di I8)
         monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES)
@@ -151,8 +168,12 @@ def test_channel_without_data_is_by_hand(db: Session) -> None:
     assert set(typing.get_args(channel.Channel)) == {"modulo", "email_annuncio", "email_referente", "a_mano"}
 
 
-def test_channel_never_sends_by_itself_while_auto_send_is_off(db: Session) -> None:
-    _auto_apply(db, True)  # «Da solo» acceso, ma i pezzi mancano: l'interruttore resta spento
+@pytest.mark.parametrize("off", ["piece_missing", "switch_off"])
+def test_channel_never_sends_by_itself_while_auto_send_is_off(db: Session, monkeypatch: pytest.MonkeyPatch,
+                                                              off: str) -> None:
+    if off == "piece_missing":  # «Da solo» acceso, ma un pezzo manca: l'interruttore resta spento
+        monkeypatch.setattr(gate, "REGISTERED_PIECES", gate.REQUIRED_PIECES - {"accensione"})
+    _auto_apply(db, off == "piece_missing")  # tutti i pezzi, ma il capo non ha acceso «Da solo» (di serie)
     try:
         assert gate.auto_send_enabled(db) is False
         posting = JobPosting(title="Magazziniere", company="Ditta Finta", apply_channel="form",

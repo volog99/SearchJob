@@ -17,7 +17,8 @@ from searchjob.jobs.models import JobContact, JobPosting
 
 Channel = Literal["modulo", "email_annuncio", "email_referente", "a_mano"]
 NO_CHANNEL = "L'annuncio non indica come candidarsi: candidati a mano dal link dell'annuncio"
-SWITCHED_OFF = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
+# dopo I11: «Da solo» spento dal capo durante un giro, o un pezzo nuovo non ancora registrato (§6.3)
+SWITCHED_OFF = "Invio automatico spento: la candidatura resta da inviare a mano"
 
 
 def referent(contacts: list[JobContact]) -> JobContact | None:

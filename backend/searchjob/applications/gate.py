@@ -36,10 +36,20 @@ from searchjob.profiles import AnswerSource, Sheet
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 
-# Pezzi che devono esserci prima di inviare da solo; li registra solo I11 (§6.3), le tappe consegnano il codice.
+# Pezzi che devono esserci prima di inviare da solo (§6.3). Le tappe consegnano il codice; li registra I11, con
+# `accensione`. Un percorso nuovo che invia da solo aggiunge qui il suo pezzo e lo registra solo quando è pronto:
+# fino ad allora «Da solo» non parte e Impostazioni dice «Invio automatico non ancora disponibile».
 REQUIRED_PIECES: frozenset[str] = frozenset({"gate_final", "provenance", "resolve_exact", "selector_on_filled",
                                              "outcome", "preferite", "accensione"})
-REGISTERED_PIECES: frozenset[str] = frozenset()
+REGISTERED_PIECES: frozenset[str] = frozenset({
+    "gate_final",  # I1b: `final` sui campi compilati, prima di ogni clic che può registrare la candidatura
+    "selector_on_filled",  # I1b: il Selezionatore rilegge le risposte libere del modulo
+    "provenance",  # I2: fatti con la voce della scheda (`cv.facts_beyond`)
+    "preferite",  # I1c: le aziende preferite aspettano il capo
+    "resolve_exact",  # I7 e aggancio: in «Da solo» solo profilo, banca esatta, alias confermato o lettera verificata
+    "outcome",  # I8: l'esito «incerto» non riparte mai da solo
+    "accensione",  # I11: l'interruttore «Da solo» del capo, spento di serie
+})
 # fermate di `pre` dopo cui la lettera si rifà una volta, con i motivi dopo il primo come istruzioni: il Selezionatore
 # (§4.7) e i fatti senza la voce della scheda (§6.5, decisione tecnica di Carlo del 07/12/2026)
 REWRITE: frozenset[StopCode] = frozenset({"selezionatore", "fedelta"})
@@ -95,6 +105,7 @@ MAX_DAILY_CAP = 5  # «Da solo»: il tetto resta tra 1 e 5 al giorno (scelta 2A)
 DEFAULT_LIMITS = SendLimits(min_vote=8, daily_cap=3, per_site_gap_min=20, company_wait_days=30, hours=(8, 19))
 
 _NOT_READY = "Invio automatico non ancora disponibile: la candidatura resta da inviare a mano"
+EMPTY_PROFILE = "Profilo vuoto: «Da solo» non invia nulla, completa prima il profilo"
 ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
 SCAM_STOP = "Possibile truffa: «Da solo» non invia, decidi tu da «Conferma»"
 DEAD_STOP = "L'annuncio non è più raggiungibile: verifica che sia ancora attivo"
@@ -260,10 +271,21 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return Block(code="annuncio_sparito", reason="Annuncio o profilo non più disponibili")
+    if auto and _blank(profile.sheet):  # profilo vuoto: «Da solo» non clicca mai (§13), nemmeno senza campi scritti
+        return Block(code="altro", reason=EMPTY_PROFILE)
     if auto and (company := _company(session, profile, job)) is not None \
             and companies.preferred(session, profile, company):  # ricontrollo subito prima del clic (§6.6)
         return Block(code="azienda_preferita", reason=PREFERRED)
     return final_check.check(session, profile, job, filled, auto=auto, app=app)
+
+
+def _blank(value: Any) -> bool:
+    """Nessun dato: `None`, testo di soli spazi, dizionari e liste che contengono solo vuoti."""
+    if isinstance(value, dict):
+        return all(_blank(v) for v in value.values())
+    if isinstance(value, list):
+        return all(_blank(v) for v in value)
+    return value is None or (isinstance(value, str) and not value.strip())
 
 
 def missing_pieces() -> frozenset[str]:
