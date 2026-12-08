@@ -38,8 +38,8 @@ def app(tmp_path: Path) -> Path:
     (cartella / "errori.md").write_text("# Errori\n\n" + INTESTAZIONE + RIGA_OK, encoding="utf-8")
     (cartella / "errori-storiche.txt").write_text("", encoding="utf-8")
     (clone / "MAPPA.md").write_text("# Mappa\n", encoding="utf-8")
-    (clone / "backend").mkdir()
-    (clone / "backend" / "vecchio.py").write_text("import os\n", encoding="utf-8")  # già su main: non conta
+    (clone / "backend" / "searchjob").mkdir(parents=True)
+    (clone / "backend" / "searchjob" / "vecchio.py").write_text("import os\n", encoding="utf-8")  # già su main: non conta
     git(clone, "add", "-A")
     git(clone, "commit", "-q", "-m", "Base")
     git(clone, "push", "-q", "origin", "HEAD:main")
@@ -57,7 +57,7 @@ def env(tmp_path: Path) -> dict[str, str]:
 
 
 def _hook(app: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([BASH or "", ".githooks/pre-push"], cwd=app, env=env, capture_output=True, text=True,
+    return subprocess.run([BASH or "", ".githooks/pre-push"], cwd=app, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                           encoding="utf-8", errors="replace", timeout=120, check=False)
 
 
@@ -79,21 +79,56 @@ def test_broken_error_registry_blocks_the_push(app: Path, env: dict[str, str]) -
 
 
 def test_changed_python_file_with_lint_error_blocks(app: Path, env: dict[str, str]) -> None:
-    commit(app, "backend/nuovo.py", "import os\nx=1\n", "File con import inutile")
+    commit(app, "backend/searchjob/nuovo.py", "import os\nx=1\n", "File con import inutile")
     out = _hook(app, env)
     assert out.returncode == 1
     assert "ruff" in out.stdout and "nuovo.py" in out.stdout and "ruff check --fix" in out.stdout
 
 
 def test_clean_changed_python_file_passes_and_old_bad_files_are_ignored(app: Path, env: dict[str, str]) -> None:
-    commit(app, "backend/buono.py", "VALORE = 1\n", "File pulito")  # vecchio.py ha un errore ma non è cambiato
+    commit(app, "backend/searchjob/buono.py", "VALORE = 1\n", "File pulito")  # vecchio.py ha un errore ma non è cambiato
     out = _hook(app, env)
     assert out.returncode == 0, out.stdout + out.stderr
 
 
 def test_install_twice_sets_hooks_path_once(app: Path) -> None:
     for _ in range(2):
-        out = subprocess.run([BASH or "", "scripts/installa-hook.sh"], cwd=app, capture_output=True, text=True,
+        out = subprocess.run([BASH or "", "scripts/installa-hook.sh"], cwd=app, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                              encoding="utf-8", errors="replace", timeout=60, check=False)
         assert out.returncode == 0, out.stderr
     assert git(app, "config", "--local", "--get-all", "core.hooksPath") == ".githooks"
+
+
+def test_alembic_migration_with_lint_error_is_not_linted(app: Path, env: dict[str, str]) -> None:
+    commit(app, "backend/alembic_x.py", "import os\n", "Fuori da searchjob e tests")
+    (app / "backend" / "alembic" / "versions").mkdir(parents=True)
+    commit(app, "backend/alembic/versions/0001_x.py", "import os\n", "Migrazione con import inutile")
+    out = _hook(app, env)
+    assert out.returncode == 0, out.stdout + out.stderr
+
+
+def test_file_name_with_spaces_is_linted_whole(app: Path, env: dict[str, str]) -> None:
+    commit(app, "backend/searchjob/con spazi.py", "import os\n", "Nome con spazi")
+    out = _hook(app, env)
+    assert out.returncode == 1 and "con spazi.py" in out.stdout
+
+
+def test_branch_deletion_skips_the_checks(app: Path, env: dict[str, str]) -> None:
+    registro = app / "docs" / "ottimizzazione" / "errori.md"
+    registro.write_text(registro.read_text(encoding="utf-8") + "| 2 | rotta |\n", encoding="utf-8")
+    git(app, "commit", "-qam", "Registro rotto")
+    zeri = "0" * 40
+    out = subprocess.run([BASH or "", ".githooks/pre-push"], cwd=app, env=env, capture_output=True, text=True,
+                         input=f"(delete) {zeri} refs/heads/x {git(app, 'rev-parse', 'HEAD')}\n", timeout=120,
+                         encoding="utf-8", errors="replace", check=False)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "Cancellazione" in out.stdout
+
+
+def test_pushed_sha_is_used_instead_of_head(app: Path, env: dict[str, str]) -> None:
+    buono = git(app, "rev-parse", "HEAD")
+    commit(app, "backend/searchjob/nuovo.py", "import os\n", "Commit con errore, non spinto")
+    out = subprocess.run([BASH or "", ".githooks/pre-push"], cwd=app, env=env, capture_output=True, text=True,
+                         input=f"refs/heads/lavoro {buono} refs/heads/lavoro {'0' * 40}\n", timeout=120,
+                         encoding="utf-8", errors="replace", check=False)
+    assert out.returncode == 0, out.stdout + out.stderr

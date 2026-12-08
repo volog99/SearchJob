@@ -8,10 +8,21 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 inizio=$(date +%s)
 py=python3; python3 -c '' 2>/dev/null || py="py -3"
 ruff=${RUFF:-uv run ruff}
+# stdin di git: «local_ref local_sha remote_ref remote_sha» per ogni ref; vuoto se lanciato a mano (si usa HEAD)
+zeri=0000000000000000000000000000000000000000
+testa=""; righe=0
+if [ ! -t 0 ]; then
+  while read -r _ lsha _ _; do
+    righe=$((righe + 1))
+    if [ "$lsha" != "$zeri" ] && [ -z "$testa" ]; then testa=$lsha; fi
+  done
+fi
+if [ "$righe" -gt 0 ] && [ -z "$testa" ]; then echo "Cancellazione di un branch: controlli saltati."; exit 0; fi
+testa=${testa:-HEAD}
 base=origin/main
-git rev-parse -q --verify "$base" >/dev/null || base=HEAD
-mb=$(git merge-base "$base" HEAD 2>/dev/null || echo HEAD)
-cambiati=$(git diff --name-only --diff-filter=ACMR "$mb" HEAD)
+git rev-parse -q --verify "$base" >/dev/null || base=$testa
+mb=$(git merge-base "$base" "$testa" 2>/dev/null || echo "$testa")
+mapfile -t cambiati < <(git diff --name-only --diff-filter=ACMR "$mb" "$testa")
 falliti=0
 rosso() { echo "  ROSSO: $1"; echo "  Per correggere: $2"; falliti=$((falliti + 1)); }
 
@@ -20,17 +31,27 @@ $py -I scripts/controlla_errori.py || rosso "registro degli errori" "$py -I scri
 # Come in CI e check.sh: solo avviso finché R10 non chiude, non blocca
 $py -I scripts/controlla_mappa.py | tail -1 || true  # solo il riepilogo: i dettagli con lo script
 
-py_files=$(printf '%s\n' "$cambiati" | grep -E '^backend/.*\.py$' | grep -v '^backend/searchjob/documents/mrz/' | sed 's#^backend/##' || true)
-if [ -n "$py_files" ]; then
+# come la CI (`ruff check searchjob tests` in backend/): solo questi percorsi, senza mrz (esclusione di pyproject)
+py_files=()
+for f in "${cambiati[@]}"; do
+  case "$f" in
+    backend/searchjob/documents/mrz/*) ;;
+    backend/searchjob/*.py | backend/tests/*.py) py_files+=("${f#backend/}") ;;
+  esac
+done
+if [ "${#py_files[@]}" -gt 0 ]; then
   # shellcheck disable=SC2086
-  (cd backend && $ruff check $py_files) || rosso "ruff sui file Python cambiati" "cd backend && uv run ruff check --fix <file>"
+  (cd backend && $ruff check --force-exclude "${py_files[@]}") || rosso "ruff sui file Python cambiati" "cd backend && uv run ruff check --fix <file>"
 fi
 
-ts_files=$(printf '%s\n' "$cambiati" | grep -E '^frontend/.*\.(ts|tsx)$' | sed 's#^frontend/##' || true)
-if [ -n "$ts_files" ] && [ -d frontend/node_modules ]; then
+ts_files=()
+for f in "${cambiati[@]}"; do
+  case "$f" in frontend/*.ts | frontend/*.tsx) ts_files+=("${f#frontend/}") ;; esac
+done
+if [ "${#ts_files[@]}" -gt 0 ] && [ -d frontend/node_modules ]; then
   # lo stesso controllo di `bun run lint` (biome), ma solo sui file cambiati
   # shellcheck disable=SC2086
-  (cd frontend && ${BIOME:-bunx biome} check --no-errors-on-unmatched --files-ignore-unknown=true $ts_files) \
+  (cd frontend && ${BIOME:-bunx biome} check --no-errors-on-unmatched --files-ignore-unknown=true "${ts_files[@]}") \
     || rosso "biome sui file TypeScript cambiati" "cd frontend && bunx biome check --write <file>"
 fi
 
