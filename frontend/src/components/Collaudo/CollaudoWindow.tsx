@@ -10,7 +10,7 @@ import {
 } from "@/client"
 import { K } from "@/lib/queryKeys"
 import { extractErrorMessage } from "@/utils"
-import { MergedPrs } from "./DefectPr"
+import { GitState } from "./DefectPr"
 import Filters from "./Filters"
 import GroupList from "./GroupList"
 import ItemSheet from "./ItemSheet"
@@ -304,9 +304,12 @@ function Main({ own }: { own: "carlo" | "capo" }) {
   const news = git.data?.novita ?? 0
 
   return (
-    <MergedPrs.Provider value={git.data?.unite ?? null}>
+    <GitState.Provider value={git.data ?? null}>
       {!open && !mission && (
-        <nav className="tabs" aria-label="Viste del collaudo">
+        <nav
+          className={`tabs${tab === "missioni" ? " centered" : ""}`}
+          aria-label="Viste del collaudo"
+        >
           <h1>Collaudo</h1>
           {(
             [
@@ -552,7 +555,7 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           />
         )}
       </div>
-    </MergedPrs.Provider>
+    </GitState.Provider>
   )
 }
 

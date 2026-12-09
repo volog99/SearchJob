@@ -45,11 +45,13 @@ class _State:
     head: str | None
     merged: dict[int, Merged] | None
     news: int | None
+    pending: tuple[int, ...] = ()  # PR in HEAD ma non nel commit di avvio
 
 
 class _Fake(BaseModel):
     unite: dict[int, Merged] = {}
     novita: int | None = None
+    da_riavviare: list[int] = []
 
 
 _lock = threading.Lock()
@@ -96,13 +98,14 @@ def _compute(start: str | None) -> _State:
         return _State(None, None, None, None)
     head = _sha("HEAD")
     here = _prs(start)
-    elsewhere = _prs("HEAD") | (_prs("origin/main") if _sha("origin/main") else set())
+    in_head = _prs("HEAD")
+    elsewhere = in_head | (_prs("origin/main") if _sha("origin/main") else set())
     here_value: Merged = "qui"
     github_value: Merged = "github"
     merged: dict[int, Merged] = dict.fromkeys(here, here_value) | dict.fromkeys(sorted(elsewhere - here), github_value)
     count = _out(["rev-list", "--count", "HEAD..origin/main"]) if _sha("origin/main") else None
     news = int(count.strip()) if count and count.strip().isdigit() else None
-    return _State(start, head, merged, news)
+    return _State(start, head, merged, news, tuple(sorted(in_head - here)))
 
 
 def start() -> None:
@@ -171,8 +174,16 @@ def restart_needed() -> bool:
     return _state.head is not None and _state.start is not None and _state.head != _state.start
 
 
+def pending_restart() -> list[int]:
+    """PR già in `HEAD` ma non nel codice che gira: basta riavviare, senza aggiornare."""
+    fake = _fake()
+    if fake is not None:
+        return list(fake.da_riavviare)
+    return list(_state.pending) if _state is not None else []
+
+
 def snapshot() -> CollaudoGit:
-    return CollaudoGit(unite=merged_prs(), novita=news(), riavvia=restart_needed())
+    return CollaudoGit(unite=merged_prs(), novita=news(), riavvia=restart_needed(), da_riavviare=pending_restart())
 
 
 def state_hash() -> str:

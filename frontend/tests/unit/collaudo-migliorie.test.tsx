@@ -204,20 +204,23 @@ describe("riga con il difetto", () => {
       ),
     )
     const dif = view.container.querySelector(".dif") as HTMLElement
-    expect(dif.textContent).toBe("GraveIl processo resta vivo")
-    expect(dif.title).toBe("Grave: Il processo resta vivo")
+    expect(dif.textContent).toBe("Il processo resta vivo")
+    expect(dif.title).toBe("Il processo resta vivo")
+    // le stesse pastiglie di missioni e scheda
+    expect(view.container.querySelector(".deftag")?.textContent).toBe(
+      "Difetto grave",
+    )
+    expect(view.container.querySelector(".prtag")?.textContent).toBe("PR #1")
     view.unmount()
   })
   test("difetto senza gravità né titolo: la riga non si rompe", () => {
     const view = row(states(attempt("A-01", "carlo", "difetto")))
-    expect(view.container.querySelector(".dif")?.getAttribute("title")).toBe(
-      "difetto senza titolo",
-    )
+    expect(view.container.querySelector(".deftag")?.textContent).toBe("Difetto")
     view.unmount()
   })
   test("senza difetto non c'è nulla", () => {
     const view = row(states(attempt("A-01", "carlo", "ok")))
-    expect(view.container.querySelector(".dif")).toBeNull()
+    expect(view.container.querySelector(".defline")).toBeNull()
     view.unmount()
   })
 })

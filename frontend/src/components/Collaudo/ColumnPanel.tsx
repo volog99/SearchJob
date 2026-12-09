@@ -3,7 +3,7 @@
 import { Play } from "lucide-react"
 
 import type { CollaudoAttempt } from "@/client"
-import DefectPr, { useMergedPr } from "./DefectPr"
+import DefectPr, { useRetry } from "./DefectPr"
 import { OutcomeMark } from "./ItemRow"
 import {
   COLUMN_LABEL,
@@ -43,12 +43,13 @@ export default function ColumnPanel({
     nome,
   }))
   const retry = attempt?.esito === "difetto"
-  // la correzione è solo su GitHub: riprovare adesso non proverebbe nulla
-  const notHere = useMergedPr(retry ? d?.pr : null) === "github"
+  // con la correzione non ancora nel codice che gira, riprovare non proverebbe nulla
+  const again = useRetry(retry ? d?.pr : null)
+  const notHere = again.blocked
   const label = !attempt
     ? "Inizia prova"
     : retry
-      ? `Riprova${d?.pr ? ` (dopo PR #${d.pr})` : ""}`
+      ? again.label
       : "Correggi con una prova nuova"
   return (
     <section
@@ -63,7 +64,10 @@ export default function ColumnPanel({
             className={`badge b-${attempt.esito}`}
             style={{ width: "max-content" }}
           >
-            {OUTCOME_LABEL[attempt.esito]} · prova {attempt.prova}
+            {/* un difetto con i suoi dati lo dice già la pastiglia qui sotto */}
+            {attempt.esito === "difetto" && d
+              ? `Prova ${attempt.prova}`
+              : `${OUTCOME_LABEL[attempt.esito]} · prova ${attempt.prova}`}
           </span>
           <span className="when mono">
             {whenText(attempt.inizio)} ·{" "}
@@ -77,16 +81,21 @@ export default function ColumnPanel({
               <span className="mono">{attempt.bloccata_da}</span>
             </span>
           )}
-          {d && (d.gravita || d.causa || d.titolo || d.pr) && (
-            <span className="def">
-              <DefectPr gravita={d.gravita} titolo={d.titolo} pr={d.pr} />
-              {d.causa && (
-                <span>
-                  <span className="badge">Causa: {d.causa}</span>
-                </span>
-              )}
-            </span>
-          )}
+          {d &&
+            (attempt.esito === "difetto" ||
+              d.gravita ||
+              d.causa ||
+              d.titolo ||
+              d.pr) && (
+              <span className="def">
+                <DefectPr gravita={d.gravita} titolo={d.titolo} pr={d.pr} />
+                {d.causa && (
+                  <span>
+                    <span className="badge">Causa: {d.causa}</span>
+                  </span>
+                )}
+              </span>
+            )}
           {shots.length > 0 && (
             <>
               <span className="thumbs">

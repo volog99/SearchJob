@@ -227,3 +227,4 @@ class CollaudoGit(_Closed):
     unite: dict[int, Merged] | None
     novita: int | None
     riavvia: bool
+    da_riavviare: list[int] = []  # PR in HEAD ma non nel codice che gira

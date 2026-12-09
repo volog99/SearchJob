@@ -439,10 +439,10 @@
 }
 .collaudo .row {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) 44px 80px 80px;
+  grid-template-columns: 58px minmax(0, 1fr) 80px 80px;
   gap: 8px;
   align-items: center;
-  height: 32px;
+  min-height: 32px;
   width: 100%;
   padding: 0 16px 0 40px;
   border: 0;
@@ -477,20 +477,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* la gravità è una parola e non si taglia mai: si accorciano il nome della voce e il titolo del difetto */
-.collaudo .row .dif {
-  flex: 0 0 auto;
-  max-width: 50%;
-  margin-left: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-  font-size: 12px;
-  color: var(--er);
+/* difetto e PR su una seconda riga: le stesse pastiglie di missioni e scheda, si accorcia solo il titolo */
+.collaudo .row .defline {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 6px;
 }
-.collaudo .row .dif b {
-  margin-right: 4px;
-  font-weight: 600;
+.collaudo .row .dif {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--tx2);
 }
 .collaudo form.form:focus {
   outline: none;
@@ -524,11 +526,6 @@
 .collaudo .gtools button:hover {
   border-color: var(--field);
   color: var(--tx);
-}
-.collaudo .row .pr {
-  font-size: 12px;
-  color: var(--tx2);
-  text-align: right;
 }
 .collaudo .st {
   display: inline-flex;
@@ -972,7 +969,6 @@
     grid-template-columns: 52px minmax(0, 1fr) 28px 28px;
     padding-left: 16px;
   }
-  .collaudo .row .pr,
   .collaudo .row .st .w {
     display: none;
   }

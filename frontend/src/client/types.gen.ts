@@ -2826,6 +2826,10 @@ export type CollaudoGit = {
      * Riavvia
      */
     riavvia: boolean;
+    /**
+     * Da Riavviare
+     */
+    da_riavviare?: Array<number>;
 };
 
 /**

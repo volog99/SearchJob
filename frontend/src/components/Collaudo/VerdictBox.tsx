@@ -7,7 +7,7 @@ import { CollaudoService } from "@/client"
 import { extractErrorMessage } from "@/utils"
 import DefectPr from "./DefectPr"
 import { composition, type Mission, ownerLabel, tester } from "./missionModel"
-import { COLUMN_LABEL, type Column } from "./model"
+import { COLUMN_LABEL, type Column, whenText } from "./model"
 import Rich from "./Rich"
 
 export default function VerdictBox({
@@ -24,6 +24,8 @@ export default function VerdictBox({
   const [nota, setNota] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // missione riuscita: si legge il riepilogo; i due pulsanti tornano solo per correggere
+  const [correcting, setCorrecting] = useState(false)
   const m = mission.missione
   const mine = tester(mission, own)
   const canWrite = !!mine?.giudica && !readOnly
@@ -51,6 +53,7 @@ export default function VerdictBox({
         },
       })
       setNota("")
+      setCorrecting(false)
       onSaved()
     } catch (e) {
       setError(extractErrorMessage(e as Error))
@@ -59,12 +62,38 @@ export default function VerdictBox({
     }
   }
 
+  const won = mission.stato === "riuscita" && !correcting
+  const judges = mission.colonne.filter((t) => t.giudica)
+  const wonAt = judges
+    .map((t) => t.verdetto?.quando ?? "")
+    .sort()
+    .at(-1)
+
   return (
     <div className="step verdict" data-testid="collaudo-verdetto">
       <div className="shd">
-        <b>{mine?.giudica ? "Il tuo verdetto" : "Verdetto"}</b>
+        <b>
+          {won
+            ? "Missione riuscita"
+            : mine?.giudica
+              ? "Il tuo verdetto"
+              : "Verdetto"}
+        </b>
       </div>
-      <h2>È andata così?</h2>
+      <h2>
+        {won
+          ? `Riuscita${wonAt ? ` il ${whenText(wonAt)}` : ""}`
+          : "È andata così?"}
+      </h2>
+      {won &&
+        judges.map((t) => (
+          <p key={t.colonna} className="won">
+            <Check aria-hidden className="ic" />
+            {t.colonna === own
+              ? "Hai detto «È andata così»"
+              : `${COLUMN_LABEL[t.colonna]} ha detto «È andata così»`}
+          </p>
+        ))}
       <div className="expect">
         <span className="elab">
           <Target aria-hidden className="ic" />
@@ -74,7 +103,18 @@ export default function VerdictBox({
           <Rich text={m.atteso || "—"} />
         </p>
       </div>
-      {canWrite ? (
+      {won ? (
+        canWrite && (
+          <button
+            type="button"
+            className="btn"
+            style={{ width: "max-content" }}
+            onClick={() => setCorrecting(true)}
+          >
+            Correggi il verdetto
+          </button>
+        )
+      ) : canWrite ? (
         <>
           <div className="vbtns">
             <button

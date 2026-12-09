@@ -19,8 +19,8 @@ import {
 } from "@/client"
 import { extractErrorMessage } from "@/utils"
 import AttemptForm, { type Esito } from "./AttemptForm"
-import DefectPr, { useMergedPr } from "./DefectPr"
-import { type Mission, ownerLabel } from "./missionModel"
+import DefectPr, { useRetry } from "./DefectPr"
+import { isShared, type Mission, ownerLabel } from "./missionModel"
 import { COLUMN_LABEL, type Column, type Item, imagesOf } from "./model"
 import Rich from "./Rich"
 import { StepMark } from "./StatusBadge"
@@ -45,6 +45,7 @@ export default function StepPanel({
   inizio,
   others,
   compact,
+  hidden,
   onSaved,
   onOpenSheet,
 }: {
@@ -59,6 +60,8 @@ export default function StepPanel({
   others: string[]
   /** A fisarmonica la riga sopra dice già numero, id ed elemento (requisito 6). */
   compact: boolean
+  /** La scheda di una voce è aperta sopra: niente tasti né incolla. */
+  hidden: boolean
   onSaved: (a: CollaudoAttempt) => void
   onOpenSheet: (voce: string) => void
 }) {
@@ -66,14 +69,14 @@ export default function StepPanel({
   const [writing, setWriting] = useState<Writing | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const merged = useMergedPr(state.pr)
 
   const mine = state.colonna === own
   const present = state.stato !== "non_presente"
   const writable = mine && present && !readOnly
   const marked = state.esito != null
   const retry = state.esito === "difetto"
-  const notHere = retry && merged === "github"
+  const again = useRetry(retry ? state.pr : null)
+  const notHere = again.blocked
   const motivo = !marked ? "prova" : retry ? "riprova" : "correzione"
   const dopoPr = retry ? (state.pr ?? null) : null
 
@@ -108,7 +111,7 @@ export default function StepPanel({
   // 1-5 e Ctrl+V valgono anche senza aver aperto il modulo
   const dock = writable && !marked && !writing
   useEffect(() => {
-    if (!dock) return
+    if (!dock || hidden) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
@@ -132,12 +135,24 @@ export default function StepPanel({
     }
   })
 
+  const shared = isShared(mission)
+  // di chi è il passo: il turno mio, altrimenti nelle missioni a due lo si dice sempre
+  const who =
+    state.di_turno && mine ? (
+      <span className="turn">Tocca a te</span>
+    ) : shared ? (
+      <span className="turn other">
+        {mine ? "Lo fai tu" : `Lo fa ${COLUMN_LABEL[state.colonna]}`}
+      </span>
+    ) : null
+
   return (
     <div className="step" data-testid="collaudo-passo">
+      {compact && shared && <div className="shd">{who}</div>}
       {!compact && (
         <>
           <div className="shd">
-            {state.di_turno && mine && <span className="turn">Tocca a te</span>}
+            {who}
             <b>
               Passo {index + 1} di {mission.passi.length}
             </b>
@@ -263,9 +278,7 @@ export default function StepPanel({
                 aria-describedby={notHere ? "collaudo-non-qui" : undefined}
                 onClick={() => setWriting({ esito: null, files: [] })}
               >
-                {retry
-                  ? `Riprova${state.pr ? ` (dopo PR #${state.pr})` : ""}`
-                  : "Correggi con una prova nuova"}
+                {retry ? again.label : "Correggi con una prova nuova"}
               </button>
             )}
             {dock && (

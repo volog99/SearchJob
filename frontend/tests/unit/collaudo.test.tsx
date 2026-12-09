@@ -217,7 +217,7 @@ describe("righe e colonne", () => {
     const text = view.container.textContent ?? ""
     expect(text).toContain("difetto")
     expect(text).toContain("da fare")
-    expect(view.container.querySelectorAll("svg").length).toBe(2)
+    expect(view.container.querySelectorAll(".st svg").length).toBe(2)
     view.unmount()
   })
 
@@ -252,7 +252,7 @@ describe("righe e colonne", () => {
         difetto: { pr: 134, gravita: "grave" },
       }),
     )
-    expect(again.container.textContent).toContain("Riprova (dopo PR #134)")
+    expect(again.container.textContent).toContain("Riprova (PR #134)")
     again.unmount()
   })
 })

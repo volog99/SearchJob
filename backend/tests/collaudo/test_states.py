@@ -89,6 +89,12 @@ def test_retry_failing_again_stays_open_defect(opened: None) -> None:
     assert s.si_ammesso is False  # la finestra spegne «È andata così» senza rifare la regola
 
 
+def test_yes_not_allowed_with_steps_left_and_no_defect(opened: None) -> None:
+    _run([_esito("capo", "AVV-02", "ok")])  # il passo di Carlo è vuoto, nessun difetto
+    s = _state("M02", "capo")
+    assert [p.stato for p in s.passi] == ["ok", "vuoto"] and s.si_ammesso is False
+
+
 def test_retry_step_not_counted_as_done(opened: None) -> None:
     _run([_esito("capo", "AVV-02", "difetto", 134)])
     s = _state("M02", "capo")

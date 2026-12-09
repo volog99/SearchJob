@@ -1,14 +1,18 @@
 // Elenco delle missioni: gruppi e ordine dal server, avanzamento con la composizione (requisito 8) e difetti.
+import { Fragment } from "react"
+
 import DefectPr from "./DefectPr"
 import {
   columnsOf,
   composition,
   GROUPS,
   groupLabel,
+  isShared,
   type Mission,
   nextText,
   ownerLabel,
   parts,
+  whoLabel,
 } from "./missionModel"
 import { COLUMN_LABEL, type Column } from "./model"
 import StatusBadge from "./StatusBadge"
@@ -64,6 +68,7 @@ export default function MissionList({
                   <span className="msub">
                     <span className="mono">{m.missione.id}</span> ·{" "}
                     {nextText(m, own)}
+                    {isShared(m) && ` · ${whoLabel(m, own)}`}
                   </span>
                   <span className="mtags">
                     <StatusBadge stato={m.stato} />
@@ -84,7 +89,17 @@ export default function MissionList({
                       <span key={c} className="mlane">
                         <span className="mwho">{COLUMN_LABEL[c]}</span>
                         <Progress steps={mine} />
-                        <span className="mcomp">{composition(mine)}</span>
+                        {/* si va a capo solo tra un conteggio e l'altro */}
+                        <span className="mcomp">
+                          {composition(mine)
+                            .split(" · ")
+                            .map((part, i) => (
+                              <Fragment key={part}>
+                                {i > 0 && " · "}
+                                <span className="nw">{part}</span>
+                              </Fragment>
+                            ))}
+                        </span>
                       </span>
                     )
                   })}

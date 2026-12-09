@@ -66,6 +66,14 @@ const progress = (popup: Page) =>
 const doneNow = async (popup: Page) =>
   Number(await progress(popup).getAttribute("aria-valuenow"))
 
+// git finto di e2e.sh: quali PR sono nel codice che gira
+const gitFile = process.env.SEARCHJOB_COLLAUDO_GIT_FINTO ?? ""
+const git = (
+  unite: Record<string, "qui" | "github">,
+  novita = 0,
+  da_riavviare: number[] = [],
+) => writeFileSync(gitFile, JSON.stringify({ unite, novita, da_riavviare }))
+
 // la riga dell'elenco, non la cella della striscia (che ha lo stesso inizio di nome)
 const row = (popup: Page, id: string) =>
   popup.locator(`[data-testid="collaudo-voce"][data-id="${id}"]`)
@@ -148,7 +156,7 @@ test("la scheda con passi e atteso; difetto con screenshot incollato, poi riprov
   await form.getByRole("button", { name: "Salva prova" }).click()
 
   const saved = sheet.getByRole("region", { name: "Capo" })
-  await expect(saved).toContainText("Difetto · prova")
+  await expect(saved).toContainText("Difetto grave")
   await expect(saved).toContainText("PR #134")
   await expect(saved).toContainText("Il processo resta vivo")
   await expect(saved.getByTestId("collaudo-miniatura")).toBeVisible()
@@ -163,7 +171,14 @@ test("la scheda con passi e atteso; difetto con screenshot incollato, poi riprov
     sheet.getByRole("region", { name: "Carlo" }).getByRole("button"),
   ).toHaveCount(0)
 
-  await saved.getByRole("button", { name: "Riprova (dopo PR #134)" }).click()
+  // PR collegata ma non unita: riprovare non proverebbe la correzione
+  await expect(
+    saved.getByRole("button", { name: "Riprova quando la PR #134 è unita" }),
+  ).toBeDisabled()
+  git({ "134": "qui" })
+  await saved
+    .getByRole("button", { name: "Riprova con la correzione (PR #134)" })
+    .click({ timeout: 10_000 })
   await popup
     .getByTestId("collaudo-modulo")
     .getByRole("button", { name: "Ok", exact: true })
@@ -284,8 +299,9 @@ test("a 560 px: difetto nella riga, chip rapidi, gruppi ricordati, tasti 1-5 e C
   // riga: gravità abbreviata e titolo tagliato, tooltip intero
   await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-06")
   const dif = row(popup, "AVV-06").locator(".dif")
-  await expect(dif).toContainText("G")
-  await expect(dif).toHaveAttribute("title", /^Grave: Un titolo molto lungo/)
+  await expect(row(popup, "AVV-06")).toContainText("Difetto grave")
+  await expect(row(popup, "AVV-06")).toContainText("PR #99")
+  await expect(dif).toHaveAttribute("title", /^Un titolo molto lungo/)
   expect(await dif.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)
   await popup.getByRole("textbox", { name: "Cerca" }).fill("")
 
@@ -358,7 +374,6 @@ test("a 560 px: difetto nella riga, chip rapidi, gruppi ricordati, tasti 1-5 e C
 test.describe("Missioni", () => {
   // agganci di scripts/e2e.sh: una copia di docs/collaudo e un git finto, riscritti da capo a ogni test
   const docs = process.env.SEARCHJOB_COLLAUDO_DOCS_DIR ?? ""
-  const gitFile = process.env.SEARCHJOB_COLLAUDO_GIT_FINTO ?? ""
   const original = readFileSync(
     path.join(
       path.dirname(fileURLToPath(import.meta.url)),
@@ -366,8 +381,6 @@ test.describe("Missioni", () => {
     ),
     "utf-8",
   )
-  const git = (unite: Record<string, "qui" | "github">, novita = 0) =>
-    writeFileSync(gitFile, JSON.stringify({ unite, novita }))
   test.beforeEach(() => {
     expect(docs, "scripts/e2e.sh esporta la copia dei documenti").not.toBe("")
     writeFileSync(path.join(docs, "missioni.json"), original)
@@ -427,6 +440,12 @@ test.describe("Missioni", () => {
     await expect(yes).toBeInViewport()
     await yes.click()
     await expect(head).toContainText("Riuscita")
+    // chiusa: riepilogo, e i due pulsanti tornano solo per correggere
+    await expect(verdict.getByRole("heading")).toContainText(/^Riuscita il /)
+    await expect(verdict).toContainText("Hai detto «È andata così»")
+    await expect(yes).toHaveCount(0)
+    await verdict.getByRole("button", { name: "Correggi il verdetto" }).click()
+    await expect(yes).toBeVisible()
 
     await stepRow(popup, voices("M06")[0]).click()
     await panel
@@ -513,20 +532,33 @@ test.describe("Missioni", () => {
     await mission(popup, "M07").click()
     await stepRow(popup, "CAND-44").click()
     const panel = popup.getByTestId("collaudo-passo")
-    const again = panel.getByRole("button", {
-      name: "Riprova (dopo PR #303)",
-    })
-    await expect(again).toBeDisabled()
+    await expect(
+      panel.getByRole("button", {
+        name: "Riprova dopo l'aggiornamento (PR #303)",
+      }),
+    ).toBeDisabled()
+    await expect(panel).toContainText("Carlo aggiorna, poi riavvia")
     await expect(panel).toContainText(
       "La correzione non è ancora nel codice che gira.",
     )
+    // già in HEAD ma non nel codice acceso: basta riavviare
+    git({ "303": "github" }, 0, [303])
+    await expect(panel).toContainText("Aggiornato: riavvia", {
+      timeout: 10_000,
+    })
     git({ "303": "qui" })
-    await expect(again).toBeEnabled({ timeout: 10_000 })
+    await expect(
+      panel.getByRole("button", {
+        name: "Riprova con la correzione (PR #303)",
+      }),
+    ).toBeEnabled({ timeout: 10_000 })
     await panel
       .getByRole("button", { name: "Apri la scheda della voce" })
       .click()
     const sheet = popup.getByTestId("collaudo-scheda")
-    await sheet.getByRole("button", { name: "Riprova (dopo PR #303)" }).click()
+    await sheet
+      .getByRole("button", { name: "Riprova con la correzione (PR #303)" })
+      .click()
     await popup
       .getByTestId("collaudo-modulo")
       .getByRole("button", { name: "Ok", exact: true })
@@ -572,6 +604,32 @@ test.describe("Missioni", () => {
     await expect(mission(popup, "M99")).toContainText(
       "Una missione appena scritta",
     )
+  })
+
+  test("nella scheda aperta da un passo «1» non scrive prove", async ({
+    page,
+  }) => {
+    const { popup } = await open(page)
+    await mission(popup, "M08").click()
+    const voce = voices("M08")[0]
+    const panel = popup.getByTestId("collaudo-passo")
+    await panel
+      .getByRole("button", { name: "Apri la scheda della voce" })
+      .click()
+    await expect(popup.getByTestId("collaudo-scheda")).toBeVisible()
+    let writes = 0
+    popup.on("request", (r) => {
+      if (r.url().endsWith("/collaudo/esiti") && r.method() === "POST")
+        writes += 1
+    })
+    await popup.keyboard.press("1")
+    await popup
+      .getByTestId("collaudo-scheda")
+      .getByRole("button", { name: "Missione", exact: true })
+      .click()
+    await expect(stepRow(popup, voce)).toBeVisible()
+    await expect(panel.getByTestId("collaudo-esito")).toHaveCount(0)
+    expect(writes).toBe(0)
   })
 
   test("senza missioni la vista lo dice e porta alle voci", async ({

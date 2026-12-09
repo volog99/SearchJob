@@ -4,6 +4,9 @@
 }
 
 /* viste */
+.collaudo .tabs.centered {
+  padding-inline: max(16px, calc((100% - 744px) / 2));
+}
 .collaudo .tabs {
   display: flex;
   align-items: stretch;
@@ -157,6 +160,10 @@
   background: var(--s4);
 }
 
+.collaudo .nw {
+  white-space: nowrap;
+}
+
 /* stati, difetti, PR: forma e parola */
 .collaudo .mtags {
   display: flex;
@@ -228,6 +235,23 @@
 }
 .collaudo .prtag.github .ic {
   color: var(--wa);
+}
+.collaudo .restart {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--wa-s);
+  color: var(--wa);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.collaudo .restart .ic {
+  width: 14px;
+  height: 14px;
 }
 .collaudo .deftitle {
   flex-basis: 100%;
@@ -439,6 +463,18 @@
   font-size: 12px;
   font-weight: 600;
 }
+.collaudo .turn.other {
+  background: var(--s4);
+  color: var(--tx2);
+}
+.collaudo .step .won {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.collaudo .won .ic {
+  color: var(--ok);
+}
 .collaudo .sid {
   margin-bottom: -6px;
   font-size: 13px;
@@ -605,4 +641,25 @@
   .collaudo .dock kbd {
     display: none;
   }
+}
+
+/* nella colonna stretta della scheda i testi lunghi vanno a capo, non allargano la colonna */
+.collaudo .cols .col {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.collaudo .cols .col .btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding-block: 6px;
+  text-align: left;
+  white-space: normal;
+}
+.collaudo .cols .col .restart {
+  white-space: normal;
+}
+.collaudo .row .defline .defpr {
+  flex: none;
+  flex-wrap: nowrap;
 }

@@ -2,7 +2,7 @@
 import { Ban, Check, Minus, Pause, SkipForward, Trash2, X } from "lucide-react"
 import type { ComponentType } from "react"
 
-import DefectPr, { PrTag } from "./DefectPr"
+import DefectPr from "./DefectPr"
 import {
   COLUMN_LABEL,
   COLUMNS,
@@ -89,19 +89,25 @@ export default function ItemRow({
         {(item.esterno === "INVIO" || item.esterno === "CANC") && (
           <span className="out">{item.esterno}</span>
         )}
-        {dif && <DefectPr row gravita={dif.gravita} titolo={dif.titolo} />}
         {changed && (
           <span className="chg" title="Cambiata dal giro precedente">
             cambiata
           </span>
         )}
       </span>
-      <span className="pr">
-        <PrTag pr={pr} short />
-      </span>
       {COLUMNS.map((c) => (
         <OutcomeMark key={c} who={c} outcome={effective(item, states, c)} />
       ))}
+      {dif && (
+        <span className="defline">
+          <DefectPr gravita={dif.gravita} pr={pr} />
+          {dif.titolo && (
+            <span className="dif" title={dif.titolo}>
+              {dif.titolo}
+            </span>
+          )}
+        </span>
+      )}
     </button>
   )
 }

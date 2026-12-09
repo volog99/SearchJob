@@ -132,6 +132,7 @@ export default function MissionView({
       inizio={start && start.voce === m.passi?.[index]?.voce ? start.at : null}
       others={items.map((i) => i.id)}
       compact={compact}
+      hidden={hidden}
       onSaved={saved}
       onOpenSheet={onOpenSheet}
     />

@@ -1,37 +1,56 @@
 // Difetto e PR, un solo componente per elenco delle missioni, passi, scheda e «Tutte le voci» (spec missioni,
 // requisiti 3 e 4): la gravità è sempre una parola, la PR dice se è unita (`qui`) o solo su GitHub.
-import { GitPullRequest, X } from "lucide-react"
+import { GitPullRequest, RotateCw, X } from "lucide-react"
 import { createContext, useContext } from "react"
 
 import type { CollaudoGit } from "@/client"
 
-/** `unite` di `/collaudo/git`: vuoto o `null` senza git (la PR si mostra senza stato). */
-export const MergedPrs = createContext<CollaudoGit["unite"]>(null)
+/** Stato di `/collaudo/git`. Senza git `unite` è `null`: la PR si mostra senza stato. */
+export const GitState = createContext<CollaudoGit | null>(null)
 export const useMergedPr = (pr: number | null | undefined) => {
-  const merged = useContext(MergedPrs)
-  return pr ? (merged?.[String(pr)] ?? null) : null
+  const git = useContext(GitState)
+  return pr ? (git?.unite?.[String(pr)] ?? null) : null
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** «Riprova» di un difetto: spenta quando la PR collegata non è nel codice che gira; senza git resta accesa. */
+export function useRetry(pr: number | null | undefined) {
+  const unite = useContext(GitState)?.unite
+  const merged = useMergedPr(pr)
+  if (!pr) return { blocked: false, label: "Riprova" }
+  if (!unite) return { blocked: false, label: `Riprova (PR #${pr})` }
+  if (merged === "qui")
+    return { blocked: false, label: `Riprova con la correzione (PR #${pr})` }
+  return {
+    blocked: true,
+    label:
+      merged === "github"
+        ? `Riprova dopo l'aggiornamento (PR #${pr})`
+        : `Riprova quando la PR #${pr} è unita`,
+  }
+}
+
 const WHERE = { qui: "unita", github: "su GitHub" } as const
 
-export function PrTag({
-  pr,
-  short = false,
-}: {
-  pr: number | null | undefined
-  /** Solo il numero: nelle righe strette di «Tutte le voci». */
-  short?: boolean
-}) {
+export function PrTag({ pr }: { pr: number | null | undefined }) {
   const merged = useMergedPr(pr)
+  const git = useContext(GitState)
   if (!pr) return null
-  if (short) return <span className="mono">#{pr}</span>
   return (
-    <span className={`prtag${merged ? ` ${merged}` : ""}`}>
-      <GitPullRequest aria-hidden className="ic" />
-      PR <span className="mono">#{pr}</span>
-      {merged && ` ${WHERE[merged]}`}
-    </span>
+    <>
+      <span className={`prtag${merged ? ` ${merged}` : ""}`}>
+        <GitPullRequest aria-hidden className="ic" />
+        PR <span className="mono">#{pr}</span>
+        {merged && ` ${WHERE[merged]}`}
+      </span>
+      {merged === "github" && (
+        <span className="restart">
+          <RotateCw aria-hidden className="ic" />
+          {git?.da_riavviare?.includes(pr)
+            ? "Aggiornato: riavvia"
+            : "Carlo aggiorna, poi riavvia"}
+        </span>
+      )}
+    </>
   )
 }
 
@@ -40,32 +59,18 @@ export default function DefectPr({
   titolo,
   pr,
   owner,
-  row = false,
 }: {
   gravita?: string | null
   titolo?: string | null
   pr?: number | null
   /** «Tuo» o «di Carlo», solo nelle missioni miste (requisito 15). */
   owner?: string | null
-  /** In riga: gravità e titolo tagliato con il testo intero nel tooltip; la PR sta nella sua colonna. */
-  row?: boolean
 }) {
-  const severity = gravita ? cap(gravita) : null
-  if (row)
-    return (
-      <span
-        className="dif"
-        title={`${severity ? `${severity}: ` : ""}${titolo ?? "difetto senza titolo"}`}
-      >
-        {severity && <b>{severity}</b>}
-        {titolo}
-      </span>
-    )
   return (
     <span className="defpr">
       <span className="deftag">
         <X aria-hidden className="ic" />
-        {severity ? `Difetto ${gravita}` : "Difetto"}
+        {gravita ? `Difetto ${gravita}` : "Difetto"}
         {owner && <span className="own">· {owner}</span>}
       </span>
       <PrTag pr={pr} />

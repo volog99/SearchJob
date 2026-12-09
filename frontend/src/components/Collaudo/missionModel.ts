@@ -86,6 +86,10 @@ export const columnsOf = (m: Mission, own: Column): Column[] =>
 export const isMixed = (m: Mission): boolean =>
   new Set(m.passi.map((s) => s.colonna)).size > 1
 
+/** Missione fatta in due: si dice sempre chi fa il passo. */
+export const isShared = (m: Mission): boolean =>
+  isMixed(m) || m.colonne.filter((t) => t.giudica).length > 1
+
 export const ownerLabel = (
   m: Mission,
   column: Column,

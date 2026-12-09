@@ -57,6 +57,7 @@ def test_head_read_once_then_restart_needed(repo: Path) -> None:
     assert git.start_sha() == start
     assert git.merged_prs() == {12: "qui", 13: "github", 15: "github"}  # 15 non è nel programma acceso
     assert git.restart_needed() and git.snapshot().riavvia
+    assert git.snapshot().da_riavviare == [15]  # 13 è solo su GitHub, 15 è già in HEAD
 
 
 def test_without_git_everything_none(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
