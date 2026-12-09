@@ -136,19 +136,17 @@ export default function StepPanel({
   })
 
   const shared = isShared(mission)
-  // di chi è il passo: il turno mio, altrimenti nelle missioni a due lo si dice sempre
+  // un solo segno di chi tocca: «Tocca a te» al mio turno; nelle missioni a due, di chi è il passo dell'altro
   const who =
     state.di_turno && mine ? (
       <span className="turn">Tocca a te</span>
-    ) : shared ? (
-      <span className="turn other">
-        {mine ? "Lo fai tu" : `Lo fa ${COLUMN_LABEL[state.colonna]}`}
-      </span>
+    ) : shared && !mine ? (
+      <span className="turn other">Lo fa {COLUMN_LABEL[state.colonna]}</span>
     ) : null
 
   return (
     <div className="step" data-testid="collaudo-passo">
-      {compact && shared && <div className="shd">{who}</div>}
+      {compact && who && <div className="shd">{who}</div>}
       {!compact && (
         <>
           <div className="shd">
@@ -216,6 +214,7 @@ export default function StepPanel({
           </span>
           {retry && (
             <DefectPr
+              bare
               gravita={state.gravita}
               titolo={state.titolo}
               pr={state.pr}
@@ -275,7 +274,6 @@ export default function StepPanel({
                 type="button"
                 className="btn p"
                 disabled={notHere}
-                aria-describedby={notHere ? "collaudo-non-qui" : undefined}
                 onClick={() => setWriting({ esito: null, files: [] })}
               >
                 {retry ? again.label : "Correggi con una prova nuova"}
@@ -300,11 +298,6 @@ export default function StepPanel({
               </button>
             )}
           </div>
-          {writable && notHere && (
-            <p className="hint" id="collaudo-non-qui">
-              La correzione non è ancora nel codice che gira.
-            </p>
-          )}
         </>
       )}
       {error && (

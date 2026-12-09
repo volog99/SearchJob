@@ -226,18 +226,23 @@ export const checkShotFile = (file: File): string | null =>
     ? `«${file.name}» non è un PNG, un JPEG o un WebP: scartato.`
     : checkShot(file)
 
-/** Gravità e titolo del difetto più recente della voce (le due colonne), se ce n'è uno. */
+/** Gravità, titolo e PR di uno stesso tentativo: il difetto più recente della voce tra le due colonne. */
 export function defectOf(
   states: States,
   id: string,
-): { gravita: string | null; titolo: string | null } | null {
+): {
+  gravita: string | null
+  titolo: string | null
+  pr: number | null
+} | null {
   const found = COLUMNS.map((c) => states[id]?.[c])
     .filter((a) => a?.esito === "difetto")
-    .sort((a, b) => (b?.prova ?? 0) - (a?.prova ?? 0))[0]
+    .sort((a, b) => Date.parse(b?.fine ?? "") - Date.parse(a?.fine ?? ""))[0]
   if (!found) return null
   return {
     gravita: found.difetto?.gravita ?? null,
     titolo: found.difetto?.titolo ?? null,
+    pr: found.difetto?.pr ?? null,
   }
 }
 

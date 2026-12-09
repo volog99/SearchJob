@@ -50,15 +50,6 @@ export function OutcomeMark({
   )
 }
 
-/** Numero della PR del difetto più recente, se c'è. */
-export function prOf(states: States, id: string): number | null {
-  for (const c of COLUMNS) {
-    const a = states[id]?.[c]
-    if (a?.esito === "difetto" && a.difetto?.pr) return a.difetto.pr
-  }
-  return null
-}
-
 export default function ItemRow({
   item,
   states,
@@ -72,7 +63,6 @@ export default function ItemRow({
   changed: boolean
   onOpen: (id: string) => void
 }) {
-  const pr = prOf(states, item.id)
   const dif = defectOf(states, item.id)
   return (
     <button
@@ -100,7 +90,7 @@ export default function ItemRow({
       ))}
       {dif && (
         <span className="defline">
-          <DefectPr gravita={dif.gravita} pr={pr} />
+          <DefectPr gravita={dif.gravita} pr={dif.pr} />
           {dif.titolo && (
             <span className="dif" title={dif.titolo}>
               {dif.titolo}

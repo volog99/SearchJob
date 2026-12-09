@@ -479,7 +479,6 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           states={states}
           readOnly={!isCurrent}
           busy={newRound.isPending}
-          own={own}
           onShortcut={(colonna, esito) =>
             setFilters({ ...NO_FILTERS, q: filters.q, colonna, esito })
           }

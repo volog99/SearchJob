@@ -173,41 +173,36 @@ export default function AttemptForm({
       </fieldset>
       {esito === "difetto" && (
         <>
-          <div
-            className="two"
-            style={{ gridTemplateColumns: "minmax(0,1.3fr) minmax(0,1fr)" }}
-          >
-            <fieldset className="fl fs">
-              <legend>Gravità</legend>
-              <div className="seg">
-                {SEVERITIES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={gravita === s}
-                    onClick={() => setGravita(gravita === s ? null : s)}
-                  >
-                    {cap(s)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="fl fs">
-              <legend>Causa</legend>
-              <div className="seg">
-                {CAUSES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={causa === c}
-                    onClick={() => setCausa(causa === c ? null : c)}
-                  >
-                    {cap(c)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
+          <fieldset className="fl fs">
+            <legend>Gravità</legend>
+            <div className="seg">
+              {SEVERITIES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={gravita === s}
+                  onClick={() => setGravita(gravita === s ? null : s)}
+                >
+                  {cap(s)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="fl fs">
+            <legend>Causa</legend>
+            <div className="seg">
+              {CAUSES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={causa === c}
+                  onClick={() => setCausa(causa === c ? null : c)}
+                >
+                  {cap(c)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <div className="two">
             <label className="fl">
               <span>Titolo del difetto</span>

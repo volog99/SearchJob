@@ -103,18 +103,7 @@ export default function VerdictBox({
           <Rich text={m.atteso || "—"} />
         </p>
       </div>
-      {won ? (
-        canWrite && (
-          <button
-            type="button"
-            className="btn"
-            style={{ width: "max-content" }}
-            onClick={() => setCorrecting(true)}
-          >
-            Correggi il verdetto
-          </button>
-        )
-      ) : canWrite ? (
+      {won ? null : canWrite ? (
         <>
           <div className="vbtns">
             <button
@@ -190,6 +179,16 @@ export default function VerdictBox({
           </p>
         ))}
       </div>
+      {won && canWrite && (
+        <button
+          type="button"
+          className="btn"
+          style={{ width: "max-content" }}
+          onClick={() => setCorrecting(true)}
+        >
+          Correggi il verdetto
+        </button>
+      )}
       {error && (
         <p role="alert" className="alert">
           {error}

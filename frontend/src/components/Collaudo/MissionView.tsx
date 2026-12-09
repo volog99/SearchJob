@@ -62,6 +62,8 @@ export default function MissionView({
   onOpenSheet: (voce: string) => void
 }) {
   const wide = useWide()
+  // a fisarmonica, con il titolo grande scorso via, lo ripete la barra (mai insieme: requisito 6)
+  const [scrolled, setScrolled] = useState(false)
   // null: si segue il passo di turno, che avanza da solo dopo un esito
   const [picked, setPicked] = useState<number | "verdetto" | "chiuso" | null>(
     null,
@@ -225,6 +227,7 @@ export default function MissionView({
         </button>
         <span className="where">
           <span className="mono">{m.id}</span>
+          {!wide && scrolled && ` · ${m.titolo || m.id}`}
         </span>
         <span className="where pos">
           {position} di {total}
@@ -261,7 +264,19 @@ export default function MissionView({
           </div>
         </div>
       ) : (
-        <div className="mnarrow" ref={narrow}>
+        <div
+          className="mnarrow"
+          ref={narrow}
+          onScroll={(e) => {
+            const box = e.currentTarget
+            const title = box.querySelector("h1")
+            setScrolled(
+              !!title &&
+                title.getBoundingClientRect().bottom <=
+                  box.getBoundingClientRect().top,
+            )
+          }}
+        >
           <MissionHeader mission={mission} own={own} />
           {steps}
         </div>

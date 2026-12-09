@@ -225,7 +225,7 @@ test("un esito scritto via API compare senza ricaricare", async ({ page }) => {
     .click()
   await expect(popup.getByTestId("collaudo-conteggio")).toContainText(/^1 di /)
   await expect(row(popup, "AVV-06")).toBeVisible()
-  await popup.getByRole("button", { name: /Da fare \(/ }).click()
+  await popup.getByRole("button", { name: /^Da fare mie/ }).click()
   await expect(popup.getByRole("button", { name: "Filtri · 2" })).toBeVisible()
 })
 
@@ -489,6 +489,22 @@ test.describe("Missioni", () => {
     await expect(popup.getByTestId("collaudo-colonna-passo")).toHaveCount(0)
     const second = stepRow(popup, voices("M01")[1])
     await expect(second).toHaveAttribute("aria-expanded", "true")
+    // titolo grande scorso via: lo ripete la barra
+    const bar = popup.locator(".mission .shead")
+    const scroll = (end: boolean) =>
+      popup.locator(".mnarrow").evaluate((e, bottom) => {
+        e.scrollTop = bottom ? e.scrollHeight : 0
+      }, end)
+    await scroll(false)
+    await expect(bar).not.toContainText("·")
+    await scroll(true)
+    await expect(bar).toContainText("M01 · ")
+    // il segno del turno c'è anche a fisarmonica, in una missione di una persona sola
+    await stepRow(popup, voices("M01")[0]).click()
+    await expect(popup.getByTestId("collaudo-passo")).toContainText(
+      "Tocca a te",
+    )
+    await second.click()
     const panel = popup.getByTestId("collaudo-passo")
     await expect(panel).not.toContainText("Passo 2 di")
     await expect(panel).not.toContainText(voices("M01")[1])
@@ -538,9 +554,8 @@ test.describe("Missioni", () => {
       }),
     ).toBeDisabled()
     await expect(panel).toContainText("Carlo aggiorna, poi riavvia")
-    await expect(panel).toContainText(
-      "La correzione non è ancora nel codice che gira.",
-    )
+    await expect(panel).toContainText("Difetto: Non si vede")
+    await expect(panel).not.toContainText("Lo fai tu")
     // già in HEAD ma non nel codice acceso: basta riavviare
     git({ "303": "github" }, 0, [303])
     await expect(panel).toContainText("Aggiornato: riavvia", {

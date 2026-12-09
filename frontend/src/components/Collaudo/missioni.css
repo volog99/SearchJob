@@ -266,7 +266,10 @@
 }
 /* «Missioni · M07» a sinistra, la posizione a destra */
 .collaudo .mission .shead .where:not(.pos) {
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .collaudo .shead .pos {
   flex: none;
@@ -662,4 +665,25 @@
 .collaudo .row .defline .defpr {
   flex: none;
   flex-wrap: nowrap;
+}
+
+/* scheda: aria sopra il Monitor; nella Storia esito, punto e ora sulla stessa linea di base */
+.collaudo .monh > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.collaudo .mon {
+  margin-top: 12px;
+}
+.collaudo .hl {
+  align-items: baseline;
+}
+.collaudo .hl .st {
+  align-items: baseline;
+  margin-right: 2px;
+  font-size: inherit;
+}
+.collaudo .hl .st svg.ic {
+  align-self: center;
 }

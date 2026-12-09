@@ -136,7 +136,17 @@ export function nextText(m: Mission, own: Column): string {
   }
   if (verdictDue(m, own)) return "Il tuo verdetto"
   if (m.stato === "riuscita") return `${total} passi, verdetto dato`
+  // da riprovare senza un turno nella sua colonna: la correzione non gira ancora, la porta qui Carlo
+  const stale = m.passi.some(
+    (s) =>
+      s.stato === "da_riprovare" &&
+      !m.passi.some((t) => t.colonna === s.colonna && t.di_turno),
+  )
+  if (stale)
+    return own === "capo" ? "Carlo · aggiorna e riavvia" : "Aggiorna e riavvia"
+  const them = COLUMN_LABEL[other(own)]
+  if (verdictDue(m, other(own))) return `${them} · verdetto da dare`
   const theirs = m.passi.findIndex((s) => s.colonna !== own && s.di_turno)
-  if (theirs >= 0) return `Passo ${theirs + 1} di ${total}`
+  if (theirs >= 0) return `${them} · passo ${theirs + 1} di ${total}`
   return `${total} ${total === 1 ? "passo" : "passi"}`
 }

@@ -59,22 +59,25 @@ export default function DefectPr({
   titolo,
   pr,
   owner,
+  bare = false,
 }: {
   gravita?: string | null
   titolo?: string | null
   pr?: number | null
   /** «Tuo» o «di Carlo», solo nelle missioni miste (requisito 15). */
   owner?: string | null
+  /** Accanto a un segno di stato che c'è già: niente seconda icona. */
+  bare?: boolean
 }) {
   return (
     <span className="defpr">
       <span className="deftag">
-        <X aria-hidden className="ic" />
+        {!bare && <X aria-hidden className="ic" />}
         {gravita ? `Difetto ${gravita}` : "Difetto"}
         {owner && <span className="own">· {owner}</span>}
       </span>
       <PrTag pr={pr} />
-      {titolo && <span className="deftitle">{titolo}</span>}
+      {titolo && <span className="deftitle">Difetto: {titolo}</span>}
     </span>
   )
 }
