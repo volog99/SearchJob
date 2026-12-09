@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Script della sessione «collaudo»: segna gli esiti della colonna «carlo» sulla copia (porta 8010).
+"""Script della sessione «collaudo»: segna esiti e verdetti della colonna «carlo» sulla copia (porta 8010).
 
 Sola libreria standard, non importa `searchjob` (i nomi sono copiati qui e il test li confronta con il backend).
 Uso: py -3 -I scripts/collaudo.py [--porta 8010] [--registro <cartella>] <comando> ...   (Linux: python3 -I)
-Comandi: inizia, esito, stato, giro-nuovo, copia, pubblica. Il registro si prende da `--registro` o da
+Comandi: inizia, esito, verdetto, collega-pr, stato, giro-nuovo, copia, pubblica. Il registro si prende da `--registro` o da
 `SEARCHJOB_COLLAUDO_DIR`; la chiave locale sta in `<registro>/.chiave-carlo` e non si stampa mai.
-Nessun comando scarica note, titoli o screenshot del capo: `stato` e `pubblica` mostrano solo id, esiti e numeri di PR.
+Nessun comando scarica note, titoli o screenshot del capo: `stato` e `pubblica` mostrano solo id, stati, conteggi e numeri di PR.
 """
 import argparse
 import json
@@ -29,6 +29,7 @@ OUTCOMES = ("ok", "difetto", "attesa", "bloccata", "saltata", "tolta")
 SEVERITIES = ("banale", "medio", "grave", "critico")
 CAUSES = ("app", "prova", "ambiente")
 REASONS = ("prova", "riprova", "correzione")
+VERDICTS = ("si", "no")
 DEFAULT_PORT = 8010
 TIMEOUT = 30
 # Valori di `stato` della checklist pubblicata (gli stessi di sempre; la pagina li riconosce dal simbolo).
@@ -141,13 +142,41 @@ def cmd_esito(c: Client, args: argparse.Namespace) -> int:
                                  ("pr", args.pr)) if v is not None}
     body: dict[str, object] = {"voce": args.voce, "colonna": COLUMN, "esito": args.esito, "motivo": args.motivo,
                                "screenshot": shots}
-    for key, value in (("nota", args.nota), ("bloccata_da", args.bloccata_da), ("dopo_pr", args.dopo_pr)):
+    for key, value in (("nota", args.nota), ("bloccata_da", args.bloccata_da), ("dopo_pr", args.dopo_pr),
+                       ("missione", args.missione)):
         if value is not None:
             body[key] = value
     if defect:
         body["difetto"] = defect
     done = c.call("POST", "/esiti", body)
     say(f"{args.voce}: {args.esito} (prova {done.get('prova')})")
+    return 0
+
+
+def cmd_verdetto(c: Client, args: argparse.Namespace) -> int:
+    body: dict[str, object] = {"missione": args.missione, "colonna": COLUMN, "verdetto": args.verdetto}
+    if args.nota is not None:
+        body["nota"] = args.nota
+    c.call("POST", "/verdetti", body)
+    say(f"{args.missione}: verdetto {args.verdetto}")
+    return 0
+
+
+def _defect_attempt(c: Client, voce: str) -> int:
+    """La prova `difetto` più alta tra le ultime delle due colonne: con la chiave `/stato` non dà la storia."""
+    states = c.call("GET", "/stato").get("stati", [])
+    found = [int(a["prova"]) for s in states if s["voce"] == voce  # type: ignore[union-attr]
+             for a in (s.get("capo"), s.get("carlo")) if a and a["esito"] == "difetto"]
+    if not found:
+        raise CliError("Nessun difetto da collegare: usa --prova N")
+    return max(found)
+
+
+def cmd_collega_pr(c: Client, args: argparse.Namespace) -> int:
+    attempt = args.prova if args.prova is not None else _defect_attempt(c, args.voce)
+    pr = None if args.pr == "-" else args.pr
+    c.call("POST", "/pr", {"voce": args.voce, "prova": attempt, "pr": pr})
+    say(f"{args.voce} prova {attempt}: " + (f"collegata la PR {pr}" if pr is not None else "PR scollegata"))
     return 0
 
 
@@ -163,7 +192,30 @@ def _outcome(state: dict[str, object] | None, column: str) -> str | None:
     return str(attempt["esito"]) if isinstance(attempt, dict) else None  # type: ignore[index]
 
 
+def _missions(c: Client) -> int:
+    """Solo id, stato, conteggi dei passi e PR: titoli e note non si stampano (li legge una sessione AI)."""
+    reply = c.call("GET", "/missioni")
+    giro = reply.get("giro")
+    if not isinstance(giro, dict):
+        say("Nessun giro aperto: usa «giro-nuovo»")
+        return 0
+    missions = reply["missioni"]
+    say(f"Giro {giro['numero']}: {len(missions)} missioni")  # type: ignore[arg-type]
+    for m in missions:  # type: ignore[union-attr]
+        counts: dict[str, int] = {}
+        for step in m["passi"]:
+            counts[step["stato"]] = counts.get(step["stato"], 0) + 1
+        summary = ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "nessun passo"
+        prs = ", ".join(str(n) for n in sorted({s["pr"] for s in m["passi"] if s["pr"]})) or "-"
+        say(f"{m['missione']['id']} {m['stato']}: {summary}; PR {prs}")
+    return 0
+
+
 def cmd_stato(c: Client, args: argparse.Namespace) -> int:
+    if args.missioni:
+        if args.gruppo or args.difetti:
+            raise CliError("--missioni va da solo: senza --gruppo e --difetti")
+        return _missions(c)
     items, groups, states = _states(c)
     giro = items.get("giro")
     if not isinstance(giro, dict):
@@ -249,6 +301,14 @@ def cmd_pubblica(c: Client, args: argparse.Namespace) -> int:
     return 0
 
 
+def _pr_arg(value: str) -> int | str:
+    if value == "-":
+        return value
+    if value.isdigit() and int(value) > 0:
+        return int(value)
+    raise argparse.ArgumentTypeError("scrivi il numero della PR oppure «-»")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="collaudo.py", description=__doc__.splitlines()[0] if __doc__ else None)
     p.add_argument("--porta", type=int, default=DEFAULT_PORT, help="porta della copia (di serie 8010)")
@@ -268,9 +328,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--bloccata-da")
     s.add_argument("--motivo", choices=REASONS, default="prova")
     s.add_argument("--screenshot", nargs="+", metavar="FILE")
+    s.add_argument("--missione", help="missione del passo (serve per le voci presenti in più missioni)")
+    s = sub.add_parser("verdetto", help="verdetto di Carlo su una missione")
+    s.add_argument("missione")
+    s.add_argument("verdetto", choices=VERDICTS)
+    s.add_argument("--nota")
+    s = sub.add_parser("collega-pr", help="collega una PR a un difetto («-» scollega)")
+    s.add_argument("voce")
+    s.add_argument("pr", type=_pr_arg, help="numero della PR, oppure «-»")
+    s.add_argument("--prova", type=int, help="numero della prova (di serie l'ultimo difetto della voce)")
     s = sub.add_parser("stato", help="riepilogo breve, senza note né titoli")
     s.add_argument("--gruppo")
     s.add_argument("--difetti", action="store_true")
+    s.add_argument("--missioni", action="store_true", help="una riga per missione")
     sub.add_parser("giro-nuovo", help="apre un giro nuovo")
     sub.add_parser("copia", help="zip del giro corrente in <registro>/copie/")
     s = sub.add_parser("pubblica", help="checklist.json e meta.json per la pagina pubblica")
@@ -286,7 +356,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_copia(registry, args)
         client = Client(args.porta, read_key(registry))
         handler = {"inizia": cmd_inizia, "esito": cmd_esito, "stato": cmd_stato, "giro-nuovo": cmd_giro_nuovo,
-                   "pubblica": cmd_pubblica}[args.comando]
+                   "pubblica": cmd_pubblica,
+                   "verdetto": cmd_verdetto, "collega-pr": cmd_collega_pr}[args.comando]
         return handler(client, args)
     except CliError as exc:
         say(str(exc), sys.stderr)

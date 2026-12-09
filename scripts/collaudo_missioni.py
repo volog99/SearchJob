@@ -49,6 +49,7 @@ def _blocks(text: str) -> tuple[set[str], list[dict[str, Any]]]:
     """Divide la guida in missioni e passi; prima della prima missione conta solo `**Id ritirati:**`."""
     retired: set[str] = set()
     missions: list[dict[str, Any]] = []
+    retired_seen = False
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line:
@@ -59,6 +60,9 @@ def _blocks(text: str) -> tuple[set[str], list[dict[str, Any]]]:
         field = MISSION_FIELD.fullmatch(line)
         if not missions:
             if field and field[1] == "Id ritirati":
+                if retired_seen:  # sostituirebbe la prima in silenzio: un id ritirato tornerebbe libero
+                    raise GuideError(n, "seconda riga «**Id ritirati:**»: gli id vanno tutti nella prima")
+                retired_seen = True
                 retired = {i for i in re.split(r"[,\s]+", field[2]) if i}
                 if bad := sorted(i for i in retired if not MISSION_ID.fullmatch(i)):
                     raise GuideError(n, f"id ritirato non valido: {bad[0]}")
