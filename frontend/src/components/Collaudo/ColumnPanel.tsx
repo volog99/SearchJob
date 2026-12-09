@@ -1,8 +1,9 @@
 // Una colonna della scheda (Carlo o Capo): ultima prova con esito, ora e durata, nota, difetto e screenshot. La
 // colonna di questo server ha anche «Inizia prova» / «Riprova»; l'altra è in sola lettura.
-import { GitPullRequest, Play } from "lucide-react"
+import { Play } from "lucide-react"
 
 import type { CollaudoAttempt } from "@/client"
+import DefectPr, { useRetry } from "./DefectPr"
 import { OutcomeMark } from "./ItemRow"
 import {
   COLUMN_LABEL,
@@ -12,8 +13,6 @@ import {
   whenText,
 } from "./model"
 import { type Shot, Thumb } from "./ShotViewer"
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export default function ColumnPanel({
   column,
@@ -44,10 +43,13 @@ export default function ColumnPanel({
     nome,
   }))
   const retry = attempt?.esito === "difetto"
+  // con la correzione non ancora nel codice che gira, riprovare non proverebbe nulla
+  const again = useRetry(retry ? d?.pr : null)
+  const notHere = again.blocked
   const label = !attempt
     ? "Inizia prova"
     : retry
-      ? `Riprova${d?.pr ? ` (dopo PR #${d.pr})` : ""}`
+      ? again.label
       : "Correggi con una prova nuova"
   return (
     <section
@@ -62,7 +64,10 @@ export default function ColumnPanel({
             className={`badge b-${attempt.esito}`}
             style={{ width: "max-content" }}
           >
-            {OUTCOME_LABEL[attempt.esito]} · prova {attempt.prova}
+            {/* un difetto con i suoi dati lo dice già la pastiglia qui sotto */}
+            {attempt.esito === "difetto" && d
+              ? `Prova ${attempt.prova}`
+              : `${OUTCOME_LABEL[attempt.esito]} · prova ${attempt.prova}`}
           </span>
           <span className="when mono">
             {whenText(attempt.inizio)} ·{" "}
@@ -76,29 +81,21 @@ export default function ColumnPanel({
               <span className="mono">{attempt.bloccata_da}</span>
             </span>
           )}
-          {d && (d.gravita || d.causa || d.titolo || d.pr) && (
-            <span className="def">
-              <span>
-                {d.gravita && (
-                  <span className="badge b-difetto">{cap(d.gravita)}</span>
-                )}{" "}
-                {d.causa && <span className="badge">Causa: {d.causa}</span>}
-              </span>
-              {d.titolo && <span>{d.titolo}</span>}
-              {d.pr && (
-                <span>
-                  <span className="badge">
-                    <GitPullRequest
-                      aria-hidden
-                      className="ic"
-                      style={{ width: 14, height: 14 }}
-                    />
-                    PR <span className="mono">#{d.pr}</span>
+          {d &&
+            (attempt.esito === "difetto" ||
+              d.gravita ||
+              d.causa ||
+              d.titolo ||
+              d.pr) && (
+              <span className="def">
+                <DefectPr gravita={d.gravita} titolo={d.titolo} pr={d.pr} />
+                {d.causa && (
+                  <span>
+                    <span className="badge">Causa: {d.causa}</span>
                   </span>
-                </span>
-              )}
-            </span>
-          )}
+                )}
+              </span>
+            )}
           {shots.length > 0 && (
             <>
               <span className="thumbs">
@@ -132,11 +129,18 @@ export default function ColumnPanel({
             type="button"
             className="btn p"
             style={{ width: "max-content" }}
+            disabled={notHere}
+            aria-describedby={notHere ? `non-qui-${column}` : undefined}
             onClick={onStart}
           >
             <Play aria-hidden className="ic" />
             {label}
           </button>
+          {notHere && (
+            <span className="hint" id={`non-qui-${column}`}>
+              {again.why}
+            </span>
+          )}
         </>
       )}
       {!own && !attempt && (

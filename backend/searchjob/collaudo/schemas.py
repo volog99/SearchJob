@@ -216,6 +216,7 @@ class CollaudoMissionState(_Closed):
     missione: CollaudoMission
     stato: MissionStatus
     gruppo: MissionGroup
+    si_ammesso: bool  # il server accetterebbe «È andata così»: la finestra non rifà la regola
     passi: list[CollaudoStepState]
     colonne: list[CollaudoTester]
 
@@ -226,3 +227,4 @@ class CollaudoGit(_Closed):
     unite: dict[int, Merged] | None
     novita: int | None
     riavvia: bool
+    da_riavviare: list[int] = []  # PR in HEAD ma non nel codice che gira

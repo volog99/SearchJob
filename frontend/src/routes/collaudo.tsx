@@ -4,6 +4,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { UsersService } from "@/client"
 import CollaudoWindow from "@/components/Collaudo/CollaudoWindow"
 import "@/components/Collaudo/tema.css"
+import "@/components/Collaudo/missioni.css"
 import { autoLogin, isLoggedIn } from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/collaudo")({

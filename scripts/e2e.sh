@@ -27,6 +27,11 @@ native=$(cygpath -m "$work" 2>/dev/null || echo "$work")  # Git Bash: Python su 
 export SEARCHJOB_DATA_DIR="$native/data" DATABASE_URL="sqlite:///$native/e2e.db"
 export SECRET_KEY="chiave-di-prova-per-gli-e2e-0123456789abcdef"
 export FIRST_SUPERUSER="admin@example.com" FIRST_SUPERUSER_PASSWORD="password-di-prova-123"
+# collaudo (agganci solo di prova): voci e missioni in una copia che i test riscrivono (il repo non si tocca) e git
+# finto, perché il checkout della CI è a profondità 1 e nessuna PR risulterebbe «qui»
+cp -r docs/collaudo "$work/collaudo-docs"
+echo '{"unite": {}, "novita": 0}' >"$work/git-finto.json"
+export SEARCHJOB_COLLAUDO_DOCS_DIR="$native/collaudo-docs" SEARCHJOB_COLLAUDO_GIT_FINTO="$native/git-finto.json"
 export VITE_API_URL="http://localhost:$api_port"  # per le chiamate all'API dei test e per Vite di sviluppo (errore 236)
 if $dev; then
   export E2E_WEB_PORT="${E2E_WEB_PORT:-5180}"  # playwright.config.ts avvia Vite su questa porta

@@ -16,8 +16,13 @@ import Filters from "../../src/components/Collaudo/Filters"
 import GroupList from "../../src/components/Collaudo/GroupList"
 import ItemRow from "../../src/components/Collaudo/ItemRow"
 import {
+  type Mission,
+  nextText,
+} from "../../src/components/Collaudo/missionModel"
+import {
   applyAttempt,
   defectCount,
+  defectOf,
   describeFilters,
   NO_FILTERS,
   type States,
@@ -191,7 +196,7 @@ describe("riga con il difetto", () => {
         onOpen={() => {}}
       />,
     )
-  test("gravità abbreviata e titolo, con tooltip completo", () => {
+  test("gravità a parole e titolo, con tooltip completo", () => {
     const view = row(
       states(
         attempt("A-01", "carlo", "difetto", {
@@ -204,20 +209,23 @@ describe("riga con il difetto", () => {
       ),
     )
     const dif = view.container.querySelector(".dif") as HTMLElement
-    expect(dif.textContent).toBe("GIl processo resta vivo")
-    expect(dif.title).toBe("Grave: Il processo resta vivo")
+    expect(dif.textContent).toBe("Il processo resta vivo")
+    expect(dif.title).toBe("Il processo resta vivo")
+    // le stesse pastiglie di missioni e scheda
+    expect(view.container.querySelector(".deftag")?.textContent).toBe(
+      "Difetto grave",
+    )
+    expect(view.container.querySelector(".prtag")?.textContent).toBe("PR #1")
     view.unmount()
   })
   test("difetto senza gravità né titolo: la riga non si rompe", () => {
     const view = row(states(attempt("A-01", "carlo", "difetto")))
-    expect(view.container.querySelector(".dif")?.getAttribute("title")).toBe(
-      "difetto senza titolo",
-    )
+    expect(view.container.querySelector(".deftag")?.textContent).toBe("Difetto")
     view.unmount()
   })
   test("senza difetto non c'è nulla", () => {
     const view = row(states(attempt("A-01", "carlo", "ok")))
-    expect(view.container.querySelector(".dif")).toBeNull()
+    expect(view.container.querySelector(".defline")).toBeNull()
     view.unmount()
   })
 })
@@ -360,4 +368,62 @@ test("tema del collaudo: raggi per ruolo, testo da 12 px, badge R3, colori solo 
   expect(css).toMatch(
     /\.collaudo \.out \{[^}]*height: 22px;[^}]*border-radius: 4px;/,
   )
+})
+
+describe("difetto nella riga con difetti in tutte e due le colonne", () => {
+  test("gravità, titolo e PR vengono dallo stesso tentativo, il più recente", () => {
+    const states: States = {
+      "A-1": {
+        voce: "A-1",
+        carlo: attempt("A-1", "carlo", "difetto", {
+          fine: "2026-12-05T13:32:00Z",
+          difetto: { gravita: "banale", titolo: "Vecchio", pr: 11 },
+        }),
+        capo: attempt("A-1", "capo", "difetto", {
+          fine: "2026-12-06T09:00:00Z",
+          difetto: { gravita: "critico", titolo: "Nuovo" },
+        }),
+      },
+    }
+    expect(defectOf(states, "A-1")).toEqual({
+      gravita: "critico",
+      titolo: "Nuovo",
+      pr: null,
+    })
+  })
+})
+
+describe("elenco: cosa tocca all'altro", () => {
+  const step = (patch: object) => ({
+    voce: "A-1",
+    colonna: "capo",
+    stato: "ok",
+    di_turno: false,
+    ...patch,
+  })
+  const mission = (stato: string, passi: object[], colonne: object[] = []) =>
+    ({ stato, passi, colonne }) as unknown as Mission
+  const stale = () => mission("da_riprovare", [step({ stato: "da_riprovare" })])
+
+  test("aggiornare, verdetto o passo: si legge cosa tocca a Carlo", () => {
+    expect(nextText(stale(), "capo")).toBe("Carlo · aggiorna e riavvia")
+    expect(nextText(stale(), "carlo")).toBe("Aggiorna e riavvia")
+    // PR già nella cartella: basta riavviare, per chiunque guardi
+    const pulled = mission("da_riprovare", [
+      step({ stato: "da_riprovare", pr: 303 }),
+    ])
+    expect(nextText(pulled, "capo", [303])).toBe("Già aggiornato: riavvia")
+    expect(nextText(pulled, "carlo", [303])).toBe("Già aggiornato: riavvia")
+    expect(nextText(pulled, "capo", [7])).toBe("Carlo · aggiorna e riavvia")
+    const verdict = mission(
+      "manca_verdetto",
+      [step({})],
+      [{ colonna: "carlo", giudica: true, valido: false }],
+    )
+    expect(nextText(verdict, "capo")).toBe("Carlo · verdetto da dare")
+    const turn = mission("in_corso", [
+      step({ colonna: "carlo", stato: "vuoto", di_turno: true }),
+    ])
+    expect(nextText(turn, "capo")).toBe("Carlo · passo 1 di 1")
+  })
 })

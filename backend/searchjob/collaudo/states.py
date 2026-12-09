@@ -153,7 +153,8 @@ def _state(m: CollaudoMission, f: _Facts, viewer: Column) -> CollaudoMissionStat
     steps = [s.model_copy(update={"di_turno": True}) if any(s is t for t in turns.values()) else s for s in c.steps]
     testers = [CollaudoTester(colonna=col, giudica=col in c.judges, verdetto=f.verdicts.get((m.id, col)),
                               valido=c.valid[col], di_turno=t.voce if (t := turns[col]) else None) for col in COLUMNS]
-    return CollaudoMissionState(missione=m, stato=c.status, gruppo=group, passi=steps, colonne=testers)
+    return CollaudoMissionState(missione=m, stato=c.status, gruppo=group, si_ammesso=c.all_done and not c.open_defect,
+                                passi=steps, colonne=testers)
 
 
 def mission_states(r: CollaudoRound, column: Column | None = None) -> list[CollaudoMissionState]:

@@ -2,6 +2,7 @@
 import { Ban, Check, Minus, Pause, SkipForward, Trash2, X } from "lucide-react"
 import type { ComponentType } from "react"
 
+import DefectPr from "./DefectPr"
 import {
   COLUMN_LABEL,
   COLUMNS,
@@ -12,8 +13,6 @@ import {
   OUTCOME_LABEL,
   OUTCOME_SHORT,
   type Outcome,
-  SEVERITIES,
-  SEVERITY_LETTER,
   type States,
 } from "./model"
 
@@ -26,8 +25,6 @@ const ICON: Record<Outcome, ComponentType<{ className?: string }>> = {
   tolta: Trash2,
   da_fare: Minus,
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function OutcomeMark({
   outcome,
@@ -53,15 +50,6 @@ export function OutcomeMark({
   )
 }
 
-/** Numero della PR del difetto più recente, se c'è. */
-export function prOf(states: States, id: string): number | null {
-  for (const c of COLUMNS) {
-    const a = states[id]?.[c]
-    if (a?.esito === "difetto" && a.difetto?.pr) return a.difetto.pr
-  }
-  return null
-}
-
 export default function ItemRow({
   item,
   states,
@@ -75,9 +63,7 @@ export default function ItemRow({
   changed: boolean
   onOpen: (id: string) => void
 }) {
-  const pr = prOf(states, item.id)
   const dif = defectOf(states, item.id)
-  const sev = SEVERITIES.find((x) => x === dif?.gravita)
   return (
     <button
       type="button"
@@ -89,18 +75,9 @@ export default function ItemRow({
     >
       <span className="id">{item.id}</span>
       <span className="el">
-        {item.elemento}
+        <span className="name">{item.elemento}</span>
         {(item.esterno === "INVIO" || item.esterno === "CANC") && (
           <span className="out">{item.esterno}</span>
-        )}
-        {dif && (
-          <span
-            className="dif"
-            title={`${sev ? `${cap(sev)}: ` : ""}${dif.titolo ?? "difetto senza titolo"}`}
-          >
-            {sev && <b>{SEVERITY_LETTER[sev]}</b>}
-            {dif.titolo}
-          </span>
         )}
         {changed && (
           <span className="chg" title="Cambiata dal giro precedente">
@@ -108,10 +85,19 @@ export default function ItemRow({
           </span>
         )}
       </span>
-      <span className="pr mono">{pr ? `#${pr}` : ""}</span>
       {COLUMNS.map((c) => (
         <OutcomeMark key={c} who={c} outcome={effective(item, states, c)} />
       ))}
+      {dif && (
+        <span className="defline">
+          <DefectPr gravita={dif.gravita} pr={dif.pr} />
+          {dif.titolo && (
+            <span className="dif" title={dif.titolo}>
+              {dif.titolo}
+            </span>
+          )}
+        </span>
+      )}
     </button>
   )
 }

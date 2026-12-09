@@ -23,7 +23,6 @@ export default function RoundHeader({
   onNewRound,
   busy,
   readOnly,
-  own,
   onShortcut,
   children,
 }: {
@@ -35,9 +34,6 @@ export default function RoundHeader({
   onPick: (n: number) => void
   onNewRound: () => void
   busy: boolean
-  /** Colonna di questo server: «Da fare (mia colonna)». */
-  own: Column
-  /** Scorciatoia dai conteggi: filtra per colonna ed esito. */
   onShortcut: (column: Column, esito: OutcomeFilter) => void
   readOnly: boolean
   children: ReactNode
@@ -46,7 +42,7 @@ export default function RoundHeader({
   return (
     <div className="top">
       <div className="giro">
-        <h1>Collaudo</h1>
+        <span className="colh">Avanzamento delle voci</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {viewing && (
             <label className="sel">
@@ -157,16 +153,6 @@ export default function RoundHeader({
             </div>
           )
         })}
-      {viewing && !readOnly && (
-        <button
-          type="button"
-          className="btn"
-          style={{ width: "max-content" }}
-          onClick={() => onShortcut(own, "da_fare")}
-        >
-          Da fare ({COLUMN_LABEL[own]}, la mia colonna)
-        </button>
-      )}
       {children}
     </div>
   )

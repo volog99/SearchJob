@@ -227,13 +227,15 @@ def test_missions_right_after_start_with_fake_git(admin: tuple[TestClient, dict[
     assert c.post(f"{API}/esiti", headers=h, json=defect).is_success
     m02 = _mission(c.get(f"{API}/missioni", headers=h).json(), "M02")
     assert m02["stato"] == "da_riprovare" and m02["passi"][0]["pr_unita"] == "github"
-    assert c.get(f"{API}/git", headers=h).json() == {"unite": {"134": "github"}, "novita": 2, "riavvia": False}
+    assert c.get(f"{API}/git", headers=h).json() == {"unite": {"134": "github"}, "novita": 2, "riavvia": False,
+                                                    "da_riavviare": []}
     fake.write_text(json.dumps({"unite": {"134": "qui"}, "novita": None}), encoding="utf-8")
     assert c.get(f"{API}/git", headers=h).json()["unite"] == {"134": "qui"}
     m02 = _mission(c.get(f"{API}/missioni", headers=h).json(), "M02")
     assert m02["gruppo"] == "tocca_a_te" and m02["passi"][0]["di_turno"] is True
     fake.unlink()
-    assert c.get(f"{API}/git", headers=h).json() == {"unite": {}, "novita": None, "riavvia": False}
+    assert c.get(f"{API}/git", headers=h).json() == {"unite": {}, "novita": None, "riavvia": False,
+                                                    "da_riavviare": []}
 
 
 def test_no_round_and_past_round_without_missions(client: TestClient, reg: Path,

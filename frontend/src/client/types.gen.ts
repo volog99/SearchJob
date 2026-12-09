@@ -2826,6 +2826,10 @@ export type CollaudoGit = {
      * Riavvia
      */
     riavvia: boolean;
+    /**
+     * Da Riavviare
+     */
+    da_riavviare?: Array<number>;
 };
 
 /**
@@ -2994,6 +2998,10 @@ export type CollaudoMissionState = {
      * Gruppo
      */
     gruppo: 'tocca_a_te' | 'tocca_altro' | 'ferme' | 'fallite' | 'riuscite';
+    /**
+     * Si Ammesso
+     */
+    si_ammesso: boolean;
     /**
      * Passi
      */

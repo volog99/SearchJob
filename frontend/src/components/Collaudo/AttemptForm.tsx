@@ -12,7 +12,7 @@ import { extractErrorMessage } from "@/utils"
 import { CAUSES, type Column, SEVERITIES, whenText } from "./model"
 import ShotPicker from "./ShotPicker"
 
-type Esito = Exclude<CollaudoAttempt["esito"], "tolta">
+export type Esito = Exclude<CollaudoAttempt["esito"], "tolta">
 const CHOICES: [Esito, string, ComponentType<{ className?: string }>][] = [
   ["ok", "Ok", Check],
   ["difetto", "Difetto", X],
@@ -32,6 +32,10 @@ export default function AttemptForm({
   onSaved,
   hasNext,
   onCancel,
+  missione,
+  initialEsito = null,
+  initialFiles = [],
+  cancelLabel = "Annulla",
 }: {
   voce: string
   colonna: Column
@@ -43,15 +47,21 @@ export default function AttemptForm({
   /** C'è un'altra voce da fare dopo questa: compare «Salva e vai alla prossima». */
   hasNext: boolean
   onCancel: () => void
+  /** Modulo aperto da un passo: la prova si collega alla missione. */
+  missione?: string
+  initialEsito?: Esito | null
+  initialFiles?: File[]
+  /** In una missione «Chiudi»: dopo il salvataggio non esiste un annulla. */
+  cancelLabel?: string
 }) {
-  const [esito, setEsito] = useState<Esito | null>(null)
+  const [esito, setEsito] = useState<Esito | null>(initialEsito)
   const [gravita, setGravita] = useState<CollaudoDefect["gravita"]>(null)
   const [causa, setCausa] = useState<CollaudoDefect["causa"]>(null)
   const [titolo, setTitolo] = useState("")
   const [pr, setPr] = useState("")
   const [nota, setNota] = useState("")
   const [bloccata, setBloccata] = useState("")
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<File[]>(initialFiles)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -100,6 +110,7 @@ export default function AttemptForm({
           dopo_pr: dopoPr,
           screenshot: names,
           motivo,
+          missione,
         },
       })
       onSaved(data, next)
@@ -162,41 +173,36 @@ export default function AttemptForm({
       </fieldset>
       {esito === "difetto" && (
         <>
-          <div
-            className="two"
-            style={{ gridTemplateColumns: "minmax(0,1.3fr) minmax(0,1fr)" }}
-          >
-            <fieldset className="fl fs">
-              <legend>Gravità</legend>
-              <div className="seg">
-                {SEVERITIES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={gravita === s}
-                    onClick={() => setGravita(gravita === s ? null : s)}
-                  >
-                    {cap(s)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="fl fs">
-              <legend>Causa</legend>
-              <div className="seg">
-                {CAUSES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={causa === c}
-                    onClick={() => setCausa(causa === c ? null : c)}
-                  >
-                    {cap(c)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
+          <fieldset className="fl fs">
+            <legend>Gravità</legend>
+            <div className="seg">
+              {SEVERITIES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={gravita === s}
+                  onClick={() => setGravita(gravita === s ? null : s)}
+                >
+                  {cap(s)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="fl fs">
+            <legend>Causa</legend>
+            <div className="seg">
+              {CAUSES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={causa === c}
+                  onClick={() => setCausa(causa === c ? null : c)}
+                >
+                  {cap(c)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <div className="two">
             <label className="fl">
               <span>Titolo del difetto</span>
@@ -256,7 +262,7 @@ export default function AttemptForm({
           {esito ? "Nessun altro campo è obbligatorio" : "Scegli un esito"}
         </span>
         <button type="button" className="btn g" onClick={onCancel}>
-          Annulla
+          {cancelLabel}
         </button>
         {hasNext && (
           <button
