@@ -138,7 +138,7 @@ export default function ColumnPanel({
           </button>
           {notHere && (
             <span className="hint" id={`non-qui-${column}`}>
-              La correzione non è ancora nel codice che gira.
+              {again.why}
             </span>
           )}
         </>

@@ -209,12 +209,12 @@ export default function StepPanel({
                 ? "Il tuo esito"
                 : `Esito di ${COLUMN_LABEL[state.colonna]}`}
             </span>
-            <StepMark stato={state.stato} word />
+            {/* un difetto aperto lo dice il componente qui sotto */}
+            {state.stato !== "difetto" && <StepMark stato={state.stato} word />}
             <span className="mono">prova {state.prova}</span>
           </span>
           {retry && (
             <DefectPr
-              bare
               gravita={state.gravita}
               titolo={state.titolo}
               pr={state.pr}
@@ -274,10 +274,20 @@ export default function StepPanel({
                 type="button"
                 className="btn p"
                 disabled={notHere}
+                aria-describedby={notHere ? "collaudo-non-qui" : undefined}
                 onClick={() => setWriting({ esito: null, files: [] })}
               >
                 {retry ? again.label : "Correggi con una prova nuova"}
               </button>
+            )}
+            {writable && marked && notHere && (
+              <p
+                className="hint"
+                id="collaudo-non-qui"
+                style={{ flexBasis: "100%" }}
+              >
+                {again.why}
+              </p>
             )}
             {dock && (
               <button

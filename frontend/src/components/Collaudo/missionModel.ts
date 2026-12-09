@@ -126,7 +126,11 @@ export function defaultSelection(m: Mission, own: Column): number | "verdetto" {
 }
 
 /** Riga sotto il titolo nell'elenco: la prossima cosa da fare, in parole. */
-export function nextText(m: Mission, own: Column): string {
+export function nextText(
+  m: Mission,
+  own: Column,
+  daRiavviare: number[] = [],
+): string {
   const total = m.passi.length
   const turn = m.passi.findIndex((s) => s.colonna === own && s.di_turno)
   if (turn >= 0) {
@@ -137,12 +141,14 @@ export function nextText(m: Mission, own: Column): string {
   if (verdictDue(m, own)) return "Il tuo verdetto"
   if (m.stato === "riuscita") return `${total} passi, verdetto dato`
   // da riprovare senza un turno nella sua colonna: la correzione non gira ancora, la porta qui Carlo
-  const stale = m.passi.some(
+  const stale = m.passi.filter(
     (s) =>
       s.stato === "da_riprovare" &&
       !m.passi.some((t) => t.colonna === s.colonna && t.di_turno),
   )
-  if (stale)
+  if (stale.length > 0 && stale.every((s) => daRiavviare.includes(s.pr ?? 0)))
+    return "Già aggiornato: riavvia"
+  if (stale.length > 0)
     return own === "capo" ? "Carlo · aggiorna e riavvia" : "Aggiorna e riavvia"
   const them = COLUMN_LABEL[other(own)]
   if (verdictDue(m, other(own))) return `${them} · verdetto da dare`

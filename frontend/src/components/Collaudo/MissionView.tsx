@@ -64,6 +64,12 @@ export default function MissionView({
   const wide = useWide()
   // a fisarmonica, con il titolo grande scorso via, lo ripete la barra (mai insieme: requisito 6)
   const [scrolled, setScrolled] = useState(false)
+  // cambiando disposizione lo scorrimento riparte da capo
+  const [scrolledWide, setScrolledWide] = useState(wide)
+  if (scrolledWide !== wide) {
+    setScrolledWide(wide)
+    setScrolled(false)
+  }
   // null: si segue il passo di turno, che avanza da solo dopo un esito
   const [picked, setPicked] = useState<number | "verdetto" | "chiuso" | null>(
     null,

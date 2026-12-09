@@ -14,7 +14,8 @@ export const useMergedPr = (pr: number | null | undefined) => {
 
 /** «Riprova» di un difetto: spenta quando la PR collegata non è nel codice che gira; senza git resta accesa. */
 export function useRetry(pr: number | null | undefined) {
-  const unite = useContext(GitState)?.unite
+  const git = useContext(GitState)
+  const unite = git?.unite
   const merged = useMergedPr(pr)
   if (!pr) return { blocked: false, label: "Riprova" }
   if (!unite) return { blocked: false, label: `Riprova (PR #${pr})` }
@@ -26,6 +27,12 @@ export function useRetry(pr: number | null | undefined) {
       merged === "github"
         ? `Riprova dopo l'aggiornamento (PR #${pr})`
         : `Riprova quando la PR #${pr} è unita`,
+    why:
+      merged !== "github"
+        ? `La PR #${pr} non è ancora unita: Carlo la unisce, poi aggiorna e riavvia.`
+        : git?.da_riavviare?.includes(pr)
+          ? "La correzione è già nella cartella: riavvia SearchJob."
+          : "La correzione è su GitHub: Carlo aggiorna e riavvia.",
   }
 }
 
@@ -59,20 +66,17 @@ export default function DefectPr({
   titolo,
   pr,
   owner,
-  bare = false,
 }: {
   gravita?: string | null
   titolo?: string | null
   pr?: number | null
   /** «Tuo» o «di Carlo», solo nelle missioni miste (requisito 15). */
   owner?: string | null
-  /** Accanto a un segno di stato che c'è già: niente seconda icona. */
-  bare?: boolean
 }) {
   return (
     <span className="defpr">
       <span className="deftag">
-        {!bare && <X aria-hidden className="ic" />}
+        <X aria-hidden className="ic" />
         {gravita ? `Difetto ${gravita}` : "Difetto"}
         {owner && <span className="own">· {owner}</span>}
       </span>

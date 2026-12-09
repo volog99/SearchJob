@@ -374,6 +374,7 @@ describe("difetto nella riga con difetti in tutte e due le colonne", () => {
   test("gravità, titolo e PR vengono dallo stesso tentativo, il più recente", () => {
     const states: States = {
       "A-1": {
+        voce: "A-1",
         carlo: attempt("A-1", "carlo", "difetto", {
           fine: "2026-12-05T13:32:00Z",
           difetto: { gravita: "banale", titolo: "Vecchio", pr: 11 },
@@ -407,6 +408,13 @@ describe("elenco: cosa tocca all'altro", () => {
   test("aggiornare, verdetto o passo: si legge cosa tocca a Carlo", () => {
     expect(nextText(stale(), "capo")).toBe("Carlo · aggiorna e riavvia")
     expect(nextText(stale(), "carlo")).toBe("Aggiorna e riavvia")
+    // PR già nella cartella: basta riavviare, per chiunque guardi
+    const pulled = mission("da_riprovare", [
+      step({ stato: "da_riprovare", pr: 303 }),
+    ])
+    expect(nextText(pulled, "capo", [303])).toBe("Già aggiornato: riavvia")
+    expect(nextText(pulled, "carlo", [303])).toBe("Già aggiornato: riavvia")
+    expect(nextText(pulled, "capo", [7])).toBe("Carlo · aggiorna e riavvia")
     const verdict = mission(
       "manca_verdetto",
       [step({})],

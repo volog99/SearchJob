@@ -517,6 +517,16 @@ test.describe("Missioni", () => {
     await expect(
       verdict.getByRole("button", { name: "No", exact: true }),
     ).toBeInViewport()
+    // allargata e ristretta: si riparte dall'alto, senza titolo doppio (missione riaperta, nessun passo scelto)
+    await popup.getByRole("button", { name: "Missioni" }).click()
+    await mission(popup, "M01").click()
+    await scroll(true)
+    await expect(bar).toContainText("M01 · ")
+    await popup.setViewportSize({ width: 880, height: 820 })
+    await expect(popup.getByTestId("collaudo-colonna-passo")).toBeVisible()
+    await popup.setViewportSize({ width: 879, height: 820 })
+    await expect(popup.getByTestId("collaudo-colonna-passo")).toHaveCount(0)
+    await expect(bar).not.toContainText("·")
   })
 
   test("CAND-44 si riprova dalla scheda di M07, solo con la PR nel codice che gira", async ({
@@ -554,6 +564,9 @@ test.describe("Missioni", () => {
       }),
     ).toBeDisabled()
     await expect(panel).toContainText("Carlo aggiorna, poi riavvia")
+    await expect(panel).toContainText(
+      "La correzione è su GitHub: Carlo aggiorna e riavvia.",
+    )
     await expect(panel).toContainText("Difetto: Non si vede")
     await expect(panel).not.toContainText("Lo fai tu")
     // già in HEAD ma non nel codice acceso: basta riavviare
@@ -561,6 +574,9 @@ test.describe("Missioni", () => {
     await expect(panel).toContainText("Aggiornato: riavvia", {
       timeout: 10_000,
     })
+    await expect(panel).toContainText(
+      "La correzione è già nella cartella: riavvia SearchJob.",
+    )
     git({ "303": "qui" })
     await expect(
       panel.getByRole("button", {

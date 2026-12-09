@@ -1,7 +1,7 @@
 // Elenco delle missioni: gruppi e ordine dal server, avanzamento con la composizione (requisito 8) e difetti.
-import { Fragment } from "react"
+import { Fragment, useContext } from "react"
 
-import DefectPr from "./DefectPr"
+import DefectPr, { GitState } from "./DefectPr"
 import {
   columnsOf,
   composition,
@@ -42,6 +42,7 @@ export default function MissionList({
   last: string | null
   onOpen: (id: string) => void
 }) {
+  const daRiavviare = useContext(GitState)?.da_riavviare ?? []
   return (
     <div className="mlist">
       {GROUPS.map((g) => {
@@ -67,7 +68,7 @@ export default function MissionList({
                   </span>
                   <span className="msub">
                     <span className="mono">{m.missione.id}</span> ·{" "}
-                    {nextText(m, own)}
+                    {nextText(m, own, daRiavviare)}
                     {isShared(m) && ` · ${whoLabel(m, own)}`}
                   </span>
                   <span className="mtags">
