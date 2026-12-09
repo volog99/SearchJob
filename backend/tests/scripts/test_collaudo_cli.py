@@ -46,6 +46,22 @@ STATI = {"giro": GIRO, "stati": [
                                          difetto={"gravita": "grave", "pr": 134, "titolo": SPIA},
                                          dopo_pr=140), "capo": None},
     {"voce": "PROF-01", "carlo": _attempt("PROF-01", "attesa", "carlo"), "capo": None},
+    # difetto scollegato: `/stato` lo dà con `pr` vuota
+    {"voce": "AVV-03", "carlo": None,
+     "capo": _attempt("AVV-03", "difetto", "capo", difetto={"gravita": "medio", "pr": None, "titolo": SPIA})},
+    # voce da collegare: due difetti, vince la prova più alta; il «ok» più alto non conta
+    {"voce": "CV-05", "carlo": _attempt("CV-05", "difetto", "carlo", prova=2),
+     "capo": _attempt("CV-05", "difetto", "capo", prova=4)},
+    {"voce": "CV-06", "carlo": _attempt("CV-06", "ok", "carlo", prova=5),
+     "capo": _attempt("CV-06", "difetto", "capo", prova=3)},
+]}
+MISSIONI = {"giro": GIRO, "colonna": "carlo", "missioni": [
+    {"missione": {"id": "M01", "titolo": SPIA}, "stato": "con_difetti", "gruppo": "tocca_a_te",
+     "passi": [{"voce": "AVV-01", "stato": "ok", "pr": None, "titolo": None},
+               {"voce": "AVV-02", "stato": "difetto", "pr": 134, "titolo": SPIA},
+               {"voce": "AVV-03", "stato": "ok", "pr": None, "titolo": None}],
+     "colonne": [{"colonna": "carlo", "verdetto": {"verdetto": "no", "nota": SPIA}}]},
+    {"missione": {"id": "M02"}, "stato": "da_fare", "gruppo": "ferme", "passi": [], "colonne": []},
 ]}
 
 
@@ -76,6 +92,12 @@ def server() -> Iterator[int]:
                 out = VOCI
             elif path == "/stato":
                 out = STATI
+            elif path == "/missioni":
+                out = MISSIONI
+            elif path == "/verdetti":
+                out = {"missione": "M01", "colonna": "carlo", "verdetto": "si", "nota": None}
+            elif path == "/pr":
+                out = {"voce": "CV-05", "prova": 4, "pr": 303}
             elif path == "/screenshot":
                 out = {"nome": "0123456789abcdef.webp"}
             elif path == "/giri":
@@ -122,6 +144,7 @@ def test_names_match_backend() -> None:
     assert set(cli.CAUSES) == set(get_args(schemas.Cause))
     assert set(cli.REASONS) == set(get_args(schemas.Reason))
     assert cli.COLUMN in get_args(schemas.Column)
+    assert set(cli.VERDICTS) == set(get_args(schemas.Verdict))
     from searchjob.core.config import settings
     assert cli.API == f"{settings.API_V1_STR}/collaudo"
     assert set(cli.LABELS) == set(cli.OUTCOMES)
@@ -161,6 +184,48 @@ def test_inizia_and_giro_nuovo(server: int, registro: Path) -> None:
     assert run(registro, server, "inizia", "AVV-05") == 0
     assert run(registro, server, "giro-nuovo") == 0
     assert json.loads(Fake.seen[0]["body"]) == {"voce": "AVV-05", "colonna": "carlo"}
+
+
+def _posts(path: str) -> list[dict[str, Any]]:
+    return [json.loads(s["body"]) for s in Fake.seen if s["m"] == "POST" and s["p"] == cli.API + path]
+
+
+def test_verdetto_and_collega_pr(server: int, registro: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(registro, server, "verdetto", "M01", "si", "--nota", "X") == 0
+    assert run(registro, server, "verdetto", "M02", "no") == 0
+    assert _posts("/verdetti") == [{"missione": "M01", "colonna": "carlo", "verdetto": "si", "nota": "X"},
+                                   {"missione": "M02", "colonna": "carlo", "verdetto": "no"}]
+    assert all(s["key"] == KEY for s in Fake.seen)
+    assert run(registro, server, "collega-pr", "CV-05", "-") == 0
+    assert run(registro, server, "collega-pr", "CV-05", "303") == 0
+    assert run(registro, server, "collega-pr", "CV-06", "303") == 0
+    assert run(registro, server, "collega-pr", "PROF-01", "7", "--prova", "1") == 0
+    assert _posts("/pr") == [{"voce": "CV-05", "prova": 4, "pr": None}, {"voce": "CV-05", "prova": 4, "pr": 303},
+                             {"voce": "CV-06", "prova": 3, "pr": 303}, {"voce": "PROF-01", "prova": 1, "pr": 7}]
+    capsys.readouterr()
+    for voce in ("PROF-01", "NUL-01"):
+        assert run(registro, server, "collega-pr", voce, "303") != 0
+        assert "Nessun difetto da collegare: usa --prova N" in capsys.readouterr().err
+    assert len(_posts("/pr")) == 4
+
+
+def test_esito_with_mission(server: int, registro: Path) -> None:
+    assert run(registro, server, "esito", "AVV-01", "ok", "--missione", "M07") == 0
+    assert _posts("/esiti")[0]["missione"] == "M07"
+
+
+def test_stato_missions_only_ids_counts_and_prs(server: int, registro: Path,
+                                                capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(registro, server, "stato", "--missioni") == 0
+    out = capsys.readouterr()
+    assert out.out.splitlines() == ["Giro 2: 2 missioni", "M01 con_difetti: difetto 1, ok 2; PR 134",
+                                    "M02 da_fare: nessun passo; PR -"]
+    assert SPIA not in out.out + out.err and KEY not in out.out + out.err
+    assert [s["p"] for s in Fake.seen] == [f"{cli.API}/missioni"]
+    Fake.reply = {"giro": None, "colonna": "carlo", "missioni": []}
+    assert run(registro, server, "stato", "--missioni") == 0
+    assert "Nessun giro aperto" in capsys.readouterr().out
+    assert run(registro, server, "stato", "--missioni", "--difetti") != 0
 
 
 def test_server_down_message(registro: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -209,6 +274,7 @@ def test_pubblica_schema_and_no_spy(server: int, registro: Path, tmp_path: Path)
     assert rows["AVV-01"]["prova"] == "Premi il pulsante" and rows["AVV-01"]["nota"] == ""
     assert (rows["AVV-01"]["stato"], rows["AVV-01"]["capo"]) == ("✅", "❌")
     assert rows["AVV-02"]["pr"] == [134, 140] and rows["AVV-02"]["capo"] == "da fare"
+    assert rows["AVV-03"]["pr"] == [] and rows["AVV-03"]["capo"] == "❌"  # PR scollegata: non compare
     assert rows["AVV-03"]["stato"] == "da fare" and rows["PROF-01"]["stato"] == "⏸"
     assert rows["PROF-02"]["stato"] == "tolta"
     meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
@@ -220,6 +286,9 @@ def test_copia_zip_without_key(registro: Path, capsys: pytest.CaptureFixture[str
     (giro / "screenshot").mkdir(parents=True)
     (giro / "giro.json").write_text("{}", encoding="utf-8")
     (giro / "esiti.jsonl").write_text("", encoding="utf-8")
+    new_files = ("verdetti.jsonl", "pr.jsonl", "passi.jsonl", "aggiunte.jsonl")
+    for name in new_files:
+        (giro / name).write_text("{}\n", encoding="utf-8")
     (giro / ".chiave-carlo").write_text(KEY, encoding="utf-8")  # per prudenza non entra mai
     (registro / "giri" / "1-20261201").mkdir()
     assert run(registro, 1, "copia") == 0
@@ -228,6 +297,7 @@ def test_copia_zip_without_key(registro: Path, capsys: pytest.CaptureFixture[str
     with zipfile.ZipFile(zips[0]) as z:
         names = z.namelist()
         assert any(n.endswith("giro.json") for n in names)
+        assert {f"2-20261205/{n}" for n in new_files} <= set(names)
         assert not any(".chiave" in n for n in names)
         assert all(KEY.encode() not in z.read(n) for n in names)
     assert KEY not in capsys.readouterr().out

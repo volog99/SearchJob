@@ -91,23 +91,37 @@ non la stai usando.
 
 - Nel menu a sinistra, gruppo **«Sistema»**, premi **«Collaudo»**. Oppure apri <http://localhost:8010/collaudo>.
 - Se vedi **«Nessun giro ancora»**, premi **«Apri il primo giro»**.
-- Ci sono due colonne: **Carlo** e **Capo**. Tu scrivi solo nella colonna **Capo**.
+- La finestra si apre su **«Missioni»**. Accanto c'è **«Tutte le voci»**, con la ricerca e i filtri.
+- Le missioni sono divise in gruppi: **«Tocca a te»**, **«Tocca a Carlo»**, **«Ferme»**, **«Fallite»**,
+  **«Riuscite»**. Parti da quelle in **«Tocca a te»**. Quelle in **«Tocca a Carlo»** aspettano lui: è normale.
+- Premi una missione per aprirla: vedi l'obiettivo, cosa deve succedere alla fine, cosa non si annulla e i passi.
+  Con **«Missioni»** in alto torni all'elenco.
+- Se in alto compare **«… commit nuovi su main · li scarica Carlo»**, non devi fare nulla. Se compare
+  **«Aggiornato: riavvia per provare il codice nuovo.»**, spegni e riaccendi la copia.
 
 ## Come segnare un esito
 
-1. Nella finestra scrivi il codice della voce (per esempio `IMP-114`) nella casella **«Cerca»** e apri la voce.
-2. Nella colonna **Capo** premi **«Inizia prova»** (la seconda volta: **«Riprova»** o
-   **«Correggi con una prova nuova»**).
-3. Fai la prova.
-4. In **«Esito»** scegli:
-   - **«Ok»**: è andata come scritto;
-   - **«Difetto»**: è andata male. Scegli la **«Gravità»** (Banale, Medio, Grave, Critico) e scrivi il
-     **«Titolo del difetto»**. La **«Causa»** puoi lasciarla vuota;
+1. Apri la missione. Si apre da sola sul passo di turno, quello con **«Tocca a te»**.
+2. Leggi cosa fare e **«Cosa deve succedere»**, poi fai la prova. Non serve premere nulla per iniziare.
+3. Sotto **«Com'è andata?»** premi un pulsante (o il numero da 1 a 5):
+   - **«Ok»**: è andata come scritto. Si salva subito;
+   - **«Difetto»**: è andata male. Se vuoi, scegli la **«Gravità»** (Banale, Medio, Grave, Critico) e la
+     **«Causa»** e scrivi il **«Titolo del difetto»**;
    - **«In attesa»**: manca qualcosa (un dato, una risposta, un permesso);
-   - **«Bloccata»**: un'altra voce ti ferma. Scrivi quale in **«Bloccata da quale voce»**;
-   - **«Saltata»**: non la fai. Scrivi il **«Motivo»**.
-5. Se vuoi, aggiungi una **«Nota»** o uno screenshot (Win+Maiusc+S, poi Ctrl+V).
-6. Premi **«Salva prova»** o **«Salva e vai alla prossima da fare»**.
+   - **«Bloccata»**: un'altra voce ti ferma. Se vuoi, scrivi quale in **«Bloccata da quale voce»**;
+   - **«Saltata»**: non la fai. Se vuoi, scrivi il **«Motivo»**.
+4. Tranne con **«Ok»**, si apre un modulo: premi **«Salva prova»**. Nessun altro campo è obbligatorio. Per una nota
+   o uno screenshot premi **«Aggiungi nota o screenshot»** (per lo screenshot basta anche Win+Maiusc+S, poi Ctrl+V).
+5. Hai sbagliato pulsante? Premi **«Correggi con una prova nuova»** (dopo un difetto: **«Riprova»**): la prova di
+   prima resta scritta.
+6. Dopo un difetto, quando Carlo ha corretto, il pulsante diventa **«Riprova con la correzione»**. Finché è spento
+   la correzione non è ancora nel codice che gira.
+7. In fondo ai passi c'è **«Verdetto finale»**: alla domanda **«È andata così?»** rispondi **«È andata così»** o
+   **«No»**. La nota è facoltativa. **«È andata così»** si accende quando i passi sono fatti e non ci sono difetti
+   aperti. Per cambiare idea rispondi di nuovo (se la missione è già riuscita: **«Correggi il verdetto»**).
+
+Per provare una voce fuori dalle missioni: **«Tutte le voci»**, scrivi il codice (per esempio `IMP-114`) in
+**«Cerca»**, apri la voce e nella colonna **Capo** premi **«Inizia prova»**. Tu scrivi solo nella colonna **Capo**.
 
 ## Se qualcosa si blocca
 

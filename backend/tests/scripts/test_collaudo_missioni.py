@@ -145,6 +145,11 @@ def test_reordering_keeps_ids() -> None:
     assert {m["id"]: m for m in swapped} == straight
 
 
+def test_second_retired_line_stops() -> None:
+    text = _guide(_mission("M01"), retired="M01").replace("## Prima", "**Id ritirati:** M09\n\n## Prima")
+    _fails(text, "**Id ritirati:** M09", "seconda riga")
+
+
 @pytest.mark.parametrize(("second", "retired", "needle", "reason"), [
     (_mission("M01"), "", "**Id:** M01", "doppio"),
     (_mission("M02"), "M02, M09", "**Id:** M02", "ritirato"),
